@@ -56,6 +56,19 @@ const ExplainerCards = {
                         }
                     });
                 }
+                const verifiedBtn = document.getElementById('btn-lineage-verified-only');
+                if (verifiedBtn) {
+                    verifiedBtn.addEventListener('click', () => {
+                        if (!this.lineageGraph) return;
+                        const next = !this.lineageGraph.options.verifiedOnly;
+                        this.lineageGraph.options.verifiedOnly = next;
+                        verifiedBtn.classList.toggle('is-active', next);
+                        verifiedBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+                        if (this.lineageGraph.currentFormulaId) {
+                            this.lineageGraph.loadFormula(this.lineageGraph.currentFormulaId);
+                        }
+                    });
+                }
             }
             this.lineageGraph.loadFormula(formula.id);
         }

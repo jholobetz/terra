@@ -4,14 +4,24 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
 ?>
 
 <div class="explainer-container">
-    <div class="explainer-header" style="margin-bottom: 20px; text-align: center;">
-        <h1 style="font-size: 2.3rem; color: #ffffff; margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; background: linear-gradient(135deg, #ffffff 40%, var(--accent-default, #64ffda)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            🔬 Interactive Equation Explainer
-        </h1>
-        <p style="margin: 8px auto 0; max-width: 760px; font-size: 0.94rem; color: var(--text-muted, #94a3b8); line-height: 1.45;">
-            Deconstruct physical identities into constituent variables, inspect multi-step mathematical derivations, verify dimensional invariance, and traverse the formula derivation graph.
-        </p>
-    </div>
+    <!-- Compact Cosmic Instrument Command Header -->
+    <header class="ee-header">
+        <div class="ee-header-left">
+            <h1>Equation Explainer</h1>
+            <p class="ee-tagline">Deconstruct physical identities into constituent variables, inspect step-by-step derivations, and trace the lineage graph.</p>
+        </div>
+        <div class="ee-header-actions">
+            <button type="button" id="btn-header-launchpad" class="ee-action-btn" title="Browse flagship equations or enter a new expression">
+                🔍 Launchpad
+            </button>
+            <button type="button" id="btn-header-random" class="ee-action-btn" title="Load a random verified formula with multi-step proof">
+                🎲 Surprise Me
+            </button>
+            <a href="/physics/universe-graph" class="ee-action-btn ee-action-primary">
+                🌌 Universe Graph
+            </a>
+        </div>
+    </header>
 
     <!-- Math Rendering Box (Full-Width Top Panel with Integrated Title & Curation) -->
     <div id="math-preview-card" class="glass-card math-preview-fullwidth" style="<?= (!empty($formula) || !empty($latex)) ? 'display: block;' : 'display: none;' ?> margin-bottom: 25px; padding: 22px 24px;">
@@ -31,7 +41,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                         <span style="font-size: 0.82rem; color: #38bdf8;">✓</span>
                         <span id="cas-verified-text">CAS Verified</span>
                     </span>
-                    <span id="lineage-provenance-badge" style="display: none; font-size: 0.74rem; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; padding: 2px 10px; border-radius: 12px; transition: all 0.2s;">
+                    <span id="lineage-provenance-badge" style="display: none !important; font-size: 0.74rem; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; padding: 2px 10px; border-radius: 12px; transition: all 0.2s;">
                         <span id="lineage-provenance-icon">✦</span>
                         <span id="lineage-provenance-text">Curated Lineage</span>
                     </span>
@@ -43,6 +53,9 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; max-width: 840px;"></p>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btn-hero-copy-latex" class="ee-copy-btn" title="Copy equation LaTeX to clipboard">
+                    Copy LaTeX
+                </button>
                 <?php $canCurate = in_array($currentUser->role ?? 'guest', ['admin', 'curator'], true); ?>
                 <button id="btn-open-curator-drawer" style="padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.08); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); cursor: pointer; transition: all 0.2s ease; display: <?= $canCurate ? 'inline-flex' : 'none' ?>; align-items: center; gap: 6px;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -97,10 +110,10 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #cbd5e1;">
-                    ⚡ Flagship Identities — Click to Dissect
+                    Flagship Identities — Click to Dissect
                 </span>
-                <span style="font-size: 0.75rem; color: #38bdf8; font-family: 'Space Grotesk', sans-serif;">
-                    ✓ Includes Multi-Step Proofs, CAS Verification &amp; Lineage Trees
+                <span style="font-size: 0.75rem; color: #94a3b8; font-family: 'Space Grotesk', sans-serif;">
+                    Includes Multi-Step Proofs &amp; Derivation Lineage
                 </span>
             </div>
 
@@ -108,7 +121,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="euler-lagrange-equations-dcda7a85">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Analytical Mechanics</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
+                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Euler–Lagrange Equations</span>
                     <span class="launchpad-card-math">\(\frac{d}{dt}\left(\frac{\partial L}{\partial \dot{q}_i}\right) - \frac{\partial L}{\partial q_i} = 0\)</span>
@@ -117,7 +130,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="time-independent-schrodinger-53ae29ae">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Quantum Mechanics</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
+                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Time-Independent Schrödinger Equation</span>
                     <span class="launchpad-card-math">\(\hat{H}|\psi\rangle = E|\psi\rangle\)</span>
@@ -126,7 +139,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="schwarzschild-metric">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">General Relativity</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
+                        <span class="launchpad-card-badge">6-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Schwarzschild Spacetime Metric</span>
                     <span class="launchpad-card-math">\(ds^2 = -\left(1 - \frac{2GM}{c^2 r}\right)c^2 dt^2 + \left(1 - \frac{2GM}{c^2 r}\right)^{-1} dr^2 + r^2 d\Omega^2\)</span>
@@ -153,27 +166,11 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="plancks-law">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Thermodynamics &amp; Quantum</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
+                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Planck's Blackbody Radiation Law</span>
                     <span class="launchpad-card-math">\(B_\nu(\nu, T) = \frac{2h\nu^3}{c^2} \frac{1}{e^{h\nu / k_B T} - 1}\)</span>
                 </button>
-            </div>
-        </div>
-
-        <!-- 3. Workbench Capabilities Strip -->
-        <div class="launchpad-capabilities-strip">
-            <div class="launchpad-capability-item">
-                <div class="launchpad-cap-title">🧬 Variable &amp; Operator Dissection</div>
-                <div class="launchpad-cap-desc">Tokenizes every base symbol, differential operator, and tensor index with SI units and click-to-drill-down definitions.</div>
-            </div>
-            <div class="launchpad-capability-item">
-                <div class="launchpad-cap-title">📐 Step-by-Step Proofs &amp; SymPy CAS</div>
-                <div class="launchpad-cap-desc">Unfolds sequential algebraic derivation steps alongside automated dimensional homogeneity and boundary limit checks.</div>
-            </div>
-            <div class="launchpad-capability-item">
-                <div class="launchpad-cap-title">🌌 Derivation Lineage DAG</div>
-                <div class="launchpad-cap-desc">Maps upstream foundational axioms and downstream derived identities across the full physics formula manifold.</div>
             </div>
         </div>
     </div>
@@ -405,10 +402,18 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                     </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <a id="btn-lineage-open-universe" href="/physics/universe-graph" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(100, 255, 218, 0.28); color: #cbd5e1; border-radius: 7px; text-decoration: none; font-size: 0.78rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; transition: all 0.2s;">
+                    <span class="ee-edge-key" aria-label="Edge Provenance Key">
+                        <span class="ee-key-item" title="Curated or CAS-verified derivation"><span class="ee-line ee-line-solid"></span>Verified</span>
+                        <span class="ee-key-item" title="Heuristic / inferred connection"><span class="ee-line ee-line-dashed"></span>Heuristic</span>
+                    </span>
+                    <button type="button" id="btn-lineage-verified-only" class="ee-action-btn ee-verified-toggle" aria-pressed="false" title="Show only curated and CAS-verified derivations">
+                        <span class="ee-verified-dot"></span>
+                        <span>Verified Only</span>
+                    </button>
+                    <a id="btn-lineage-open-universe" href="/physics/universe-graph" class="ee-action-btn">
                         <span>🌌 Open in Universe Graph</span>
                     </a>
-                    <button type="button" id="btn-lineage-fullscreen" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(100, 255, 218, 0.14); border: 1px solid rgba(100, 255, 218, 0.45); color: #64ffda; border-radius: 7px; font-size: 0.78rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; cursor: pointer; transition: all 0.2s;">
+                    <button type="button" id="btn-lineage-fullscreen" class="ee-action-btn ee-action-primary">
                         <span>⛶ Full Screen Map</span>
                     </button>
                 </div>
@@ -609,4 +614,59 @@ window.CURRENT_USER = <?= json_encode($currentUser ?? (object)['role' => 'guest'
 <script src="/js/explainer_simulations.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/explainer_simulations.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
 <script src="/js/explainer_curator.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/explainer_curator.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
 <script src="/js/equation_explainer.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/equation_explainer.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
+<script nonce="<?= $nonce ?>">
+document.addEventListener('DOMContentLoaded', () => {
+    const heroCopyBtn = document.getElementById('btn-hero-copy-latex');
+    if (heroCopyBtn) {
+        heroCopyBtn.addEventListener('click', async () => {
+            const input = document.getElementById('latex-input');
+            const tex = (input && input.value.trim()) || (window.INITIAL_FORMULA && window.INITIAL_FORMULA.equation) || window.INITIAL_LATEX || '';
+            if (!tex) return;
+            try {
+                await navigator.clipboard.writeText(tex);
+                heroCopyBtn.textContent = '✓ Copied';
+                heroCopyBtn.classList.add('is-copied');
+                setTimeout(() => {
+                    heroCopyBtn.textContent = 'Copy LaTeX';
+                    heroCopyBtn.classList.remove('is-copied');
+                }, 1400);
+            } catch (e) {}
+        });
+    }
+
+    const headerRandomBtn = document.getElementById('btn-header-random');
+    if (headerRandomBtn) {
+        headerRandomBtn.addEventListener('click', () => {
+            const launchpadRandom = document.getElementById('launchpad-random-btn');
+            if (launchpadRandom) launchpadRandom.click();
+        });
+    }
+
+    const headerLaunchpadBtn = document.getElementById('btn-header-launchpad');
+    if (headerLaunchpadBtn) {
+        headerLaunchpadBtn.addEventListener('click', () => {
+            const placeholder = document.getElementById('explainer-placeholder');
+            const previewCard = document.getElementById('math-preview-card');
+            const navTabs = document.getElementById('explainer-nav-tabs');
+            const stages = document.querySelectorAll('.explainer-tab-pane');
+            if (placeholder) {
+                const isHidden = placeholder.style.display === 'none';
+                placeholder.style.display = isHidden ? 'flex' : 'none';
+                if (isHidden) {
+                    if (previewCard) previewCard.style.display = 'none';
+                    if (navTabs) navTabs.style.display = 'none';
+                    stages.forEach(s => { s.style.display = 'none'; });
+                    const searchInput = document.getElementById('launchpad-latex-input');
+                    if (searchInput) searchInput.focus();
+                } else if (previewCard) {
+                    previewCard.style.display = 'block';
+                    if (navTabs) navTabs.style.display = 'inline-flex';
+                    const activeStage = document.getElementById('stage-narrative');
+                    if (activeStage) activeStage.style.display = 'grid';
+                }
+            }
+        });
+    }
+});
+</script>
 

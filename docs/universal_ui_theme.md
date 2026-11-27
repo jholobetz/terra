@@ -141,7 +141,7 @@ Before marking any individual workbench or simulation complete, verify all 6 gat
 | 4 | **The Physics Rosetta Stone (Notation Toggle)** | `/physics/notation-toggle` | ✅ Aligned (`a1368b8dc`) | Side-by-Side Compare (`⟺`) + Translation Key + Copy LaTeX + 5 laws |
 | 5 | **Anthropic Constant Tuner** | `/physics/anthropic-tuner` | ✅ Aligned (`c3e3509e7`) | Compact header + 3 tiled scale viewports + 2-line Universe Dials + live context readout |
 | 6 | **Classical-to-Quantum Correspondence Workspace** | `/physics/correspondence-workspace` | ✅ Aligned | Compact header + Correspondence ribbon + 1-click Classical/Quantum toggle + slider context bar |
-| 7 | **Equation Explainer & Dissection Suite** | `/physics/equation-explainer` | ⬜ Queued | Individual review |
+| 7 | **Equation Explainer & Dissection Suite** | `/physics/equation-explainer` | ✅ Aligned | Compact command header, truthful Launchpad proof/CAS badges, hero Copy LaTeX, Lineage Verified Only toggle |
 | 8 | **Universe Derivation Graph (Lineage Map)** | `/physics/universe-graph` | ✅ Aligned | Compact header + Depth 1/2/3 toggle + 2-card sticky rail + sample routes + Copy LaTeX |
 | 9 | **Fundamental Physical Constants (CODATA 2022)** | `/physics/constants` | ⬜ Reference Page | 24 CODATA 2022 constants (single source of truth) |
 | 10 | **Symbols & Manifold Lexicon** | `/physics/symbols` | ⬜ Reference Page | 371+ symbols + CODATA 2022 overlay |

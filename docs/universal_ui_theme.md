@@ -143,7 +143,7 @@ Before marking any individual workbench or simulation complete, verify all 6 gat
 | 6 | **Classical-to-Quantum Correspondence Workspace** | `/physics/correspondence-workspace` | ✅ Aligned | Compact header + Correspondence ribbon + 1-click Classical/Quantum toggle + slider context bar |
 | 7 | **Equation Explainer & Dissection Suite** | `/physics/equation-explainer` | ✅ Aligned | Compact command header, truthful Launchpad proof/CAS badges, hero Copy LaTeX, Lineage Verified Only toggle |
 | 8 | **Universe Derivation Graph (Lineage Map)** | `/physics/universe-graph` | ✅ Aligned | Compact header + Depth 1/2/3 toggle + 2-card sticky rail + sample routes + Copy LaTeX |
-| 9 | **Fundamental Physical Constants (CODATA 2022)** | `/physics/constants` | ✅ Aligned | CSS 3D stacking specimen deck + 4 regime filters + instant search + 1-click Copy value |
+| 9 | **Fundamental Physical Constants (CODATA 2022)** | `/physics/constants` | ✅ Aligned | 4 interactive 3D depth-blur stacking card lists with staggered hover fan-out & sibling rack-focus |
 | 10 | **Symbols & Manifold Lexicon** | `/physics/symbols` | ⬜ Reference Page | 371+ symbols + CODATA 2022 overlay |
 
 ### B. Interactive Physics Simulations (`17` Simulations + Gallery)

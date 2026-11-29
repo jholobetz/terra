@@ -13,6 +13,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!modal || !input) return;
 
+    function escHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escSnippet(val) {
+        // Preserve safe <mark>...</mark> highlight spans while escaping everything else
+        const raw = String(val ?? '');
+        const OPEN = '\uE000MARK_O\uE001';
+        const CLOSE = '\uE000MARK_C\uE001';
+        const tokenized = raw.replace(/<mark>/gi, OPEN).replace(/<\/mark>/gi, CLOSE);
+        return escHtml(tokenized).split(OPEN).join('<mark>').split(CLOSE).join('</mark>');
+    }
+
     // Helper: format pathway breadcrumbs nicely (e.g., quantum-physics -> Quantum Physics)
     function formatPath(pathArray) {
         if (!pathArray || !Array.isArray(pathArray)) return '';
@@ -20,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
             slug.split('-')
                 .map(word => word.charAt(0).toUpperCase() + word.slice(1))
                 .join(' ')
-        ).join(' &rsaquo; ');
+        ).join(' › ');
     }
 
     // Load Search Index (Lazily invoked only when offline fallback search is needed)
@@ -159,13 +177,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (matches.length > 0) {
             results.innerHTML = matches.map(m => `
-                <a href="${m.url}" class="modal-search-item">
+                <a href="${escHtml(m.url)}" class="modal-search-item">
                     <div class="modal-search-item-header">
-                        <span class="modal-search-item-title">${m.title}</span>
-                        <span class="modal-search-item-badge">${m.type}</span>
+                        <span class="modal-search-item-title">${escHtml(m.title)}</span>
+                        <span class="modal-search-item-badge">${escHtml(m.type)}</span>
                     </div>
                     <div class="modal-search-item-path">
-                        <span>${m.snippet}</span>
+                        <span>${escSnippet(m.snippet)}</span>
                     </div>
                 </a>
             `).join('');
@@ -220,13 +238,13 @@ document.addEventListener('DOMContentLoaded', () => {
             
             if (data.results && data.results.length > 0) {
                 results.innerHTML = data.results.map(m => `
-                    <a href="${m.url}" class="modal-search-item">
+                    <a href="${escHtml(m.url)}" class="modal-search-item">
                         <div class="modal-search-item-header">
-                            <span class="modal-search-item-title">${m.title}</span>
-                            <span class="modal-search-item-badge">${m.type}</span>
+                            <span class="modal-search-item-title">${escHtml(m.title)}</span>
+                            <span class="modal-search-item-badge">${escHtml(m.type)}</span>
                         </div>
                         <div class="modal-search-item-path">
-                            <span>${m.snippet}</span>
+                            <span>${escSnippet(m.snippet)}</span>
                         </div>
                     </a>
                 `).join('');
@@ -244,16 +262,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         const semData = await semRes.json();
                         if (semData.results && semData.results.length > 0) {
                             results.innerHTML = semData.results.map(m => `
-                                <a href="${m.url}" class="modal-search-item">
+                                <a href="${escHtml(m.url)}" class="modal-search-item">
                                     <div class="modal-search-item-header">
-                                        <span class="modal-search-item-title">${m.title}</span>
+                                        <span class="modal-search-item-title">${escHtml(m.title)}</span>
                                         <div style="display: flex; gap: 6px; align-items: center;">
-                                            ${m.domain ? `<span class="modal-search-item-badge" style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1);">${m.domain}</span>` : ''}
-                                            <span class="modal-search-item-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">✨ ${m.confidence} AI Match</span>
+                                            ${m.domain ? `<span class="modal-search-item-badge" style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1);">${escHtml(m.domain)}</span>` : ''}
+                                            <span class="modal-search-item-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">✨ ${escHtml(m.confidence)} AI Match</span>
                                         </div>
                                     </div>
                                     <div class="modal-search-item-path">
-                                        <span>${m.snippet || ''}</span>
+                                        <span>${escSnippet(m.snippet || '')}</span>
                                     </div>
                                 </a>
                             `).join('');

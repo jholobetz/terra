@@ -157,7 +157,7 @@ class PhysicsController
             }
         }
 
-        if (!$this->authService()->isProduction()) {
+        if (!$this->authService()->isProduction() && $this->authService()->isLocalDevStudio()) {
             $host = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
             if ($host !== '' && preg_match('/^[a-zA-Z0-9.-]+(?::\d{1,5})?$/', $host)) {
                 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
@@ -415,7 +415,6 @@ class PhysicsController
 
         $paths = [
             '/' => '1.0',
-            '/physics' => '0.9',
             '/physics/simulations' => '0.8',
             '/physics/lab-tools' => '0.8',
             '/physics/legendre-transformer' => '0.7',
@@ -598,6 +597,7 @@ class PhysicsController
 
         $this->renderWithLayout('physics/constants', [
             'title' => 'Fundamental Physical Constants',
+            'meta_description' => 'NIST CODATA 2022 recommended values for the 24 fundamental physical constants across relativity, quantum mechanics, electromagnetism, and thermodynamics.',
             'constants' => $constants
         ]);
     }
@@ -626,6 +626,7 @@ class PhysicsController
         
         $this->renderWithLayout('physics/symbols', [
             'title' => 'Fundamental Symbols & Notation Reference',
+            'meta_description' => 'Comprehensive physics notation and symbol reference covering mathematical operators, spacetime tensors, quantum variables, and physical constants.',
             'notation' => $notation,
             'searchIndex' => $searchIndex,
             'topics' => $topics
@@ -646,7 +647,8 @@ class PhysicsController
     public function notationToggle()
     {
         $this->renderWithLayout('physics/notation_toggle', [
-            'title' => 'Multi-Representation Notation Toggle'
+            'title' => 'Multi-Representation Notation Toggle',
+            'meta_description' => 'Compare physical laws side-by-side across vector calculus, relativistic tensors, differential forms, Dirac bra-ket, and spinor formalisms.'
         ]);
     }
 
@@ -656,7 +658,8 @@ class PhysicsController
     public function legendreTransformer()
     {
         $this->renderWithLayout('physics/legendre_transformer', [
-            'title' => 'Symbolic Legendre Transformer'
+            'title' => 'Symbolic Legendre Transformer',
+            'meta_description' => 'Compute canonical momenta, velocity Hessian matrices, singular constraints, and Hamiltonians symbolically from Lagrangians via SymPy CAS.'
         ]);
     }
 
@@ -667,6 +670,7 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/lab_tools', [
             'title' => 'Lab Tools Hub',
+            'meta_description' => 'Interactive computational physics workbenches for symbolic Legendre duality, Noether symmetries, quantum-classical correspondence, and derivation lineage.',
             'extra_css' => ['lab_tools.css']
         ]);
     }
@@ -726,9 +730,21 @@ class PhysicsController
         }
 
         $currentUser = Flight::authService()->getCurrentUser();
+        $isMissingRequestedId = (!empty($id) && empty($latex) && $formula === null);
+        if ($isMissingRequestedId) {
+            $this->app->response()->status(404);
+        }
+        $pageTitle = !empty($formula['title'])
+            ? ($formula['title'] . ' — Equation Explainer')
+            : 'Interactive Equation Explainer';
 
-        $this->renderWithLayout('physics/equation_explainer', [
-            'title' => 'Interactive Equation Explainer',
+        $renderData = [
+            'title' => $pageTitle,
+            'meta_description' => !empty($formula['description'])
+                ? $formula['description']
+                : (!empty($formula['intuitive_summary'])
+                    ? $formula['intuitive_summary']
+                    : 'Deconstruct physical equations into constituent variables, SI dimensions, step-by-step derivations, and lineage trees.'),
             'id' => $id,
             'latex' => $latex,
             'formula' => $formula,
@@ -738,7 +754,12 @@ class PhysicsController
             'domain' => $domain,
             'currentUser' => $currentUser,
             'extra_css' => ['equation_explainer.css']
-        ]);
+        ];
+        if ($isMissingRequestedId) {
+            $renderData['robots'] = 'noindex, follow';
+        }
+
+        $this->renderWithLayout('physics/equation_explainer', $renderData);
     }
 
     /**
@@ -911,7 +932,7 @@ class PhysicsController
 
         $auth = $this->authService();
         // Only authenticated curators/admins may bypass the deterministic CAS cache
-        $bypassCache = !empty($payload['nocache']) && $auth->isCuratorOrAdmin();
+        $bypassCache = !empty($payload['nocache']) && $auth->hasRole('curator');
         if (!$bypassCache && file_exists($cacheFile)) {
             $cachedRaw = file_get_contents($cacheFile);
             $cachedResult = json_decode($cachedRaw ?: '', true);
@@ -1267,7 +1288,8 @@ class PhysicsController
     public function universeGraph()
     {
         $this->renderWithLayout('physics/universe_graph', [
-            'title' => "Physics Universe Graph - Mathematical Lineage & Derivations"
+            'title' => "Physics Universe Graph - Mathematical Lineage & Derivations",
+            'meta_description' => 'Interactive directed acyclic graph mapping mathematical derivations and foundational axioms across 15,583 physics formulas and 12 domains.'
         ]);
     }
 
@@ -1277,7 +1299,8 @@ class PhysicsController
     public function noethersVault()
     {
         $this->renderWithLayout('physics/noethers_vault', [
-            'title' => "Noether's Vault - Symmetry & Conservation"
+            'title' => "Noether's Vault - Symmetry & Conservation",
+            'meta_description' => "Explore Noether's theorem interactively by perturbing continuous spacetime and U(1) gauge symmetries to observe conserved currents."
         ]);
     }
 
@@ -1287,7 +1310,8 @@ class PhysicsController
     public function correspondenceWorkspace()
     {
         $this->renderWithLayout('physics/correspondence_workspace', [
-            'title' => "Correspondence Workspace - Classical vs Quantum Flows"
+            'title' => "Correspondence Workspace - Classical vs Quantum Flows",
+            'meta_description' => 'Compare quantum wave-packet evolution and Wigner phase-space quasi-probability flows against classical Hamiltonian trajectories.'
         ]);
     }
 
@@ -1297,7 +1321,8 @@ class PhysicsController
     public function anthropicTuner()
     {
         $this->renderWithLayout('physics/anthropic_tuner', [
-            'title' => "Anthropic Constant Tuner & Cosmological Sandbox"
+            'title' => "Anthropic Constant Tuner & Cosmological Sandbox",
+            'meta_description' => 'Vary the fine-structure, gravitational, and Planck constants to test atomic stability, planetary orbits, and stellar fusion boundaries.'
         ]);
     }
 
@@ -1320,13 +1345,9 @@ class PhysicsController
 
         foreach ($sims as &$s) {
             $slug = $s['slug'] ?? '';
-            if (isset($simsConfig[$slug])) {
+            if (isset($simsConfig[$slug]) && is_array($simsConfig[$slug])) {
                 $cfg = $simsConfig[$slug];
-                foreach ($cfg as $k => $v) {
-                    if (!isset($s[$k]) || empty($s[$k]) || ($k === 'equations' && empty($s[$k]))) {
-                        $s[$k] = $v;
-                    }
-                }
+                $s = array_merge($s, $cfg);
                 if (is_string($s['equations'] ?? null)) {
                     $s['equations'] = json_decode($s['equations'], true) ?: [];
                 }
@@ -1339,6 +1360,7 @@ class PhysicsController
 
         $this->renderWithLayout('physics/simulations', [
             'title' => 'The Living Physics Observatory',
+            'meta_description' => '17 interactive numerical physics simulations including a 60fps WebGL2 Kerr black hole raytracer, RK4 chaotic pendula, quantum tunneling, and fluid vortex shedding.',
             'simulations' => $sims,
         ]);
     }
@@ -1374,7 +1396,7 @@ class PhysicsController
     public function viewTopic(string $slug)
     {
         if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
-            $this->renderNotFoundPage("Invalid topic identifier.");
+            $this->renderNotFound();
             return;
         }
 
@@ -1573,7 +1595,7 @@ class PhysicsController
     public function viewSubtopic(string $slug)
     {
         if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
-            $this->renderNotFoundPage("Invalid subtopic identifier.");
+            $this->renderNotFound();
             return;
         }
 
@@ -1681,9 +1703,13 @@ class PhysicsController
             $menuTopics[$topic['slug']] = ['title' => $topic['title']];
         }
 
+        $simsOverlayPath = PROJECT_ROOT . '/app/config/simulations.json';
+        $simsOverlay = file_exists($simsOverlayPath) ? (json_decode((string)file_get_contents($simsOverlayPath), true) ?: []) : [];
         $menuSimulations = [];
         foreach ($simsList as $sim) {
-            $menuSimulations[$sim['slug']] = ['title' => $sim['title']];
+            $sSlug = (string)$sim['slug'];
+            $overrideTitle = (!$isPreview && !empty($simsOverlay[$sSlug]['title'])) ? $simsOverlay[$sSlug]['title'] : $sim['title'];
+            $menuSimulations[$sSlug] = ['title' => $overrideTitle];
         }
 
         $nonce = $this->app->get('csp_nonce') ?? '';
@@ -1752,9 +1778,11 @@ class PhysicsController
         if ($isPreview && !$isBuildMode) {
             $bodyContent .= '
                 <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
-                    <a href="/physics/sync" class="btn btn-primary" style="box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 50px; padding: 12px 24px; text-decoration: none; display: flex; align-items: center; gap: 8px; background-color: #007bff; color: white; border: none; font-family: sans-serif;">
-                        <span>🔄</span> <strong>Sync Now</strong>
-                    </a>
+                    <form method="post" action="/physics/sync" style="margin: 0;">
+                        <button type="submit" class="btn btn-primary" style="cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 50px; padding: 12px 24px; display: flex; align-items: center; gap: 8px; background-color: #007bff; color: white; border: none; font-family: sans-serif;">
+                            <span>🔄</span> <strong>Sync Now</strong>
+                        </button>
+                    </form>
                 </div>';
         }
 
@@ -1822,10 +1850,12 @@ class PhysicsController
                         <span class="module-title">🪐 Assessment &amp; Health Console</span>
                         <span class="module-desc">Live telemetry, ratchets, shard audits &amp; self-healing</span>
                     </a>
-                    <a href="/physics/sync" class="nav-module-link">
-                        <span class="module-title">🔄 Sync Shards to MariaDB</span>
-                        <span class="module-desc">Synchronize Git JSON shards &amp; search index</span>
-                    </a>
+                    <form method="post" action="/physics/sync" style="margin: 0;">
+                        <button type="submit" class="nav-module-link" style="width: 100%; background: none; border: none; text-align: left; cursor: pointer; font-family: inherit;">
+                            <span class="module-title">🔄 Sync Shards to MariaDB</span>
+                            <span class="module-desc">Synchronize Git JSON shards &amp; search index</span>
+                        </button>
+                    </form>
                     <a href="' . $previewToggleUrl . '" class="nav-module-link">
                         <span class="module-title" style="display:flex; align-items:center; justify-content:space-between;">
                             <span>👁️ Shard Preview Mode</span>
@@ -1863,6 +1893,7 @@ class PhysicsController
 
         $this->renderWithLayout('physics/home', [
             'title' => 'The Physics Lab',
+            'meta_description' => 'University-level interactive physics encyclopedia, 15,583-formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
             'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain hands-on experience with AI-assisted software development using undergraduate-level physics as an interest base.',
             'topics' => $topics
         ]);
@@ -1876,7 +1907,11 @@ class PhysicsController
     {
         return [
             PROJECT_ROOT . '/app/views/physics/layout.php',
+            PROJECT_ROOT . '/app/views/physics/_topic_icons.php',
+            PROJECT_ROOT . '/app/config/simulations.json',
+            PROJECT_ROOT . '/app/config/content/categories.json',
             PROJECT_ROOT . '/public/css/physics.css',
+            PROJECT_ROOT . '/public/img/math_sprites.svg',
             PROJECT_ROOT . '/public/js/mathjax_config.js',
             PROJECT_ROOT . '/public/js/math_prose_formatter.js',
             PROJECT_ROOT . '/public/js/hub_interactions.js',
@@ -1885,6 +1920,16 @@ class PhysicsController
             PROJECT_ROOT . '/public/js/mathjax_inspector.js',
             PROJECT_ROOT . '/public/js/derivation_accordions.js',
         ];
+    }
+
+    private function hasCachedBaseUrlMismatch(string $cachePath): bool
+    {
+        $head = (string)@file_get_contents($cachePath, false, null, 0, 4096);
+        if ($head === '' || !str_contains($head, 'rel="canonical"')) {
+            return false;
+        }
+        $expectedPrefix = 'rel="canonical" href="' . htmlspecialchars($this->resolveBaseUrl() . '/', ENT_QUOTES, 'UTF-8');
+        return !str_contains($head, $expectedPrefix);
     }
 
     /**
@@ -1911,10 +1956,12 @@ class PhysicsController
     private function isHubCacheStale(string $slug, string $cachePath): bool
     {
         if (!file_exists($cachePath)) return true;
+        if ($this->hasCachedBaseUrlMismatch($cachePath)) return true;
         $cacheMtime = filemtime($cachePath);
 
         $hubDependencies = array_merge($this->getSharedLayoutDependencies(), [
             PROJECT_ROOT . '/app/views/physics/topic.php',
+            PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/public/css/topic_constellation.css',
             PROJECT_ROOT . '/public/js/topic_constellation.js',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
@@ -1938,6 +1985,7 @@ class PhysicsController
     private function isCacheStale(string $slug, string $cachePath): bool
     {
         if (!file_exists($cachePath)) return true;
+        if ($this->hasCachedBaseUrlMismatch($cachePath)) return true;
         $cacheMtime = filemtime($cachePath);
 
         $subDependencies = array_merge($this->getSharedLayoutDependencies(), [
@@ -1947,6 +1995,9 @@ class PhysicsController
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
             PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/config/variable_registry.json',
+            PROJECT_ROOT . '/app/config/content/constants.json',
+            PROJECT_ROOT . '/app/config/content/notation.json',
+            PROJECT_ROOT . '/app/config/content/global_slug_registry.json',
             PROJECT_ROOT . '/app/config/content/search_index.json',
         ]);
         foreach ($subDependencies as $depPath) {

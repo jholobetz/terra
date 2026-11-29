@@ -64,13 +64,14 @@ use Tracy\Debugger;
 require_once __DIR__ . $ds . '..' . $ds . 'logic' . $ds . 'AuthService.php';
 $appEnv = \app\logic\AuthService::resolveAppEnv($config['app_env'] ?? null);
 $isProductionEnv = ($appEnv === 'production');
+$isLocalStudioDebug = !$isProductionEnv && (new \app\logic\AuthService())->isLocalDevStudio();
 
 if (class_exists(Debugger::class)) {
-	// Explicitly bind Tracy mode to APP_ENV so reverse proxies on 127.0.0.1 never trigger Development mode
-	Debugger::enable($isProductionEnv ? Debugger::Production : Debugger::Development);
+	// Strictly gate Tracy Development mode & Debug Bar on verified local studio (never expose to XFF/external IPs)
+	Debugger::enable($isLocalStudioDebug ? Debugger::Development : Debugger::Production);
 	Debugger::$logDirectory = __DIR__ . $ds . '..' . $ds . 'log';
-	Debugger::$strictMode = !$isProductionEnv;
-	if ($isProductionEnv) {
+	Debugger::$strictMode = $isLocalStudioDebug;
+	if (!$isLocalStudioDebug) {
 		Debugger::$showBar = false;
 	} elseif (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 		$app->set('flight.content_length', false); // Prevent Content-Length conflict with Tracy Debug Bar

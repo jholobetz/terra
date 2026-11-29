@@ -14,6 +14,7 @@ class PhysicsService
     private LatexSanitizer $sanitizer;
     private ShardSyncService $syncService;
     private ?array $physicsContent = null;
+    private bool $baseContentLoaded = false;
     private ?array $notationCache = null;
     private ?bool $isPreviewMode = null;
     private ?array $formulaAliases = null;
@@ -33,6 +34,7 @@ class PhysicsService
     public function clearCache(): void
     {
         $this->physicsContent = null;
+        $this->baseContentLoaded = false;
         $this->notationCache = null;
     }
 
@@ -84,17 +86,20 @@ class PhysicsService
      */
     public function getPhysicsContent(?string $targetSlug = null): array
     {
-        if ($this->physicsContent === null) {
+        if (!$this->baseContentLoaded) {
+            $existingFormulas = $this->physicsContent['formula_registry'] ?? [];
+            $existingSubtopics = $this->physicsContent['subtopics'] ?? [];
             $baseDir = PROJECT_ROOT . '/app/config/content/';
             $this->physicsContent = [
                 'topics' => [],
-                'subtopics' => [],
-                'formula_registry' => [],
+                'subtopics' => $existingSubtopics,
+                'formula_registry' => $existingFormulas,
                 'search_index' => [],
                 'simulations' => [],
                 'constants' => [],
-                'notation' => []
+                'notation' => $this->notationCache ?? []
             ];
+            $this->baseContentLoaded = true;
 
             if (is_dir($baseDir)) {
                 if (file_exists($baseDir . 'categories.json')) {
@@ -181,7 +186,7 @@ class PhysicsService
         $baseDir = PROJECT_ROOT . '/app/config/content/';
 
         // Load Main Topic Shards (with authoritative hub_manifests/*.json overlay)
-        foreach ($this->physicsContent['topics'] as $slug => $meta) {
+        foreach ($this->physicsContent['topics'] ?? [] as $slug => $meta) {
             if (isset($meta['shard'])) {
                 $shardPath = $baseDir . $meta['shard'];
                 if (file_exists($shardPath)) {
@@ -1646,16 +1651,7 @@ class PhysicsService
                 if (empty($slug) || isset($seenSlugs[$slug])) continue;
                 $seenSlugs[$slug] = true;
 
-                $plainContent = strip_tags($row['content'] ?? '');
-                $snippet = '';
-                
-                $pos = stripos($plainContent, $cleanQuery);
-                if ($pos !== false) {
-                    $start = max(0, $pos - 40);
-                    $snippet = '...' . mb_substr($plainContent, $start, 120, 'UTF-8') . '...';
-                } else {
-                    $snippet = mb_substr($plainContent, 0, 120, 'UTF-8') . '...';
-                }
+                $snippet = $this->buildSafeSearchSnippet((string)($row['content'] ?? ''), $cleanQuery);
 
                 $results[] = [
                     'type' => 'subtopic',
@@ -1679,7 +1675,7 @@ class PhysicsService
                         'type' => 'subtopic',
                         'slug' => $slug,
                         'title' => $st['title'] ?? $slug,
-                        'snippet' => mb_substr(strip_tags($st['content'] ?? ''), 0, 120, 'UTF-8') . '...',
+                        'snippet' => $this->buildSafeSearchSnippet((string)($st['content'] ?? ''), $cleanQuery),
                         'url' => '/physics/subtopic/' . $slug
                     ];
                 }
@@ -1703,7 +1699,7 @@ class PhysicsService
                         'type' => 'topic',
                         'slug' => $tr['slug'],
                         'title' => $tr['title'],
-                        'snippet' => mb_substr(strip_tags($tr['description'] ?? ''), 0, 120, 'UTF-8') . '...',
+                        'snippet' => $this->buildSafeSearchSnippet((string)($tr['description'] ?? ''), $cleanQuery),
                         'url' => '/physics/topic/' . $tr['slug']
                     ];
                 }
@@ -1731,7 +1727,7 @@ class PhysicsService
                         'slug' => $f['id'],
                         'title' => $f['title'],
                         'equation' => $f['equation'] ?? '',
-                        'snippet' => mb_substr(strip_tags($f['conceptual_definition'] ?? ''), 0, 120, 'UTF-8') . '...',
+                        'snippet' => $this->buildSafeSearchSnippet((string)($f['conceptual_definition'] ?? ''), $cleanQuery),
                         'url' => '/physics/equation-explainer?id=' . $f['id']
                     ];
                 }
@@ -1745,6 +1741,57 @@ class PhysicsService
             'total' => count($results),
             'results' => $results
         ];
+    }
+
+    /**
+     * Generates an HTML-escaped plain-text search snippet without stripping math inequalities (<, >)
+     * or leaving orphaned fragments from inline MathJax <svg> elements.
+     */
+    private function buildSafeSearchSnippet(string $rawHtml, string $cleanQuery = ''): string
+    {
+        if ($rawHtml === '') {
+            return '';
+        }
+
+        // Replace inline <svg data-tex="...">...</svg> with its LaTeX or a clean space before strip_tags
+        $noSvg = preg_replace_callback(
+            '#<svg\b([^>]*)>.*?</svg>#is',
+            static function (array $m): string {
+                if (preg_match('/data-tex=["\']([^"\']+)["\']/', $m[1], $tm)) {
+                    return '\\(' . html_entity_decode($tm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8') . '\\)';
+                }
+                return ' ';
+            },
+            $rawHtml
+        ) ?? $rawHtml;
+
+        // Protect < and > inside $...$ and \(...\) from being eaten by strip_tags()
+        $ltToken = "\x02LT\x03";
+        $gtToken = "\x02GT\x03";
+        $protected = preg_replace_callback(
+            '/(\$\$?.+?\$\$?|\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\])/s',
+            static fn(array $m): string => str_replace(['<', '>'], [$ltToken, $gtToken], $m[1]),
+            $noSvg
+        ) ?? $noSvg;
+
+        $plain = strip_tags($protected);
+        $plain = html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plain = str_replace([$ltToken, $gtToken], ['<', '>'], $plain);
+        $plain = trim(preg_replace('/\s+/u', ' ', $plain) ?? $plain);
+
+        if ($plain === '') {
+            return '';
+        }
+
+        $pos = ($cleanQuery !== '') ? mb_stripos($plain, $cleanQuery, 0, 'UTF-8') : false;
+        if ($pos !== false) {
+            $start = max(0, $pos - 40);
+            $slice = ($start > 0 ? '...' : '') . mb_substr($plain, $start, 120, 'UTF-8') . '...';
+        } else {
+            $slice = mb_substr($plain, 0, 120, 'UTF-8') . (mb_strlen($plain, 'UTF-8') > 120 ? '...' : '');
+        }
+
+        return htmlspecialchars($slice, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
 

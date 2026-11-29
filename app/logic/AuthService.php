@@ -52,6 +52,14 @@ class AuthService
     }
 
     /**
+     * Convenience check for curator or admin privileges.
+     */
+    public function isCuratorOrAdmin(): bool
+    {
+        return $this->hasRole('curator');
+    }
+
+    /**
      * Resolves the client IP safely for rate-limiting and audit logging.
      * Ignores X-Forwarded-For / X-Real-IP headers unless REMOTE_ADDR belongs
      * to a trusted reverse proxy (loopback or TRUSTED_PROXY_IPS), preventing

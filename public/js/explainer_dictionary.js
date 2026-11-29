@@ -489,6 +489,29 @@ const ExplainerDictionary = {
         '\\mapsto': { name: 'Maps To Element Relation', type: 'operator', unit: 'operator', desc: 'Denotes rule-based assignment from an element to its image.' },
         '\\Tr': { name: 'Trace Operator', type: 'operator', unit: 'operator', desc: 'The sum of the diagonal elements of a linear operator or density matrix.' },
         '\\det': { name: 'Determinant', type: 'operator', unit: 'operator', desc: 'A scalar value representing the scaling factor of the transformation described by a matrix.' },
+        '\\ln': { name: 'Natural Logarithm', type: 'operator', unit: 'operator', desc: 'Logarithm to the natural base e (≈ 2.71828), inverse of the exponential function.' },
+        '\\log': { name: 'Logarithm Operator', type: 'operator', unit: 'operator', desc: 'Logarithmic function mapping multiplicative scaling into additive intervals.' },
+        '\\exp': { name: 'Exponential Function', type: 'operator', unit: 'operator', desc: 'Raises Euler\'s number e to the power of the argument: exp(x) = e^x.' },
+        '\\sin': { name: 'Sine Function', type: 'operator', unit: 'operator', desc: 'Periodic trigonometric function giving the vertical projection on the unit circle.' },
+        '\\cos': { name: 'Cosine Function', type: 'operator', unit: 'operator', desc: 'Periodic trigonometric function giving the horizontal projection on the unit circle.' },
+        '\\tan': { name: 'Tangent Function', type: 'operator', unit: 'operator', desc: 'Trigonometric ratio sin(θ)/cos(θ) representing slope angle.' },
+        '\\lim': { name: 'Limit Operator', type: 'operator', unit: 'operator', desc: 'Evaluates the asymptotic value approached as a variable tends toward a target bound.' },
+        '\\infty': { name: 'Infinity', type: 'constant', unit: 'dimensionless', desc: 'Unbounded asymptotic limit exceeding any finite real magnitude.' },
+
+        // Canonical Covariant Tensors & Compound Constants
+        'k_B': { name: 'Boltzmann Constant', type: 'constant', unit: 'J/K', desc: 'Exact SI defining constant (1.380649 × 10⁻²³ J/K) linking microscopic thermal energy to temperature.' },
+        'r_s': { name: 'Schwarzschild Radius', type: 'variable', unit: 'm', desc: 'Gravitational event-horizon radius r_s = 2GM/c² of a non-rotating mass M.' },
+        'g_{\\mu\\nu}': { name: 'Spacetime Metric Tensor', type: 'variable', unit: 'dimensionless', desc: 'Symmetric rank-2 tensor defining invariant causal intervals ds² = g_μν dx^μ dx^ν on a Lorentzian manifold.' },
+        'g^{\\mu\\nu}': { name: 'Inverse Metric Tensor', type: 'variable', unit: 'dimensionless', desc: 'Contravariant inverse of the spacetime metric tensor satisfying g^μα g_αν = δ^μ_ν.' },
+        '\\eta_{\\mu\\nu}': { name: 'Minkowski Metric Tensor', type: 'constant', unit: 'dimensionless', desc: 'Flat-spacetime metric tensor of special relativity.' },
+        'R_{\\mu\\nu}': { name: 'Ricci Curvature Tensor', type: 'variable', unit: 'm⁻²', desc: 'Symmetric contraction of the Riemann curvature tensor measuring local volume distortion of geodesic bundles.' },
+        'G_{\\mu\\nu}': { name: 'Einstein Tensor', type: 'variable', unit: 'm⁻²', desc: 'Divergence-free trace-reversed curvature tensor G_μν = R_μν - ½ R g_μν governing spacetime geometry.' },
+        'T_{\\mu\\nu}': { name: 'Stress-Energy-Momentum Tensor', type: 'variable', unit: 'J/m³', desc: 'Symmetric rank-2 tensor encoding energy density, momentum flux, pressure, and shear stress.' },
+        'T^{\\mu\\nu}': { name: 'Contravariant Stress-Energy Tensor', type: 'variable', unit: 'J/m³', desc: 'Contravariant density and flux of four-momentum acting as the source of spacetime curvature.' },
+        'F_{\\mu\\nu}': { name: 'Electromagnetic Field Strength Tensor', type: 'variable', unit: 'T or V/m', desc: 'Antisymmetric rank-2 Faraday tensor unifying electric and magnetic fields: F_μν = ∂_μ A_ν - ∂_ν A_μ.' },
+        'F^{\\mu\\nu}': { name: 'Contravariant Faraday Tensor', type: 'variable', unit: 'T or V/m', desc: 'Contravariant electromagnetic field tensor entering the Maxwell Lagrangian density -¼ F_μν F^μν.' },
+        '\\gamma^\\mu': { name: 'Dirac Gamma Matrices', type: 'operator', unit: 'dimensionless', desc: '4×4 Clifford-algebra matrices satisfying {γ^μ, γ^ν} = 2η^μν I₄ in relativistic spinor mechanics.' },
+        '\\Gamma^\\lambda_{\\mu\\nu}': { name: 'Christoffel Connection Symbols', type: 'variable', unit: 'm⁻¹', desc: 'Levi-Civita affine connection coefficients encoding parallel transport and gravitational tidal acceleration.' },
 
         // Lowercase Roman Letters
         'a': {
@@ -522,6 +545,7 @@ const ExplainerDictionary = {
             desc: 'The local acceleration imparted to objects due to gravity (approx. 9.81 m/s² on Earth).',
             domain: 'classical_mechanics',
             alternatives: [
+                { name: 'Metric Tensor Determinant', type: 'variable', unit: 'dimensionless', desc: 'Determinant det(g_μν) of the spacetime metric tensor used in invariant volume elements √(-g) d⁴x.', domain: 'relativity' },
                 { name: 'Gauge Coupling Constant', type: 'variable', unit: 'dimensionless', desc: 'A parameter determining the strength of a gauge interaction (e.g. strong, weak, or electromagnetic coupling).', domain: 'quantum_mechanics' }
             ]
         },
@@ -731,7 +755,18 @@ const ExplainerDictionary = {
                 { name: 'Generalized Coordinate', type: 'variable', unit: 'varies', desc: 'Generalized coordinates in analytical mechanics.', domain: 'classical_mechanics' }
             ]
         },
-        'R': { name: 'Ideal Gas Constant / Resistance / Radius', type: 'constant', unit: 'J/(mol·K) or Ω or m', desc: 'Universal gas constant, electrical resistance, or spatial radius.' },
+        'R': {
+            name: 'Spatial Radius / Distance',
+            type: 'variable',
+            unit: 'm',
+            desc: 'Macroscopic radius of curvature, orbital radius, or spherical boundary radius.',
+            domain: 'classical_mechanics',
+            alternatives: [
+                { name: 'Ricci Scalar Curvature', type: 'variable', unit: 'm⁻²', desc: 'Trace R = g^μν R_μν of the Ricci curvature tensor measuring intrinsic scalar spacetime curvature.', domain: 'relativity' },
+                { name: 'Molar Gas Constant', type: 'constant', unit: 'J/(mol·K)', desc: 'Universal ideal-gas constant R = N_A k_B ≈ 8.314 J/(mol·K).', domain: 'thermodynamics' },
+                { name: 'Electrical Resistance', type: 'variable', unit: 'Ω', desc: 'Opposition of a conductor to electric current (V = I R).', domain: 'electromagnetism' }
+            ]
+        },
         'S': {
             name: 'Entropy',
             type: 'variable',
@@ -753,6 +788,7 @@ const ExplainerDictionary = {
                 { name: 'Formal Theory / Axiom System', type: 'variable', unit: 'theoretical_structure', desc: 'A formal set of physical axioms and theoretical laws representing a physical paradigm.', domain: 'philosophy_of_physics' },
                 { name: 'Time Period', type: 'variable', unit: 's', desc: 'The duration of one complete cycle of a repeating wave or oscillation.', domain: 'optics' },
                 { name: 'Tension', type: 'variable', unit: 'N', desc: 'Axial pulling force transmitted through a string, rope, or chain.', domain: 'classical_mechanics' },
+                { name: 'Trace of Stress-Energy Tensor', type: 'variable', unit: 'J/m³', desc: 'Lorentz-invariant scalar trace T = g^μν T_μν of the stress-energy-momentum tensor.', domain: 'relativity' },
                 { name: 'SU(3) Gauge Generator', type: 'variable', unit: 'dimensionless', desc: 'Generators of the SU(3) color gauge group in quantum chromodynamics, typically represented by the Gell-Mann matrices.', domain: 'quantum_mechanics' }
             ]
         },

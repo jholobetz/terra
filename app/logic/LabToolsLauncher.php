@@ -312,6 +312,69 @@ class LabToolsLauncher
             'description' => 'Filter hot and cold particles to explore Landauer\'s principle and entropic cost.',
             'icon' => '🔥',
             'theme' => 'thermodynamics'
+        ],
+        'kerr-metric' => [
+            'url' => '/physics/simulations/relativistic-black-hole',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Launch Kerr Black Hole GPU Raytracer',
+            'badge_label' => 'WebGL2 Null Geodesics',
+            'description' => 'Raymarch relativistic accretion disks, frame dragging, Doppler beaming, and photon rings around spinning Kerr black holes.',
+            'icon' => '🕳️',
+            'theme' => 'relativity'
+        ],
+        'schwarzschild-metric' => [
+            'url' => '/physics/simulations/relativistic-black-hole',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Launch Black Hole Geodesic Raytracer',
+            'badge_label' => 'WebGL2 Null Geodesics',
+            'description' => 'Visualize Schwarzschild event horizons, photon spheres, gravitational redshift, and relativistic light bending in real time.',
+            'icon' => '🕳️',
+            'theme' => 'relativity'
+        ],
+        'event-horizon' => [
+            'url' => '/physics/simulations/relativistic-black-hole',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Inspect Horizon & Photon Ring in 3D',
+            'badge_label' => 'WebGL2 Null Geodesics',
+            'description' => 'Explore null geodesic capture cross-sections, shadow radii, and relativistic beaming near the event horizon.',
+            'icon' => '🕳️',
+            'theme' => 'relativity'
+        ],
+        'ergosphere' => [
+            'url' => '/physics/simulations/relativistic-black-hole',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Explore Kerr Ergosphere & Spin',
+            'badge_label' => 'Frame Dragging (a/M)',
+            'description' => 'Adjust dimensionless Kerr spin parameter a/M up to extremal limits to observe asymmetric shadow distortion.',
+            'icon' => '🕳️',
+            'theme' => 'relativity'
+        ],
+        'accretion-disk' => [
+            'url' => '/physics/simulations/relativistic-black-hole',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Simulate Relativistic Accretion Disk',
+            'badge_label' => 'Doppler Beaming & ISCO',
+            'description' => 'Observe relativistic Doppler beaming, Novikov-Thorne thermal profiles, and secondary lensed disk images.',
+            'icon' => '🕳️',
+            'theme' => 'astrophysics'
+        ],
+        'gravitational-lensing' => [
+            'url' => '/physics/simulations/gravitational-lensing',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Run Gravitational Lensing Workbench',
+            'badge_label' => 'Einstein Ring & Deflection',
+            'description' => 'Trace null photon trajectories past compact masses to observe Einstein rings, multiple images, and impact-parameter caustics.',
+            'icon' => '🔭',
+            'theme' => 'relativity'
+        ],
+        'einstein-ring' => [
+            'url' => '/physics/simulations/gravitational-lensing',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Simulate Axisymmetric Einstein Rings',
+            'badge_label' => 'Strong Lensing',
+            'description' => 'Align background sources behind a gravitational lens to form full Einstein rings and double-image arcs.',
+            'icon' => '🔭',
+            'theme' => 'astrophysics'
         ]
     ];
 
@@ -443,10 +506,16 @@ class LabToolsLauncher
             return self::$specificMappings[$slug];
         }
 
-        // 2. Canonical alias or partial slug match
+        // 2. Canonical hyphen-bounded token match (never reverse-substring short slugs into longer patterns)
         $normalizedSlug = strtolower(trim($slug));
+        if (isset(self::$specificMappings[$normalizedSlug])) {
+            return self::$specificMappings[$normalizedSlug];
+        }
         foreach (self::$specificMappings as $pattern => $config) {
-            if (strpos($normalizedSlug, $pattern) !== false || strpos($pattern, $normalizedSlug) !== false) {
+            if ($pattern === 'holonomic-constraints' && str_contains($normalizedSlug, 'non-holonomic')) {
+                continue;
+            }
+            if (preg_match('/(?:^|-)' . preg_quote($pattern, '/') . '(?:$|-)/', $normalizedSlug)) {
                 return $config;
             }
         }

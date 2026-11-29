@@ -325,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             timer = setTimeout(async () => {
                 try {
-                    const res = await fetch(`/physics/api/search?q=${encodeURIComponent(q)}&limit=6`);
+                    const res = await fetch(`/physics/api/search?q=${encodeURIComponent(q)}&limit=8&type=formula`);
                     if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     const data = await res.json();
                     const items = (data.results || []).filter(r => r.type === 'formula' && r.id);

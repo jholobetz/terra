@@ -3,8 +3,23 @@ namespace app\logic;
 
 class FormulaGraphService {
     private static ?array $graphData = null;
+    private static ?array $aliases = null;
     private static string $graphFile = __DIR__ . '/../config/formula_derivation_graph.json';
     private static string $graphGzFile = __DIR__ . '/../config/formula_derivation_graph.json.gz';
+    private static string $aliasesFile = __DIR__ . '/../config/content/formula_aliases.json';
+
+    /**
+     * Load canonical formula_aliases.json map once per request.
+     */
+    public static function resolveAlias(string $formulaId): string {
+        if (self::$aliases === null) {
+            self::$aliases = file_exists(self::$aliasesFile)
+                ? (json_decode((string)file_get_contents(self::$aliasesFile), true) ?: [])
+                : [];
+        }
+        $trimmed = trim($formulaId);
+        return (string)(self::$aliases[$trimmed] ?? $trimmed);
+    }
 
     /**
      * Load graph database into memory on first access (with gz compression fallback)
@@ -58,6 +73,13 @@ class FormulaGraphService {
         $nodes = $graph['nodes'] ?? [];
         $upstream = $graph['upstream'] ?? [];
         $downstream = $graph['downstream'] ?? [];
+
+        if (!isset($nodes[$formulaId])) {
+            $resolvedAlias = self::resolveAlias($formulaId);
+            if (isset($nodes[$resolvedAlias])) {
+                $formulaId = $resolvedAlias;
+            }
+        }
 
         if (!isset($nodes[$formulaId])) {
             return [
@@ -308,29 +330,95 @@ class FormulaGraphService {
     }
 
     /**
-     * Resolve a user query (exact ID or title/keyword) to a canonical node ID in the graph.
+     * Fold common Latin diacritics (e.g. Schrödinger -> schrodinger, Ampère -> ampere) for resilient matching.
      */
-    private static function resolveNodeId(string $query, array $nodes): ?string {
-        $q = trim($query);
-        if ($q === '') return null;
-        if (isset($nodes[$q])) return $q;
+    private static function foldSearchText(string $text): string {
+        $lower = mb_strtolower(trim($text), 'UTF-8');
+        return strtr($lower, [
+            'ä' => 'a', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'å' => 'a',
+            'ë' => 'e', 'è' => 'e', 'é' => 'e', 'ê' => 'e',
+            'ï' => 'i', 'ì' => 'i', 'í' => 'i', 'î' => 'i',
+            'ö' => 'o', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ø' => 'o',
+            'ü' => 'u', 'ù' => 'u', 'ú' => 'u', 'û' => 'u',
+            'ç' => 'c', 'ñ' => 'n', 'ß' => 'ss',
+        ]);
+    }
 
-        $qLower = mb_strtolower($q);
-        // 1. Exact case-insensitive title or ID match
-        foreach ($nodes as $id => $n) {
-            if (mb_strtolower($id) === $qLower || mb_strtolower($n['title'] ?? '') === $qLower) {
-                return $id;
-            }
+    /**
+     * Rank candidate node IDs matching a user query, prioritizing exact IDs/aliases,
+     * true equations over isolated symbols, and high-degree hub nodes over leaf variants.
+     */
+    private static function resolveNodeCandidates(
+        string $query,
+        array $nodes,
+        array $upstream,
+        array $downstream,
+        int $limit = 8
+    ): array {
+        $q = trim($query);
+        if ($q === '') return [];
+
+        $resolvedDirect = self::resolveAlias($q);
+        if (isset($nodes[$resolvedDirect])) {
+            return [$resolvedDirect];
         }
-        // 2. Substring match on title (preferring nodes with children/parents)
-        $bestId = null;
-        foreach ($nodes as $id => $n) {
-            $titleLower = mb_strtolower($n['title'] ?? '');
-            if ($titleLower !== '' && str_contains($titleLower, $qLower)) {
-                return $id;
+
+        $slugified = preg_replace('/[^a-z0-9]+/', '-', self::foldSearchText($q));
+        $slugified = trim((string)$slugified, '-');
+        if ($slugified !== '') {
+            $resolvedSlug = self::resolveAlias($slugified);
+            if (isset($nodes[$resolvedSlug])) {
+                // Keep exact/alias slug first, still gather high-degree hubs in case slug is a small island
+                $scored = [$resolvedSlug => 100000];
+            } else {
+                $scored = [];
             }
+        } else {
+            $scored = [];
         }
-        return $bestId;
+
+        $qFold = self::foldSearchText($q);
+        if ($qFold === '') {
+            return array_slice(array_keys($scored), 0, $limit);
+        }
+
+        $wordRegex = '/(?<![a-z0-9])' . preg_quote($qFold, '/') . '(?![a-z0-9])/';
+
+        foreach ($nodes as $id => $n) {
+            if (isset($scored[$id])) continue;
+            $titleFold = self::foldSearchText((string)($n['title'] ?? ''));
+            $idFold = self::foldSearchText((string)$id);
+
+            if ($idFold === $qFold || ($titleFold !== '' && $titleFold === $qFold)) {
+                $base = 50000;
+            } elseif ($titleFold !== '' && preg_match($wordRegex, $titleFold)) {
+                $base = 600;
+            } elseif (($titleFold !== '' && str_contains($titleFold, $qFold)) || str_contains($idFold, $qFold)) {
+                $base = 150;
+            } else {
+                continue;
+            }
+
+            $upDeg = count($upstream[$id] ?? []);
+            $downDeg = count($downstream[$id] ?? []);
+            $eqBonus = (($n['record_type'] ?? 'equation') === 'equation') ? 100 : 0;
+            $scored[$id] = $base + $eqBonus + (($upDeg + $downDeg) * 8) + ($downDeg * 4);
+        }
+
+        if (empty($scored)) {
+            return [];
+        }
+
+        arsort($scored);
+        return array_slice(array_keys($scored), 0, $limit);
+    }
+
+    /**
+     * Resolve a user query (exact ID, alias, or title/keyword) to a canonical node ID in the graph.
+     */
+    private static function resolveNodeId(string $query, array $nodes, array $upstream = [], array $downstream = []): ?string {
+        $candidates = self::resolveNodeCandidates($query, $nodes, $upstream, $downstream, 1);
+        return $candidates[0] ?? null;
     }
 
     /**
@@ -343,27 +431,44 @@ class FormulaGraphService {
         $downstream = $graph['downstream'] ?? [];
         $upstream = $graph['upstream'] ?? [];
 
-        $resolvedStart = self::resolveNodeId($startId, $nodes);
-        $resolvedEnd = self::resolveNodeId($endId, $nodes);
+        $startCandidates = self::resolveNodeCandidates($startId, $nodes, $upstream, $downstream, 8);
+        $endCandidates = self::resolveNodeCandidates($endId, $nodes, $upstream, $downstream, 8);
 
-        if (!$resolvedStart || !$resolvedEnd) {
+        if (empty($startCandidates) || empty($endCandidates)) {
             return ['found' => false, 'message' => 'Start or target formula not found in graph.'];
         }
-        $startId = $resolvedStart;
-        $endId = $resolvedEnd;
 
-        // Helper for BFS traversal
-        $runBfs = function(string $mode) use ($startId, $endId, $nodes, $downstream, $upstream): ?array {
-            $queue = [[$startId]];
-            $visited = [$startId => true];
-            $maxDepth = 10;
+        $sameExplicitQuery = self::foldSearchText($startId) === self::foldSearchText($endId)
+            || self::resolveAlias($startId) === self::resolveAlias($endId);
+
+        if ($sameExplicitQuery && $startCandidates[0] === $endCandidates[0]) {
+            $only = $startCandidates[0];
+            return [
+                'found' => true,
+                'mode' => 'downstream',
+                'hops' => 0,
+                'path_ids' => [$only],
+                'path_nodes' => [$nodes[$only] ?? ['id' => $only]],
+            ];
+        }
+
+        // Helper for multi-candidate BFS traversal
+        $runBfs = function(string $mode, array $starts, array $ends) use ($nodes, $downstream, $upstream): ?array {
+            $endSet = array_fill_keys($ends, true);
+            $queue = [];
+            $visited = [];
+            foreach ($starts as $s) {
+                $queue[] = [$s];
+                $visited[$s] = true;
+            }
+            $maxDepth = 16;
 
             while (!empty($queue)) {
                 $path = array_shift($queue);
                 if (count($path) > $maxDepth) continue;
                 $curr = end($path);
 
-                if ($curr === $endId) {
+                if (count($path) > 1 && isset($endSet[$curr])) {
                     $pathNodes = array_map(fn($id) => $nodes[$id] ?? ['id' => $id], $path);
                     return [
                         'found' => true,
@@ -394,7 +499,17 @@ class FormulaGraphService {
             return null;
         };
 
-        $res = $runBfs('downstream') ?? $runBfs('upstream') ?? $runBfs('bridge');
+        $topStart = [$startCandidates[0]];
+        $topEnd = [$endCandidates[0]];
+
+        // Prefer primary hub-to-hub path first, then widen across candidate family members
+        $res = $runBfs('downstream', $topStart, $topEnd)
+            ?? $runBfs('upstream', $topStart, $topEnd)
+            ?? $runBfs('bridge', $topStart, $topEnd)
+            ?? $runBfs('downstream', $startCandidates, $endCandidates)
+            ?? $runBfs('upstream', $startCandidates, $endCandidates)
+            ?? $runBfs('bridge', $startCandidates, $endCandidates);
+
         if ($res !== null) {
             return $res;
         }

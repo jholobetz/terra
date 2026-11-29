@@ -839,20 +839,20 @@ const EquationExplainer = {
         }
 
         try {
-            // Query search API (matches both keywords, formula titles, and semantic concepts)
-            let res = await fetch(`/physics/api/search?q=${encodeURIComponent(clean)}&limit=6`);
+            // Query dedicated formula search mode so subtopics never starve equation autocomplete
+            let res = await fetch(`/physics/api/search?q=${encodeURIComponent(clean)}&limit=8&type=formula`);
             let data = await res.json();
-            let items = (data.results || []).filter(r => r.type === 'formula' && r.equation);
+            let items = (data.results || []).filter(r => r.type === 'formula' && r.id && r.equation);
 
-            // If few formula matches, try semantic search
-            if (items.length < 2) {
+            // Only invoke semantic fallback when lexical/equation search returned 0 formula matches
+            if (items.length === 0 && clean.length >= 3) {
                 const semRes = await fetch(`/physics/api/semantic-search?q=${encodeURIComponent(clean)}&limit=5`);
                 if (semRes.ok) {
                     const semData = await semRes.json();
                     if (semData.results && semData.results.length > 0) {
                         const existingIds = new Set(items.map(i => i.id));
                         for (const sr of semData.results) {
-                            if (!existingIds.has(sr.id)) {
+                            if (sr.id && sr.equation && !existingIds.has(sr.id)) {
                                 items.push({
                                     type: 'formula',
                                     id: sr.id,
@@ -1676,19 +1676,34 @@ const EquationExplainer = {
                     source: 'heuristic'
                 };
             } else if (/\\(dot|ddot)/.test(symbol)) {
+                const isSecond = symbol.includes('\\ddot');
+                const innerVar = symbol.replace(/^\\(?:dot|ddot)\{?([^\}]+)\}?$/, '$1').trim();
+                const baseEntry = this.officialVariables[innerVar] || this.physicsDictionary[innerVar];
+                const baseLabel = baseEntry && baseEntry.name ? baseEntry.name.split('/')[0].trim() : innerVar;
                 info = {
-                    name: 'Time Derivative',
-                    type: tok.type,
-                    description: 'Represents the rate of change with respect to time.',
-                    unit: 'dimensionless',
+                    name: `${isSecond ? 'Second' : 'First'} Time Derivative (${baseLabel})`,
+                    type: 'variable',
+                    description: isSecond
+                        ? `Instantaneous second derivative of ${baseLabel.toLowerCase()} with respect to time (generalized acceleration).`
+                        : `Instantaneous rate of change of ${baseLabel.toLowerCase()} with respect to time (generalized velocity).`,
+                    unit: 'time derivative',
                     source: 'heuristic'
                 };
+            } else if (dynamicOverrides[symbol]) {
+                info = { ...dynamicOverrides[symbol], source: 'dynamic' };
             } else {
-                // Try constants.json
+                // Try unambiguous constants.json entries (keep ambiguous single letters R, F, g, e, k, N domain-scoped)
+                const ambiguousConstantSymbols = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
+                const allowAmbiguous = (sym) => {
+                    if (!ambiguousConstantSymbols.has(sym)) return true;
+                    if (sym === 'R') return effectiveDomain === 'thermodynamics';
+                    if (sym === 'e') return effectiveDomain === 'electromagnetism' || effectiveDomain === 'quantum_mechanics';
+                    return false;
+                };
                 const constants = window.PHYSICS_CONSTANTS || {};
                 let foundConstant = null;
                 for (const [key, details] of Object.entries(constants)) {
-                    if (details.symbol === symbol) {
+                    if (details.symbol === symbol && allowAmbiguous(details.symbol)) {
                         foundConstant = details;
                         break;
                     }
@@ -1703,8 +1718,6 @@ const EquationExplainer = {
                         ref: 'constants/' + foundConstant.symbol,
                         source: 'constants'
                     };
-                } else if (dynamicOverrides[symbol]) {
-                    info = { ...dynamicOverrides[symbol], source: 'dynamic' };
                 } else if (this.physicsDictionary[symbol]) {
                     const dictEntry = this.physicsDictionary[symbol];
                     let activeEntry = dictEntry;

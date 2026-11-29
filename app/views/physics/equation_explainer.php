@@ -238,9 +238,11 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                         <select id="active-domain-select" style="padding: 6px 12px; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; color: #64ffda; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; outline: none; cursor: pointer;">
                             <option value="">Auto-Detect Domain</option>
                             <option value="classical_mechanics">Classical Mechanics</option>
+                            <option value="relativity">Relativity &amp; Cosmology</option>
                             <option value="thermodynamics">Thermodynamics</option>
                             <option value="electromagnetism">Electromagnetism</option>
                             <option value="quantum_mechanics">Quantum &amp; Particle Physics</option>
+                            <option value="fluid_dynamics">Fluid Dynamics &amp; Continuum</option>
                             <option value="optics">Optics &amp; Wave Physics</option>
                             <option value="philosophy_of_physics">Philosophy &amp; Mathematical Foundations</option>
                         </select>

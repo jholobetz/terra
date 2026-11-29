@@ -47,10 +47,30 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Distinguish Euler's natural exponential base e^{...} from Elementary Charge e (e.g. e^{-x^2}, e^{i\theta}, e^{h\nu/k_B T})
+        if (/(?<![a-zA-Z\\])e\s*\^(?!\{?[0-9]+\}?(?![a-zA-Z0-9\\]))/.test(latex)) {
+            overrides['e'] = {
+                name: "Euler's Number (Natural Exponential Base)",
+                type: 'constant',
+                unit: 'dimensionless',
+                description: 'The mathematical constant e ≈ 2.71828 serving as the base of natural logarithms and exponential functions.'
+            };
+        }
+
         // Layer 2: Heuristic Token Co-occurrence (Semantic Clustering)
         const tokens = this.extractAllMathTokens(latex).map(t => t.symbol);
         
         const SEMANTIC_CLUSTERS = [
+            {
+                domain: 'relativity',
+                indicators: ['G_{\\mu\\nu}', 'R_{\\mu\\nu}', 'g_{\\mu\\nu}', 'T_{\\mu\\nu}', '\\Lambda', 'ds^2', 'r_s', '\\Gamma^\\lambda_{\\mu\\nu}'],
+                overrides: {
+                    'R': { name: 'Ricci Scalar Curvature', type: 'variable', unit: 'm⁻²', description: 'Trace R = g^μν R_μν of the Ricci curvature tensor measuring intrinsic scalar spacetime curvature.' },
+                    'g': { name: 'Metric Tensor Determinant', type: 'variable', unit: 'dimensionless', description: 'Determinant det(g_μν) of the spacetime metric tensor.' },
+                    'T': { name: 'Trace of Stress-Energy Tensor', type: 'variable', unit: 'J/m³', description: 'Lorentz-invariant scalar trace T = g^μν T_μν of the stress-energy-momentum tensor.' },
+                    'G': { name: 'Gravitational Constant', type: 'constant', unit: 'm³/(kg·s²)', description: 'Universal Newtonian gravitational coupling constant entering Einstein\'s field equations.' }
+                }
+            },
             {
                 domain: 'thermodynamics',
                 indicators: ['P', 'V', 'n', 'R', 'S', 'Q', 'U', '\\Delta', 'k_B'],
@@ -172,7 +192,21 @@ const ExplainerTokenizer = {
             }
         }
 
-        // 2. Check fundamental constants first
+        // 1.5 Check dynamic AST overrides (e.g. Euler's e^{...}, Ricci R in GR, SU(3) T^a)
+        const dynOverrides = this.currentLatex ? this.getDynamicOverrides(this.currentLatex) : {};
+        if (dynOverrides[symbol] || dynOverrides[cleanSymbol]) {
+            const dyn = dynOverrides[symbol] || dynOverrides[cleanSymbol];
+            return {
+                name: dyn.name,
+                type: dyn.type || 'variable',
+                description: dyn.description || dyn.desc || 'Contextual physical quantity.',
+                unit: dyn.unit || 'dimensionless',
+                featuredEquations: []
+            };
+        }
+
+        // 2. Check unambiguous fundamental constants first (avoid single-letter collisions like R, F, g, e, k, N)
+        const ambiguousConstants = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
         const constants = (typeof window !== 'undefined' && window.PHYSICS_CONSTANTS) || {};
         const constantEquations = {
             'c': [{ name: "Mass-Energy Equivalence", latex: "E = mc^2" }, { name: "Speed of Light Relation", latex: "c = \\frac{1}{\\sqrt{\\epsilon_0 \\mu_0}}" }],
@@ -183,8 +217,15 @@ const ExplainerTokenizer = {
             'mu_0': [{ name: "Ampere's Law", latex: "\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J} + \\mu_0 \\epsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}" }, { name: "Speed of Light Relation", latex: "c = \\frac{1}{\\sqrt{\\epsilon_0 \\mu_0}}" }]
         };
 
+        const allowAmbiguousConstant = (sym) => {
+            if (!ambiguousConstants.has(sym)) return true;
+            if (sym === 'R') return effectiveDomain === 'thermodynamics';
+            if (sym === 'e') return effectiveDomain === 'electromagnetism' || effectiveDomain === 'quantum_mechanics';
+            return false;
+        };
+
         for (const [key, details] of Object.entries(constants)) {
-            if (details.symbol === symbol || details.symbol === cleanSymbol) {
+            if ((details.symbol === symbol || details.symbol === cleanSymbol) && allowAmbiguousConstant(details.symbol)) {
                 return {
                     name: details.name,
                     type: 'constant',
@@ -269,8 +310,17 @@ const ExplainerTokenizer = {
                      .replace(/\\varsigma(?![a-zA-Z])/g, '\\sigma');
         
         // 1. Syntactic / Structural Anchor Detection (Rule-Based overrides)
-        if (/(?:D|\\partial|\\gamma|\\Gamma|g|R|G|W|B)_(?:\\mu|\\nu|\\alpha|\\beta|\\sigma|\\rho)/.test(latex) || /(?:D|\\partial|\\gamma|\\Gamma|g|R|G|W|B)\^(?:\\mu|\\nu|\\alpha|\\beta|\\sigma|\\rho)/.test(latex)) {
+        if (/(?:G|R|g|T|\\eta)_(?:\{?\s*(?:\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma)\s*(?:\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma)\s*\}?)|\\Gamma\^|ds\^2\s*=|\\Lambda\s*g_|\br_s\b/.test(latex)) {
+            return 'relativity';
+        }
+        if (/F_(?:\{?\s*(?:\\mu|\\nu|\\alpha|\\beta)\s*(?:\\mu|\\nu|\\alpha|\\beta)\s*\}?)|F\^(?:\{?\s*(?:\\mu|\\nu|\\alpha|\\beta)\s*(?:\\mu|\\nu|\\alpha|\\beta)\s*\}?)/.test(latex)) {
+            return 'electromagnetism';
+        }
+        if (/(?:D|\\gamma|W|B)_(?:\{?(?:\\mu|\\nu|\\alpha|\\beta)\}?)|(?:D|\\gamma|W|B)\^(?:\{?(?:\\mu|\\nu|\\alpha|\\beta)\}?)|\\bar\{\\psi\}/.test(latex)) {
             return 'quantum_mechanics';
+        }
+        if (/\\frac\{D\\mathbf\{u\}\}\{Dt\}|\\nabla\^2\s*\\mathbf\{u\}|\bRe\b/.test(latex)) {
+            return 'fluid_dynamics';
         }
         
         // Vector calculus / Stokes' / Curl / Circulation: \oint_C, \iint_S, \nabla \times
@@ -496,7 +546,7 @@ const ExplainerTokenizer = {
 
         let text = latex.trim();
 
-        const constantSubscriptRegex = /\\(epsilon|mu|k|a|m|g|G|N)_(?:0|\{0\}|B|\{B\}|e|\{e\}|p|\{p\}|n|\{n\}|F|\{F\}|A|\{A\})(?![a-zA-Z])/g;
+        const constantSubscriptRegex = /(?:\\(epsilon|mu)_(?:0|\{0\})|\b(k)_(?:B|\{B\})|\b(m)_(?:e|\{e\}|p|\{p\}|n|\{n\})|\b(a)_(?:0|\{0\})|\b(N)_(?:A|\{A\})|\b(R)_(?:\\infty|\{\\infty\})|\b(r)_(?:s|\{s\}))(?![a-zA-Z])/g;
         let constMatch;
         while ((constMatch = constantSubscriptRegex.exec(text)) !== null) {
             const fullMatch = constMatch[0];
@@ -505,6 +555,25 @@ const ExplainerTokenizer = {
             const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             const regex = new RegExp(escaped, 'g');
             text = text.replace(regex, ' ');
+        }
+
+        // Extract canonical relativistic & field-theory indexed tensors BEFORE generic subscript stripping
+        const tensorRegex = /\\Gamma\^\{?\\[a-zA-Z]+\}?_\{[^}]+\}|\\gamma\^\{?\\(?:mu|nu|alpha|beta)\}?\b|(?:\\eta|\b(?:G|R|g|T|F))(_|\^)\{\s*\\(?:mu|nu|alpha|beta|rho|sigma)\s*\\(?:mu|nu|alpha|beta|rho|sigma)\s*\}/g;
+        const tensorMatches = [...text.matchAll(tensorRegex)];
+        for (const tMatch of tensorMatches) {
+            const rawTensor = tMatch[0];
+            let canonicalTensor = rawTensor.replace(/\s+/g, '');
+            if (canonicalTensor.startsWith('\\Gamma^')) {
+                canonicalTensor = '\\Gamma^\\lambda_{\\mu\\nu}';
+            } else if (canonicalTensor.startsWith('\\gamma^')) {
+                canonicalTensor = '\\gamma^\\mu';
+            } else {
+                canonicalTensor = canonicalTensor
+                    .replace(/([_^])\{\\(?:alpha|beta|mu|nu|rho|sigma)\\(?:alpha|beta|mu|nu|rho|sigma)\}/, '$1{\\mu\\nu}');
+            }
+            addToken(canonicalTensor, canonicalTensor === '\\gamma^\\mu' ? 'operator' : 'variable');
+            const escaped = rawTensor.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
 
         const integralBoundaryRegex = /\\(int|oint|iint|iiint)_\{?([a-zA-Z0-9]+)\}?/g;
@@ -584,16 +653,17 @@ const ExplainerTokenizer = {
             text = text.replace(regex, ' ');
         }
 
+        // Preserve \dot and \ddot so dotRegex extracts generalized velocities/accelerations cleanly
         let hasStyles = true;
         while (hasStyles) {
-            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
+            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|underline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
             if (nextText === text) {
                 hasStyles = false;
             } else {
                 text = nextText;
             }
         }
-        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
+        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|underline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
 
         const spacetimeDerivRegex = /\\partial_(?:\\mu|\\nu|\\alpha|\\beta|[a-zA-Z0-9])|\\partial\^(?:\\mu|\\nu|\\alpha|\\beta|[a-zA-Z0-9])/g;
         const spaceMatches = [...text.matchAll(spacetimeDerivRegex)];
@@ -699,9 +769,12 @@ const ExplainerTokenizer = {
             text = text.replace(regex, ' ');
         }
 
+        // Only auto-consume unambiguous physical constants here so single letters (R, F, g, e, k, N) remain contextual variables
+        const ambiguousExtractConstants = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
         const constants = (typeof window !== 'undefined' && window.PHYSICS_CONSTANTS) || {};
         for (const [key, details] of Object.entries(constants)) {
             const sym = details.symbol;
+            if (ambiguousExtractConstants.has(sym)) continue;
             if (this.latexContainsSymbol(text, sym)) {
                 addToken(sym, 'constant');
                 let pattern;
@@ -737,7 +810,7 @@ const ExplainerTokenizer = {
             '\\iff', '\\implies', '\\impliedby', '\\Rightarrow', '\\Leftarrow', '\\Leftrightarrow',
             '\\land', '\\lor', '\\neg', '\\lnot', '\\top', '\\bot',
             '\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\partial', '\\nabla', '\\Delta',
-            '\\sqrt', '\\Tr', '\\det',
+            '\\sqrt', '\\Tr', '\\det', '\\ln', '\\log', '\\exp', '\\sin', '\\cos', '\\tan', '\\lim',
             '\\approx', '\\equiv', '\\sim', '\\simeq', '\\cong', '\\propto', '\\asymp', '\\doteq',
             '\\le', '\\ge', '\\leq', '\\geq', '\\ne', '\\neq', '\\ll', '\\gg', '\\pm', '\\mp', '\\to', '\\mapsto'
         ];

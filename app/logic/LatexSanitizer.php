@@ -385,7 +385,16 @@ class LatexSanitizer
         $limits = "Subject to boundary constraints where field quantities decay or approach stationary states.";
 
         // 1. Classical Mechanics & Force / Acceleration / Newton's Second Law
-        if (strpos($canonical, 'f=m') !== false || strpos($canonical, 'f=ma') !== false || (strpos($canonical, 'f=') !== false && (strpos($canonical, 'd^2') !== false || strpos($canonical, 'dt^2') !== false))) {
+        if (
+            strpos($canonical, 'f=ma') !== false
+            || (strpos($canonical, 'f=') !== false && (
+                strpos($canonical, 'd^2') !== false
+                || strpos($canonical, 'dt^2') !== false
+                || strpos($canonical, 'dv/dt') !== false
+                || strpos($canonical, 'dp/dt') !== false
+                || strpos($canonical, 'ddot') !== false
+            ))
+        ) {
             $title = "Newton's Second Law of Motion (Differential Form)";
             $intro = "Relates the net vector force acting on a particle to its mass and the second time derivative of position (acceleration).";
             $summary = "The net vector force equals mass times instantaneous acceleration: \\mathbf{F} = m \\frac{d^2 \\mathbf{r}}{dt^2}.";
@@ -417,7 +426,12 @@ class LatexSanitizer
                 $symmetry = "Preserves gauge symmetry under electromagnetic gauge transformations.";
                 $limits = "In vacuum with zero current density (\\mathbf{J}=0, \\partial \\mathbf{E}/\\partial t = 0), the curl vanishes.";
             }
-        } elseif (strpos($canonical, 'delta') !== false || strpos($canonical, '\delta') !== false || strpos($latex, '\delta') !== false || strpos(strtolower($latex), 'bounded') !== false || strpos(strtolower($latex), 'field') !== false) {
+        } elseif (
+            strpos($canonical, 'delta^2s') !== false
+            || strpos($latex, '\\delta^2') !== false
+            || strpos($canonical, 'delta^2') !== false
+            || strpos(strtolower($latex), 'bounded') !== false
+        ) {
             $isField = (strpos(strtolower($latex), 'field') !== false || strpos($canonical, 'phi') !== false || strpos($canonical, 'psi') !== false);
             $title = $isField ? 'Second Variation of Action in Field Theory ($\delta^2 S_{\text{field}}$)' : 'Second Variation of Action / Entropy Stability ($\delta^2 S_{\text{bounded}}$)';
             $intro = $isField

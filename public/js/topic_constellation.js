@@ -316,7 +316,13 @@
         // Hero Math
         if (data.hero_math) {
             hudEquationDisplay.innerHTML = data.hero_math;
-            hudBtnExplainer.href = `/physics/equation-explainer?id=${slug}`;
+            if (data.hero_formula_id) {
+                hudBtnExplainer.href = `/physics/equation-explainer?id=${encodeURIComponent(data.hero_formula_id)}&subtopic=${encodeURIComponent(slug)}`;
+            } else if (data.hero_tex) {
+                hudBtnExplainer.href = `/physics/equation-explainer?latex=${encodeURIComponent(data.hero_tex)}&subtopic=${encodeURIComponent(slug)}`;
+            } else {
+                hudBtnExplainer.href = `/physics/equation-explainer?id=${encodeURIComponent(slug)}`;
+            }
             hudBtnExplainer.style.display = 'inline-flex';
             if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
                 MathJax.typesetPromise([hudEquationDisplay]);

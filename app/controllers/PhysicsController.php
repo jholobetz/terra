@@ -700,7 +700,11 @@ class PhysicsController
         if (!empty($id)) {
             $formula = $this->service()->getFormulaWithHierarchy($id);
             if ($formula) {
-                $subtopics = $this->service()->getSubtopicsByFormula($id);
+                $canonicalId = (string)($formula['id'] ?? $id);
+                $subtopics = $this->service()->getSubtopicsByFormula($canonicalId);
+                if (empty($subtopics) && $canonicalId !== $id) {
+                    $subtopics = $this->service()->getSubtopicsByFormula($id);
+                }
             }
         }
         
@@ -1153,8 +1157,9 @@ class PhysicsController
         $limit = isset($_GET['limit']) && is_numeric($_GET['limit'])
             ? max(1, min(50, (int)$_GET['limit']))
             : 10;
+        $type = is_string($_GET['type'] ?? null) ? $_GET['type'] : 'all';
         
-        $results = $this->service()->searchContent($query, $limit);
+        $results = $this->service()->searchContent($query, $limit, $type);
         echo json_encode($results);
     }
 
@@ -1525,27 +1530,83 @@ class PhysicsController
             }
         }
 
+        // Resolve canonical formula ID + raw TeX for Orbital Menu "Dissect Equation" action
+        $extractHeroTex = static function (string $rawHeroMath): string {
+            if ($rawHeroMath === '') return '';
+            if (preg_match('/data-tex="([^"]+)"/i', $rawHeroMath, $m)) {
+                $decoded = $m[1];
+                while (str_contains($decoded, '&')) {
+                    $prev = $decoded;
+                    $decoded = html_entity_decode($decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    if ($decoded === $prev) break;
+                }
+                return trim($decoded);
+            }
+            $stripped = trim(strip_tags($rawHeroMath));
+            return trim($stripped, "$ \t\n\r\0\x0B");
+        };
+
+        $resolveHeroFormulaTarget = function (array $sub, string $subSlug) use ($extractHeroTex): array {
+            $heroTex = $extractHeroTex((string)($sub['hero_math'] ?? ''));
+            $normHero = $heroTex !== '' ? $this->service()->normalizeLatex($heroTex) : '';
+            $fids = is_array($sub['formula_ids'] ?? null) ? $sub['formula_ids'] : [];
+            $firstValidId = '';
+
+            foreach ($fids as $fid) {
+                if (!is_string($fid) || trim($fid) === '') continue;
+                $loaded = $this->service()->loadFormula($fid);
+                if (!$loaded || empty($loaded['id'])) continue;
+                $cid = (string)$loaded['id'];
+                if ($firstValidId === '') {
+                    $firstValidId = $cid;
+                }
+                if ($normHero !== '') {
+                    $eqTex = (string)($loaded['latex_source'] ?? $loaded['equation'] ?? '');
+                    if ($eqTex !== '' && !str_starts_with(trim($eqTex), '<svg') && $this->service()->normalizeLatex($eqTex) === $normHero) {
+                        return ['id' => $cid, 'tex' => $heroTex];
+                    }
+                }
+            }
+
+            if ($firstValidId !== '') {
+                return ['id' => $firstValidId, 'tex' => $heroTex];
+            }
+
+            $slugFormula = $this->service()->loadFormula($subSlug);
+            if ($slugFormula && !empty($slugFormula['id'])) {
+                return ['id' => (string)$slugFormula['id'], 'tex' => $heroTex];
+            }
+
+            return ['id' => '', 'tex' => $heroTex];
+        };
+
         // Construct subtopics lookup map for subtopic card details
         $subtopicsMap = [];
         if (!empty($targetSlugs)) {
             foreach ($targetSlugs as $subSlug => $_) {
                 $sub = $content['subtopics'][$subSlug] ?? null;
                 if (!is_array($sub)) continue;
+                $heroTarget = $resolveHeroFormulaTarget($sub, (string)$subSlug);
                 $subtopicsMap[$subSlug] = [
                     'title' => $sub['title'] ?? $subSlug,
                     'snippet' => $sub['snippet'] ?? '',
                     'snippet_svg' => $wrapVariableTriggers($inlineSvgFunc($sub['snippet_svg'] ?? '')),
-                    'hero_math' => $inlineSvgFunc($sub['hero_math'] ?? '')
+                    'hero_math' => $inlineSvgFunc($sub['hero_math'] ?? ''),
+                    'hero_formula_id' => $heroTarget['id'],
+                    'hero_tex' => $heroTarget['tex'],
                 ];
             }
         } else {
             foreach ($content['subtopics'] as $subSlug => $sub) {
                 if (!is_array($sub)) continue;
+                $heroTarget = $resolveHeroFormulaTarget($sub, (string)$subSlug);
                 $subtopicsMap[$subSlug] = [
                     'title' => $sub['title'] ?? $subSlug,
                     'snippet' => $sub['snippet'] ?? '',
                     'snippet_svg' => $wrapVariableTriggers($inlineSvgFunc($sub['snippet_svg'] ?? '')),
-                    'hero_math' => $inlineSvgFunc($sub['hero_math'] ?? '')
+                    'hero_math' => $inlineSvgFunc($sub['hero_math'] ?? ''),
+                    'hero_formula_id' => $heroTarget['id'],
+                    'hero_tex' => $heroTarget['tex'],
                 ];
             }
         }
@@ -1640,8 +1701,27 @@ class PhysicsController
         $subtopicVariables = \app\logic\VariableAggregator::buildSubtopicVariables($subtopic);
 
         require_once __DIR__ . '/../logic/LabToolsLauncher.php';
-        $firstParent = !empty($parents) ? (is_array($parents) ? reset($parents) : (string)$parents) : '';
-        $labLauncher = \app\logic\LabToolsLauncher::resolve($slug, $firstParent);
+        $hubParentSlug = '';
+        if (!empty($breadcrumbs) && is_array($breadcrumbs)) {
+            foreach ($breadcrumbs as $crumb) {
+                if (isset($crumb['url']) && strpos($crumb['url'], '/physics/topic/') === 0) {
+                    $hubParentSlug = str_replace('/physics/topic/', '', (string)$crumb['url']);
+                    break;
+                }
+                if (!empty($crumb['is_multi']) && !empty($crumb['links']) && is_array($crumb['links'])) {
+                    foreach ($crumb['links'] as $link) {
+                        if (isset($link['url']) && strpos($link['url'], '/physics/topic/') === 0) {
+                            $hubParentSlug = str_replace('/physics/topic/', '', (string)$link['url']);
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+        if ($hubParentSlug === '' && !empty($parents)) {
+            $hubParentSlug = is_array($parents) ? (string)reset($parents) : (string)$parents;
+        }
+        $labLauncher = \app\logic\LabToolsLauncher::resolve($slug, $hubParentSlug);
 
         $this->renderWithLayout('physics/subtopic', array_merge($subtopic, [
             'slug' => $slug,
@@ -1967,6 +2047,7 @@ class PhysicsController
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
             PROJECT_ROOT . '/app/config/variable_registry.json',
+            PROJECT_ROOT . '/app/config/content/formula_aliases.json',
             PROJECT_ROOT . '/app/config/content/categories.json',
             PROJECT_ROOT . "/app/config/content/topics/{$slug}.json",
             PROJECT_ROOT . "/app/config/content/{$slug}.json",

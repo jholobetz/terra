@@ -373,7 +373,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             }
             debounceTimer = setTimeout(async () => {
                 try {
-                    const res = await fetch(`/physics/api/search?q=${encodeURIComponent(q)}&limit=8`);
+                    const res = await fetch(`/physics/api/search?q=${encodeURIComponent(q)}&limit=8&type=formula`);
                     if (!res.ok) throw new Error(`Search failed (${res.status})`);
                     const payload = await res.json();
                     const rawItems = Array.isArray(payload) ? payload : (Array.isArray(payload.results) ? payload.results : []);

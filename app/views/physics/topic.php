@@ -64,6 +64,8 @@ if (!empty($pillars) && is_array($pillars)) {
                         'pillar_narrative' => $p['narrative'] ?? '',
                         'level' => $level,
                         'hero_math' => $sub['hero_math'] ?? '',
+                        'hero_formula_id' => $sub['hero_formula_id'] ?? '',
+                        'hero_tex' => $sub['hero_tex'] ?? '',
                         'snippet' => $sub['snippet'] ?? '',
                         'snippet_svg' => $sub['snippet_svg'] ?? ''
                     ];

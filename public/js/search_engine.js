@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
             activeSearchController = null;
         }
 
-        if (query.length < 2) {
+        if (query.length < 1) {
             resetResultsPlaceholder();
             resultItems = [];
             highlightedIndex = -1;
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateHighlight();
 
                 typesetSearchResults();
-            } else {
-                // Try AI Semantic Vector Search Fallback
+            } else if (query.length >= 3) {
+                // Try AI Semantic Vector Search Fallback for multi-character conceptual queries
                 try {
                     const semRes = await fetch(`/physics/api/semantic-search?q=${encodeURIComponent(query)}&limit=8`, { signal });
                     if (semRes.ok) {

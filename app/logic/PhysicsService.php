@@ -628,20 +628,30 @@ class PhysicsService
     }
 
     /**
-     * Lazily resolves and loads an individual formula from the 256 hash-based shards.
+     * Resolves a formula alias slug to its canonical shard/database ID.
      */
-    public function loadFormula(string $fId): ?array
+    public function resolveFormulaId(string $fId): string
     {
         if ($this->formulaAliases === null) {
             $aliasPath = PROJECT_ROOT . '/app/config/content/formula_aliases.json';
             if (file_exists($aliasPath)) {
-                $this->formulaAliases = json_decode(file_get_contents($aliasPath), true) ?: [];
+                $this->formulaAliases = json_decode((string)file_get_contents($aliasPath), true) ?: [];
             } else {
                 $this->formulaAliases = [];
             }
         }
-        if (isset($this->formulaAliases[$fId])) {
-            $fId = $this->formulaAliases[$fId];
+        $trimmed = trim($fId);
+        return (string)($this->formulaAliases[$trimmed] ?? $trimmed);
+    }
+
+    /**
+     * Lazily resolves and loads an individual formula from the 256 hash-based shards.
+     */
+    public function loadFormula(string $fId): ?array
+    {
+        $fId = $this->resolveFormulaId($fId);
+        if ($fId === '') {
+            return null;
         }
 
         if (isset($this->physicsContent['formula_registry'][$fId])) {
@@ -727,6 +737,7 @@ class PhysicsService
                         if (!empty($formula['equation_svg'])) {
                             $formula['equation'] = $formula['equation_svg'];
                         }
+                        $formula['id'] = $fId;
                         $formula = $this->sanitizeFormulaText($formula);
                         $this->physicsContent['formula_registry'][$fId] = $formula;
                         return $formula;
@@ -750,6 +761,7 @@ class PhysicsService
                 $shardContent = json_decode(file_get_contents($shardPath), true) ?: [];
                 if (isset($shardContent[$fId])) {
                     $formula = $shardContent[$fId];
+                    $formula['id'] = $fId;
                     if (!empty($formula['equation'])) {
                         $formula['latex_source'] = $formula['equation'];
                     }
@@ -768,6 +780,7 @@ class PhysicsService
             $monolithic = json_decode(file_get_contents($baseDir . 'formulas.json'), true) ?: [];
             if (isset($monolithic[$fId])) {
                 $formula = $this->sanitizeFormulaText($monolithic[$fId]);
+                $formula['id'] = $fId;
                 $this->physicsContent['formula_registry'][$fId] = $formula;
                 return $formula;
             }
@@ -1130,34 +1143,22 @@ class PhysicsService
      */
     public function getFormulaWithHierarchy(string $fId): ?array
     {
-        $formula = $this->loadFormula($fId);
+        $canonicalId = $this->resolveFormulaId($fId);
+        $formula = $this->loadFormula($canonicalId);
         if (!$formula) {
             return null;
         }
 
-        $formula['id'] = $fId;
+        $canonicalId = (string)($formula['id'] ?? $canonicalId);
+        $formula['id'] = $canonicalId;
 
         // 1. Resolve Parent Formula if present
         if (!empty($formula['parent_formula_id'])) {
-            $parentId = $formula['parent_formula_id'];
+            $parentId = $this->resolveFormulaId((string)$formula['parent_formula_id']);
             $parentObj = $this->loadFormula($parentId);
 
-            if (!$parentObj) {
-                $fallbackMap = [
-                    'gauss-law-electrostatics' => 'gausss-law',
-                    'schrodinger-equation' => 'time-dependent-schrodinger-equation',
-                    'coulombs-law' => 'coulombs-law-vector-form-cf57b988',
-                    'poissons-equation' => 'poisson-equation-for-electrostatics',
-                    'maxwells-equations' => 'maxwells-equations-differential-forms-1349f485',
-                    'lorentz-transformations' => 'lorentz-transformation-matrix'
-                ];
-                if (isset($fallbackMap[$parentId])) {
-                    $parentId = $fallbackMap[$parentId];
-                    $parentObj = $this->loadFormula($parentId);
-                }
-            }
-
             if ($parentObj) {
+                $parentId = (string)($parentObj['id'] ?? $parentId);
                 $formula['parent_formula'] = [
                     'id' => $parentId,
                     'title' => $parentObj['title'] ?? 'Parent Formula',
@@ -1169,7 +1170,7 @@ class PhysicsService
 
                 // 1b. Resolve Co-Derived Siblings & Parallel Family Equations
                 $siblings = [];
-                $seenSibIds = [$fId => true, $parentId => true];
+                $seenSibIds = [$canonicalId => true, $parentId => true];
                 $parentSubs = $parentObj['subcomponents'] ?? [];
                 if (is_array($parentSubs)) {
                     foreach ($parentSubs as $sibItem) {
@@ -1609,29 +1610,321 @@ class PhysicsService
 
     /**
      * High-Performance Search Endpoint utilizing MariaDB FULLTEXT Indexing
-     * with fallback fuzzy LIKE queries and snippet highlighting.
+     * with balanced subtopic/formula quotas, 1-char symbol/constant resolution,
+     * and dedicated type='formula' autocomplete mode.
      */
-    public function searchContent(string $query, int $limit = 10): array
+    public function searchContent(string $query, int $limit = 10, string $type = 'all'): array
     {
         $cleanQuery = trim($query);
-        if (empty($cleanQuery)) {
+        if ($cleanQuery === '') {
             return ['query' => '', 'total' => 0, 'results' => []];
         }
+
+        $limit = max(1, min(50, $limit));
+        $normalizedType = strtolower(trim($type));
+        if (!in_array($normalizedType, ['all', 'formula', 'subtopic', 'constant', 'symbol'], true)) {
+            $normalizedType = 'all';
+        }
+
+        $unicodeSymbolMap = [
+            'ħ' => '\\hbar',
+            'π' => '\\pi',
+            'α' => '\\alpha',
+            'β' => '\\beta',
+            'γ' => '\\gamma',
+            'δ' => '\\delta',
+            'ε' => '\\epsilon',
+            'θ' => '\\theta',
+            'λ' => '\\lambda',
+            'μ' => '\\mu',
+            'ν' => '\\nu',
+            'ρ' => '\\rho',
+            'σ' => '\\sigma',
+            'τ' => '\\tau',
+            'φ' => '\\phi',
+            'ψ' => '\\psi',
+            'ω' => '\\omega',
+            'Ω' => '\\Omega',
+            'Λ' => '\\Lambda',
+        ];
+        $mappedSymQuery = $unicodeSymbolMap[$cleanQuery] ?? $cleanQuery;
+        $isSingleChar = mb_strlen($cleanQuery, 'UTF-8') === 1;
 
         $db = $this->app->db();
         $results = [];
         $seenSlugs = [];
+        $seenFormulaIds = [];
+
+        // Helper: search constants.json & notation.json
+        $appendConstantAndSymbolMatches = function (int $maxItems, bool $exactOnly) use (
+            &$results,
+            $cleanQuery,
+            $mappedSymQuery,
+            $normalizedType
+        ): void {
+            if ($maxItems <= 0) return;
+            $added = 0;
+            $qLower = mb_strtolower($cleanQuery, 'UTF-8');
+            $symClean = ltrim($mappedSymQuery, '\\');
+
+            if (in_array($normalizedType, ['all', 'constant'], true)) {
+                $content = $this->getPhysicsContent();
+                $constants = $content['constants'] ?? [];
+                // Exact symbol / key pass first (case-sensitive for c vs C, g vs G, h vs H)
+                foreach ([true, false] as $caseSensitivePass) {
+                    if ($caseSensitivePass === false && $exactOnly && $added > 0) break;
+                    foreach ($constants as $cKey => $cVal) {
+                        if ($added >= $maxItems) break 2;
+                        if (!is_array($cVal)) continue;
+                        $sym = (string)($cVal['symbol'] ?? '');
+                        $symBare = ltrim($sym, '\\');
+                        $name = (string)($cVal['name'] ?? $cKey);
+
+                        if ($exactOnly) {
+                            $matched = $caseSensitivePass
+                                ? ($cKey === $cleanQuery || $sym === $mappedSymQuery || $symBare === $symClean)
+                                : (mb_strtolower((string)$cKey, 'UTF-8') === $qLower || mb_strtolower($symBare, 'UTF-8') === mb_strtolower($symClean, 'UTF-8'));
+                        } else {
+                            if (!$caseSensitivePass) continue;
+                            $matched = mb_stripos($name, $cleanQuery, 0, 'UTF-8') !== false
+                                || mb_stripos((string)$cKey, $cleanQuery, 0, 'UTF-8') !== false
+                                || mb_stripos($sym, $mappedSymQuery, 0, 'UTF-8') !== false;
+                        }
+
+                        if ($matched) {
+                            $url = '/physics/constants';
+                            foreach ($results as $existing) {
+                                if (($existing['type'] ?? '') === 'constant' && ($existing['slug'] ?? '') === (string)$cKey) {
+                                    continue 2;
+                                }
+                            }
+                            $valStr = trim(($cVal['value'] ?? '') . ' ' . ($cVal['unit'] ?? ''));
+                            $desc = trim((string)($cVal['description'] ?? ''));
+                            $results[] = [
+                                'type' => 'constant',
+                                'slug' => (string)$cKey,
+                                'title' => $name . ($sym !== '' ? " ({$sym})" : ''),
+                                'snippet' => ($valStr !== '' ? "{$valStr} — " : '') . $desc,
+                                'url' => $url,
+                            ];
+                            $added++;
+                        }
+                    }
+                }
+            }
+
+            if ($added < $maxItems && in_array($normalizedType, ['all', 'symbol'], true)) {
+                $notation = $this->getNotation();
+                foreach ([true, false] as $caseSensitivePass) {
+                    if ($caseSensitivePass === false && $exactOnly && $added > 0) break;
+                    foreach ($notation as $nKey => $nVal) {
+                        if ($added >= $maxItems) break 2;
+                        if (!is_array($nVal)) continue;
+                        $desc = trim((string)($nVal['description'] ?? ''));
+                        if (str_starts_with($desc, 'Aggregated reference variable')) continue;
+                        $sym = (string)($nVal['symbol'] ?? '');
+                        $symBare = ltrim($sym, '\\');
+                        $name = (string)($nVal['name'] ?? $nKey);
+
+                        if ($exactOnly) {
+                            $matched = $caseSensitivePass
+                                ? ($nKey === $cleanQuery || $sym === $mappedSymQuery || $symBare === $symClean)
+                                : (mb_strtolower((string)$nKey, 'UTF-8') === $qLower || mb_strtolower($symBare, 'UTF-8') === mb_strtolower($symClean, 'UTF-8'));
+                        } else {
+                            if (!$caseSensitivePass) continue;
+                            $matched = mb_stripos($name, $cleanQuery, 0, 'UTF-8') !== false
+                                || mb_stripos((string)$nKey, $cleanQuery, 0, 'UTF-8') !== false
+                                || mb_stripos($sym, $mappedSymQuery, 0, 'UTF-8') !== false;
+                        }
+
+                        if ($matched) {
+                            foreach ($results as $existing) {
+                                if (($existing['type'] ?? '') === 'symbol' && ($existing['slug'] ?? '') === (string)$nKey) {
+                                    continue 2;
+                                }
+                            }
+                            $unit = trim((string)($nVal['unit'] ?? ''));
+                            $results[] = [
+                                'type' => 'symbol',
+                                'slug' => (string)$nKey,
+                                'title' => $name . ($sym !== '' ? " ({$sym})" : ''),
+                                'snippet' => ($unit !== '' ? "[{$unit}] " : '') . $this->buildSafeSearchSnippet($desc, $cleanQuery),
+                                'url' => '/physics/symbols#' . rawurlencode((string)$nKey),
+                            ];
+                            $added++;
+                        }
+                    }
+                }
+            }
+        };
+
+        // Single-character queries resolve exact fundamental constants and physical symbols cleanly
+        if ($isSingleChar) {
+            if ($normalizedType !== 'formula' && $normalizedType !== 'subtopic') {
+                $appendConstantAndSymbolMatches($limit, true);
+            }
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
+        }
+
+        // Helper: search Formulas (MariaDB primary + reverse LaTeX + alias/shard fallback)
+        $appendFormulaMatches = function (int $formulaLimit) use (
+            &$results,
+            &$seenFormulaIds,
+            $db,
+            $cleanQuery
+        ): void {
+            if ($formulaLimit <= 0) return;
+
+            // 1. Direct LaTeX structural lookup when query contains equation/TeX syntax
+            if (strpbrk($cleanQuery, '=\\^_{}') !== false) {
+                try {
+                    $latexMatch = $this->searchFormulaByLatex($cleanQuery);
+                    if (!empty($latexMatch['id']) && !isset($seenFormulaIds[$latexMatch['id']])) {
+                        $fid = (string)$latexMatch['id'];
+                        $seenFormulaIds[$fid] = true;
+                        $eqRaw = (string)($latexMatch['latex_source'] ?? $latexMatch['equation'] ?? '');
+                        $results[] = [
+                            'type' => 'formula',
+                            'id' => $fid,
+                            'slug' => $fid,
+                            'title' => $latexMatch['title'] ?? $fid,
+                            'equation' => str_starts_with(trim($eqRaw), '<svg') ? '' : $eqRaw,
+                            'snippet' => $this->buildSafeSearchSnippet((string)($latexMatch['conceptual_definition'] ?? $latexMatch['description'] ?? ''), $cleanQuery),
+                            'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    // Non-fatal
+                }
+            }
+
+            $remainingFormulas = $formulaLimit - count($seenFormulaIds);
+            if ($remainingFormulas <= 0) return;
+
+            $likeParam = '%' . $cleanQuery . '%';
+            $prefixParam = $cleanQuery . '%';
+            $fetchedRows = [];
+            try {
+                $fetchedRows = $db->runQuery(
+                    "SELECT id, title, equation, conceptual_definition
+                     FROM formulas
+                     WHERE title LIKE ? OR id LIKE ? OR equation LIKE ? OR conceptual_definition LIKE ?
+                     ORDER BY
+                        CASE
+                            WHEN id = ? THEN 0
+                            WHEN title = ? THEN 1
+                            WHEN title LIKE ? THEN 2
+                            WHEN id LIKE ? THEN 3
+                            WHEN equation LIKE ? THEN 4
+                            ELSE 5
+                        END ASC,
+                        CASE WHEN id NOT LIKE '%-________' THEN 0 ELSE 1 END ASC,
+                        CHAR_LENGTH(title) ASC
+                     LIMIT {$remainingFormulas}",
+                    [
+                        $likeParam, $likeParam, $likeParam, $likeParam,
+                        $cleanQuery, $cleanQuery, $prefixParam, $prefixParam, $likeParam,
+                    ]
+                )->fetchAll();
+            } catch (\Throwable $e) {
+                // Offline shard fallback via graph node metadata if DB is unavailable
+                $graphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json';
+                if (file_exists($graphPath)) {
+                    $graph = json_decode((string)file_get_contents($graphPath), true) ?: [];
+                    foreach (($graph['nodes'] ?? []) as $gid => $gnode) {
+                        if (count($fetchedRows) >= $remainingFormulas) break;
+                        if (
+                            stripos((string)($gnode['title'] ?? ''), $cleanQuery) !== false
+                            || stripos((string)$gid, $cleanQuery) !== false
+                            || stripos((string)($gnode['equation'] ?? ''), $cleanQuery) !== false
+                        ) {
+                            $fetchedRows[] = [
+                                'id' => $gid,
+                                'title' => $gnode['title'] ?? $gid,
+                                'equation' => $gnode['equation'] ?? '',
+                                'conceptual_definition' => $gnode['summary'] ?? '',
+                            ];
+                        }
+                    }
+                }
+            }
+
+            foreach ($fetchedRows as $f) {
+                $fid = (string)($f['id'] ?? '');
+                if ($fid === '' || isset($seenFormulaIds[$fid])) continue;
+                $seenFormulaIds[$fid] = true;
+                $results[] = [
+                    'type' => 'formula',
+                    'id' => $fid,
+                    'slug' => $fid,
+                    'title' => $f['title'] ?? $fid,
+                    'equation' => $f['equation'] ?? '',
+                    'snippet' => $this->buildSafeSearchSnippet((string)($f['conceptual_definition'] ?? ''), $cleanQuery),
+                    'url' => '/physics/equation-explainer?id=' . $fid,
+                ];
+            }
+
+            // Alias slug fallback when explicit slug/alias query returned 0 DB hits
+            if (empty($seenFormulaIds)) {
+                $slugCandidate = strtolower((string)preg_replace('/[^a-zA-Z0-9-]+/', '-', $cleanQuery));
+                $resolvedAlias = $this->resolveFormulaId($slugCandidate);
+                if ($resolvedAlias !== '' && $resolvedAlias !== $slugCandidate) {
+                    $aliasFormula = $this->loadFormula($resolvedAlias);
+                    if ($aliasFormula && !empty($aliasFormula['id'])) {
+                        $fid = (string)$aliasFormula['id'];
+                        $seenFormulaIds[$fid] = true;
+                        $eqRaw = (string)($aliasFormula['latex_source'] ?? $aliasFormula['equation'] ?? '');
+                        $results[] = [
+                            'type' => 'formula',
+                            'id' => $fid,
+                            'slug' => $fid,
+                            'title' => $aliasFormula['title'] ?? $fid,
+                            'equation' => str_starts_with(trim($eqRaw), '<svg') ? '' : $eqRaw,
+                            'snippet' => $this->buildSafeSearchSnippet((string)($aliasFormula['conceptual_definition'] ?? $aliasFormula['description'] ?? ''), $cleanQuery),
+                            'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
+                        ];
+                    }
+                }
+            }
+        };
+
+        // Dedicated formula autocomplete mode (Universe Graph, Lineage Graph, Equation Explainer)
+        if ($normalizedType === 'formula') {
+            $appendFormulaMatches($limit);
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
+        }
+
+        if ($normalizedType === 'constant' || $normalizedType === 'symbol') {
+            $appendConstantAndSymbolMatches($limit, false);
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
+        }
+
+        // Balanced quota for global 'all' search so subtopics never starve formulas
+        $subtopicQuota = ($normalizedType === 'subtopic')
+            ? $limit
+            : max(1, (int)ceil($limit * 0.5));
 
         // 1. Search Subtopics (Primary Encyclopedia Articles) via MariaDB FULLTEXT / LIKE
         try {
-            $maxLimit = (int)$limit;
             $rows = $db->runQuery(
                 "SELECT slug, title, content, 
                         MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE) AS score
                  FROM subtopics 
                  WHERE MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)
                  ORDER BY score DESC 
-                 LIMIT {$maxLimit}",
+                 LIMIT {$subtopicQuota}",
                 [$cleanQuery, $cleanQuery]
             )->fetchAll();
 
@@ -1641,7 +1934,7 @@ class PhysicsService
                     "SELECT slug, title, content, 1.0 AS score
                      FROM subtopics
                      WHERE title LIKE ? OR content LIKE ?
-                     LIMIT {$maxLimit}",
+                     LIMIT {$subtopicQuota}",
                     [$likeParam, $likeParam]
                 )->fetchAll();
             }
@@ -1667,7 +1960,7 @@ class PhysicsService
             $content = $this->getPhysicsContent();
             $allSubtopics = $content['subtopics'] ?? [];
             foreach ($allSubtopics as $slug => $st) {
-                if (count($results) >= $limit) break;
+                if (count($results) >= $subtopicQuota) break;
                 if (isset($seenSlugs[$slug])) continue;
                 if (stripos($st['title'] ?? '', $cleanQuery) !== false || stripos($st['content'] ?? '', $cleanQuery) !== false) {
                     $seenSlugs[$slug] = true;
@@ -1682,15 +1975,23 @@ class PhysicsService
             }
         }
 
-        // 2. Search Topics / Subject Hubs if space remains
-        if (count($results) < $limit) {
+        if ($normalizedType === 'subtopic') {
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
+        }
+
+        // 2. Search Topics / Subject Hubs (capped so formulas still receive room)
+        $topicCap = min(2, max(0, $limit - count($results) - 2));
+        if ($topicCap > 0) {
             try {
-                $remaining = (int)$limit - count($results);
                 $topicRows = $db->runQuery(
                     "SELECT slug, title, description 
                      FROM topics 
                      WHERE title LIKE ? OR description LIKE ?
-                     LIMIT {$remaining}",
+                     LIMIT {$topicCap}",
                     ['%' . $cleanQuery . '%', '%' . $cleanQuery . '%']
                 )->fetchAll();
 
@@ -1708,38 +2009,21 @@ class PhysicsService
             }
         }
 
-        // 3. Search Formulas if room available
+        // 3. Search Formulas with guaranteed remaining slots
         if (count($results) < $limit) {
-            $remaining = max(1, (int)$limit - count($results));
-            try {
-                $formulaRows = $db->runQuery(
-                    "SELECT id, title, equation, conceptual_definition 
-                     FROM formulas 
-                     WHERE title LIKE ? OR id LIKE ? OR conceptual_definition LIKE ?
-                     LIMIT {$remaining}",
-                    ['%' . $cleanQuery . '%', '%' . $cleanQuery . '%', '%' . $cleanQuery . '%']
-                )->fetchAll();
+            $formulaSlots = max(1, $limit - count($results));
+            $appendFormulaMatches($formulaSlots);
+        }
 
-                foreach ($formulaRows as $f) {
-                    $results[] = [
-                        'type' => 'formula',
-                        'id' => $f['id'],
-                        'slug' => $f['id'],
-                        'title' => $f['title'],
-                        'equation' => $f['equation'] ?? '',
-                        'snippet' => $this->buildSafeSearchSnippet((string)($f['conceptual_definition'] ?? ''), $cleanQuery),
-                        'url' => '/physics/equation-explainer?id=' . $f['id']
-                    ];
-                }
-            } catch (\Throwable $e) {
-                // Ignore formula fallback errors
-            }
+        // 4. Append Fundamental Constants & Notation Symbols if room remains
+        if (count($results) < $limit) {
+            $appendConstantAndSymbolMatches($limit - count($results), false);
         }
 
         return [
             'query' => $cleanQuery,
             'total' => count($results),
-            'results' => $results
+            'results' => array_slice($results, 0, $limit)
         ];
     }
 

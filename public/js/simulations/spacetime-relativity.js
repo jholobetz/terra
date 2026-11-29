@@ -77,8 +77,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Main render and physics loop
     function loop(timestamp) {
-        // Calculate delta time
-        const dt = (timestamp - lastTimestamp) / 1000;
+        // Clamp delta time to prevent jumps on tab return
+        const dt = Math.min(0.05, Math.max(0, (timestamp - lastTimestamp) / 1000));
         lastTimestamp = timestamp;
 
         if (isAnimating) {

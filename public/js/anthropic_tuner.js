@@ -576,18 +576,19 @@ function drawPlanetaryViewport(x, y, w, h) {
     ctx.font = "12px Space Grotesk, sans-serif";
     ctx.fillText("II. SOLAR SYSTEM SCALE", x + 15, 25);
 
-    // Gravity orbit scale
-    // If G is too strong, orbit decays and planet collapses into star
+    // Circular Keplerian orbit at fixed specific angular momentum: r_orb = l^2 / (G M_*) ∝ G^-1
+    // Log-compressed onto viewport so G tuning smoothly contracts/expands the planetary orbit
     const G = dialG;
     let baseOrbitR = 60.0;
-    let planetR = baseOrbitR;
+    let scaledOrbitR = Math.max(20.0, Math.min(Math.min(w, h) * 0.43, baseOrbitR * Math.pow(G, -0.22)));
+    let planetR = scaledOrbitR;
 
     if (G > 150.0) {
         // Gravity too strong, orbit spirals into collapse
-        planetR = Math.max(baseOrbitR - simTime * 0.4 % baseOrbitR, 16);
+        planetR = Math.max(scaledOrbitR - (simTime * 0.4 % scaledOrbitR), 16);
     } else if (G < 0.005) {
         // Gravity too weak, planet flies out
-        planetR = baseOrbitR + simTime * 1.5;
+        planetR = scaledOrbitR + simTime * 1.5;
     }
 
     // Orbit path
@@ -649,10 +650,9 @@ function drawStellarViewport(x, y, w, h) {
     ctx.font = "12px Space Grotesk, sans-serif";
     ctx.fillText("III. STELLAR PRESSURE BALANCE", x + 15, 25);
 
-    // Gravity pull inward = G * mp²
-    // Radiation pressure outward = alpha² * me * c² (Rydberg energy)
-    const gravityIn = dialG * Math.pow(dialMp, 2);
-    const radiationOut = Math.pow(dialAlpha, 2) * dialMe * Math.pow(dialC, 2);
+    // Hydrostatic / quantum degeneracy & radiative support vs gravitational compression (including ħ^3/2 Chandrasekhar scaling)
+    const gravityIn = Math.pow(dialG, 1.5) * Math.pow(dialMp, 2);
+    const radiationOut = Math.pow(dialHbar, 1.5) * Math.pow(dialC, 1.5) * Math.pow(dialAlpha, 0.5) / Math.pow(dialMe, 0.25);
     
     // Balance ratio
     const ratio = radiationOut / gravityIn;

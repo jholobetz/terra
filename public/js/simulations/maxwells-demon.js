@@ -46,10 +46,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Simulation states
     let mode = 'auto';
+    let isPlaying = true;
     let baseTemp = 3.0;
     let gateOpen = false;
     let gateTargetHeight = 0; // 0 for closed, 1 for open
-    let gateCurrentHeight = 0; // sliding door interpolation
+    let gateCurrentHeight = 0; // sliding door open fraction (0 = shut, 1 = wide open)
 
     // Demon variables
     let bitsStored = 0;
@@ -179,51 +180,37 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode !== 'auto') return;
 
         const avgSpeed = getAverageSpeed();
-        let shouldOpen = false;
+        let wantedScore = 0;
+        let unwantedScore = 0;
 
-        // Demon monitors particles within 45px of the gate
-        const monitorRange = 45;
+        // Demon monitors particles within 42px of the gate
+        const monitorRange = 42;
 
         for (let p of particles) {
             const dx = p.x - midX;
-            const dy = p.y - (gateTop + gateHeight / 2);
-            
+
             // Check if particle is inside gate y-channel and close to midX
             if (p.y >= gateTop && p.y <= gateBottom && Math.abs(dx) < monitorRange) {
                 const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+                const weight = 1.0 - Math.abs(dx) / monitorRange;
 
-                // Case 1: Fast particle on the right moving left
+                // Desirable: Fast particle on the right moving left -> Chamber A (Hot)
                 if (dx > 0 && p.vx < 0 && speed > avgSpeed * 1.05) {
-                    shouldOpen = true;
-                    // Write '1' (hot decision bit) if it successfully crosses
-                    if (p.x + p.vx < midX && !p.hasCrossed) {
-                        bitsStored++;
-                        bitsHistory.push('1');
-                        p.hasCrossed = true;
-                    }
+                    wantedScore += weight;
                 }
-                // Case 2: Slow particle on the left moving right
+                // Desirable: Slow particle on the left moving right -> Chamber B (Cold)
                 else if (dx < 0 && p.vx > 0 && speed < avgSpeed * 0.95) {
-                    shouldOpen = true;
-                    // Write '0' (cold decision bit) if it successfully crosses
-                    if (p.x + p.vx > midX && !p.hasCrossed) {
-                        bitsStored++;
-                        bitsHistory.push('0');
-                        p.hasCrossed = true;
-                    }
+                    wantedScore += weight;
                 }
-            } else {
-                p.hasCrossed = false; // Reset crossing tag when out of range
+                // Undesirable: Fast particle on the left moving right or slow particle on the right moving left
+                else if ((dx < 0 && p.vx > 0 && speed >= avgSpeed * 0.95) ||
+                         (dx > 0 && p.vx < 0 && speed <= avgSpeed * 1.05)) {
+                    unwantedScore += weight * 1.15;
+                }
             }
         }
 
-        // Limit memory history size
-        if (bitsHistory.length > 18) {
-            bitsHistory.shift();
-        }
-
-        bitCountVal.innerText = bitsStored;
-        gateOpen = shouldOpen;
+        gateOpen = wantedScore > 0 && wantedScore >= unwantedScore;
     }
 
     // Resolves particle-particle elastic collisions
@@ -268,15 +255,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Perform integration and boundary collisions
     function stepPhysics(dt) {
-        // Interpolate gate slider position
+        // Interpolate gate open fraction (0 = shut at midGateY, 1 = wide open [gateTop, gateBottom])
         gateTargetHeight = gateOpen ? 1.0 : 0.0;
-        gateCurrentHeight += (gateTargetHeight - gateCurrentHeight) * 0.25;
+        gateCurrentHeight += (gateTargetHeight - gateCurrentHeight) * 0.35;
 
-        // Current visual gate opening channel
-        const currentOpenTop = gateTop + (gateHeight / 2) * gateCurrentHeight;
-        const currentOpenBottom = gateBottom - (gateHeight / 2) * gateCurrentHeight;
+        const midGateY = (gateTop + gateBottom) / 2;
+        const halfAperture = (gateHeight / 2) * gateCurrentHeight;
+        const currentOpenTop = midGateY - halfAperture;
+        const currentOpenBottom = midGateY + halfAperture;
 
         for (let p of particles) {
+            const prevX = p.x;
+
             // Integrate
             p.x += p.vx * dt;
             p.y += p.vy * dt;
@@ -287,18 +277,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.y - p.radius < 10) { p.y = 10 + p.radius; p.vy *= -1; }
             if (p.y + p.radius > canvas.height - 10) { p.y = canvas.height - 10 - p.radius; p.vy *= -1; }
 
-            // Middle Divider wall collisions
-            const prevX = p.x - p.vx * dt;
-            
-            // If particle crossed divider boundary mid-step
-            if ((prevX < midX && p.x + p.radius > midX) || (prevX > midX && p.x - p.radius < midX)) {
-                // Check if it is inside the CURRENT gate opening channel
-                const insideGate = p.y >= currentOpenTop && p.y <= currentOpenBottom;
-                
+            // Middle Divider wall collisions & Landauer bit registration on actual crossing
+            const hitFromLeft = prevX < midX && p.x + p.radius >= midX;
+            const hitFromRight = prevX > midX && p.x - p.radius <= midX;
+
+            if (hitFromLeft || hitFromRight) {
+                const insideGate = gateCurrentHeight > 0.2 &&
+                                   (p.y - p.radius >= currentOpenTop - 2) &&
+                                   (p.y + p.radius <= currentOpenBottom + 2);
+
                 if (!insideGate) {
-                    // Solid wall collision: reflect
+                    // Solid wall or closed gate collision: reflect
                     p.vx *= -1;
-                    p.x = prevX; // reset position to avoid crossing solid line
+                    p.x = hitFromLeft ? (midX - p.radius - 0.5) : (midX + p.radius + 0.5);
+                } else if ((prevX < midX && p.x >= midX) || (prevX > midX && p.x <= midX)) {
+                    // Molecule genuinely crossed the open Demon aperture: record Landauer bit
+                    bitsStored++;
+                    bitsHistory.push(prevX > midX ? '1' : '0');
+                    if (bitsHistory.length > 18) bitsHistory.shift();
+                    bitCountVal.innerText = bitsStored;
                 }
             }
         }
@@ -357,7 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * 15;
         lastTimestamp = timestamp;
 
-        if (isPlaying = true) {
+        if (isPlaying) {
             simTime += dt;
             runDemonLogic();
             stepPhysics(dt);
@@ -415,9 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.strokeStyle = '#a855f7'; // Purple gate
         ctx.lineWidth = 5;
 
-        // Current gate sliding door positions
-        const openTop = gateTop + (gateHeight / 2) * gateCurrentHeight;
-        const openBottom = gateBottom - (gateHeight / 2) * gateCurrentHeight;
+        // Current gate sliding door positions (meet at midGateY when gateCurrentHeight=0, retract to gateTop/gateBottom when 1)
+        const midGateY = (gateTop + gateBottom) / 2;
+        const halfAperture = (gateHeight / 2) * gateCurrentHeight;
+        const openTop = midGateY - halfAperture;
+        const openBottom = midGateY + halfAperture;
 
         ctx.beginPath();
         ctx.moveTo(midX, gateTop);

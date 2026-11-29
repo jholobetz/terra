@@ -156,35 +156,36 @@ document.addEventListener('DOMContentLoaded', () => {
         // Eccentricity: e = sqrt(1 + 2 * ε * h² / GM²)
         let ecc = Math.sqrt(Math.max(0, 1 + (2 * specificEnergy * h_ang * h_ang) / (GM * GM)));
 
-        // Semi-major axis: a = -GM / (2 * ε)
+        // Semi-major axis: a = -GM / (2 * ε) for bound orbits
+        // Conic perigee r_peri = h² / (GM * (1 + e)) holds universally for circular, elliptical, parabolic (e=1), and hyperbolic (e>1) trajectories
         let a = specificEnergy < 0 ? -GM / (2 * specificEnergy) : Infinity;
-        let r_peri = a * (1 - ecc);
+        let r_peri = (h_ang * h_ang) / (GM * (1 + ecc));
         let r_apo = specificEnergy < 0 ? a * (1 + ecc) : Infinity;
 
         let peri_alt = r_peri - R_EARTH_KM;
         let apo_alt = specificEnergy < 0 ? (r_apo - R_EARTH_KM) : Infinity;
 
         // Badge & Color
-        if (peri_alt < 0) {
+        if (peri_alt <= 0) {
             regimeBadge.textContent = 'SUB-ORBITAL IMPACT';
             regimeBadge.style.color = '#f87171';
             regimeBadge.style.borderColor = 'rgba(239, 68, 68, 0.4)';
             regimeBadge.style.background = 'rgba(239, 68, 68, 0.15)';
+        } else if (specificEnergy >= 0) {
+            regimeBadge.textContent = Math.abs(ecc - 1.0) < 0.02 ? 'PARABOLIC ESCAPE (e ≈ 1)' : 'HYPERBOLIC ESCAPE';
+            regimeBadge.style.color = '#c084fc';
+            regimeBadge.style.borderColor = 'rgba(192, 132, 252, 0.4)';
+            regimeBadge.style.background = 'rgba(192, 132, 252, 0.15)';
         } else if (ecc < 0.03) {
             regimeBadge.textContent = 'CIRCULAR ORBIT (e ≈ 0)';
             regimeBadge.style.color = '#34d399';
             regimeBadge.style.borderColor = 'rgba(52, 211, 153, 0.4)';
             regimeBadge.style.background = 'rgba(52, 211, 153, 0.15)';
-        } else if (specificEnergy < 0) {
+        } else {
             regimeBadge.textContent = 'BOUND ELLIPTICAL ORBIT';
             regimeBadge.style.color = '#38bdf8';
             regimeBadge.style.borderColor = 'rgba(56, 189, 248, 0.4)';
             regimeBadge.style.background = 'rgba(56, 189, 248, 0.15)';
-        } else {
-            regimeBadge.textContent = 'HYPERBOLIC ESCAPE';
-            regimeBadge.style.color = '#c084fc';
-            regimeBadge.style.borderColor = 'rgba(192, 132, 252, 0.4)';
-            regimeBadge.style.background = 'rgba(192, 132, 252, 0.15)';
         }
 
         eReadout.textContent = ecc.toFixed(3);

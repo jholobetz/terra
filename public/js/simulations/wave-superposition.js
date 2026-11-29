@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
             <div style="font-size:0.75rem; color:#64748b; margin-bottom:5px;">
-                • Top: 1D Wave superposition. Adjust frequencies close to each other (e.g. 4.0 & 4.2) to observe **acoustic beats**.<br>
+                • Top: 1D Wave superposition. Adjust frequencies close to each other (e.g. 4.0 &amp; 4.2) to observe <strong>acoustic beats</strong>.<br>
                 • Bottom: 2D Ripple Tank. Click and drag the two glowing wave source emitters to warp interference fringes.
             </div>
             <div id="beat-readout">Beat Frequency (f_beat): <span class="math-value">0.2 Hz</span></div>
@@ -155,9 +155,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         for (let y = 0; y < gridH; y++) {
             for (let x = 0; x < gridW; x++) {
-                // Distances to sources
-                const d1 = Math.sqrt((x - os1.x) ** 2 + (y - os1.y) ** 2) * scaleX;
-                const d2 = Math.sqrt((x - os2.x) ** 2 + (y - os2.y) ** 2) * scaleX;
+                // True Euclidean 2D pixel distances to sources (isotropic circular wavefronts)
+                const dx1 = (x - os1.x) * scaleX;
+                const dy1 = (y - os1.y) * scaleY;
+                const d1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+                const dx2 = (x - os2.x) * scaleX;
+                const dy2 = (y - os2.y) * scaleY;
+                const d2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
 
                 // Wave amplitude model: A * sin(kr - wt) / sqrt(r) to show circular dampening
                 const amp1 = Math.sin(2 * Math.PI * (d1 / lambda) - time) / Math.sqrt(d1 / 15 + 1);
@@ -229,15 +233,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const pointsWave2 = [];
         const pointsSum = [];
 
-        // Scale factors for plotting
+        // Scale factors for non-dispersive acoustic wave plotting (k_i = ω_i / c_s)
         const spaceScale = 0.04;
+        const k1 = spaceScale * (f1 / 4.0);
+        const k2 = spaceScale * (f2 / 4.0);
         const plotHeight = 22; // Wave amplitude on screen
 
         for (let x = 20; x < canvas.width - 20; x++) {
             // Wave 1: y1 = A1 * sin(k1*x - w1*t)
-            const y1 = Math.sin((x - 20) * spaceScale - time * (f1 / 4.0)) * plotHeight;
+            const y1 = Math.sin((x - 20) * k1 - time * (f1 / 4.0)) * plotHeight;
             // Wave 2: y2 = A2 * sin(k2*x - w2*t + phase)
-            const y2 = Math.sin((x - 20) * spaceScale - time * (f2 / 4.0) + phase) * plotHeight;
+            const y2 = Math.sin((x - 20) * k2 - time * (f2 / 4.0) + phase) * plotHeight;
             
             pointsWave1.push({ x, y: midY - y1 });
             pointsWave2.push({ x, y: midY - y2 });

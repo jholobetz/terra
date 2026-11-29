@@ -440,7 +440,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <div style="padding: 18px 24px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6);">
         <div>
             <div style="display: flex; align-items: center; gap: 8px;">
-                <h3 style="margin: 0; font-size: 1.1rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 600;">Equation Curation Workspace</h3>
+                <h2 style="margin: 0; font-size: 1.1rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 600;">Equation Curation Workspace</h2>
                 <span id="drawer-user-role-badge" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; background: rgba(100,255,218,0.12); color: var(--accent-default, #64ffda); border: 1px solid rgba(100,255,218,0.3);"></span>
             </div>
             <p id="drawer-formula-id-label" style="margin: 3px 0 0 0; font-size: 0.78rem; color: var(--text-muted, #94a3b8); font-family: 'Fira Code', monospace;">--</p>

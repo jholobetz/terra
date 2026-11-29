@@ -20,7 +20,7 @@
             slug: 'relativistic-black-hole',
             title: 'Relativistic Kerr Black Hole Raytracer',
             badge: 'GENERAL RELATIVITY • GPU NULL GEODESICS',
-            desc: 'Simulating photons and a relativistic accretion disk around a spinning Kerr singularity ($a/M = 0.94$). Gravitational redshift and Doppler beaming ($I_{\\text{obs}} = g^4 I_{\\text{emit}}$) intensely brighten the approaching disk.',
+            desc: 'Simulating photons and a relativistic accretion disk around a spinning Kerr singularity (\\(a/M = 0.94\\)). Gravitational redshift and Doppler beaming (\\(I_{\\text{obs}} = g^4 I_{\\text{emit}}\\)) intensely brighten the approaching disk.',
             equation: 'ds^2 = -\\left(1 - \\frac{2Mr}{\\rho^2}\\right)dt^2 - \\frac{4Mar\\sin^2\\theta}{\\rho^2}dtd\\phi + \\dots',
             telemetry: [
                 { label: 'Singularity Spin (a/M)', id: 'telem-1', val: '0.94' },
@@ -35,7 +35,7 @@
             slug: 'double-pendulum',
             title: 'The Butterfly of Chaos: Double Pendulum',
             badge: 'NONLINEAR DYNAMICS • RUNGE-KUTTA 4TH-ORDER',
-            desc: 'Two identical pendulums initialized with a microscopic perturbation $\\Delta\\theta_0 = 10^{-4}$ rad. Exponential divergence illustrates deterministic chaos and Lyapunov horizons.',
+            desc: 'Two identical pendulums initialized with a microscopic perturbation \\(\\Delta\\theta_0 = 10^{-4}\\) rad. Exponential divergence illustrates deterministic chaos and Lyapunov horizons.',
             equation: '\\mathcal{L} = \\frac{1}{2}(m_1+m_2)l_1^2\\dot{\\theta}_1^2 + \\frac{1}{2}m_2 l_2^2\\dot{\\theta}_2^2 + m_2 l_1 l_2 \\dot{\\theta}_1\\dot{\\theta}_2\\cos(\\Delta\\theta) - V',
             telemetry: [
                 { label: 'Perturbation (Δθ₀)', id: 'telem-1', val: '1.0 × 10⁻⁴ rad' },
@@ -50,7 +50,7 @@
             slug: 'wavefunction-tunneling',
             title: 'The Quantum Ghost: Wave Packet Tunneling',
             badge: 'QUANTUM MECHANICS • CRANK-NICOLSON PDE',
-            desc: 'A Gaussian wave packet $\\psi(x,t)$ collides with a potential barrier $V_0 > E$. Interference fringes form upon reflection, while an evanescent wave tunnels through to transmit probability.',
+            desc: 'A Gaussian wave packet \\(\\psi(x,t)\\) collides with a potential barrier \\(V_0 > E\\). Interference fringes form upon reflection, while an evanescent wave tunnels through to transmit probability.',
             equation: 'i\\hbar \\frac{\\partial \\psi}{\\partial t} = -\\frac{\\hbar^2}{2m}\\frac{\\partial^2\\psi}{\\partial x^2} + V(x)\\psi, \\quad T \\approx e^{-2\\int \\kappa dx}',
             telemetry: [
                 { label: 'Incident Energy (E)', id: 'telem-1', val: '3.2 eV' },
@@ -65,7 +65,7 @@
             slug: 'vortex-street',
             title: 'Kármán Vortex Street: Unsteady Wake',
             badge: 'FLUID DYNAMICS • NAVIER-STOKES SEPARATION',
-            desc: 'Fluid flow past a cylindrical barrier transitions past the critical Reynolds number ($Re \\approx 250$), triggering alternating boundary layer separation and periodic vortex shedding.',
+            desc: 'Fluid flow past a cylindrical barrier transitions past the critical Reynolds number (\\(Re \\approx 250\\)), triggering alternating boundary layer separation and periodic vortex shedding.',
             equation: '\\frac{\\partial \\mathbf{u}}{\\partial t} + (\\mathbf{u} \\cdot \\nabla)\\mathbf{u} = -\\frac{1}{\\rho}\\nabla p + \\nu \\nabla^2\\mathbf{u}, \\quad St = \\frac{f L}{U}',
             telemetry: [
                 { label: 'Reynolds Number (Re)', id: 'telem-1', val: '250' },
@@ -212,12 +212,15 @@
                 if (valEl) valEl.textContent = t.val;
             });
 
-            // Mathematical scaffolding equation
+            // Mathematical scaffolding equation + inline math in description
             if (this.eqEl) {
                 this.eqEl.innerHTML = `\\[ ${p.equation} \\]`;
-                if (window.MathJax && MathJax.typesetPromise) {
-                    MathJax.typesetPromise([this.eqEl]);
-                }
+            }
+            const mjNodes = [this.descEl, this.eqEl].filter(Boolean);
+            if (mjNodes.length && window.MathJax && MathJax.typesetPromise) {
+                MathJax.typesetPromise(mjNodes).catch(() => {});
+            } else if (mjNodes.length && typeof window.ensureMathJax === 'function') {
+                window.ensureMathJax().then(mj => mj && mj.typesetPromise && mj.typesetPromise(mjNodes)).catch(() => {});
             }
 
             this.resetActiveSimulation();

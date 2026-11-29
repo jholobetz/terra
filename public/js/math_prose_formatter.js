@@ -34,6 +34,8 @@
         const s = innerStr.trim();
         if (!s) return false;
         if (s.includes(',') || s.includes(';')) return false;
+        // Reject bare integers and 4-digit publication years like (1905), (2015a), (1915-1916)
+        if (/^\d+[a-z]?$/i.test(s) || /^\d{4}\s*[-–]\s*\d{2,4}$/.test(s)) return false;
         if (/\b(or|in|and|of|for|at|to|is|with|where|if|not|by|on|the|an|e\.g\.|i\.e\.|eigenfunctions?|eigenvalues?)\b/i.test(s)) return false;
         if (/^[a-zA-Z]{3,}$/.test(s)) return false;
         if (units.includes(s)) return false;

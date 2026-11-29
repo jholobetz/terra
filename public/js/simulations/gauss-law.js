@@ -11,10 +11,22 @@ document.addEventListener('DOMContentLoaded', () => {
     let isDragging = false;
     const k = 100000; // electrostatic constant
 
+    let drawQueued = false;
+    function requestDraw() {
+        if (!drawQueued) {
+            drawQueued = true;
+            requestAnimationFrame(() => {
+                drawQueued = false;
+                draw();
+            });
+        }
+    }
+
     // Set canvas size
     function resize() {
         canvas.width = canvas.parentElement.clientWidth;
         canvas.height = 500; // Fixed height to prevent collapse
+        requestDraw();
     }
     window.addEventListener('resize', resize);
     resize();
@@ -63,7 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnPos.onclick = () => { currentType = 1; btnPos.style.opacity = 1; btnNeg.style.opacity = 0.5; };
     btnNeg.onclick = () => { currentType = -1; btnNeg.style.opacity = 1; btnPos.style.opacity = 0.5; };
-    btnClear.onclick = () => { charges = []; };
+    btnClear.onclick = () => { charges = []; requestDraw(); };
+    showCrossings.onchange = requestDraw;
 
     // Get Mouse positions
     function getMousePos(e) {
@@ -97,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 type: currentType,
                 radius: 12
             });
+            requestDraw();
         }
     });
 
@@ -105,6 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const pos = getMousePos(e);
             selectedCharge.x = Math.max(selectedCharge.radius, Math.min(canvas.width - selectedCharge.radius, pos.x));
             selectedCharge.y = Math.max(selectedCharge.radius, Math.min(canvas.height - selectedCharge.radius, pos.y));
+            requestDraw();
         }
     });
 
@@ -120,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dist = Math.sqrt((pos.x - c.x) ** 2 + (pos.y - c.y) ** 2);
             return dist >= c.radius + 6;
         });
+        requestDraw();
     });
 
     // Calculate E field vector E = (Ex, Ey) at point (x, y)
@@ -159,97 +175,107 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // 2. Trace field lines and find circle crossings
+        // 2. Trace field lines and find circle crossings (deduplicating dipole tubes & tracing wide return loops)
         if (charges.length > 0) {
             const stepSize = 4;
-            const maxSteps = 160;
+            const maxSteps = 750;
+            const margin = Math.max(canvas.width, canvas.height) * 1.5;
 
             charges.forEach(c => {
                 const numLines = 16;
+                const dir = c.type;
+
                 for (let i = 0; i < numLines; i++) {
                     const angle = (i * 2 * Math.PI) / numLines;
                     let px = c.x + (c.radius + 2) * Math.cos(angle);
                     let py = c.y + (c.radius + 2) * Math.sin(angle);
-                    
-                    // Trace forward for positive, backward for negative
-                    const dir = c.type; 
 
-                    ctx.strokeStyle = c.type > 0 ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.25)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(px, py);
-
+                    const rayPts = [{ x: px, y: py }];
+                    const rayCrossings = [];
                     let steps = 0;
+                    let hitPositive = false;
+                    let hitAnyOther = false;
                     let prevDistFromCenter = Math.sqrt((px - cx) ** 2 + (py - cy) ** 2);
 
-                    while (steps < maxSteps && px > 0 && px < canvas.width && py > 0 && py < canvas.height) {
+                    while (steps < maxSteps && px > -margin && px < canvas.width + margin && py > -margin && py < canvas.height + margin) {
                         const E = getElectricField(px, py);
                         const mag = Math.sqrt(E.x * E.x + E.y * E.y);
                         if (mag === 0) break;
 
-                        // Move step along or against field direction
-                        px += dir * (E.x / mag) * stepSize;
-                        py += dir * (E.y / mag) * stepSize;
+                        // RK2 midpoint step for closed dipole accuracy
+                        const mx = px + dir * (E.x / mag) * (stepSize * 0.5);
+                        const my = py + dir * (E.y / mag) * (stepSize * 0.5);
+                        const Emid = getElectricField(mx, my);
+                        const magMid = Math.sqrt(Emid.x * Emid.x + Emid.y * Emid.y);
+                        if (magMid === 0) break;
 
-                        ctx.lineTo(px, py);
+                        const prevX = px;
+                        const prevY = py;
+                        px += dir * (Emid.x / magMid) * stepSize;
+                        py += dir * (Emid.y / magMid) * stepSize;
+                        rayPts.push({ x: px, y: py });
 
-                        // Check intersection with Gaussian Surface
                         const currDistFromCenter = Math.sqrt((px - cx) ** 2 + (py - cy) ** 2);
-                        
-                        // Crossed from inside to outside, or outside to inside
+
                         if ((prevDistFromCenter < sphereRadius && currDistFromCenter >= sphereRadius) ||
                             (prevDistFromCenter >= sphereRadius && currDistFromCenter < sphereRadius)) {
-                            
-                            // Approximate intersection point
-                            const theta = Math.atan2(py - cy, px - cx);
-                            const ix = cx + sphereRadius * Math.cos(theta);
-                            const iy = cy + sphereRadius * Math.sin(theta);
+                            const frac = (sphereRadius - prevDistFromCenter) / ((currDistFromCenter - prevDistFromCenter) || 1e-6);
+                            const ix = prevX + frac * (px - prevX);
+                            const iy = prevY + frac * (py - prevY);
+                            const theta = Math.atan2(iy - cy, ix - cx);
 
-                            // Calculate Ex, Ey at intersection
                             const E_int = getElectricField(ix, iy);
                             const Emag = Math.sqrt(E_int.x * E_int.x + E_int.y * E_int.y);
-                            
-                            // Normal vector (outward)
                             const nx = Math.cos(theta);
                             const ny = Math.sin(theta);
 
                             if (Emag > 0) {
-                                // Dot product E • n
                                 const dot = (E_int.x / Emag) * nx + (E_int.y / Emag) * ny;
-                                const isExiting = dot > 0;
-
-                                if (isExiting) {
-                                    exitingLinesCount++;
-                                } else {
-                                    enteringLinesCount++;
-                                }
-
-                                intersectionPoints.push({
-                                    x: ix, y: iy,
-                                    ex: E_int.x / Emag, ey: E_int.y / Emag,
-                                    nx: nx, ny: ny,
-                                    isExiting: isExiting
+                                rayCrossings.push({
+                                    x: cx + sphereRadius * nx,
+                                    y: cy + sphereRadius * ny,
+                                    ex: E_int.x / Emag,
+                                    ey: E_int.y / Emag,
+                                    nx: nx,
+                                    ny: ny,
+                                    isExiting: dot > 0
                                 });
                             }
                         }
 
-                        // Check if hit another charge
-                        let hitCharge = false;
                         for (let n of charges) {
                             if (n !== c) {
                                 const d = Math.sqrt((px - n.x) ** 2 + (py - n.y) ** 2);
                                 if (d < n.radius) {
-                                    hitCharge = true;
+                                    hitAnyOther = true;
+                                    if (n.type > 0) hitPositive = true;
                                     break;
                                 }
                             }
                         }
 
-                        if (hitCharge) break;
+                        if (hitAnyOther) break;
                         prevDistFromCenter = currDistFromCenter;
                         steps++;
                     }
+
+                    // Discard backward rays from -q that connect to a +q (already traced forward from +q)
+                    if (c.type < 0 && hitPositive) continue;
+
+                    ctx.strokeStyle = c.type > 0 ? 'rgba(239, 68, 68, 0.28)' : 'rgba(59, 130, 246, 0.28)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(rayPts[0].x, rayPts[0].y);
+                    for (let k = 1; k < rayPts.length; k++) {
+                        ctx.lineTo(rayPts[k].x, rayPts[k].y);
+                    }
                     ctx.stroke();
+
+                    for (const cr of rayCrossings) {
+                        if (cr.isExiting) exitingLinesCount++;
+                        else enteringLinesCount++;
+                        intersectionPoints.push(cr);
+                    }
                 }
             });
         }
@@ -328,9 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
         qEncVal.innerText = qEnc > 0 ? `+${qEnc} q` : qEnc === 0 ? '0' : `${qEnc} q`;
         exitingLinesVal.innerText = `+${exitingLinesCount}`;
         enteringLinesVal.innerText = `-${enteringLinesCount}`;
-        
-        requestAnimationFrame(draw);
     }
 
-    draw();
+    requestDraw();
 });

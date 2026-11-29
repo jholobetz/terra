@@ -117,7 +117,7 @@ const SYMMETRIES = [
         demoBreakValue: 180,
         demoBreakLabel: "⚡ Apply Global Phase Shift (180°)",
         coordinateShift: "\\phi \\to e^{i\\alpha}\\phi",
-        conservedCurrent: "J^\\mu = iq(\\phi^* \\partial^\\mu \\phi - \\phi \\partial^\\mu \\phi^*)",
+        conservedCurrent: "iq(\\phi^* \\partial^\\mu \\phi - \\phi \\partial^\\mu \\phi^*)",
         conservationLaw: "\\partial_\\mu J^\\mu = 0 \\quad \\text{(Charge Conservation)}",
         accentColor: "#ff4e88", // pink
         themeBgColor: "rgba(255, 78, 136, 0.08)",
@@ -253,7 +253,7 @@ function renderSymmetryList() {
         item.style.setProperty("--theme-color", sym.accentColor);
         
         item.innerHTML = `
-            <h4>${sym.title}</h4>
+            <h3 style="margin: 0 0 6px 0; font-size: 0.95rem; font-weight: 700;">${sym.title}</h3>
             <div class="sym-meta">
                 <span>${sym.category}</span>
                 <span class="generator">${sym.generator}</span>
@@ -304,10 +304,11 @@ function loadSymmetry(id) {
     const conservedEl = document.getElementById("noether-conserved-label");
     if (conservedEl) conservedEl.textContent = sym.conservedLabel;
 
-    // Render MathJax formulas
+    // Render MathJax formulas (strip any duplicate leading J^\mu = prefix)
     const mathCurrentEl = document.getElementById("math-current");
     const mathConsEl = document.getElementById("math-conservation");
-    mathCurrentEl.innerHTML = `\\[ J^\\mu = ${sym.conservedCurrent} \\]`;
+    const cleanCurrent = sym.conservedCurrent.replace(/^J\^\\mu\s*=\s*/, "");
+    mathCurrentEl.innerHTML = `\\[ J^\\mu = ${cleanCurrent} \\]`;
     mathConsEl.innerHTML = `\\[ ${sym.conservationLaw} \\]`;
 
     const stepsHtml = sym.derivationSteps.map((step, idx) => `
@@ -565,16 +566,19 @@ function runTimeTranslationSim() {
         g = g0 * (1.0 + A * Math.sin(w * simTime));
     }
 
-    // Verlet integration for simple pendulum
+    // Velocity Verlet integration for simple pendulum (strictly energy-conserving when A === 0)
     let L = canvas.height * 0.4;
     let originX = canvas.width / 2;
     let originY = canvas.height * 0.25;
     
-    let accel = -(g / L) * Math.sin(pendulumAngle);
-    pendulumSpeed += accel;
-    pendulumAngle += pendulumSpeed;
-    // Friction damping very small
-    pendulumSpeed *= 0.9995;
+    let accel1 = -(g / L) * Math.sin(pendulumAngle);
+    let nextAngle = pendulumAngle + pendulumSpeed + 0.5 * accel1;
+    let accel2 = -(g / L) * Math.sin(nextAngle);
+    pendulumSpeed += 0.5 * (accel1 + accel2);
+    pendulumAngle = nextAngle;
+    if (A > 0) {
+        pendulumSpeed = Math.max(-0.22, Math.min(0.22, pendulumSpeed));
+    }
 
     let bobX = originX + L * Math.sin(pendulumAngle);
     let bobY = originY + L * Math.cos(pendulumAngle);
@@ -638,15 +642,14 @@ function runSpaceTranslationSim() {
     // If symmetry broken, particle experiences force F = -dU/dx
     // Potential: U(x) = hillHeight * cos(hillFreq * x)
     // Force: F = hillHeight * hillFreq * sin(hillFreq * x)
-    let friction = 0.9995;
+    // Conserve momentum strictly when spatial homogeneity is unbroken (A === 0)
     let force = 0;
     if (A > 0) {
         force = hillHeight * hillFreq * Math.sin(hillFreq * particleX);
+        particleV += force * 0.1;
+        particleV = Math.max(-6.0, Math.min(6.0, particleV));
     }
-    
-    particleV += force * 0.1;
     particleX += particleV;
-    particleV *= friction;
 
     // Wrap around boundaries
     if (particleX > canvas.width + 50) {
@@ -724,28 +727,26 @@ function runSpaceRotationSim() {
     let centerX = canvas.width / 2;
     let centerY = canvas.height / 2;
 
-    // Planetary gravity.
-    // If symmetry broken, force has angular component (quadrupole field)
-    let G = 400;
-    let dist = planetR;
-    let gravityForce = G / (dist * dist);
-    
-    // Distort orbit mechanics
-    if (A > 0) {
-        // Break radial central symmetry by making G depend on angle
-        // Potential has a cos(2*theta) angular perturbation
-        planetSpeed += 0.003 * A * Math.sin(2 * planetAngle);
-    }
-    
-    planetAngle += planetSpeed;
-    
-    // Vary radius dynamically to simulate elliptic trajectory
+    // Keplerian central orbit: L = (1/2) r^2 * dtheta/dt is strictly constant when A === 0 (Kepler's 2nd Law),
+    // and evolves under quadrupole torque tau = -dV/dtheta when rotational isotropy is broken (A > 0).
     let eccentricity = 0.25;
     let baseR = canvas.height * 0.3;
-    
-    // Add anisotropic elongation
     let elongation = A * eccentricity * 40 * Math.cos(2 * planetAngle);
     let r = baseR / (1 + eccentricity * Math.cos(planetAngle)) + elongation;
+
+    if (typeof window.__vaultSpecificL !== "number" || simTime === 0) {
+        window.__vaultSpecificL = 0.04 * baseR * baseR;
+    }
+    if (A === 0) {
+        window.__vaultSpecificL = 0.04 * baseR * baseR;
+    } else {
+        // Non-central quadrupole torque dL/dt = -dV/dtheta != 0
+        window.__vaultSpecificL += (28.0 * A * Math.sin(2 * planetAngle));
+        window.__vaultSpecificL = Math.max(0.012 * baseR * baseR, Math.min(0.085 * baseR * baseR, window.__vaultSpecificL));
+    }
+
+    planetSpeed = window.__vaultSpecificL / (r * r);
+    planetAngle += planetSpeed;
 
     let planetX = centerX + r * Math.cos(planetAngle);
     let planetY = centerY + r * Math.sin(planetAngle);
@@ -957,34 +958,46 @@ function runLorentzBoostSim() {
     ctx.fillText("ct'", centerX + beta * centerY + 10, 20);
     ctx.fillText("x'", canvas.width - 25, centerY - beta * (centerX) - 10);
 
-    // Relativistic Interval s² = x² - c²t² (Invariant conserved quantity)
-    // Draw event point A at (x0, t0) and its boosted counterpart
-    let evX = 80;
-    let evT = -40; // coordinates relative to center
-    
-    // Hyperbolic rotation mapping
-    let evX_prime = gamma * (evX - beta * evT);
-    let evT_prime = gamma * (evT - beta * evX);
+    // Boost Noether Charge N = P*ct - (E/c)*x along free relativistic worldline x(ct) = x0 + v0*ct
+    let x0 = 55.0;
+    let v0 = 0.30; // intrinsic rest-frame drift velocity (v0/c)
+    let ctLab = ((simTime * 1.4) % 160) - 80;
+    let xLab = x0 + v0 * ctLab;
 
-    // Draw Event Dot
+    // Boosted coordinates (x', ct')
+    let evX_prime = gamma * (xLab - beta * ctLab);
+    let evT_prime = gamma * (ctLab - beta * xLab);
+
+    // Velocity addition in boosted frame: u'/c = (v0 - beta) / (1 - v0*beta)
+    let uPrime = (v0 - beta) / (1.0 - v0 * beta);
+    let gammaPart = 1.0 / Math.sqrt(Math.max(1e-6, 1.0 - uPrime * uPrime));
+    let pPrime = gammaPart * uPrime; // m = c = 1 units
+    let ePrime = gammaPart;
+    // Conserved Boost Noether Generator N' = P' * ct' - E' * x' (strictly independent of ct'!)
+    let boostInvariantN = pPrime * evT_prime - ePrime * evX_prime;
+
+    // Draw Event Worldline & Moving Particle Dot
+    ctx.strokeStyle = "rgba(255, 215, 0, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(centerX + gamma * ((x0 - 80 * v0) - beta * (-80)), centerY - gamma * ((-80) - beta * (x0 - 80 * v0)));
+    ctx.lineTo(centerX + gamma * ((x0 + 80 * v0) - beta * 80), centerY - gamma * (80 - beta * (x0 + 80 * v0)));
+    ctx.stroke();
+
     ctx.fillStyle = "#ffd700";
     ctx.beginPath();
-    ctx.arc(centerX + evX_prime, centerY + evT_prime, 6, 0, Math.PI * 2);
+    ctx.arc(centerX + evX_prime, centerY - evT_prime, 6, 0, Math.PI * 2);
     ctx.fill();
-
-    // Draw label
-    ctx.fillText("Event A", centerX + evX_prime + 10, centerY + evT_prime + 4);
-
-    let interval = (evX * evX) - (evT * evT);
+    ctx.fillText("Worldline Event", centerX + evX_prime + 10, centerY - evT_prime + 4);
 
     ctx.fillStyle = "rgba(255,255,255,0.7)";
     ctx.font = "12px Space Grotesk, sans-serif";
-    ctx.fillText(`Relativistic Lorentz Gamma (γ): ${gamma.toFixed(4)}`, 20, 40);
-    ctx.fillText(`Event coordinates: x' = ${evX_prime.toFixed(1)}, ct' = ${evT_prime.toFixed(1)}`, 20, 60);
+    ctx.fillText(`Lorentz Factor (γ): ${gamma.toFixed(4)} | Boosted Speed (u'/c): ${uPrime.toFixed(3)}`, 20, 40);
+    ctx.fillText(`Boosted Coordinates: x' = ${evX_prime.toFixed(1)}, ct' = ${evT_prime.toFixed(1)}`, 20, 60);
     ctx.fillStyle = "#ffd700";
-    ctx.fillText(`Spacetime Interval (s² = x² - c²t²): ${interval.toFixed(1)} (Constant)`, 20, 80);
+    ctx.fillText(`Conserved Boost Charge (N = P·ct − E·x/c²): ${boostInvariantN.toFixed(2)} (Constant)`, 20, 80);
 
-    return interval / 100.0;
+    return boostInvariantN / 20.0;
 }
 
 // Chart drawing logic for the Conserved Quantity Plotter

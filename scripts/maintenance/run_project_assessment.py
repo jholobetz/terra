@@ -491,7 +491,7 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
         ]
     }
 
-    cosmic_arena_exists = (WORKSPACE_ROOT / "public" / "js" / "cosmic_arena.js").exists()
+    cosmic_arena_exists = (WORKSPACE_ROOT / "public" / "js" / "lab_cockpit.js").exists()
     pendulum_elevated = (WORKSPACE_ROOT / "public" / "js" / "simulations" / "pendulum.js").exists()
     projectile_elevated = (WORKSPACE_ROOT / "public" / "js" / "simulations" / "projectile-motion.js").exists()
     archive_catalog_exists = (WORKSPACE_ROOT / "archive" / "README.md").exists()

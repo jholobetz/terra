@@ -749,6 +749,5 @@
 }
 </style>
 
-<!-- Load Math.js for expression parsing helpers + SymPy CAS Frontend Controller -->
-<script src="/js/lib/math.min.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/lib/math.min.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
+<!-- Load SymPy CAS Frontend Controller -->
 <script src="/js/legendre_transformer.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/legendre_transformer.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>

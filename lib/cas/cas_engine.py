@@ -208,6 +208,12 @@ def legendre_transform(
     clean_str = latex_to_sympy_str(lagrangian) if ("\\" in lagrangian or "{" in lagrangian) else lagrangian
     clean_str = clean_str.replace("^", "**")
 
+    # Register explicit coordinate-dependent potentials/potentials like V(x), V(r), A_pot(x), Phi(x) as SymPy Functions
+    builtin_fns = {"sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "sqrt", "exp", "log", "ln", "abs"}
+    for fn_match in re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", clean_str):
+        if fn_match not in builtin_fns and fn_match not in coords and fn_match not in velocities:
+            symbols_dict[fn_match] = sympy.Function(fn_match, real=True)
+
     extra = build_physics_symbols(clean_str)
     for k, s in extra.items():
         if k not in symbols_dict:
@@ -595,12 +601,21 @@ def infer_symbol_dimension(sym: str, standard_dims: Optional[Dict[str, Any]] = N
 
 
 def _parse_custom_var_dimension(expr_or_unit: str, natural_units: bool = False) -> Optional[Any]:
-    """Resolves a custom variable override expression (e.g. 'mass * length / time' or 'J') to a dimension."""
+    """Resolves a custom variable override expression (e.g. 'V/m', 'C', 'J', or 'mass * length / time') to a dimension."""
     si_dim = None
-    try:
-        si_dim = parse_expr(expr_or_unit, local_dict=STANDARD_PHYSICS_DIMENSIONS)
-    except Exception:
+    # Only evaluate directly as a dimension expression if it explicitly names base dimension identifiers
+    if re.search(r"\b(?:mass|length|time|electric_current|temperature|amount_of_substance|luminous_intensity)\b", str(expr_or_unit)):
+        try:
+            si_dim = parse_expr(expr_or_unit, local_dict=STANDARD_PHYSICS_DIMENSIONS)
+        except Exception:
+            si_dim = None
+    if si_dim is None:
         si_dim = parse_unit_string(expr_or_unit)
+    if si_dim is None:
+        try:
+            si_dim = parse_expr(expr_or_unit, local_dict=STANDARD_PHYSICS_DIMENSIONS)
+        except Exception:
+            si_dim = None
     if si_dim is None:
         return None
     if not natural_units:
@@ -661,6 +676,20 @@ def build_entry_dimensions(
                 inferred = infer_symbol_dimension(sym, STANDARD_PHYSICS_DIMENSIONS)
                 if inferred is not None:
                     local_dims[sym] = inferred
+
+        if equation_str:
+            for m_dot in re.finditer(r"\\(ddot|dot)\s*(?:\{([^{}]+)\}|(\\[a-zA-Z]+|[a-zA-Z]))", equation_str):
+                kind = m_dot.group(1)
+                inner = (m_dot.group(2) or m_dot.group(3) or "").strip()
+                dot_tok = latex_to_sympy_str(m_dot.group(0)).strip()
+                base_tok = latex_to_sympy_str(inner).strip()
+                if dot_tok and base_tok and re.match(r"^[a-zA-Z][a-zA-Z0-9_]*$", dot_tok):
+                    base_dim = local_dims.get(base_tok)
+                    if base_dim is None:
+                        base_dim = infer_symbol_dimension(base_tok, local_dims)
+                    if base_dim is not None:
+                        t_pow = 2 if kind == "ddot" else 1
+                        local_dims[dot_tok] = base_dim / (time ** t_pow)
     else:
         local_dims = {}
         for sym, si_dim in STANDARD_PHYSICS_DIMENSIONS.items():

@@ -22,8 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
             <div style="font-size:0.75rem; color:#64748b; margin-bottom:5px;">
-                • Simulates **two identical double pendulums** starting with a microscopic angle difference (Δθ₀ = 0.0001 rad).<br>
-                • Watch the **Butterfly Effect** (chaos): they stay aligned, then diverge exponentially.
+                • Simulates <strong>two identical double pendulums</strong> starting with a microscopic angle difference (Δθ₀ = 0.0001 rad).<br>
+                • Watch the <strong>Butterfly Effect</strong> (chaos): they stay aligned, then diverge exponentially.
             </div>
             <div>Chamber Deviation (Δθ): <span id="dev-val" class="math-value">0.0000</span> rad</div>
         </div>
@@ -125,12 +125,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const pos = getMousePos(e);
             
             if (dragBobIndex === 1) {
-                // Drag upper bob
+                // Drag upper bob while keeping lower bob world position fixed if desired, or syncing both pendulums A & B
+                const prevX2 = pivot.x + r1 * Math.sin(pA.a1) + r2 * Math.sin(pA.a2);
+                const prevY2 = pivot.y + r1 * Math.cos(pA.a1) + r2 * Math.cos(pA.a2);
                 const dx = pos.x - pivot.x;
                 const dy = pos.y - pivot.y;
                 pA.a1 = Math.atan2(dx, dy);
-                // Perturb B slightly
+                const newX1 = pivot.x + r1 * Math.sin(pA.a1);
+                const newY1 = pivot.y + r1 * Math.cos(pA.a1);
+                pA.a2 = Math.atan2(prevX2 - newX1, prevY2 - newY1);
+                // Keep partner pendulum B microscopically perturbed from A
                 pB.a1 = pA.a1 + 0.0001;
+                pB.a2 = pA.a2;
             } else if (dragBobIndex === 2) {
                 // Drag lower bob relative to upper bob position
                 const x1 = pivot.x + r1 * Math.sin(pA.a1);
@@ -138,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const dx = pos.x - x1;
                 const dy = pos.y - y1;
                 pA.a2 = Math.atan2(dx, dy);
+                pB.a1 = pA.a1 + 0.0001;
                 pB.a2 = pA.a2;
             }
         }

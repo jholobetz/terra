@@ -417,6 +417,42 @@ document.addEventListener('DOMContentLoaded', () => {
         return { E, L, pr, mu };
     }
 
+    // Normalizes drag direction (dx, dy) against the local Kerr/Schwarzschild light cone at radius r
+    function scaleLaunchVelocity(r, px, py, dx, dy, type, speed) {
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6 || r <= 0) return null;
+
+        const delta = r * r - 2 * M * r + a * a;
+        if (delta <= 0) return null;
+
+        // Unit Cartesian direction -> polar coordinate direction (ur, uphi)
+        const ux = dx / len;
+        const uy = dy / len;
+        const ur = (px * ux + py * uy) / r;
+        const uphi = (px * uy - py * ux) / (r * r);
+
+        const g_tt = -(1 - 2 * M / r);
+        const g_tphi = -2 * M * a / r;
+        const g_phiphi = r * r + a * a + 2 * M * a * a / r;
+        const g_rr = (r * r) / delta;
+
+        // Solve null condition: g_tt + 2 g_tphi (s uphi) + (g_rr ur^2 + g_phiphi uphi^2) s^2 = 0 for s > 0
+        const A = g_rr * ur * ur + g_phiphi * uphi * uphi;
+        const B = 2 * g_tphi * uphi;
+        const C = g_tt;
+        const disc = B * B - 4 * A * C;
+        if (disc <= 0 || A <= 0) return null;
+
+        const sNull = (-B + Math.sqrt(disc)) / (2 * A);
+        if (sNull <= 0) return null;
+
+        const factor = type === 'photon' ? 1.0 : Math.min(0.98, Math.max(0.05, speed));
+        return {
+            vr: factor * sNull * ur,
+            vphi: factor * sNull * uphi
+        };
+    }
+
     // Launch a particle from canvas drag vector
     function launchParticle(xStart, yStart, xEnd, yEnd, type, speed, customParams = null) {
         // Center position relative B-L
@@ -429,52 +465,15 @@ document.addEventListener('DOMContentLoaded', () => {
         let vphi = 0;
 
         if (customParams) {
-            vr = customParams.vr;
-            vphi = customParams.vphi;
+            vr = customParams.vr || 0;
+            vphi = customParams.vphi || 0;
         } else {
-            // Compute coordinate velocity components from vector dx, dy
             const dx = (xEnd - xStart) / scale;
             const dy = (yEnd - yStart) / scale;
-
-            // Project Cartesian coordinate velocities to polar coordinate velocities
-            vr = (px * dx + py * dy) / r;
-            vphi = (px * dy - py * dx) / (r * r);
-
-            // Scale velocity according to particle type
-            if (type === 'photon') {
-                // Light speed coordinate velocity scaling
-                // Scale so that it travels at light speed in coordinate terms:
-                // g_tt + 2 g_tphi vphi + g_phiphi vphi^2 + g_rr vr^2 = 0
-                // Let's scale vector (vr, vphi) by factor s to satisfy K = 0
-                const g_tt = -(1 - 2 * M / r);
-                const g_tphi = -2 * M * a / r;
-                const g_phiphi = r * r + a * a + 2 * M * a * a / r;
-                const g_rr = r * r / (r * r - 2 * M * r + a * a);
-
-                const A = g_rr * vr * vr + g_phiphi * vphi * vphi;
-                const B = 2 * g_tphi * vphi;
-                const C = g_tt;
-
-                // Solve s^2 A + s B + C = 0 for s > 0
-                const disc = B * B - 4 * A * C;
-                if (disc >= 0 && A > 0) {
-                    const s = (-B + Math.sqrt(disc)) / (2 * A);
-                    if (s > 0) {
-                        vr *= s;
-                        vphi *= s;
-                    }
-                } else {
-                    // Fallback scaling
-                    const speedScale = 0.05;
-                    vr *= speedScale;
-                    vphi *= speedScale;
-                }
-            } else {
-                // Probe velocity scaling
-                const speedScale = speed * 0.5; // scale to fit speed slider
-                vr *= speedScale;
-                vphi *= speedScale;
-            }
+            const scaled = scaleLaunchVelocity(r, px, py, dx, dy, type, speed);
+            if (!scaled) return;
+            vr = scaled.vr;
+            vphi = scaled.vphi;
         }
 
         const conds = customParams ? customParams : resolveInitialConditions(r, phi, vr, vphi, type, speed, a);
@@ -510,36 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const dx = (xEnd - xStart) / scale;
         const dy = (yEnd - yStart) / scale;
+        const scaled = scaleLaunchVelocity(r, px, py, dx, dy, type, speed);
+        if (!scaled) return [];
 
-        let vr = (px * dx + py * dy) / r;
-        let vphi = (px * dy - py * dx) / (r * r);
-
-        // Same scaling as active particle
-        if (type === 'photon') {
-            const g_tt = -(1 - 2 * M / r);
-            const g_tphi = -2 * M * a / r;
-            const g_phiphi = r * r + a * a + 2 * M * a * a / r;
-            const g_rr = r * r / (r * r - 2 * M * r + a * a);
-
-            const A = g_rr * vr * vr + g_phiphi * vphi * vphi;
-            const B = 2 * g_tphi * vphi;
-            const C = g_tt;
-
-            const disc = B * B - 4 * A * C;
-            if (disc >= 0 && A > 0) {
-                const s = (-B + Math.sqrt(disc)) / (2 * A);
-                if (s > 0) {
-                    vr *= s;
-                    vphi *= s;
-                }
-            }
-        } else {
-            const speedScale = speed * 0.5;
-            vr *= speedScale;
-            vphi *= speedScale;
-        }
-
-        const conds = resolveInitialConditions(r, phi, vr, vphi, type, speed, a);
+        const conds = resolveInitialConditions(r, phi, scaled.vr, scaled.vphi, type, speed, a);
         if (!conds) return [];
 
         let state = { r, phi, pr: conds.pr };
@@ -1037,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Update status text and class
             teleStatus.className = 'telemetry-status';
             if (p.swallowed) {
-                teleStatus.innerText = 'SWALLOWED (IN SINGULARITY)';
+                teleStatus.innerText = 'CAPTURED AT EVENT HORIZON (r₊)';
                 teleStatus.classList.add('status-swallowed');
             } else if (p.escaped) {
                 teleStatus.innerText = 'ESCAPED SYSTEM';

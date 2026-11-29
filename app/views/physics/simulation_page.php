@@ -12,14 +12,14 @@
         </div>
 
         <aside class="controls-panel">
-            <h3>Controls</h3>
+            <h2>Controls</h2>
             <div id="controls" class="controls">
                 <!-- Controls will be injected here by simulation script -->
             </div>
         </aside>
 
         <div class="physics-info">
-            <h4>The Physics</h4>
+            <h2>The Physics</h2>
             <p><?= $physics ?></p>
             <?php if (!empty($formulas) && is_array($formulas)): ?>
                 <?php $this->render('physics/_equations_partial', ['formulas' => $formulas, 'equations' => $equations ?? [], 'breakdowns' => $breakdowns ?? [], 'nonce' => $nonce]); ?>

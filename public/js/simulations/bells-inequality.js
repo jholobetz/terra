@@ -25,9 +25,9 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="control-group" id="manual-controls" style="margin-top: 10px; display: none;">
             <label>Alice Angle (a): <span id="angle-a-val" class="math-value">0°</span></label>
-            <input type="range" id="angle-a-slider" min="0" max="180" step="5" value="0" style="width: 100%">
-            <label style="margin-top: 8px; display: block;">Bob Angle (b): <span id="angle-b-val" class="math-value">22°</span></label>
-            <input type="range" id="angle-b-slider" min="0" max="180" step="5" value="22" style="width: 100%">
+            <input type="range" id="angle-a-slider" min="0" max="180" step="0.5" value="0" style="width: 100%">
+            <label style="margin-top: 8px; display: block;">Bob Angle (b): <span id="angle-b-val" class="math-value">22.5°</span></label>
+            <input type="range" id="angle-b-slider" min="0" max="180" step="0.5" value="22.5" style="width: 100%">
         </div>
         <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
             <button id="reset-sim" class="btn btn-secondary" style="width: 100%">Reset Statistics</button>
@@ -263,15 +263,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Main animation and physics tick
     function loop(timestamp) {
-        const dt = (timestamp - lastTimestamp) / 1000;
+        const dt = Math.min(0.05, Math.max(0, (timestamp - lastTimestamp) / 1000));
         lastTimestamp = timestamp;
 
-        // Photon generation timer
+        // Photon generation timer (supports rates > 60 pairs/sec via multi-spawn)
         photonTimer += dt;
         const interval = 1.0 / rate;
+        let spawns = 0;
 
-        if (photonTimer >= interval) {
-            photonTimer = 0;
+        while (photonTimer >= interval && spawns < 8) {
+            photonTimer -= interval;
+            spawns++;
 
             // Resolve target angles based on mode
             let angA, angB;
@@ -293,13 +295,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const cy = canvas.height / 2;
             
             photons.push({
-                x1: cx, y1: cy, vx1: -5.5, // Alice left bound
-                x2: cx, y2: cy, vx2: 5.5,  // Bob right bound
+                x1: cx - spawns * 2, y1: cy, vx1: -5.5, // Alice left bound
+                x2: cx + spawns * 2, y2: cy, vx2: 5.5,  // Bob right bound
                 angA: angA, angB: angB,
                 resA: outcome.resA, resB: outcome.resB,
-                phase: 0
+                phase: spawns * 0.4
             });
         }
+        if (photonTimer > interval) photonTimer = 0;
 
         // Animate flying photons
         const cx = canvas.width / 4;
@@ -535,12 +538,14 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Draw Tsirelson quantum limit line (|S| = 2.828) in gold
+            // Draw Tsirelson quantum limit lines (|S| = 2√2 ≈ 2.828) in gold
             const quantumYTop = zeroY - (2.828 / maxS) * (chartH / 2);
+            const quantumYBot = zeroY + (2.828 / maxS) * (chartH / 2);
             ctx.strokeStyle = '#f59e0b'; // gold quantum bound
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(chartX, quantumYTop); ctx.lineTo(chartX + chartW, quantumYTop);
+            ctx.moveTo(chartX, quantumYBot); ctx.lineTo(chartX + chartW, quantumYBot);
             ctx.stroke();
 
             // Labels for limit lines
@@ -549,7 +554,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.textAlign = 'right';
             ctx.fillText('Classical Limit (|S| = 2)', chartX + chartW - 10, classicalYTop - 5);
             ctx.fillStyle = '#f59e0b';
-            ctx.fillText('Tsirelson Bound (2.83)', chartX + chartW - 10, quantumYTop - 5);
+            ctx.fillText('Tsirelson Bound (+2.83)', chartX + chartW - 10, quantumYTop - 5);
+            ctx.fillText('Tsirelson Bound (−2.83)', chartX + chartW - 10, quantumYBot + 11);
 
             // Display running correlations readouts
             ctx.fillStyle = '#94a3b8';
@@ -569,7 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.lineWidth = 1.5;
             ctx.strokeRect(chartX + 8, chartY + 8 + activeSweepIndex * 15, 110, 15);
         } else {
-            // RENDER: Interactive Correlation map E(Δθ) vs Δθ
+            // RENDER: Interactive Correlation map E(Δθ) vs Δθ over [0°, 180°]
             const graphX = canvas.width / 2 + 40;
             const graphY = 60;
             const graphW = canvas.width / 2 - 70;
@@ -588,7 +594,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Y-axis (correlation from -1 to 1)
             ctx.moveTo(graphX + 10, graphY + 5);
             ctx.lineTo(graphX + 10, graphY + graphH - 10);
-            // X-axis (angle difference from 0 to 90 degrees)
+            // X-axis (angle difference from 0 to 180 degrees)
             ctx.moveTo(graphX + 10, graphY + graphH / 2);
             ctx.lineTo(graphX + graphW - 5, graphY + graphH / 2);
             ctx.stroke();
@@ -601,16 +607,20 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillText('0', graphX + 8, graphY + graphH / 2 + 4);
             ctx.fillText('-1', graphX + 8, graphY + graphH - 10);
             ctx.textAlign = 'center';
-            ctx.fillText('Angle Difference Δθ (deg)', graphX + graphW / 2, graphY + graphH + 15);
+            for (const tick of [0, 45, 90, 135, 180]) {
+                const tx = graphX + 10 + (tick / 180) * (graphW - 20);
+                ctx.fillText(`${tick}°`, tx, graphY + graphH + 11);
+            }
+            ctx.fillText('Angle Difference Δθ = |a − b| (0°–180°)', graphX + graphW / 2, graphY + graphH + 24);
 
-            // Draw Theoretical Curves
+            // Draw Theoretical Curves over [0°, 180°]
             // 1. Quantum Curve E = -cos(2Δθ) (purple dashed)
             ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
             ctx.lineWidth = 1.5;
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
-            for (let deg = 0; deg <= 90; deg += 2) {
-                const gx = graphX + 10 + (deg / 90) * (graphW - 20);
+            for (let deg = 0; deg <= 180; deg += 2) {
+                const gx = graphX + 10 + (deg / 180) * (graphW - 20);
                 const rad = (deg * Math.PI) / 180;
                 // Singlet correlation: E = -cos(2Δθ)
                 const E_q = -Math.cos(2 * rad);
@@ -620,20 +630,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             ctx.stroke();
 
-            // 2. Classical local realist curve (slate dashed straight lines)
+            // 2. Classical local realist triangle wave: (0,-1) -> (45,0) -> (90,+1) -> (135,0) -> (180,-1)
             ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
             ctx.beginPath();
-            // Connects (0,-1) -> (45,0) -> (90,1)
-            const x0 = graphX + 10;
-            const y0 = graphY + graphH - 15;
-            const x45 = graphX + 10 + (45 / 90) * (graphW - 20);
-            const y45 = graphY + graphH / 2;
-            const x90 = graphX + 10 + (90 / 90) * (graphW - 20);
-            const y90 = graphY + 15;
-
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(x45, y45);
-            ctx.lineTo(x90, y90);
+            const mapX = (deg) => graphX + 10 + (deg / 180) * (graphW - 20);
+            const mapY = (E) => graphY + graphH / 2 - E * (graphH / 2 - 15);
+            ctx.moveTo(mapX(0), mapY(-1));
+            ctx.lineTo(mapX(45), mapY(0));
+            ctx.lineTo(mapX(90), mapY(1));
+            ctx.lineTo(mapX(135), mapY(0));
+            ctx.lineTo(mapX(180), mapY(-1));
             ctx.stroke();
             ctx.setLineDash([]); // reset
 
@@ -643,11 +649,11 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = 'rgba(100, 116, 139, 0.8)';
             ctx.fillText('Local Realism Limit', graphX + 60, graphY + 35);
 
-            // Draw experimentally plotted data points
+            // Draw experimentally plotted data points across [0°, 180°]
             ctx.fillStyle = '#fbbf24'; // Amber dots
             for (let pt of plottedPoints) {
-                const deg = pt.diffAngle % 90; // wrap to 90 degrees quadrant
-                const gx = graphX + 10 + (deg / 90) * (graphW - 20);
+                const deg = Math.max(0, Math.min(180, pt.diffAngle));
+                const gx = graphX + 10 + (deg / 180) * (graphW - 20);
                 const gy = graphY + graphH / 2 - pt.correlation * (graphH / 2 - 15);
                 
                 ctx.beginPath();
@@ -656,8 +662,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Draw current active measurement indicator dot (pulsing halo)
-            const currentDiff = Math.abs(activeAngA - activeAngB) % 90;
-            const curGx = graphX + 10 + (currentDiff / 90) * (graphW - 20);
+            const currentDiff = Math.max(0, Math.min(180, Math.abs(activeAngA - activeAngB)));
+            const curGx = graphX + 10 + (currentDiff / 180) * (graphW - 20);
             const curCoinc = interactiveCoinc;
             const curE = curCoinc.total > 0 ? (curCoinc.pp + curCoinc.mm - curCoinc.pm - curCoinc.mp) / curCoinc.total : 0;
             const curGy = graphY + graphH / 2 - curE * (graphH / 2 - 15);

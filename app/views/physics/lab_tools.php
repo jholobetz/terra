@@ -381,7 +381,7 @@
                 </svg>
                 <h3>Physics Universe Graph</h3>
             </div>
-            <p>Explore the complete derivation Directed Acyclic Graph (DAG) across 14,666 formulas with real-time Dijkstra shortest-path derivations and zero isolated nodes.</p>
+            <p>Explore the complete derivation Directed Acyclic Graph (DAG) across 15,584 formulas with real-time Dijkstra shortest-path derivations and zero isolated nodes.</p>
             <span class="read-more">Launch Universe Graph &rarr;</span>
         </a>
 
@@ -424,7 +424,7 @@
                 </svg>
                 <h3>Interactive Simulations Library</h3>
             </div>
-            <p>Run 16 real-time numerical solvers for classical mechanics, wave interference, thermodynamics, electromagnetism, and optics directly in your browser.</p>
+            <p>Run 17 real-time numerical solvers for classical mechanics, relativity, wave interference, thermodynamics, electromagnetism, and quantum physics directly in your browser.</p>
             <span class="read-more">Explore Simulations &rarr;</span>
         </a>
     </section>

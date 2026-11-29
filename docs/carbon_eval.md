@@ -134,10 +134,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ### Group C: Simulation & Workbench Physics Errors
 
-- [ ] **P0-C1 · Maxwell's Demon Gate Is 100% Geometrically Inverted**
+- [x] **P0-C1 · Maxwell's Demon Gate Is 100% Geometrically Inverted**
   * **Location**: [`public/js/simulations/maxwells-demon.js`](../public/js/simulations/maxwells-demon.js) (`L199`, `L209`, `L272-L303`, `L419-L427`)
   * **Defect**: `gateOpen = false` leaves the `100px` aperture `[160, 260]` wide open; `gateOpen = true` sets `currentOpenTop = currentOpenBottom = 210` (`0px`), slamming the door shut on target molecules while incrementing Landauer memory bits before bounce.
-- [ ] **P0-C2 · Newton's Orbital Cannon Displays `-Infinity km` Perigee & `SUB-ORBITAL IMPACT` on Hyperbolic Escape**
+- [x] **P0-C2 · Newton's Orbital Cannon Displays `-Infinity km` Perigee & `SUB-ORBITAL IMPACT` on Hyperbolic Escape**
   * **Location**: [`public/js/simulations/projectile-motion.js`](../public/js/simulations/projectile-motion.js) (`L160-L193`)
   * **Defect**: `r_peri = Infinity * (1 - ecc) = -Infinity` for $e > 1$ (`NaN` at $e=1$), matching `peri_alt < 0` first and making `HYPERBOLIC ESCAPE` unreachable dead code.
 - [ ] **P0-C3 · Gravitational Lensing Integrates $2\times$ Wrong GR Deflection ($8GM/c^2b$), $5M$ Photon Sphere, & Zero Einstein Rings**
@@ -146,13 +146,13 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - [ ] **P0-C4 · Kerr Black Hole WebGL2 Raytracer: Photon Sphere Inside Horizon ($1.85M$), Wrong Bardeen Formula, $10\times$ Under-Scaled Disk $v_\phi$, & Double-$M$ HUD**
   * **Location**: [`public/js/simulations/relativistic-black-hole.js`](../public/js/simulations/relativistic-black-hole.js) (`L407`, `L440-L467`, `L518`, `L576-L625`)
   * **Defect**: Ad-hoc ray force puts $r_{\text{ph}} = 1.85M < 2M$ (faking photon ring via Gaussian glow); `rPhoton` misses factor `2.0` ($2.732M$ vs $3.0M$ at $a=0$); uses angular speed $\Omega_K$ as linear 3-velocity $v_\phi$; appends `" M"` to values already multiplied by `M`.
-- [ ] **P0-C5 · Noether's Vault Violates Conservation When Symmetry Is Unbroken ($A = 0$) & Renders `J^\mu = J^\mu =`**
+- [x] **P0-C5 · Noether's Vault Violates Conservation When Symmetry Is Unbroken ($A = 0$) & Renders `J^\mu = J^\mu =`**
   * **Location**: [`public/js/noethers_vault.js`](../public/js/noethers_vault.js) (`L120`, `L310`, `L577`, `L649`, `L740-L786`, `L960-L988`)
   * **Defect**: Drives an $e=0.25$ ellipse at constant $\dot{\theta}$ ($2.78\times$ $L$ oscillation at $A=0$), applies `0.9995` damping to $E$ and $p_x$ at $A=0$, plots static $s^2$ for Lorentz boost, and duplicates `J^\mu =`.
-- [ ] **P0-C6 · Unified Lab Cockpit (`/physics/lab-tools`): 4/6 Systems Fail SymPy CAS via `\class{scrub-token}`, Noether Gauge Always Broken, Frozen `q=1.0` Telemetry, & Unattenuated Quantum Barrier**
+- [x] **P0-C6 · Unified Lab Cockpit (`/physics/lab-tools`): 4/6 Systems Fail SymPy CAS via `\class{scrub-token}`, Noether Gauge Always Broken, Frozen `q=1.0` Telemetry, & Unattenuated Quantum Barrier**
   * **Location**: [`public/js/lab_cockpit.js`](../public/js/lab_cockpit.js) (`L50`, `L118`, `L152`, `L220`, `L617-L621`, `L795`, `L884-L895`, `L1072`, `L1105-L1181`)
   * **Defect**: Sends raw `\class{scrub-token}` wrappers to `/physics/api/cas-evaluate` (`Inhomogeneous Sum` on 4/6 textbook laws); checks `paramSlider.value > 0.1` for Noether breaking (always true); `q = 1.0 || theta1` stuck at `1.00` with `0.5*k*q^2` spring energy across all regimes; Forward Euler on `chaos`; unattenuated Gaussian across quantum barrier.
-- [ ] **P0-C7 · Double Pendulum Formula in `simulations.json` Is Not a Lagrangian**
+- [x] **P0-C7 · Double Pendulum Formula in `simulations.json` Is Not a Lagrangian**
   * **Location**: [`app/config/simulations.json`](../app/config/simulations.json) (`L32`)
   * **Defect**: Displays static moment-of-inertia sum `[M L²]` omitting $\dot{\theta}_1, \dot{\theta}_2$, $\frac{1}{2}$, and $-V(\theta_1,\theta_2)$.
 
@@ -184,14 +184,14 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ## ⚠️ P1 — Major Functional, Pedagogical, Convention & Simulation Defects
 
-- [ ] **P1-1 · Bell's Inequality** ([`public/js/simulations/bells-inequality.js`](../public/js/simulations/bells-inequality.js)): wraps $\Delta\theta \bmod 90^\circ$ (inverted sign for $[90^\circ, 180^\circ)$), omits $-2\sqrt{2}$ Tsirelson line, snaps `b` slider to `20°` instead of `22.5°`, caps pair rate at 60/s.
-- [ ] **P1-2 · Wavefunction Tunneling** ([`public/js/simulations/wavefunction-tunneling.js`](../public/js/simulations/wavefunction-tunneling.js)): default $E \approx 0.303 > 2V_0 = 0.30$ flies classically over barrier ($T>95\%$), sponge damper decays $R+T \to 0\%$, `simulations.json` mislabels FDTD leapfrog as Crank–Nicolson.
-- [ ] **P1-3 · Feynman Path Integral** ([`public/js/simulations/path-integral.js`](../public/js/simulations/path-integral.js)): normalizes by `activePathsCount` (1 surviving path = `100%` probability), re-randomizes on drag, real-time $-V_0$ cannot tunnel.
-- [ ] **P1-4 · Wave Superposition** ([`public/js/simulations/wave-superposition.js`](../public/js/simulations/wave-superposition.js)): uses identical $k_1 = k_2 = 0.04$ in 1D (zero spatial beats) and scales 2D `y` distance by `scaleX` ($3.5:1$ ellipses).
-- [ ] **P1-5 · Gauss's Law & Electric Field** ([`public/js/simulations/gauss-law.js`](../public/js/simulations/gauss-law.js), [`public/js/simulations/electric-field.js`](../public/js/simulations/electric-field.js)): Gauss double-counts backward rays & clips neutral dipoles; Electric Field draws zero lines for negative-only charges.
-- [ ] **P1-6 · Kerr Geodesic Tracer & Vortex Street** ([`public/js/simulations/geodesic-tracer.js`](../public/js/simulations/geodesic-tracer.js), [`public/js/simulations/vortex-street.js`](../public/js/simulations/vortex-street.js)): Geodesic drag unnormalized (`K >= 0` drops launches) & halts at $r_+$ claiming `"IN SINGULARITY"`; Vortex Street omits `x=0` inlet update & inverts Red/Blue vorticity caption.
-- [ ] **P1-7 · Brownian Motion & Chaotic Pendulum** ([`public/js/simulations/brownian-motion.js`](../public/js/simulations/brownian-motion.js), [`public/js/simulations/pendulum.js`](../public/js/simulations/pendulum.js)): `if (isPlaying = true)` global assignment bug + single-grain $r^2(t)$ labeled as ensemble MSD; `pendulum.js` `#wd-slider` `0.67` vs `0.667` collapses Period-2 attractor + pivot drag offset + missing CSS HiDPI height.
-- [ ] **P1-8 · Workbench Physics Gaps**:
+- [x] **P1-1 · Bell's Inequality** ([`public/js/simulations/bells-inequality.js`](../public/js/simulations/bells-inequality.js)): wraps $\Delta\theta \bmod 90^\circ$ (inverted sign for $[90^\circ, 180^\circ)$), omits $-2\sqrt{2}$ Tsirelson line, snaps `b` slider to `20°` instead of `22.5°`, caps pair rate at 60/s.
+- [x] **P1-2 · Wavefunction Tunneling** ([`public/js/simulations/wavefunction-tunneling.js`](../public/js/simulations/wavefunction-tunneling.js)): default $E \approx 0.303 > 2V_0 = 0.30$ flies classically over barrier ($T>95\%$), sponge damper decays $R+T \to 0\%$, `simulations.json` mislabels FDTD leapfrog as Crank–Nicolson.
+- [x] **P1-3 · Feynman Path Integral** ([`public/js/simulations/path-integral.js`](../public/js/simulations/path-integral.js)): normalizes by `activePathsCount` (1 surviving path = `100%` probability), re-randomizes on drag, real-time $-V_0$ cannot tunnel.
+- [x] **P1-4 · Wave Superposition** ([`public/js/simulations/wave-superposition.js`](../public/js/simulations/wave-superposition.js)): uses identical $k_1 = k_2 = 0.04$ in 1D (zero spatial beats) and scales 2D `y` distance by `scaleX` ($3.5:1$ ellipses).
+- [x] **P1-5 · Gauss's Law & Electric Field** ([`public/js/simulations/gauss-law.js`](../public/js/simulations/gauss-law.js), [`public/js/simulations/electric-field.js`](../public/js/simulations/electric-field.js)): Gauss double-counts backward rays & clips neutral dipoles; Electric Field draws zero lines for negative-only charges.
+- [x] **P1-6 · Kerr Geodesic Tracer & Vortex Street** ([`public/js/simulations/geodesic-tracer.js`](../public/js/simulations/geodesic-tracer.js), [`public/js/simulations/vortex-street.js`](../public/js/simulations/vortex-street.js)): Geodesic drag unnormalized (`K >= 0` drops launches) & halts at $r_+$ claiming `"IN SINGULARITY"`; Vortex Street omits `x=0` inlet update & inverts Red/Blue vorticity caption.
+- [x] **P1-7 · Brownian Motion & Chaotic Pendulum** ([`public/js/simulations/brownian-motion.js`](../public/js/simulations/brownian-motion.js), [`public/js/simulations/pendulum.js`](../public/js/simulations/pendulum.js)): `if (isPlaying = true)` global assignment bug + single-grain $r^2(t)$ labeled as ensemble MSD; `pendulum.js` `#wd-slider` `0.67` vs `0.667` collapses Period-2 attractor + pivot drag offset + missing CSS HiDPI height.
+- [x] **P1-8 · Workbench Physics Gaps**:
   * **Legendre Transformer** ([`public/js/legendre_transformer.js`](../public/js/legendre_transformer.js)): `relativistic`, `em_field`, `central_force` pass $V, A_{\text{pot}}$ as scalar constants ($\dot{p}=0$, missing $-\partial V/\partial r$).
   * **Observatory Hero** ([`public/js/observatory_hero.js`](../public/js/observatory_hero.js)): leaves raw `$Re \approx 250$` unrendered on preset click.
   * **Correspondence Workspace** ([`public/js/correspondence_workspace.js`](../public/js/correspondence_workspace.js)): periodic classical wrap vs Dirichlet quantum walls; Liouville cloud ignores cat/squeeze sliders.
@@ -210,9 +210,9 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ## 🛠️ P2 — Polish, Accessibility & Hygiene
 
-- [ ] **P2-1 · 19 Live-DOM W3C Heading Hierarchy Skips (`1E`)**: `h1 → h3 ("Controls")` across all 17 simulation pages ([`app/views/physics/simulation_page.php`](../app/views/physics/simulation_page.php)), JS-injected `h2 → h4` in `noethers_vault.js`, and off-canvas `#curator-drawer` `h1 → h3` on Equation Explainer Launchpad.
-- [ ] **P2-2 · Orphaned Assets & Minor UI/Link Bugs**: Unused 984-line [`public/js/cosmic_arena.js`](../public/js/cosmic_arena.js) (`?preset=double_pendulum`), unused 700KB `math.min.js` on `/physics/legendre-transformer`, raw `**...**` Markdown in `double-pendulum.js` & `wave-superposition.js`, `GET /physics/sync` Dev Studio link `404` (`POST`-only route), stale `"16 solvers / 14,666 formulas"` copy on `lab_tools.php`.
-- [ ] **P2-3 · Formatter, Loop & Taxonomy Polish**: `MathProseFormatter` wrapping years `(1905)` as math, unclamped `rAF` `dt` on `bells-inequality.js` & `spacetime-relativity.js`, unthrottled 60fps static redraws (`electric-field`, `gauss-law`, `path-integral`), double-pendulum bob drag partner sync, N-body slingshot CoM preview offset, `cryogenics-scanning-probe-microscopy` & `particle-detectors-bethe-bloch-calorimetry` filed under Mathematical Methods, and naive substring difficulty badges on hubs.
+- [x] **P2-1 · 19 Live-DOM W3C Heading Hierarchy Skips (`1E`)**: `h1 → h3 ("Controls")` across all 17 simulation pages ([`app/views/physics/simulation_page.php`](../app/views/physics/simulation_page.php)), JS-injected `h2 → h4` in `noethers_vault.js`, and off-canvas `#curator-drawer` `h1 → h3` on Equation Explainer Launchpad.
+- [x] **P2-2 · Orphaned Assets & Minor UI/Link Bugs**: Unused 984-line `public/js/cosmic_arena.js` (`?preset=double_pendulum`), unused 700KB `math.min.js` on `/physics/legendre-transformer`, raw `**...**` Markdown in `double-pendulum.js` & `wave-superposition.js`, `GET /physics/sync` Dev Studio link `404` (`POST`-only route), stale `"16 solvers / 14,666 formulas"` copy on `lab_tools.php`.
+- [x] **P2-3 · Formatter, Loop & Taxonomy Polish**: `MathProseFormatter` wrapping years `(1905)` as math, unclamped `rAF` `dt` on `bells-inequality.js` & `spacetime-relativity.js`, unthrottled 60fps static redraws (`electric-field`, `gauss-law`, `path-integral`), double-pendulum bob drag partner sync, N-body slingshot CoM preview offset, `cryogenics-scanning-probe-microscopy` & `particle-detectors-bethe-bloch-calorimetry` filed under Mathematical Methods, and naive substring difficulty badges on hubs.
 
 ---
 

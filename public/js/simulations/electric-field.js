@@ -44,6 +44,17 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
     }
 
+    let drawQueued = false;
+    function requestDraw() {
+        if (!drawQueued) {
+            drawQueued = true;
+            requestAnimationFrame(() => {
+                drawQueued = false;
+                draw();
+            });
+        }
+    }
+
     // Resize canvas
     function resize() {
         canvas.width = canvas.parentElement.clientWidth;
@@ -51,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (charges.length === 0) {
             init();
         }
+        requestDraw();
     }
     window.addEventListener('resize', resize);
     resize();
@@ -63,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             q: 1.0,
             radius: 12
         });
+        requestDraw();
     };
 
     addNegBtn.onclick = () => {
@@ -72,11 +85,17 @@ document.addEventListener('DOMContentLoaded', () => {
             q: -1.0,
             radius: 12
         });
+        requestDraw();
     };
 
     clearBtn.onclick = () => {
         charges = [];
+        requestDraw();
     };
+
+    showFieldLines.onchange = requestDraw;
+    showVectorGrid.onchange = requestDraw;
+    showEquipotentials.onchange = requestDraw;
 
     // Mouse events for drag-and-drop
     function getMousePos(e) {
@@ -108,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Contain within canvas boundaries
             selectedCharge.x = Math.max(selectedCharge.radius, Math.min(canvas.width - selectedCharge.radius, pos.x));
             selectedCharge.y = Math.max(selectedCharge.radius, Math.min(canvas.height - selectedCharge.radius, pos.y));
+            requestDraw();
         }
     });
 
@@ -128,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dist = Math.sqrt((pos.x - c.x) ** 2 + (pos.y - c.y) ** 2);
             return dist >= c.radius + 6;
         });
+        requestDraw();
     });
 
     // Calculate electric field vector E = (Ex, Ey) at point (x, y)
@@ -165,85 +186,85 @@ document.addEventListener('DOMContentLoaded', () => {
         return potential;
     }
 
-    // Trace field lines from source charges
+    // Trace field lines from both positive charges (outward) and negative charges (inward from infinity)
     function drawFieldLines() {
         if (charges.length === 0) return;
 
         ctx.lineWidth = 1.2;
         const stepSize = 4;
-        const maxSteps = 200;
+        const maxSteps = 320;
 
         charges.forEach(c => {
-            // Field lines radiate out of positive charges, and trace backwards into negative charges
-            if (c.q <= 0) return; // Only start trace from positive charges for simplicity
-
+            const isPos = c.q > 0;
+            const dir = isPos ? 1 : -1;
             const numLines = 16;
+
             for (let i = 0; i < numLines; i++) {
                 const angle = (i * 2 * Math.PI) / numLines;
                 let px = c.x + (c.radius + 2) * Math.cos(angle);
                 let py = c.y + (c.radius + 2) * Math.sin(angle);
 
-                ctx.strokeStyle = 'rgba(100, 255, 218, 0.4)';
-                ctx.beginPath();
-                ctx.moveTo(px, py);
-
+                const pts = [{ x: px, y: py }];
                 let steps = 0;
-                let hitNegative = false;
+                let hitOpposite = false;
 
-                while (steps < maxSteps && px > 0 && px < canvas.width && py > 0 && py < canvas.height) {
+                while (steps < maxSteps && px > -40 && px < canvas.width + 40 && py > -40 && py < canvas.height + 40) {
                     const E = getElectricField(px, py);
                     const mag = Math.sqrt(E.x * E.x + E.y * E.y);
-
                     if (mag === 0) break;
 
-                    // Step along E field direction
-                    px += (E.x / mag) * stepSize;
-                    py += (E.y / mag) * stepSize;
+                    // Midpoint RK2 step for smooth field lines
+                    const mx1 = px + dir * (E.x / mag) * (stepSize * 0.5);
+                    const my1 = py + dir * (E.y / mag) * (stepSize * 0.5);
+                    const Emid = getElectricField(mx1, my1);
+                    const magMid = Math.sqrt(Emid.x * Emid.x + Emid.y * Emid.y);
+                    if (magMid === 0) break;
 
-                    ctx.lineTo(px, py);
+                    px += dir * (Emid.x / magMid) * stepSize;
+                    py += dir * (Emid.y / magMid) * stepSize;
+                    pts.push({ x: px, y: py });
 
-                    // Check if we hit a negative charge
                     for (let n of charges) {
-                        if (n.q < 0) {
+                        if (n !== c) {
                             const d = Math.sqrt((px - n.x) ** 2 + (py - n.y) ** 2);
                             if (d < n.radius) {
-                                hitNegative = true;
+                                if ((isPos && n.q < 0) || (!isPos && n.q > 0)) {
+                                    hitOpposite = true;
+                                }
+                                steps = maxSteps; // stop ray
                                 break;
                             }
                         }
                     }
-
-                    if (hitNegative) break;
                     steps++;
+                }
+
+                // Skip backward rays from negative charges that connected to a positive charge (already traced forward from +q)
+                if (!isPos && hitOpposite) continue;
+                if (pts.length < 2) continue;
+
+                ctx.strokeStyle = 'rgba(100, 255, 218, 0.4)';
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let k = 1; k < pts.length; k++) {
+                    ctx.lineTo(pts[k].x, pts[k].y);
                 }
                 ctx.stroke();
 
-                // Draw tiny arrowheads at midpoint of the line to show direction
-                if (steps > 20) {
-                    // Re-calculate coordinate at mid-step
-                    let mx = c.x + (c.radius + 2) * Math.cos(angle);
-                    let my = c.y + (c.radius + 2) * Math.sin(angle);
-                    const midStep = Math.floor(steps * 0.45);
-                    for (let s = 0; s < midStep; s++) {
-                        const E = getElectricField(mx, my);
-                        const mag = Math.sqrt(E.x * E.x + E.y * E.y);
-                        if (mag === 0) break;
-                        mx += (E.x / mag) * stepSize;
-                        my += (E.y / mag) * stepSize;
-                    }
-
-                    const E = getElectricField(mx, my);
+                // Draw arrowhead at midpoint pointing along E (outward from +q, inward toward -q)
+                if (pts.length > 16) {
+                    const midIdx = Math.floor(pts.length * 0.45);
+                    const mp = pts[midIdx];
+                    const E = getElectricField(mp.x, mp.y);
                     const mag = Math.sqrt(E.x * E.x + E.y * E.y);
                     if (mag > 0) {
                         const dx = E.x / mag;
                         const dy = E.y / mag;
-                        
-                        // Rotate arrow head
-                        ctx.fillStyle = 'rgba(100, 255, 218, 0.7)';
+                        ctx.fillStyle = 'rgba(100, 255, 218, 0.75)';
                         ctx.beginPath();
-                        ctx.moveTo(mx, my);
-                        ctx.lineTo(mx - dx * 8 + dy * 4, my - dy * 8 - dx * 4);
-                        ctx.lineTo(mx - dx * 8 - dy * 4, my - dy * 8 + dx * 4);
+                        ctx.moveTo(mp.x, mp.y);
+                        ctx.lineTo(mp.x - dx * 8 + dy * 4, mp.y - dy * 8 - dx * 4);
+                        ctx.lineTo(mp.x - dx * 8 - dy * 4, mp.y - dy * 8 + dx * 4);
                         ctx.closePath();
                         ctx.fill();
                     }
@@ -369,10 +390,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.textBaseline = 'middle';
             ctx.fillText(c.q > 0 ? '+' : '−', c.x, c.y);
         });
-
-        requestAnimationFrame(draw);
     }
 
-    // Start simulation loop
-    draw();
+    // Initial render (event-driven via requestDraw)
+    requestDraw();
 });

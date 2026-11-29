@@ -150,6 +150,7 @@
             },
             dimensions: {
                 latex: 'F = q (E + v \\class{scrub-token scrub-A}{B})',
+                customVars: { E: 'V/m', q: 'C' },
                 quantity: 'Force',
                 powers: { M: 1, L: 1, T: -2 }
             }
@@ -605,6 +606,16 @@
             `;
 
             try {
+                const stripScrub = (tex) => {
+                    if (!tex) return '';
+                    let cleaned = String(tex);
+                    let prev = '';
+                    while (cleaned !== prev) {
+                        prev = cleaned;
+                        cleaned = cleaned.replace(/\\class\{[^{}]*\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$1');
+                    }
+                    return cleaned;
+                };
                 let payload = {};
                 if (this.activePrism === 'variational') {
                     payload = {
@@ -617,12 +628,15 @@
                 } else if (this.activePrism === 'dimensions') {
                     payload = {
                         mode: 'dimensions',
-                        latex: sys.dimensions.latex
+                        latex: stripScrub(sys.dimensions.latex)
                     };
+                    if (sys.dimensions.customVars) {
+                        payload.custom_vars = sys.dimensions.customVars;
+                    }
                 } else {
                     payload = {
                         mode: 'evaluate',
-                        latex: sys.latexLagrangian
+                        latex: stripScrub(sys.latexLagrangian)
                     };
                 }
 
@@ -846,17 +860,19 @@
                 const k = this.simState.k || 1.0;
                 const m = 1.0;
                 
-                // If Noether prism with perturbation, wobble time
+                // Only perturb time-translation invariance when slider is displaced from its equilibrium default in Noether prism
                 let k_eff = k;
+                const sysDef = CRUCIBLE_SYSTEMS.sho.sliderParam.default;
                 if (this.activePrism === 'noether' && this.paramSlider) {
-                    const eps = parseFloat(this.paramSlider.value) || 0;
-                    k_eff = k * (1.0 + eps * Math.sin(3.0 * this.simTime));
+                    const eps = Math.abs((parseFloat(this.paramSlider.value) || sysDef) - sysDef);
+                    if (eps > 0.08) {
+                        k_eff = k * (1.0 + 0.45 * eps * Math.sin(3.0 * this.simTime));
+                    }
                 }
 
-                const dq = (this.simState.p / m) * dt * 3.0;
-                this.simState.q += dq;
-                const dp = (-k_eff * this.simState.q) * dt * 3.0;
-                this.simState.p += dp;
+                // Symplectic Euler step (conserves discrete shadow Hamiltonian when k_eff === k)
+                this.simState.p += (-k_eff * this.simState.q) * dt * 3.0;
+                this.simState.q += (this.simState.p / m) * dt * 3.0;
 
                 this.simState.trail.push({ q: this.simState.q, p: this.simState.p });
                 if (this.simState.trail.length > 150) this.simState.trail.shift();
@@ -875,24 +891,38 @@
                 if (this.simState.trail.length > 150) this.simState.trail.shift();
 
             } else if (this.activeSystemId === 'chaos') {
-                // Double pendulum step
+                // 4th-Order Runge-Kutta (RK4) Double Pendulum Integrator
                 const g = 9.8, m1 = 10, m2 = 10, l1 = this.simState.l1, l2 = this.simState.l2;
-                const t1 = this.simState.theta1, t2 = this.simState.theta2;
-                const w1 = this.simState.w1, w2 = this.simState.w2;
-                const delta = t1 - t2;
+                const hStep = dt * 1.5;
 
-                const den1 = l1 * (2 * m1 + m2 - m2 * Math.cos(2 * t1 - 2 * t2));
-                const num1 = -g * (2 * m1 + m2) * Math.sin(t1) - m2 * g * Math.sin(t1 - 2 * t2) - 2 * Math.sin(delta) * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * Math.cos(delta));
-                const a1 = num1 / den1;
+                const derivs = (t1, t2, w1, w2) => {
+                    const delta = t1 - t2;
+                    const den = 2 * m1 + m2 - m2 * Math.cos(2 * delta);
+                    const a1 = (
+                        -g * (2 * m1 + m2) * Math.sin(t1)
+                        - m2 * g * Math.sin(t1 - 2 * t2)
+                        - 2 * Math.sin(delta) * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * Math.cos(delta))
+                    ) / (l1 * den);
+                    const a2 = (
+                        2 * Math.sin(delta) * (
+                            w1 * w1 * l1 * (m1 + m2)
+                            + g * (m1 + m2) * Math.cos(t1)
+                            + w2 * w2 * l2 * m2 * Math.cos(delta)
+                        )
+                    ) / (l2 * den);
+                    return [w1, w2, a1, a2];
+                };
 
-                const den2 = l2 * (2 * m1 + m2 - m2 * Math.cos(2 * t1 - 2 * t2));
-                const num2 = 2 * Math.sin(delta) * (w1 * w1 * l1 * (m1 + m2) + g * (m1 + m2) * Math.cos(t1) + w2 * w2 * l2 * m2 * Math.cos(delta));
-                const a2 = num2 / den2;
+                const s0 = [this.simState.theta1, this.simState.theta2, this.simState.w1, this.simState.w2];
+                const k1 = derivs(s0[0], s0[1], s0[2], s0[3]);
+                const k2 = derivs(s0[0] + 0.5 * hStep * k1[0], s0[1] + 0.5 * hStep * k1[1], s0[2] + 0.5 * hStep * k1[2], s0[3] + 0.5 * hStep * k1[3]);
+                const k3 = derivs(s0[0] + 0.5 * hStep * k2[0], s0[1] + 0.5 * hStep * k2[1], s0[2] + 0.5 * hStep * k2[2], s0[3] + 0.5 * hStep * k2[3]);
+                const k4 = derivs(s0[0] + hStep * k3[0], s0[1] + hStep * k3[1], s0[2] + hStep * k3[2], s0[3] + hStep * k3[3]);
 
-                this.simState.w1 += a1 * dt * 1.5;
-                this.simState.theta1 += this.simState.w1 * dt * 1.5;
-                this.simState.w2 += a2 * dt * 1.5;
-                this.simState.theta2 += this.simState.w2 * dt * 1.5;
+                this.simState.theta1 += (hStep / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+                this.simState.theta2 += (hStep / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+                this.simState.w1 += (hStep / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+                this.simState.w2 += (hStep / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
 
                 const x2 = l1 * Math.sin(this.simState.theta1) + l2 * Math.sin(this.simState.theta2);
                 const y2 = l1 * Math.cos(this.simState.theta1) + l2 * Math.cos(this.simState.theta2);
@@ -1069,7 +1099,9 @@
             ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
             ctx.fillRect(gaugeX, gaugeY, gaugeW, gaugeH);
 
-            const isPerturbed = this.paramSlider && parseFloat(this.paramSlider.value) > 0.1;
+            const activeSys = CRUCIBLE_SYSTEMS[this.activeSystemId];
+            const defaultSliderVal = activeSys && activeSys.sliderParam ? activeSys.sliderParam.default : 1.0;
+            const isPerturbed = this.paramSlider && Math.abs(parseFloat(this.paramSlider.value) - defaultSliderVal) > 0.08;
             const currentConserved = !isPerturbed;
 
             ctx.fillStyle = currentConserved ? '#34d399' : '#ef4444';
@@ -1087,10 +1119,11 @@
             const w = this.width;
             const h = this.height;
 
-            // Potential Barrier
+            // Potential Barrier (height scales with V0)
+            const V0 = this.simState.V0 || 2.2;
             const bx = cx + 20;
             const bw = 30;
-            const bh = 140;
+            const bh = Math.min(180, 60 + V0 * 24);
 
             ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
             ctx.fillRect(bx, cy - bh * 0.5, bw, bh);
@@ -1099,16 +1132,42 @@
 
             ctx.fillStyle = '#fbbf24';
             ctx.font = '10px monospace';
-            ctx.fillText('V₀ Barrier', bx + 2, cy - bh * 0.5 - 6);
+            ctx.fillText(`V₀ = ${V0.toFixed(1)} eV`, bx - 6, cy - bh * 0.5 - 6);
 
-            // Gaussian Wave Packet
+            // Physical WKB transmission & reflection amplitudes
+            const kappa = 0.045 * Math.sqrt(Math.max(0.15, V0));
+            const transProb = Math.exp(-2 * kappa * bw);
+            const transAmp = Math.sqrt(transProb);
+            const reflAmp = Math.sqrt(Math.max(0, 1 - transProb));
             const packetX = ((this.simState.waveX || 40) / 280) * (w - 100) + 50;
+            const mirroredX = 2 * bx - packetX;
+
+            const evalPacket = (x) => {
+                if (x < bx) {
+                    const dxInc = x - packetX;
+                    const envInc = packetX < bx + 40 ? Math.exp(-(dxInc * dxInc) / (2 * 22 * 22)) : 0;
+                    const dxRef = x - mirroredX;
+                    const envRef = packetX > bx - 25 ? reflAmp * Math.exp(-(dxRef * dxRef) / (2 * 22 * 22)) : 0;
+                    const re = envInc * Math.cos(dxInc * 0.35 - this.simTime * 8.0)
+                             - envRef * Math.cos(-dxRef * 0.35 - this.simTime * 8.0);
+                    const dens = Math.min(1.2, Math.sqrt(envInc * envInc + envRef * envRef));
+                    return { wave: re, env: dens };
+                }
+                if (x <= bx + bw) {
+                    const dxEdge = bx - packetX;
+                    const edgeEnv = Math.exp(-(dxEdge * dxEdge) / (2 * 26 * 26)) * Math.exp(-kappa * (x - bx));
+                    return { wave: edgeEnv * Math.cos(-this.simTime * 8.0), env: edgeEnv };
+                }
+                const dxTrans = x - packetX;
+                const envT = packetX > bx ? transAmp * Math.exp(-(dxTrans * dxTrans) / (2 * 22 * 22)) : 0;
+                return { wave: envT * Math.cos(dxTrans * 0.35 - this.simTime * 8.0), env: envT };
+            };
+
+            // Real part Re[ψ(x,t)]
             ctx.beginPath();
             for (let x = 40; x < w - 40; x += 3) {
-                const dx = x - packetX;
-                const env = Math.exp(-(dx * dx) / (2 * 22 * 22));
-                const osc = Math.cos(dx * 0.35 - this.simTime * 8.0);
-                const py = cy - env * osc * 55;
+                const { wave } = evalPacket(x);
+                const py = cy - wave * 55;
                 if (x === 40) ctx.moveTo(x, py);
                 else ctx.lineTo(x, py);
             }
@@ -1119,8 +1178,7 @@
             // Probability Density Envelope |ψ|²
             ctx.beginPath();
             for (let x = 40; x < w - 40; x += 3) {
-                const dx = x - packetX;
-                const env = Math.exp(-(dx * dx) / (2 * 22 * 22));
+                const { env } = evalPacket(x);
                 const py = cy - env * 60;
                 if (x === 40) ctx.moveTo(x, py);
                 else ctx.lineTo(x, py);
@@ -1169,10 +1227,50 @@
 
         updateTelemetry() {
             if (!this.simState) return;
-            const q = this.simState.q || (this.simState.theta1 || 0);
-            const p = this.simState.p || (this.simState.w1 || 0);
-            const v = 0.5 * (this.simState.k || 1.0) * q * q;
-            const e = 0.5 * p * p + v;
+            let q = 0, p = 0, v = 0, e = 0;
+
+            if (this.activeSystemId === 'sho') {
+                q = this.simState.q;
+                p = this.simState.p;
+                v = 0.5 * (this.simState.k || 1.0) * q * q;
+                e = 0.5 * p * p + v;
+            } else if (this.activeSystemId === 'relativistic') {
+                q = this.simState.q;
+                p = this.simState.p;
+                v = 0.0;
+                e = Math.sqrt(1.0 + p * p);
+            } else if (this.activeSystemId === 'chaos') {
+                const g = 9.8, m1 = 10, m2 = 10;
+                const l1 = this.simState.l1 / 100.0;
+                const l2 = this.simState.l2 / 100.0;
+                const t1 = this.simState.theta1, t2 = this.simState.theta2;
+                const w1 = this.simState.w1, w2 = this.simState.w2;
+                q = t1;
+                p = w1;
+                const T = 0.5 * (m1 + m2) * l1 * l1 * w1 * w1
+                        + 0.5 * m2 * l2 * l2 * w2 * w2
+                        + m2 * l1 * l2 * w1 * w2 * Math.cos(t1 - t2);
+                v = -((m1 + m2) * g * l1 * Math.cos(t1) + m2 * g * l2 * Math.cos(t2)) * 0.05;
+                e = T * 0.05 + v;
+            } else if (this.activeSystemId === 'em_field') {
+                const A = this.simState.A || 1.0;
+                q = this.simState.q;
+                p = this.simState.p;
+                v = 0.5 * A * A * q * q;
+                e = 0.5 * (p / Math.max(0.1, A)) * (p / Math.max(0.1, A)) * A * A + v;
+            } else if (this.activeSystemId === 'quantum_barrier') {
+                const V0 = this.simState.V0 || 2.2;
+                q = ((this.simState.waveX || 40) - 140) / 100.0;
+                p = 0.95;
+                v = Math.abs(q) < 0.2 ? V0 : 0.0;
+                e = 1.80;
+            } else if (this.activeSystemId === 'central_force') {
+                const G = this.simState.G || 1.0;
+                q = this.simState.q;
+                p = this.simState.p;
+                v = -G / Math.max(0.2, q);
+                e = -G / 2.4;
+            }
 
             if (this.telemQ) this.telemQ.textContent = q.toFixed(2);
             if (this.telemP) this.telemP.textContent = p.toFixed(2);

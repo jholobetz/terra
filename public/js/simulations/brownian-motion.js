@@ -14,12 +14,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <input type="range" id="c-slider" min="20" max="150" step="5" value="70" style="width: 100%">
         </div>
         <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="reset-sim" class="btn btn-secondary" style="width: 100%">Reset Path</button>
+            <button id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
+            <button id="reset-sim" class="btn btn-secondary" style="flex: 1;">Reset Path</button>
         </div>
         <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
             <div>Large Tracer Mass: <span class="math-value">100m</span></div>
             <div>Tracer Displacement (Δr): <span id="disp-val" class="math-value">0</span> px</div>
-            <div>Mean Sq. Displacement (MSD): <span id="msd-val" class="math-value">0</span> px²</div>
+            <div>Squared Displacement (Δr²): <span id="msd-val" class="math-value">0</span> px²</div>
+            <div>Time-Avg MSD ⟨Δr²⟩: <span id="avg-msd-val" class="math-value">0</span> px²</div>
         </div>
     `;
 
@@ -29,14 +31,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const cVal = document.getElementById('c-val');
     const dispVal = document.getElementById('disp-val');
     const msdVal = document.getElementById('msd-val');
+    const avgMsdVal = document.getElementById('avg-msd-val');
+    const playPauseBtn = document.getElementById('play-pause');
     const resetSimBtn = document.getElementById('reset-sim');
 
     let temp = 3.0; // scales initial speeds
     let count = 70;
+    let isPlaying = true;
     let particles = [];
     let tracer = null;
     let initialTracerPos = { x: 0, y: 0 };
     let msdHistory = []; // stores { time, msd } for the graph
+    let msdAccumSum = 0;
+    let msdSampleCount = 0;
     let simTime = 0;
     let lastTimestamp = performance.now();
 
@@ -58,6 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
         initialTracerPos = { x: tracer.x, y: tracer.y };
         particles.push(tracer);
         msdHistory = [];
+        msdAccumSum = 0;
+        msdSampleCount = 0;
         simTime = 0;
 
         // 2. Create small, fast-moving background gas particles
@@ -136,7 +145,15 @@ document.addEventListener('DOMContentLoaded', () => {
         tracer.path = [];
         initialTracerPos = { x: tracer.x, y: tracer.y };
         msdHistory = [];
+        msdAccumSum = 0;
+        msdSampleCount = 0;
         simTime = 0;
+    };
+
+    playPauseBtn.onclick = () => {
+        isPlaying = !isPlaying;
+        playPauseBtn.innerText = isPlaying ? 'Pause' : 'Resume';
+        playPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
     };
 
     // 2D Elastic collisions check and update
@@ -193,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const dt = Math.min(0.03, (timestamp - lastTimestamp) / 1000) * 60; // scale relative to 60fps
         lastTimestamp = timestamp;
 
-        if (isPlaying = true) { // running
+        if (isPlaying) { // running
             simTime += dt;
 
             // Integration & Wall collisions
@@ -229,16 +246,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     tracer.path.shift();
                 }
 
-                // Compute displacement indicators
+                // Compute single-particle squared displacement Δr²(t) and running time-averaged MSD ⟨Δr²⟩
                 const dx = tracer.x - initialTracerPos.x;
                 const dy = tracer.y - initialTracerPos.y;
                 const displacementSq = dx * dx + dy * dy;
                 const displacement = Math.sqrt(displacementSq);
 
+                msdAccumSum += displacementSq;
+                msdSampleCount++;
+
                 dispVal.innerText = displacement.toFixed(1);
                 msdVal.innerText = Math.round(displacementSq);
+                if (avgMsdVal) {
+                    avgMsdVal.innerText = Math.round(msdAccumSum / msdSampleCount);
+                }
 
-                // Record history for MSD plot (every 10 frames)
+                // Record history for Δr²(t) plot (every 10 frames)
                 if (Math.floor(simTime) % 10 === 0) {
                     msdHistory.push({
                         time: simTime,
@@ -359,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#64748b';
             ctx.font = '8px monospace';
             ctx.textAlign = 'left';
-            ctx.fillText('MSD vs Time', plotX + 12, plotY + 12);
+            ctx.fillText('Δr²(t) vs Time', plotX + 12, plotY + 12);
         }
     }
 

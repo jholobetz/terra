@@ -318,6 +318,9 @@ function renderSliders(sliders) {
                 potentialScale = val;
                 updatePotential();
             }
+            if (slider.id === "slide-cat-dist" || slider.id === "slide-squeeze") {
+                resetSimulation();
+            }
             syncRegimeButton();
         });
     });
@@ -443,21 +446,23 @@ function resetSimulation() {
             psiImag[i] /= norm;
         }
     } else {
-        // Initialize classical ensemble for Phase Space
+        // Initialize classical Liouville ensemble as two incoherent lobes matching catDist & squeeze
         phaseParticles = [];
-        const r = 35.0; // cloud radius
-        const cx = canvas ? canvas.width / 2 : 300;
-        const cy = canvas ? canvas.height / 2 : 200;
-        
+        const catD = parseFloat(document.getElementById("slide-cat-dist")?.value || 2.5);
+        const sqz = parseFloat(document.getElementById("slide-squeeze")?.value || 1.0);
+        const pxPerUnitX = (canvas ? canvas.width : 600) / (40 * 0.25);
+        const pxPerUnitP = (canvas ? canvas.height : 400) / (40 * 0.25);
+        const rBase = 26.0;
+        const stretchX = Math.sqrt(Math.max(0.25, sqz));
+        const stretchP = 1.0 / stretchX;
+
         for (let i = 0; i < numPhaseParticles; i++) {
-            // Spawn inside a circle in phase space (x, p)
+            const lobeSign = (i % 2 === 0) ? -1.0 : 1.0;
             const theta = Math.random() * Math.PI * 2;
-            const dist = Math.sqrt(Math.random()) * r;
-            
-            // Offset coordinates to make it rotate
+            const dist = Math.sqrt(-Math.log(Math.max(1e-4, Math.random()))) * 0.55 * rBase;
             phaseParticles.push({
-                x: -120 + dist * Math.cos(theta),
-                p: 60 + dist * Math.sin(theta)
+                x: lobeSign * catD * pxPerUnitX + dist * stretchX * Math.cos(theta),
+                p: dist * stretchP * (pxPerUnitP / pxPerUnitX) * Math.sin(theta)
             });
         }
     }
@@ -531,9 +536,15 @@ function runEhrenfestEngine() {
     
     classP += 0.5 * (force + nextForce) * dt;
 
-    // Boundary check for classical particle
-    if (classX > xMax) classX = xMin;
-    if (classX < xMin) classX = xMax;
+    // Elastic reflection at infinite potential box walls (matching Dirichlet psi[0] = psi[N-1] = 0)
+    if (classX > xMax) {
+        classX = xMax;
+        classP = -Math.abs(classP);
+    }
+    if (classX < xMin) {
+        classX = xMin;
+        classP = Math.abs(classP);
+    }
 
     // 2. Step Quantum Wave function (Crank-Nicolson tridiagonal solver)
     solveTDSECrankNicolson(dt);

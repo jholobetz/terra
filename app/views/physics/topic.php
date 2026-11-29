@@ -28,15 +28,19 @@ $landmarkAxioms = [
 ];
 $coreEquation = $landmarkAxioms[$slug] ?? null;
 
-// Determine Level based on technical markers
+// Determine Level based on whole-word technical markers (avoiding 'work' matching 'network'/'framework')
 if (!function_exists('getConceptLevel')) {
     function getConceptLevel($slug, $title) {
-        $foundational = ['newton', 'law', 'galileo', 'vector', 'static', 'force', 'energy', 'work', 'torque', 'inertia'];
-        $frontier = ['manifold', 'topology', 'tensor', 'bundle', 'chaos', 'nonlinear', 'covariant', 'lie', 'symplectic', 'geodesic', 'action'];
+        $foundational = ['newton', 'law', 'laws', 'galileo', 'vector', 'statics', 'force', 'forces', 'energy', 'work', 'torque', 'inertia', 'kinematics'];
+        $frontier = ['manifold', 'manifolds', 'topology', 'topological', 'tensor', 'tensors', 'bundle', 'bundles', 'chaos', 'nonlinear', 'covariant', 'lie', 'symplectic', 'geodesic', 'geodesics', 'action', 'renormalization', 'spinor', 'spinors'];
         
-        $t = strtolower($title . ' ' . $slug);
-        foreach ($frontier as $term) if (strpos($t, $term) !== false) return 'Frontier';
-        foreach ($foundational as $term) if (strpos($t, $term) !== false) return 'Foundational';
+        $t = strtolower(str_replace(['-', '_'], ' ', $title . ' ' . $slug));
+        foreach ($frontier as $term) {
+            if (preg_match('/\b' . preg_quote($term, '/') . '\b/', $t)) return 'Frontier';
+        }
+        foreach ($foundational as $term) {
+            if (preg_match('/\b' . preg_quote($term, '/') . '\b/', $t)) return 'Foundational';
+        }
         return 'Analytical';
     }
 }

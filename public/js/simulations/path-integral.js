@@ -83,11 +83,41 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resize);
     resize();
 
+    let drawQueued = false;
+    function requestDraw() {
+        if (!drawQueued) {
+            drawQueued = true;
+            requestAnimationFrame(() => {
+                drawQueued = false;
+                draw();
+            });
+        }
+    }
+
+    // Recompute discretized coordinates from stored Fourier modes without re-randomizing
+    function rebuildPathCoords() {
+        const dx = (posB.x - posA.x) / numSegments;
+        for (let p of paths) {
+            const numModes = p.modes.length;
+            for (let k = 0; k <= numSegments; k++) {
+                const fraction = k / numSegments;
+                const x = posA.x + k * dx;
+                const yClassical = posA.y + fraction * (posB.y - posA.y);
+                let fluctuation = 0;
+                for (let n = 1; n <= numModes; n++) {
+                    fluctuation += p.modes[n - 1] * Math.sin(n * Math.PI * fraction);
+                }
+                p.coords[k] = { x, y: yClassical + fluctuation };
+            }
+        }
+        calculateActions();
+        requestDraw();
+    }
+
     // Generate path fluctuations using Fourier mode expansion:
     // y(x) = y_classical(x) + sum a_n * sin(n * pi * x / L)
     function generatePaths() {
         paths = [];
-        const dx = (posB.x - posA.x) / numSegments;
         const numModes = 4;
 
         for (let j = 0; j < pathCount; j++) {
@@ -98,42 +128,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 modes.push((Math.random() - 0.5) * maxAmp);
             }
 
-            // Populate discretized coordinates along the path
-            const coords = [];
-            for (let k = 0; k <= numSegments; k++) {
-                const fraction = k / numSegments;
-                const x = posA.x + k * dx;
-                
-                // Classical straight path
-                const yClassical = posA.y + fraction * (posB.y - posA.y);
-                
-                // Add Fourier fluctuations
-                let fluctuation = 0;
-                for (let n = 1; n <= numModes; n++) {
-                    fluctuation += modes[n - 1] * Math.sin(n * Math.PI * fraction);
-                }
-
-                coords.push({ x, y: yClassical + fluctuation });
-            }
-
             paths.push({
-                coords: coords,
+                modes: modes,
+                coords: new Array(numSegments + 1),
                 action: 0,
                 phase: 0,
+                weight: 1.0,
                 blocked: false
             });
         }
 
-        calculateActions();
+        rebuildPathCoords();
     }
 
-    // Calculate action S = integral(T - V) dt along each path
+    // Calculate action S = integral(T - V) dt along each path (with WKB sub-barrier attenuation for tunneling)
     function calculateActions() {
         const xBarrier = (posA.x + posB.x) / 2;
+        const vClassical = (posB.x - posA.x) / travelTime;
+        const eClassical = 0.5 * mass * vClassical * vClassical;
+        // Scale action to natural classroom units around ~O(1..10) so hbar in [0.05, 1.50] controls phase coherence cleanly
+        const actionScale = 0.00025;
 
         for (let p of paths) {
             let S = 0;
+            let euclideanDecay = 0;
             p.blocked = false;
+            p.weight = 1.0;
 
             for (let k = 0; k < numSegments; k++) {
                 const pt1 = p.coords[k];
@@ -153,7 +173,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Check potential barrier interactions
                 if (Math.abs(mx - xBarrier) < barrierWidth / 2) {
                     if (barrierType === 'tunnel') {
-                        V = barrierV0; // potential barrier height
+                        // Sub-barrier regime V0 > E_classical: WKB Euclidean action suppression exp(-S_E / hbar)
+                        const vBar = 1.35 * eClassical;
+                        V = vBar;
+                        const deficit = Math.max(0, vBar - 0.5 * mass * vx * vx);
+                        const segDx = Math.abs(pt2.x - pt1.x);
+                        euclideanDecay += Math.sqrt(2 * mass * deficit) * segDx * 0.00035 / hbar;
                     } else if (barrierType === 'single') {
                         // Check single slit crossing
                         if (Math.abs(my - canvas.height / 2) > slitSize / 2) {
@@ -169,13 +194,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
-                // Lagrangian L = T - V
-                const L = T - V;
+                // Subtract classical free baseline so phases remain centered & smooth
+                const L = (T - eClassical - V) * actionScale;
                 S += L * dt;
             }
 
             p.action = S;
             p.phase = S / hbar;
+            if (barrierType === 'tunnel') {
+                p.weight = Math.exp(-Math.min(8.0, euclideanDecay));
+            }
         }
     }
 
@@ -184,6 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hbar = parseFloat(hbarSlider.value);
         hbarVal.innerText = hbar.toFixed(2);
         calculateActions();
+        requestDraw();
     };
 
     nSlider.oninput = () => {
@@ -196,11 +225,13 @@ document.addEventListener('DOMContentLoaded', () => {
         mass = parseFloat(mSlider.value);
         mVal.innerText = mass.toFixed(1);
         calculateActions();
+        requestDraw();
     };
 
     barrierTypeSelect.onchange = () => {
         barrierType = barrierTypeSelect.value;
         calculateActions();
+        requestDraw();
     };
 
     regenerateBtn.onclick = () => {
@@ -230,8 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Lock x coordinate, allow vertical drag
             posB.y = Math.max(20, Math.min(canvas.height - 20, pos.y));
             
-            // Re-generate paths relative to B's new position
-            generatePaths();
+            // Smoothly deform existing Fourier modes relative to B's new position
+            rebuildPathCoords();
         }
     });
 
@@ -403,8 +434,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.blocked) continue;
             activePathsCount++;
 
-            const cosP = Math.cos(p.phase);
-            const sinP = Math.sin(p.phase);
+            const w = p.weight !== undefined ? p.weight : 1.0;
+            const cosP = w * Math.cos(p.phase);
+            const sinP = w * Math.sin(p.phase);
 
             sumRe += cosP;
             sumIm += sinP;
@@ -414,8 +446,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const nextY = currY - sinP * vecScale; // complex Im goes UP, canvas Y goes DOWN
 
             // Color code phase vector segment
-            const hue = (p.phase * (180 / Math.PI)) % 360;
-            ctx.strokeStyle = `hsla(${hue}, 85%, 65%, 0.55)`;
+            const hue = ((p.phase * (180 / Math.PI)) % 360 + 360) % 360;
+            ctx.strokeStyle = `hsla(${hue}, 85%, 65%, ${0.2 + 0.4 * w})`;
 
             ctx.beginPath();
             ctx.moveTo(currX, currY);
@@ -456,8 +488,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Calculate transition probability P = |Ψ|^2
-            // normalized by max possible sum (which is when all paths align perfectly in phase)
-            const magnitude = dist / (activePathsCount * vecScale);
+            // Normalized by total path ensemble (pathCount * vecScale) so blocked/attenuated paths reduce |Ψ|^2 honestly
+            const magnitude = dist / (Math.max(1, pathCount) * vecScale);
             const prob = magnitude * magnitude;
             probVal.innerText = (prob * 100).toFixed(1) + '%';
 
@@ -480,12 +512,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.stroke();
     }
 
-    // Main animation loop
-    function loop(timestamp) {
-        draw();
-        requestAnimationFrame(loop);
-    }
-
-    // Start loop
-    requestAnimationFrame(loop);
+    // Initial render (subsequent renders are event-driven via requestDraw)
+    requestDraw();
 });

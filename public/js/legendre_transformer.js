@@ -74,8 +74,8 @@ document.addEventListener('DOMContentLoaded', () => {
         em_field: {
             coord: 'x',
             velocity: 'dx',
-            params: 'm, q_charge, A_pot, V',
-            expr: '0.5 * m * dx^2 + q_charge * A_pot * dx - V'
+            params: 'm, q_charge',
+            expr: '0.5 * m * dx^2 + q_charge * A_pot(x) * dx - V(x)'
         },
         coriolis: {
             coord: 'x, y',
@@ -86,14 +86,14 @@ document.addEventListener('DOMContentLoaded', () => {
         relativistic: {
             coord: 'x',
             velocity: 'dx',
-            params: 'm, c, V',
-            expr: '-m * c^2 * sqrt(1 - dx^2 / c^2) - V'
+            params: 'm, c',
+            expr: '-m * c^2 * sqrt(1 - dx^2 / c^2) - V(x)'
         },
         central_force: {
             coord: 'r, phi',
             velocity: 'dr, dphi',
-            params: 'm, V',
-            expr: '0.5 * m * (dr^2 + r^2 * dphi^2) - V'
+            params: 'm',
+            expr: '0.5 * m * (dr^2 + r^2 * dphi^2) - V(r)'
         },
         kepler: {
             coord: 'r, phi',

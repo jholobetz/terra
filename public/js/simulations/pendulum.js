@@ -46,9 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="control-group" style="margin-top: 12px;">
             <div style="display: flex; justify-content: space-between;">
                 <label>Drive Frequency (ω_d):</label>
-                <span id="wd-val" class="math-value" style="color: #fbbf24; font-weight: 700;">0.67</span>
+                <span id="wd-val" class="math-value" style="color: #fbbf24; font-weight: 700;">0.667</span>
             </div>
-            <input type="range" id="wd-slider" min="0.20" max="1.40" step="0.01" value="0.67" style="width: 100%;">
+            <input type="range" id="wd-slider" min="0.200" max="1.400" step="0.001" value="0.667" style="width: 100%;">
         </div>
 
         <!-- Action Buttons -->
@@ -124,7 +124,9 @@ document.addEventListener('DOMContentLoaded', () => {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = width * dpr;
         canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resize);
     resize();
@@ -156,21 +158,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sliders
     fSlider.oninput = () => { F0 = parseFloat(fSlider.value); fVal.textContent = F0.toFixed(2); updateRegimeBadge(); };
     dSlider.oninput = () => { gamma = parseFloat(dSlider.value); dVal.textContent = gamma.toFixed(2); };
-    wdSlider.oninput = () => { omega_d = parseFloat(wdSlider.value); wdVal.textContent = omega_d.toFixed(2); };
+    wdSlider.oninput = () => { omega_d = parseFloat(wdSlider.value); wdVal.textContent = omega_d.toFixed(3); };
 
-    // Presets
-    document.getElementById('preset-undriven').onclick = () => {
-        F0 = 0.0; fSlider.value = F0; fVal.textContent = F0.toFixed(2); updateRegimeBadge();
+    // Presets (reset canonical ω_d = 2/3 ≈ 0.667 and γ = 0.50 so bifurcation thresholds are exact)
+    const syncPresetParams = (targetF0) => {
+        F0 = targetF0; fSlider.value = F0; fVal.textContent = F0.toFixed(2);
+        gamma = 0.50; dSlider.value = gamma; dVal.textContent = gamma.toFixed(2);
+        omega_d = 2 / 3; wdSlider.value = omega_d.toFixed(3); wdVal.textContent = omega_d.toFixed(3);
+        poincarePoints = []; dotsCount.textContent = '0';
+        updateRegimeBadge();
     };
-    document.getElementById('preset-period1').onclick = () => {
-        F0 = 0.50; fSlider.value = F0; fVal.textContent = F0.toFixed(2); updateRegimeBadge();
-    };
-    document.getElementById('preset-period2').onclick = () => {
-        F0 = 1.07; fSlider.value = F0; fVal.textContent = F0.toFixed(2); updateRegimeBadge();
-    };
-    document.getElementById('preset-chaos').onclick = () => {
-        F0 = 1.20; fSlider.value = F0; fVal.textContent = F0.toFixed(2); updateRegimeBadge();
-    };
+    document.getElementById('preset-undriven').onclick = () => syncPresetParams(0.0);
+    document.getElementById('preset-period1').onclick = () => syncPresetParams(0.50);
+    document.getElementById('preset-period2').onclick = () => syncPresetParams(1.07);
+    document.getElementById('preset-chaos').onclick = () => syncPresetParams(1.20);
 
     let animId = null;
     let isInViewport = true;
@@ -260,11 +261,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
 
-        // Left viewport: Pendulum pivot at (width * 0.24, 160)
+        // Left viewport: Pendulum pivot at (width * 0.24, 140) with rodLen = 135 matching renderFrame()
         const pivX = width * 0.24;
-        const pivY = 160;
-        const bobX = pivX + 130 * Math.sin(theta);
-        const bobY = pivY + 130 * Math.cos(theta);
+        const pivY = 140;
+        const rodLen = 135;
+        const bobX = pivX + rodLen * Math.sin(theta);
+        const bobY = pivY + rodLen * Math.cos(theta);
 
         const dist = Math.sqrt((mx - bobX)**2 + (my - bobY)**2);
         if (dist < 32) {
@@ -280,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
         const pivX = width * 0.24;
-        const pivY = 160;
+        const pivY = 140;
         theta = Math.atan2(mx - pivX, my - pivY);
         omega = 0;
         if (!shouldAnimate()) renderFrame();

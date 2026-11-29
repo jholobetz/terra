@@ -575,6 +575,15 @@ document.addEventListener('DOMContentLoaded', () => {
             mass: launchMass
         });
 
+        // Match post-release barycentric momentum subtraction when Lock Rest Frame is enabled
+        if (toggleComLock.checked && simBodies.length > 0) {
+            const initCom = computeBarycenter(simBodies);
+            for (const b of simBodies) {
+                b.vx -= initCom.vx;
+                b.vy -= initCom.vy;
+            }
+        }
+
         computeAccelerationsFor(simBodies);
         predictedPath = [{ x: dragStart.x, y: dragStart.y }];
 
@@ -590,6 +599,17 @@ document.addEventListener('DOMContentLoaded', () => {
             for (const b of simBodies) {
                 b.vx += 0.5 * (b.prev_ax + b.ax) * stepDt;
                 b.vy += 0.5 * (b.prev_ay + b.ay) * stepDt;
+            }
+            if (toggleComLock.checked && simBodies.length > 0) {
+                const com = computeBarycenter(simBodies);
+                const driftX = (width / 2 - com.x) * 0.04;
+                const driftY = (height / 2 - com.y) * 0.04;
+                for (const b of simBodies) {
+                    b.vx -= com.vx;
+                    b.vy -= com.vy;
+                    b.x += driftX;
+                    b.y += driftY;
+                }
             }
             const probe = simBodies[probeIdx];
             predictedPath.push({ x: probe.x, y: probe.y });

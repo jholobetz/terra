@@ -136,7 +136,7 @@ flowchart TD
 ### 2.4 Hero Stage Cosmic Arena & Unified Cockpit
 * **Status**: Completed (`commit 8ee1a836`).
 * **Accomplished**:
-  1. Built the 60fps high-DPI canvas engine (`public/js/cosmic_arena.js`) on the `/physics/lab-tools` landing page across 4 physical regimes:
+  1. Built the 60fps high-DPI canvas engine (`public/js/lab_cockpit.js`) on the `/physics/lab-tools` landing page across 4 physical regimes:
      - *The Butterfly of Chaos*: Double pendulum RK4 integration and phase space trajectory.
      - *The Quantum Ghost*: 1D Schrödinger Gaussian wave packet tunneling and barrier penetration.
      - *Tuning the Universe to Death*: Relativistic ISCO orbital collapse in Schwarzschild spacetime.
@@ -300,7 +300,7 @@ Physics Lab serves as the flagship domain module for **Project Terra**. With the
 | **Phase 2** | 2.1 | Scratch & Maintenance Script Archival | `scratch/`<br/>`archive/README.md` | 🟡 **P2** | 🟢 Completed |
 | **Phase 2** | 2.2 | Step-by-Step Derivation Infrastructure | `equation_explainer.php`<br/>`shard_[00-ff].json` | 🟡 **P2** | 🟢 Completed |
 | **Phase 2** | 2.3 | WebGL Raytracer & Simulation Elevations | `relativistic-black-hole.js`<br/>`pendulum.js`<br/>`projectile-motion.js` | 🟡 **P2** | 🟢 Completed |
-| **Phase 2** | 2.4 | Hero Stage Cosmic Arena & Cockpit | `cosmic_arena.js`<br/>`lab_cockpit.js`<br/>`lab_tools.php` | 🟡 **P2** | 🟢 Completed |
+| **Phase 2** | 2.4 | Hero Stage Cosmic Arena & Cockpit | `lab_cockpit.js`<br/>`lab_cockpit.js`<br/>`lab_tools.php` | 🟡 **P2** | 🟢 Completed |
 | **Phase 2** | 2.5 | Cross-Encyclopedia Lab Tools Ingestion | `LabToolsLauncher.php`<br/>`subtopic.php`<br/>`test_lab_tools_hydration.py` | 🟡 **P2** | 🟢 Completed |
 | **Phase 2** | 2.6 | Analytical Mechanics Workbench Deepening | `legendre_transformer.js`<br/>`legendre_transformer.php`<br/>`cas_engine.py` | 🟡 **P2** | 🟢 Completed |
 | **Phase 2** | 2.7 | Derivation Steps Proof Seeding | `shard_[00-ff].json`<br/>`tests/test_derivation_steps.py` | 🟡 **P2** | 🟢 Completed (104 Proofs) |

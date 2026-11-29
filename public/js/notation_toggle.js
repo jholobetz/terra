@@ -242,10 +242,10 @@ const THEORIES = [
                 tags: ["Orthonormal Frames", "Gauge Theory of Gravity", "Spinors in Curved Space"],
                 mappings: [
                     "g_{\\mu\\nu} \\longrightarrow \\eta_{ab}\\,\\theta^a_\\mu\\theta^b_\\nu",
-                    "\\Gamma^\\rho_{\\mu\\nu} \\longrightarrow \\omega^a_{\\,b}",
-                    "R^\\rho_{\\,\\sigma\\mu\\nu} \\longrightarrow R^a_{\\,b} = d\\omega^a_{\\,b} + \\omega^a_{\\,c}\\wedge\\omega^c_{\\,b}"
+                    "T^a = d\\theta^a + \\omega^a_{\\,b}\\wedge\\theta^b = 0 \\quad (\\text{Zero Torsion})",
+                    "R^{ab} = d\\omega^{ab} + \\omega^a_{\\,c}\\wedge\\omega^{cb}"
                 ],
-                equation: "\\[\\begin{aligned} T^a &= d\\theta^a + \\omega^a_{\\,\,b} \\wedge \\theta^b = 0 \\\\ R^a_{\\,\,b} &= d\\omega^a_{\\,\,b} + \\omega^a_{\\,\,c} \\wedge \\omega^c_{\\,\,b} \\end{aligned}\\]",
+                equation: "\\[ \\frac{1}{2}\\epsilon_{abcd}\\,\\theta^b \\wedge R^{cd} + \\frac{\\Lambda}{6}\\epsilon_{abcd}\\,\\theta^b \\wedge \\theta^c \\wedge \\theta^d = \\frac{8\\pi G}{c^4}\\,\\mathcal{T}_a \\]",
                 insight: "Reformulates general relativity in terms of orthonormal frame fields (tetrads/vielbeins \\(\\theta^a\\)) and spin connections \\(\\omega^a_{\\,\,b}\\) rather than coordinate metrics. Represents gravity as a gauge theory of the Poincaré group.",
                 utility: "Highly important for coupling spin-1/2 Dirac fermions to gravity in curved spacetime. Essential for Einstein-Cartan theory, supergravity, and loop quantum gravity.",
                 glossary: [

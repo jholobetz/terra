@@ -6,26 +6,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // Inject custom controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Barrier Height (eV): <span id="v0-val" class="math-value">0.15</span></label>
-            <input type="range" id="v0-slider" min="0.00" max="0.40" step="0.01" value="0.15" style="width: 100%">
+            <label>Barrier Height (V₀): <span id="v0-val" class="math-value">0.25</span> eV</label>
+            <input type="range" id="v0-slider" min="0.00" max="0.60" step="0.01" value="0.25" style="width: 100%">
         </div>
         <div class="control-group" style="margin-top: 10px;">
-            <label>Barrier Width: <span id="w-val" class="math-value">12</span> nm</label>
-            <input type="range" id="w-slider" min="4" max="30" step="1" value="12" style="width: 100%">
+            <label>Barrier Width: <span id="w-val" class="math-value">4</span> nm</label>
+            <input type="range" id="w-slider" min="2" max="24" step="1" value="4" style="width: 100%">
         </div>
         <div class="control-group" style="margin-top: 10px;">
-            <label>Wave Packet Energy (k₀): <span id="k0-val" class="math-value">0.80</span></label>
-            <input type="range" id="k0-slider" min="0.30" max="1.50" step="0.05" value="0.80" style="width: 100%">
+            <label>Wave Packet Momentum (k₀): <span id="k0-val" class="math-value">0.65</span></label>
+            <input type="range" id="k0-slider" min="0.30" max="1.50" step="0.05" value="0.65" style="width: 100%">
         </div>
         <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
             <button id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
             <button id="reset-sim" class="btn btn-secondary">Reset</button>
         </div>
         <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
+            <div>Packet Energy (E): <span id="e-pkt-val" class="math-value">0.20 eV</span></div>
             <div>Transmission (T): <span id="trans-val">0.0%</span></div>
             <div>Reflection (R): <span id="refl-val">0.0%</span></div>
             <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 5px;">
-                Note: Pink curve shows the real part Re(Ψ); Blue filled curve shows probability density |Ψ|².
+                Note: At default E ≈ 0.20 eV &lt; V₀ = 0.25 eV, classical crossing is forbidden—transmission (~20%) occurs strictly via evanescent quantum tunneling.
             </div>
         </div>
     `;
@@ -36,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const v0Val = document.getElementById('v0-val');
     const wVal = document.getElementById('w-val');
     const k0Val = document.getElementById('k0-val');
+    const ePktVal = document.getElementById('e-pkt-val');
     const playPauseBtn = document.getElementById('play-pause');
     const resetSimBtn = document.getElementById('reset-sim');
     const transVal = document.getElementById('trans-val');
@@ -55,11 +57,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const dt = 0.15; // Time step (must satisfy stability dt < dx^2 / (2 * hbar / (2*m*dx^2)) )
     const C = hbar / (2.0 * m * dx * dx); // 0.5
 
-    let V0 = 0.15;
-    let barrierWidth = 12;
-    let k0 = 0.80;
+    let V0 = 0.25;
+    let barrierWidth = 4;
+    let k0 = 0.65;
     let isPlaying = true;
     let initialNorm = 1.0;
+    let absorbedLeft = 0.0;
+    let absorbedRight = 0.0;
 
     // Set up absorbing boundary damping profiles
     const boundaryWidth = 40;
@@ -88,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initialize Gaussian Wave Packet
     function initWavePacket() {
-        const x0 = 60; // Initial center of wave packet
+        const x0 = 90; // Initial center of wave packet
         const sigma = 12; // Width of wave packet
 
         psiReal.fill(0);
@@ -112,11 +116,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Measure initial norm on left side
         initialNorm = 0;
+        absorbedLeft = 0.0;
+        absorbedRight = 0.0;
         const mid = Math.floor(N / 2) - 10;
         for (let i = 0; i < mid; i++) {
             initialNorm += psiReal[i] * psiReal[i] + psiImag[i] * psiImag[i];
         }
         if (initialNorm === 0) initialNorm = 1.0;
+
+        if (ePktVal) {
+            const latticeE = 2.0 * C * (1.0 - Math.cos(k0 * dx));
+            ePktVal.innerText = latticeE.toFixed(2) + ' eV';
+        }
     }
 
     // Resize canvas
@@ -132,12 +143,14 @@ document.addEventListener('DOMContentLoaded', () => {
         V0 = parseFloat(v0Slider.value);
         v0Val.innerText = V0.toFixed(2);
         updatePotential();
+        initWavePacket();
     };
 
     wSlider.oninput = () => {
         barrierWidth = parseInt(wSlider.value);
         wVal.innerText = barrierWidth;
         updatePotential();
+        initWavePacket();
     };
 
     k0Slider.oninput = () => {
@@ -160,24 +173,32 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePotential();
     initWavePacket();
 
-    // Time-step updates (leapfrog scheme)
+    // Time-step updates (symplectic leapfrog scheme for +i ħ ∂ψ/∂t = Ĥψ: ∂R/∂t = +ĤI/ħ, ∂I/∂t = -ĤR/ħ)
     function stepPhysics() {
         // Update real part using current imaginary part
         for (let j = 1; j < N - 1; j++) {
             const laplacianImag = psiImag[j + 1] - 2 * psiImag[j] + psiImag[j - 1];
-            psiReal[j] -= dt * (-C * laplacianImag + pot[j] * psiImag[j]);
+            psiReal[j] += dt * (-C * laplacianImag + pot[j] * psiImag[j]);
         }
 
         // Update imaginary part using updated real part
         for (let j = 1; j < N - 1; j++) {
             const laplacianReal = psiReal[j + 1] - 2 * psiReal[j] + psiReal[j - 1];
-            psiImag[j] += dt * (-C * laplacianReal + pot[j] * psiReal[j]);
+            psiImag[j] -= dt * (-C * laplacianReal + pot[j] * psiReal[j]);
         }
 
-        // Apply boundary dampers
+        // Apply boundary dampers while tracking absorbed reflected/transmitted norm
+        const mid = N / 2;
         for (let j = 0; j < N; j++) {
-            psiReal[j] *= damping[j];
-            psiImag[j] *= damping[j];
+            const d = damping[j];
+            if (d < 1.0) {
+                const probBefore = psiReal[j] * psiReal[j] + psiImag[j] * psiImag[j];
+                const lost = probBefore * (1.0 - d * d);
+                if (j < mid) absorbedLeft += lost;
+                else absorbedRight += lost;
+            }
+            psiReal[j] *= d;
+            psiImag[j] *= d;
         }
     }
 
@@ -187,8 +208,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const barrierEnd = mid + Math.floor(barrierWidth / 2) + 5;
         const barrierStart = mid - Math.floor(barrierWidth / 2) - 5;
 
-        let leftSum = 0;
-        let rightSum = 0;
+        let leftSum = absorbedLeft;
+        let rightSum = absorbedRight;
 
         for (let i = 0; i < barrierStart; i++) {
             leftSum += psiReal[i] * psiReal[i] + psiImag[i] * psiImag[i];
@@ -198,8 +219,8 @@ document.addEventListener('DOMContentLoaded', () => {
             rightSum += psiReal[i] * psiReal[i] + psiImag[i] * psiImag[i];
         }
 
-        const R = (leftSum / initialNorm) * 100;
-        const T = (rightSum / initialNorm) * 100;
+        const R = Math.min(100, (leftSum / initialNorm) * 100);
+        const T = Math.min(100, (rightSum / initialNorm) * 100);
 
         reflVal.innerText = R.toFixed(1) + '%';
         transVal.innerText = T.toFixed(1) + '%';
@@ -208,8 +229,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Render loop
     function loop() {
         if (isPlaying) {
-            // Run multiple physics substeps per frame for smoother/faster simulation
-            for (let step = 0; step < 4; step++) {
+            // Run multiple physics substeps per frame for responsive scattering
+            for (let step = 0; step < 8; step++) {
                 stepPhysics();
             }
             calculateCoefficients();

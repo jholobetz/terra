@@ -263,6 +263,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // Left inlet boundary update: enforce fresh equilibrium inflow at x = 0 for current inletVel
+        const u2In = 1.5 * inletVel * inletVel;
+        for (let y = 1; y < NY - 1; y++) {
+            const indexIn = idx(0, y);
+            rho[indexIn] = 1.0;
+            ux[indexIn] = inletVel;
+            uy[indexIn] = 0.0;
+            for (let i = 0; i < 9; i++) {
+                const cuIn = 3 * cx[i] * inletVel;
+                f2[i * size + indexIn] = w[i] * (1 + cuIn + 0.5 * cuIn * cuIn - u2In);
+            }
+        }
+
         // Outlet open boundary update
         for (let y = 0; y < NY; y++) {
             const indexEnd = idx(NX - 1, y);
@@ -364,7 +377,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const topIdx = idx(xBounded, Math.max(0, yBounded - 1));
                     const botIdx = idx(xBounded, Math.min(NY - 1, yBounded + 1));
 
-                    const curl = (uy[rightIdx] - uy[leftIdx]) - (ux[botIdx] - ux[topIdx]);
+                    // Physical z-vorticity ω_z = ∂u_y_phys/∂x - ∂u_x/∂y_phys (accounting for downward screen y-axis: ω_z > 0 is CCW, ω_z < 0 is CW)
+                    const curl = (ux[botIdx] - ux[topIdx]) - (uy[rightIdx] - uy[leftIdx]);
                     
                     // Normalize curl value for visualization
                     const intensity = Math.max(-1, Math.min(1, curl * 25));

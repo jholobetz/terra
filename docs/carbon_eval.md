@@ -115,7 +115,7 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - [ ] **P0-B2 · Systemic Short-String Collision Pollution Across 533 Subtopic Formula Cards**
   * **Location**: `formula_ids` across [`app/config/content/`](../app/config/content/) (`astrophysics.json`, `mathematical-methods.json`, `standard-model.json`, `theoretical-physics.json`, etc.)
   * **Defect**: Short TeX matches (`n=3`, `k=0`, `\gamma=5/3`, `\theta=0`, `d^2=0`, `T\to 0`, `s\to\infty`) attached unrelated domain cards: e.g., `lane-emden-equation` & `white-dwarfs` show *Refractive Index $n=3$* and two duplicate *Number of Fermion Generations* cards; `cmb-flatness` ($k=0$) shows *Zero Kinetic Energy* and *Vanishing Free Surface Current*; `ideal-gas-law` ($\gamma=5/3$) shows *Lorentz Factor for $v=0.8c$*; `superconductivity` shows 5 $T\to 0$ cards including *Hawking Temperature*.
-- [ ] **P0-B3 · Factual Sign Flip & Hallucinated Identities on Subtopic Formula Cards**
+- [x] **P0-B3 · Factual Sign Flip & Hallucinated Identities on Subtopic Formula Cards**
   * **Locations**:
     * `the-rip-clock-72740d3f` (`shard_c0.json:218-220` on `big-rip`): writes $\ddot{a}/a \propto \rho + 3P \to -\infty$ (missing minus sign, missing $1/c^2$, and diverging to $-\infty$ Big Crunch instead of $+\infty$ Big Rip).
     * `volume-dependence-relation` (`shard_1c.json:1024` on `bcs-theory`): mistakes BCS pairing potential $V$ for spatial volume, inventing `"Thermal Volume-Energy Sum Rule"`.
@@ -123,10 +123,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
     * `equation-motion-coupled-oscillator-2` (`shard_15.json:1433-1436` on `coupled-oscillators`): repeats Particle 1's equation $m\ddot{x}_1 = \dots$ on Particle 2's card.
     * `canonical-commutation-relation-position-momentum` (`shard_5b.json:1305`): labels classical Poisson bracket $\{x,p\}=1$ as a quantum commutator on philosophy articles.
     * `wave-speed-in-medium` (`shard_0e.json:1026` on `higgs-mechanism`): slug hijacked to store Higgs VEV $v = \sqrt{\mu^2/\lambda}$.
-- [ ] **P0-B4 · ASCII Control-Char Corruptions, Scrambled Symbols & 54 Raw Placeholders on `/physics/symbols`**
+- [x] **P0-B4 · ASCII Control-Char Corruptions, Scrambled Symbols & 54 Raw Placeholders on `/physics/symbols`**
   * **Location**: [`app/config/content/notation.json`](../app/config/content/notation.json) (`L212`, `L528-L639`, `L787`, `L1001`, `L1204`)
   * **Defect**: Unescaped TAB/BEL bytes in `\theta_W` (`heta_W`), `\alpha_s` (`lpha_s`), `\alpha(x)` (`lpha(x)`); scrambled concept entries (`mathematical-realism` $\to$ `Stiffness Function p(x)` + *"non-reasonable effectiveness"*, `quarks` $\to$ `Pion Mass`, `gradient-operator` $\to$ `Divergence of Flux`, `electric-field` $\to$ *"source bit"*); and 54 entries rendering `"Aggregated reference variable from formula identities..."`.
-- [ ] **P0-B5 · Sitewide Hover-Tooltip Hijacking of `\kappa`, `g_{ij}`, and `k` (`k_B` Collision)**
+- [x] **P0-B5 · Sitewide Hover-Tooltip Hijacking of `\kappa`, `g_{ij}`, and `k` (`k_B` Collision)**
   * **Location**: [`app/views/physics/subtopic.php`](../app/views/physics/subtopic.php) (`L337-L393`) and [`app/logic/VariableAggregator.php`](../app/logic/VariableAggregator.php) (`L29-L67`)
   * **Defect**: Labels **every** $\kappa$ sitewide as a *supergravity gravitino coupling* and every $g_{ij}$ as a *complex Kähler metric*, while `cleanSymbol('k_B')` strips `_B` so Boltzmann's $k_B$ overwrites wavenumber/curvature $k$ (and `T_c -> T`, `v_s -> v`).
 
@@ -160,10 +160,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ### Group D: Mathematical Proofs, CAS Verification & Lineage Epistemic Integrity
 
-- [ ] **P0-D1 · Canonical `schwarzschild-metric` Stores Flat Minkowski Metric ($M = 0$), Masked by a Hardcoded Bypass**
+- [x] **P0-D1 · Canonical `schwarzschild-metric` Stores Flat Minkowski Metric ($M = 0$), Masked by a Hardcoded Bypass**
   * **Location**: `app/config/content/formulas/56/shard_56.json` (`L715`) & [`lib/cas/derivation_prover.py`](../lib/cas/derivation_prover.py) (`L154`)
   * **Defect**: Stores $ds^2 = -c^2dt^2 + dr^2 + r^2d\Omega^2$ ($r_s=0$), hidden by `if m_lhs == "ds2" and c_lhs in ("ds2", "g00", "rs"): return True`.
-- [ ] **P0-D2 · Five Multi-Step Proofs Have Explicit Algebraic, Trig, ODE, or Sign Errors**
+- [ ] **P0-D2 · Five Multi-Step Proofs Have Explicit Algebraic, Trig, ODE, or Sign Errors** *(Brewster, Hawking, First Friedmann, Gravitational Light Bending & Dirac/Klein-Gordon prose mojibake FIXED in Stage 3; metric-signature convention alignment on Dirac/4-Potential parked for Sign Charter)*
   * **Locations**:
     * **Brewster's Law** (`matrix-math-8b8a3af3`, `shard_ec.json:237` Steps 3–4): writes false $\tan\theta_1 = \tan\theta_2$ and $\sin(\theta_1+\theta_2)\cos(\theta_1-\theta_2)=0 \implies \theta_1+\theta_2=\pi/2$.
     * **Hawking Temperature** (`hawking-temperature-schwarzschild`, `shard_bb.json:1060` Steps 2, 4, 5): surface gravity $\kappa$ off by $c^2$ ($\frac{c^2}{4GM}$ vs $\frac{c^4}{4GM}$) + inhomogeneous near-horizon metric in Step 4.
@@ -203,7 +203,7 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - [x] **P1-12 · `854 / 855` `formula_aliases.json` Entries Return `0` Graph Nodes** ([`app/logic/FormulaGraphService.php`](../app/logic/FormulaGraphService.php) `L56-L74`) + missing `schrodinger-equation` alias.
 - [x] **P1-13 · Search Blind Spots & Route Finder Name Resolution**: `1`-char symbols (`"c"`, `"G"`, `"ħ"`) locked out; `constants.json` & `notation.json` excluded from Spotlight search; `formulas.equation` omitted from SQL search; `findDerivationPath("Schrödinger", "Dirac")` picks leaf nodes and fails.
 - [x] **P1-14 · Equation Explainer Custom-LaTeX Tokenizer Misclassifications** ([`public/js/explainer_tokenizer.js`](../public/js/explainer_tokenizer.js)): classifies Einstein Field Equations as `thermodynamics` (`R` = Molar Gas Constant, `g` = $9.81\text{ m/s}^2$, `T` = Temperature), strips `\dot|\ddot` before `dotRegex` (dead code), requires invalid `\k_B`, labels $e^{-x^2}$ as Elementary Charge.
-- [ ] **P1-15 · Flagship Shard TeX Corruptions, `19` Truncated Equations, Stale DB Sim Titles & `349` `symbol_or_term` Parents**: `\nu \to` newline+`u` on `amp-re-maxwell-identity-bf5142b0` (62×), stripped `\times`/`^2` on `mhd-induction-relation-fluids-50d163b6`, garbled `⁵B⁻` on `london-equation-8bf340c8`, `19` truncated `equation` fields with full TeX stranded in `latex_equation`/`latex`, stale DB titles on `pendulum`/`projectile-motion`/`n-body-orbit`, and `349` `symbol_or_term` derivation parents.
+- [ ] **P1-15 · Flagship Shard TeX Corruptions, `19` Truncated Equations, Stale DB Sim Titles & `349` `symbol_or_term` Parents** *(Shard TeX/control-char/mojibake corruptions, truncated equations, and stale DB sim titles FIXED in Stages 1 & 3; `349` `symbol_or_term` parents parked for Taxonomy Project)*: `\nu \to` newline+`u` on `amp-re-maxwell-identity-bf5142b0` (62×), stripped `\times`/`^2` on `mhd-induction-relation-fluids-50d163b6`, garbled `⁵B⁻` on `london-equation-8bf340c8`, `19` truncated `equation` fields with full TeX stranded in `latex_equation`/`latex`, stale DB titles on `pendulum`/`projectile-motion`/`n-body-orbit`, and `349` `symbol_or_term` derivation parents.
 - [x] **P1-16 · Disk Cache Base-URL Poisoning (`localhost:8000`) & SEO / Soft-404 Gaps**: `public/cache/` lacks canonical host-mismatch invalidation; nonexistent `?id=` on Equation Explainer returns Soft-404 `200`; generic `<title>` across all 15,583 formula pages; non-canonical `/physics` in `sitemap.xml`; disclaimer copy used as homepage `<meta name="description">`.
 
 ---

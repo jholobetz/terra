@@ -334,12 +334,19 @@ document.addEventListener('DOMContentLoaded', () => {
             unit: 'm',
             description: 'Spatial cutoff radius (typically nucleon size) regularizing the continuous mass density operator to prevent ultraviolet self-energy divergence.'
         },
-        'g_ij': {
+        'g_kahler': {
             symbol: 'g_{i\\bar{j}}',
             display_symbol: 'g_{i\\bar{j}}',
             name: 'Kähler Metric Tensor',
             unit: 'dimensionless',
-            description: 'Hermitian metric tensor on the complex projective Hilbert manifold defining quantum state distances and symplectic Kähler geometry.'
+            description: 'Hermitian metric tensor on a complex Kähler manifold defining holomorphic line elements and symplectic geometry.'
+        },
+        'g_ij': {
+            symbol: 'g_{ij}',
+            display_symbol: 'g_{ij}',
+            name: 'Spatial Metric Tensor',
+            unit: 'dimensionless',
+            description: 'Symmetric rank-2 spatial metric tensor defining infinitesimal proper distances and inner products in curvilinear or Riemannian coordinates.'
         },
         'g_munu': {
             symbol: 'g_{\\mu\\nu}',
@@ -351,9 +358,9 @@ document.addEventListener('DOMContentLoaded', () => {
         'kappa': {
             symbol: '\\kappa',
             display_symbol: '\\kappa',
-            name: 'Gravitational Coupling Constant',
-            unit: 'm / sqrt(kg·s²)',
-            description: 'Coupling parameter governing gravitational interactions with supergravity fields and the gravitino.'
+            name: 'Physical Coupling / Curvature Parameter',
+            unit: 'context-dependent',
+            description: 'Denotes surface gravity, Einstein\'s gravitational constant (8πG/c⁴), thermal conductivity, spring coupling, or geometric curvature depending on domain.'
         },
         'A_mu': {
             symbol: 'A_\\mu',
@@ -380,16 +387,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return null;
         }
 
-        // Direct matching for known contextual physics terms
+        // Direct matching for multi-character compound terms (check subtopic-scoped vars first!)
         if (tex.includes('M_{\\text{SUSY}}') || tex.includes('M_{\\mathrm{SUSY}}') || tex.includes('M_{SUSY}') || tex.includes('M_{\\text{susy}}')) return 'M_SUSY';
         if (tex.includes('\\tau_G') || tex.includes('\\tau_g') || tex.includes('\\tau_{G}')) return 'tau_G';
         if (tex.includes('\\Delta E_G') || tex.includes('\\Delta E_{G}')) return 'Delta_E_G';
-        if (tex.includes('R_0') || tex.includes('R_{0}')) return 'R_0';
-        if (tex.includes('g_{i\\bar{j}}') || tex.includes('g_{i\\bar{j}') || tex.includes('g_{ij}')) return 'g_ij';
+        if (tex.includes('R_0') || tex.includes('R_{0}')) return vars['R_0'] ? 'R_0' : 'R_0';
+        if (tex.includes('g_{i\\bar{j}}') || tex.includes('g_{i\\bar{j}')) return 'g_kahler';
+        if (tex.includes('g_{ij}')) return 'g_ij';
         if (tex.includes('g_{\\mu\\nu}') || tex.includes('g_{\\mu \\nu}')) return 'g_munu';
         if (tex.includes('A_\\mu') || tex.includes('A_{\\mu}')) return 'A_mu';
         if (tex.includes('F_{\\mu\\nu}') || tex.includes('F_{\\mu \\nu}')) return 'F_munu';
-        if (clean === '\\kappa' || clean === 'kappa') return 'kappa';
 
         clean = clean.replace(/\\(mathbf|vec|hat|tilde|mathrm|boldsymbol)\{([^}]+)\}/g, '$2');
         clean = clean.replace(/[\$\\{\}]/g, '').trim();

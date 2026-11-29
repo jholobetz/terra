@@ -150,8 +150,6 @@ def _step_matches_master(step_latex: str, master_eq: str) -> bool:
                     return True
                 if m_rhs and any(p == m_rhs or (len(m_rhs) >= 6 and m_rhs in p) for p in cand_parts[1:]):
                     return True
-                if m_lhs == "ds2" and c_lhs in ("ds2", "g00", "rs"):
-                    return True
 
     return False
 

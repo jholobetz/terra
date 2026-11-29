@@ -136,14 +136,57 @@ class LatexSanitizer
     }
 
     /**
+     * Repairs ASCII control-character collisions inside LaTeX math segments where
+     * JSON unescaping turned \nu, \neq, \nabla, \rangle, \rho, \tau, \times, \theta, \beta, \frac, \alpha
+     * into literal newline/CR/tab/BS/FF/BEL characters.
+     */
+    public function repairControlCharLatex(string $txt): string
+    {
+        if ($txt === '' || !preg_match('/[\x07\x08\x09\x0a\x0b\x0c\x0d]/', $txt)) {
+            return $txt;
+        }
+        $replacements = [
+            "\x07lpha" => '\\alpha',
+            "\x07pprox" => '\\approx',
+            "\x08eta" => '\\beta',
+            "\x08ar{" => '\\bar{',
+            "\x08egin{" => '\\begin{',
+            "\x0crac{" => '\\frac{',
+            "\x0corall" => '\\forall',
+            "\tau" => '\\tau',
+            "\theta" => '\\theta',
+            "\times" => '\\times',
+            "\tilde" => '\\tilde',
+            "\tanh" => '\\tanh',
+            "\text{" => '\\text{',
+            "\r" . "angle" => '\\rangle',
+            "\r" . "ightarrow" => '\\rightarrow',
+            "\r" . "ight" => '\\right',
+            "\r" . "ho" => '\\rho',
+            "\n" . "abla" => '\\nabla',
+            "\n" . "eq" => '\\neq',
+            "\n" . "otin" => '\\notin',
+            "\n" . "atural" => '\\natural',
+        ];
+        $txt = strtr($txt, $replacements);
+        // Handle short macros (\nu, \ne, \to, \tan, \top) only when not followed by ASCII letters
+        $txt = preg_replace('/\x0au(?![a-zA-Z])/', '\\\\nu', $txt) ?? $txt;
+        $txt = preg_replace('/\x0ae(?![a-zA-Z])/', '\\\\ne', $txt) ?? $txt;
+        $txt = preg_replace('/\x09o(?![a-zA-Z])/', '\\\\to', $txt) ?? $txt;
+        $txt = preg_replace('/\x09an(?![a-zA-Z])/', '\\\\tan', $txt) ?? $txt;
+        $txt = preg_replace('/\x09op(?![a-zA-Z])/', '\\\\top', $txt) ?? $txt;
+        return $txt;
+    }
+
+    /**
      * Sanitizes malformed TeX escape sequences in formula prose fields on read.
      */
     public function sanitizeFormulaText(array $formula): array
     {
-        $fields = ['interpretation', 'limits_and_boundary', 'symmetry_origin', 'conceptual_definition', 'intuitive_summary'];
+        $fields = ['interpretation', 'limits_and_boundary', 'symmetry_origin', 'conceptual_definition', 'intuitive_summary', 'description'];
         foreach ($fields as $field) {
             if (!empty($formula[$field]) && is_string($formula[$field])) {
-                $txt = $formula[$field];
+                $txt = $this->repairControlCharLatex($formula[$field]);
                 $txt = str_replace('\\backslash)', ')', $txt);
                 $txt = str_replace('\\backslash', '\\', $txt);
                 $formula[$field] = $txt;

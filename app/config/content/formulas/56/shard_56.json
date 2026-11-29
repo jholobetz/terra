@@ -16,10 +16,10 @@
         "description": "The fundamental constant of gravitation."
       },
       "\\rho": {
-        "name": "Total Energy Density",
+        "name": "Total Equivalent Mass Density",
         "type": "variable",
-        "unit": "J m⁻³",
-        "description": "The total energy density of the universe, including contributions from matter, radiation, and dark energy."
+        "unit": "kg m⁻³",
+        "description": "Total cosmological mass-equivalent density $\\rho = \\varepsilon / c^2$ including matter and radiation."
       },
       "k": {
         "name": "Curvature Index",
@@ -63,32 +63,32 @@
       {
         "step": 1,
         "latex": "ds^2 = -c^2 dt^2 + a^2(t)\\left[\\frac{dr^2}{1 - kr^2} + r^2(d\\theta^2 + \\sin^2\\theta\\,d\\phi^2)\\right]",
-        "rationale": "Adopt the Friedmann-Lemaître-Robertson-Walker (FLRW) metric representing a spatially homogeneous and isotropic universe with curvature parameter $k \\in \\{-1, 0, +1\\}$."
+        "rationale": "Adopt the Friedmann-Lemaître-Robertson-Walker (FLRW) metric in coordinates $(x^0 = ct, r, \\theta, \\phi)$ where $g_{00} = -1$ and $k \\in \\{-1, 0, +1\\}$."
       },
       {
         "step": 2,
-        "latex": "\\Gamma^0_{ij} = \\frac{a\\dot{a}}{c^2} \\tilde{g}_{ij}, \\quad \\Gamma^i_{0j} = \\frac{\\dot{a}}{a}\\delta^i_j",
-        "rationale": "Calculate the non-vanishing Christoffel connection coefficients from metric derivatives $\\Gamma^\\mu_{\\alpha\\beta} = \\frac{1}{2}g^{\\mu\\nu}(\\partial_\\alpha g_{\\beta\\nu} + \\partial_\\beta g_{\\alpha\\nu} - \\partial_\\nu g_{\\alpha\\beta})$."
+        "latex": "\\Gamma^0_{ij} = \\frac{a\\dot{a}}{c} \\tilde{\\gamma}_{ij}, \\quad \\Gamma^i_{0j} = \\frac{\\dot{a}}{ac}\\delta^i_j",
+        "rationale": "Evaluate the non-vanishing Christoffel symbols with respect to $x^0 = ct$ and spatial 3-metric $g_{ij} = a^2(t)\\tilde{\\gamma}_{ij}$."
       },
       {
         "step": 3,
-        "latex": "R_{00} = -3\\frac{\\ddot{a}}{a}, \\quad R_{ij} = \\left[\\frac{\\ddot{a}}{a} + 2\\left(\\frac{\\dot{a}}{a}\\right)^2 + \\frac{2kc^2}{a^2}\\right]g_{ij}",
-        "rationale": "Compute the components of the Ricci curvature tensor by contracting the Riemann curvature tensor $R_{\\mu\\nu} = R^\\alpha_{\\ \\mu\\alpha\\nu}$."
+        "latex": "R_{00} = -\\frac{3\\ddot{a}}{ac^2}, \\quad R_{ij} = \\frac{1}{c^2}\\left(a\\ddot{a} + 2\\dot{a}^2 + 2kc^2\\right)\\tilde{\\gamma}_{ij}",
+        "rationale": "Contract the Riemann curvature tensor to obtain the temporal and spatial components of the Ricci tensor $R_{\\mu\\nu}$."
       },
       {
         "step": 4,
-        "latex": "G_{00} = R_{00} - \\frac{1}{2}R g_{00} = 3\\left[\\left(\\frac{\\dot{a}}{a}\\right)^2 + \\frac{kc^2}{a^2}\\right]",
-        "rationale": "Construct the time-time component of the Einstein tensor $G_{\\mu\\nu} = R_{\\mu\\nu} - \\frac{1}{2}R g_{\\mu\\nu}$."
+        "latex": "G_{00} = R_{00} - \\frac{1}{2}R g_{00} = \\frac{3}{c^2}\\left[\\left(\\frac{\\dot{a}}{a}\\right)^2 + \\frac{kc^2}{a^2}\\right]",
+        "rationale": "Construct the $00$-component of the Einstein tensor $G_{\\mu\\nu}$ using $g_{00} = -1$."
       },
       {
         "step": 5,
-        "latex": "T_{\\mu\\nu} = (\\rho + p/c^2)u_\\mu u_\\nu + p g_{\\mu\\nu} \\implies T_{00} = \\rho c^2",
-        "rationale": "Model cosmic matter and energy as a comoving perfect fluid with rest-frame 4-velocity $u^\\mu = (c, 0, 0, 0)$ and total energy density $\\rho$."
+        "latex": "T_{\\mu\\nu} = \\left(\\rho c^2 + p\\right)\\hat{u}_\\mu \\hat{u}_\\nu + p g_{\\mu\\nu} \\implies T_{00} = \\rho c^2",
+        "rationale": "Model the cosmic fluid in the comoving frame ($\\hat{u}_\\mu = (-1, 0, 0, 0)$) with mass density $\\rho$ and energy density $\\varepsilon = \\rho c^2$."
       },
       {
         "step": 6,
-        "latex": "G_{00} - \\Lambda c^2 g_{00} = \\frac{8\\pi G}{c^4} T_{00} \\implies H^2(t) = \\left(\\frac{\\dot{a}}{a}\\right)^2 = \\frac{8\\pi G}{3}\\rho - \\frac{kc^2}{a^2} + \\frac{\\Lambda c^2}{3}",
-        "rationale": "Substitute $G_{00}$ and $T_{00}$ into Einstein's field equations with cosmological constant $\\Lambda$ and identify the Hubble expansion rate $H = \\dot{a}/a$."
+        "latex": "G_{00} + \\Lambda g_{00} = \\frac{8\\pi G}{c^4} T_{00} \\implies H^2(t) = \\frac{8\\pi G}{3}\\rho - \\frac{kc^2}{a^2} + \\frac{\\Lambda c^2}{3}",
+        "rationale": "Substitute $G_{00}$, $g_{00} = -1$, and $T_{00} = \\rho c^2$ into the $00$ Einstein field equation and multiply by $c^2/3$ with $H(t) = \\dot{a}/a$."
       }
     ],
     "category": "astrophysics",
@@ -529,7 +529,7 @@
     },
     "interpretation": "In this relation, $H(q_i, p_i, t)$ denotes the Hamiltonian function parameterized by generalized coordinates $q_i$, conjugate momenta $p_i$, and explicit time $t$. The term $\\sum_i p_i \\dot{q}_i$ represents the pairing between canonical momenta and generalized velocities. Subtracting the Lagrangian $L(q_i, \\dot{q}_i, t)$ completes the Legendre dualization. For scleronomic and natural systems where kinetic energy $T$ is homogeneous quadratic in $\\dot{q}_i$ and potential $V$ depends solely on coordinates, $H$ equals the total mechanical energy $E = T + V$.",
     "symmetry_origin": "Rooted in time-translation symmetry via Noether's theorem; when $L$ contains no explicit time dependence ($\\frac{\\partial L}{\\partial t} = 0$), the Hamiltonian is a constant of motion ($\\frac{dH}{dt} = 0$). Geometrically, it arises from the canonical symplectic structure on the cotangent bundle $T^*Q$.",
-    "limits_and_boundary": "In the non-singular limit, the Hessian matrix (mass matrix) $W_{ij} = \\frac{\\partial^2 L}{\\partial \\dot{q}_i \\partial \\dot{q}_j}$ must be strictly positive definite ($\\det(W_{ij}) \neq 0$) to invert $\\dot{q}_i(q, p, t)$; for degenerate or gauge theories where $\\det(W_{ij}) = 0$, primary Dirac constraints arise requiring Dirac-Bergmann constraint analysis.",
+    "limits_and_boundary": "In the non-singular limit, the Hessian matrix (mass matrix) $W_{ij} = \\frac{\\partial^2 L}{\\partial \\dot{q}_i \\partial \\dot{q}_j}$ must be strictly positive definite ($\\det(W_{ij}) \\neq 0$) to invert $\\dot{q}_i(q, p, t)$; for degenerate or gauge theories where $\\det(W_{ij}) = 0$, primary Dirac constraints arise requiring Dirac-Bergmann constraint analysis.",
     "status": "platinum",
     "conceptual_definition": "The Hamiltonian $H(q_i, p_i, t)$ is the fiber Legendre transform of the system's Lagrangian $L(q_i, \\dot{q}_i, t)$ with respect to generalized velocities $\\dot{q}_i$. By substituting the conjugate canonical momenta $p_i = \\frac{\\partial L}{\\partial \\dot{q}_i}$ and inverting for $\\dot{q}_i(q, p, t)$, the Hamiltonian represents the dual generator of time evolution on symplectic manifolds: $H(q_i, p_i, t) = \\sum_{i} p_i \\dot{q}_i - L(q_i, \\dot{q}_i, t)$.",
     "intuitive_summary": "While the Lagrangian expresses dynamics in terms of positions and velocities along paths, the Hamiltonian switches the velocity description to momentum, turning $N$ second-order differential equations into $2N$ symmetrical first-order geometric flow equations in phase space.",
@@ -712,7 +712,7 @@
   },
   "schwarzschild-metric": {
     "title": "Schwarzschild Metric for a Spherically Symmetric, Non-Rotating Black Hole",
-    "equation": "ds^2 = -c^2 dt^2 + dr^2 + r^2 d\\Omega^2",
+    "equation": "ds^2 = -\\left(1 - \\frac{2GM}{rc^2}\\right)c^2 dt^2 + \\left(1 - \\frac{2GM}{rc^2}\\right)^{-1} dr^2 + r^2 d\\Omega^2",
     "conceptual_definition": "The Schwarzschild metric, denoted by $ds^2$, quantifies the infinitesimal spacetime interval in the vicinity of a static, spherically symmetric, uncharged mass. It is given by the equation $ds^2 = -\\left(1 - \\frac{r_s}{r}\\right)c^2 dt^2 + \\left(1 - \\frac{r_s}{r}\\right)^{-1} dr^2 + r^2 (d\\theta^2 + \\sin^2\\theta d\\phi^2)$, where $r_s = \\frac{2GM}{c^2}$ is the Schwarzschild radius.",
     "intuitive_summary": "Imagine spacetime as a flexible fabric. The Schwarzschild metric tells us how this fabric is warped around a massive, non-spinning object like a star or a black hole. It shows that time slows down and space gets stretched as you get closer to the mass, leading to phenomena like black holes and gravitational lensing.",
     "interpretation": "The term $ds^2$ represents the infinitesimal spacetime interval, which is the proper time squared (if negative) or proper distance squared (if positive) between two infinitesimally separated events. Its unit is $\\text{m}^2$. The constant $c$ is the speed of light in vacuum, with unit $\\text{m/s}$. The term $dt$ is the infinitesimal change in coordinate time, measured by a distant observer, with unit $\\text{s}$. The term $dr$ is the infinitesimal change in the radial coordinate, defined such that $2\\pi r$ is the circumference of a sphere centered on the mass, with unit $\\text{m}$. The terms $d\\theta$ and $d\\phi$ are the infinitesimal changes in the polar and azimuthal angles, respectively, both with unit $\\text{rad}$. The parameter $r_s$ is the Schwarzschild radius, defined as $r_s = \\frac{2GM}{c^2}$, which represents the radius of the event horizon for a non-rotating black hole, with unit $\\text{m}$. $G$ is Newton's gravitational constant, with unit $\\text{m}^3/(\\text{kg} \\cdot \\text{s}^2)$, and $M$ is the mass of the central object, with unit $\\text{kg}$. The factor $\\left(1 - \\frac{r_s}{r}\\right)$ in the time-like component $-\\left(1 - \\frac{r_s}{r}\\right)c^2 dt^2$ describes gravitational time dilation, approaching zero as $r \\to r_s$. The inverse factor $\\left(1 - \\frac{r_s}{r}\\right)^{-1}$ in the radial spatial component $\\left(1 - \\frac{r_s}{r}\\right)^{-1} dr^2$ describes the stretching of radial distances, diverging as $r \\to r_s$. The angular spatial components $r^2 (d\\theta^2 + \\sin^2\\theta d\\phi^2)$ remain Euclidean, reflecting the spherical symmetry.",
@@ -779,10 +779,16 @@
         "type": "variable",
         "unit": "kg",
         "description": "The mass of the spherically symmetric, non-rotating object creating the gravitational field."
+      },
+      "d\\Omega": {
+        "name": "Infinitesimal Solid Angle Element",
+        "type": "variable",
+        "unit": "rad",
+        "description": "Spherical angular line-element increment satisfying $d\\Omega^2 = d\\theta^2 + \\sin^2\\theta\\,d\\phi^2$."
       }
     },
-    "parent_formula_id": "minkowski-metric-tensor-definition-0ad998e3",
-    "derivation_type": "GENERALIZATION",
+    "parent_formula_id": "einstein-field-equations",
+    "derivation_type": "SPECIAL_CASE",
     "description": "The Schwarzschild metric describes the spacetime geometry outside a spherically symmetric, non-rotating mass, such as a black hole, in general relativity. It is the simplest exact solution to Einstein's field equations in vacuum.",
     "subcomponents": [
       "geometric-pull-5c4dbf5b",
@@ -819,8 +825,8 @@
       },
       {
         "step": 6,
-        "latex": "g_{00} \\approx -\\left(1 + \\frac{2\\Phi}{c^2}\\right) = -\\left(1 - \\frac{2GM}{c^2 r}\\right) \\implies r_s = \\frac{2GM}{c^2}",
-        "rationale": "Match the weak-field Newtonian limit $\\Phi = -GM/r$ to identify the Schwarzschild gravitational radius $r_s = 2GM/c^2$, yielding the exact closed-form exterior solution."
+        "latex": "g_{00} = -\\left(1 - \\frac{2GM}{rc^2}\\right), \\quad r_s = \\frac{2GM}{c^2} \\implies ds^2 = -\\left(1 - \\frac{2GM}{rc^2}\\right)c^2 dt^2 + \\left(1 - \\frac{2GM}{rc^2}\\right)^{-1} dr^2 + r^2 d\\Omega^2",
+        "rationale": "Match the weak-field Newtonian limit $\\Phi = -GM/r$ to fix $r_s = 2GM/c^2$ and substitute into the static spherical ansatz to obtain the exact exterior Schwarzschild metric."
       }
     ],
     "category": "astrophysics",

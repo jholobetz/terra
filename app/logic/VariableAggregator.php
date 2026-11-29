@@ -34,6 +34,63 @@ class VariableAggregator
     }
 
     /**
+     * Resolve distinct dictionary key for hover-tooltip lookups, preserving physical subscripts
+     * (e.g. k_B, T_c, T_H, r_s, v_s, epsilon_0, mu_0, g_ij, g_munu) and Greek names (kappa, lambda)
+     * so Boltzmann's k_B never overwrites wavenumber/curvature k.
+     */
+    public static function resolveMapKey(string $sym): string
+    {
+        $s = \trim($sym);
+        if (\str_contains($s, 'g_{i\\bar{j}}')) {
+            return 'g_kahler';
+        }
+        if (\str_contains($s, 'g_{\\mu\\nu}') || \str_contains($s, 'g_{\\mu \\nu}')) {
+            return 'g_munu';
+        }
+        if (\str_contains($s, 'F_{\\mu\\nu}') || \str_contains($s, 'F_{\\mu \\nu}')) {
+            return 'F_munu';
+        }
+        if (\str_contains($s, 'g_{ij}')) {
+            return 'g_ij';
+        }
+
+        $clean = \preg_replace('/\\\\(mathbf|vec|hat|tilde|mathrm|boldsymbol)\{([^}]+)\}/', '$2', $s) ?? $s;
+        $clean = \trim(\str_replace(['$', '{', '}', '\\'], '', $clean));
+
+        if (\str_contains($clean, '_')) {
+            [$base, $sub] = \explode('_', $clean, 2);
+            // Strip pure Cartesian/dummy component indices (x_i -> x, F_x -> F), preserve semantic subscripts (k_B, T_c, r_s, epsilon_0)
+            if (\preg_match('/^[ijkxyz123]$/i', $sub) || \strtolower($sub) === 'net') {
+                return $base;
+            }
+            return $base . '_' . $sub;
+        }
+
+        return $clean;
+    }
+
+    private static function isTrackableVariableKey(string $mapKey, string $rawSym): bool
+    {
+        if (\strlen($mapKey) === 1 && \ctype_alpha($mapKey)) {
+            return true;
+        }
+        static $allowedKeys = [
+            'alpha', 'beta', 'gamma', 'delta', 'epsilon', 'varepsilon', 'zeta', 'eta',
+            'theta', 'iota', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma',
+            'tau', 'upsilon', 'phi', 'varphi', 'chi', 'psi', 'omega',
+            'Gamma', 'Delta', 'Theta', 'Lambda', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega',
+            'hbar', 'nabla', 'Box', 'ell',
+            'k_B', 'T_c', 'T_H', 'r_s', 'v_s', 'c_s', 'a_0', 'N_A', 'G_F', 'R_0',
+            'epsilon_0', 'varepsilon_0', 'mu_0', 'm_e', 'm_p', 'm_n', 'lambda_L',
+            'g_ij', 'g_munu', 'g_kahler', 'F_munu', 'A_mu',
+        ];
+        if (\in_array($mapKey, $allowedKeys, true)) {
+            return true;
+        }
+        return (bool)\preg_match('/^[a-zA-Z]{1,10}_[a-zA-Z0-9]{1,4}$/', $mapKey);
+    }
+
+    /**
      * Build aggregated subtopic variable payload for Option A & Option B UI components
      */
     public static function buildSubtopicVariables(array $subtopicData): array
@@ -62,41 +119,43 @@ class VariableAggregator
 
             foreach ($semVars as $vSym => $vDef) {
                 if (!\is_array($vDef)) continue;
-                $cleanSym = self::cleanSymbol($vSym);
+                $mapKey = self::resolveMapKey((string)$vSym);
+                $cleanSym = self::cleanSymbol((string)$vSym);
                 
-                if (\strlen($cleanSym) === 1 || \in_array($vSym, ['\\hbar', 'k_B', '\\rho', '\\nu', '\\nabla', '\\omega'])) {
-                    if (!isset($symbolMap[$cleanSym])) {
+                if (self::isTrackableVariableKey($mapKey, (string)$vSym)) {
+                    if (!isset($symbolMap[$mapKey])) {
                         $vName = $vDef['name'] ?? '';
                         $isGeneric = empty($vName) || \preg_match('/^\\\\?[a-zA-Z\\s]+ Parameter$/i', $vName);
 
                         if (!$isGeneric) {
-                            $symbolMap[$cleanSym] = [
+                            $symbolMap[$mapKey] = [
                                 'symbol' => $vSym,
-                                'display_symbol' => $cleanSym,
+                                'display_symbol' => $mapKey,
                                 'name' => $vDef['name'],
                                 'unit' => $vDef['unit'] ?? '',
                                 'domain' => $vDef['domain'] ?? 'General Physics',
                                 'description' => $vDef['description'] ?? ''
                             ];
                         } else {
-                            // Exact symbol matching against registry fallback
+                            // Exact symbol matching against registry fallback (only match exact symbol when subscripted)
                             $matchedRegistry = null;
+                            $hasSubscript = \str_contains($mapKey, '_');
                             foreach ($registry as $rKey => $rVal) {
-                                $rClean = self::cleanSymbol($rVal['symbol'] ?? '');
+                                $rMap = self::resolveMapKey((string)($rVal['symbol'] ?? ''));
                                 $rDisp = $rVal['display_symbol'] ?? '';
-                                if ($rClean === $cleanSym || $rDisp === $cleanSym) {
+                                if ($rMap === $mapKey || (!$hasSubscript && ($rDisp === $cleanSym || self::cleanSymbol((string)($rVal['symbol'] ?? '')) === $cleanSym))) {
                                     $matchedRegistry = $rVal;
                                     break;
                                 }
                             }
 
                             if ($matchedRegistry) {
-                                $symbolMap[$cleanSym] = $matchedRegistry;
+                                $symbolMap[$mapKey] = $matchedRegistry;
                             } else {
-                                $symbolMap[$cleanSym] = [
+                                $symbolMap[$mapKey] = [
                                     'symbol' => $vSym,
-                                    'display_symbol' => $cleanSym,
-                                    'name' => $vDef['name'] ?? $cleanSym,
+                                    'display_symbol' => $mapKey,
+                                    'name' => $vDef['name'] ?? $vSym,
                                     'unit' => $vDef['unit'] ?? '',
                                     'domain' => 'General Physics',
                                     'description' => $vDef['description'] ?? ''
@@ -106,20 +165,20 @@ class VariableAggregator
                     }
 
                     // Attach equation reference with deduplication
-                    if (!isset($symbolMap[$cleanSym]['equations'])) {
-                        $symbolMap[$cleanSym]['equations'] = [];
+                    if (!isset($symbolMap[$mapKey]['equations'])) {
+                        $symbolMap[$mapKey]['equations'] = [];
                     }
 
                     $alreadyAdded = false;
-                    foreach ($symbolMap[$cleanSym]['equations'] as $existingEq) {
+                    foreach ($symbolMap[$mapKey]['equations'] as $existingEq) {
                         if (($existingEq['title'] ?? '') === $fTitle || ($existingEq['equation'] ?? '') === $fEq) {
                             $alreadyAdded = true;
                             break;
                         }
                     }
 
-                    if (!$alreadyAdded && \count($symbolMap[$cleanSym]['equations']) < 4) {
-                        $symbolMap[$cleanSym]['equations'][] = [
+                    if (!$alreadyAdded && \count($symbolMap[$mapKey]['equations']) < 4) {
+                        $symbolMap[$mapKey]['equations'][] = [
                             'id' => $fId,
                             'title' => $fTitle,
                             'equation' => $fEq
@@ -135,13 +194,14 @@ class VariableAggregator
             \preg_match_all('/data-tex=["\']([^"\']+)["\']/i', $prose, $texMatches);
             if (!empty($texMatches[1])) {
                 foreach ($texMatches[1] as $tex) {
-                    $cleanSym = self::cleanSymbol($tex);
-                    if ((\strlen($cleanSym) === 1 || \in_array($tex, ['\\hbar', 'k_B', '\\rho', '\\nu', '\\nabla', '\\omega'])) && !isset($symbolMap[$cleanSym])) {
+                    $mapKey = self::resolveMapKey((string)$tex);
+                    if (self::isTrackableVariableKey($mapKey, (string)$tex) && !isset($symbolMap[$mapKey])) {
+                        $hasSubscript = \str_contains($mapKey, '_');
                         foreach ($registry as $rKey => $rVal) {
-                            $rClean = self::cleanSymbol($rVal['symbol'] ?? '');
+                            $rMap = self::resolveMapKey((string)($rVal['symbol'] ?? ''));
                             $rDisp = $rVal['display_symbol'] ?? '';
-                            if ($rClean === $cleanSym || $rDisp === $cleanSym) {
-                                $symbolMap[$cleanSym] = $rVal;
+                            if ($rMap === $mapKey || (!$hasSubscript && $rDisp === $mapKey)) {
+                                $symbolMap[$mapKey] = $rVal;
                                 break;
                             }
                         }

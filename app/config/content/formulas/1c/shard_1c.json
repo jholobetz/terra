@@ -1022,48 +1022,36 @@
     "lineage_confidence": "heuristic"
   },
   "volume-dependence-relation": {
-    "title": "Thermal Volume-Energy Sum Rule",
-    "equation": "1/V = 0.5 \\sum \\tanh(\\beta E/2) / E",
-    "conceptual_definition": "This equation posits that the inverse volume $1/V$ of a thermodynamic system can be expressed as a sum over all its quantum energy states $E$. Each state's contribution is weighted by the factor $\\tanh(\\beta E/2) / E$, where $\\beta$ is the inverse temperature. This establishes a direct link between a macroscopic geometric property (volume) and the microscopic quantum energy landscape, modulated by thermal fluctuations.",
-    "intuitive_summary": "Imagine a container whose size is not fixed but depends on the energy of the quantum 'fizz' inside it. This formula says that the container's inverse volume, a measure of how 'compact' it is, is determined by adding up contributions from all possible energy levels of the fizz. Hotter systems (small $\\beta$) and systems with many low-energy states tend to be less compact (larger volume).",
-    "interpretation": "The equation provides a relationship between the macroscopic thermodynamic volume $V$ and the microscopic energy spectrum of a quantum system. The left side, $1/V$, is the inverse volume. The right side is a sum over all accessible energy levels $E$ of the system. The term $\\beta$ represents the inverse temperature, defined as $\\beta = 1/(k_B T)$, where $k_B$ is the Boltzmann constant and $T$ is the absolute temperature. The hyperbolic tangent function, $\\tanh(\\beta E/2)$, often arises in systems with fermionic degrees of freedom or two-level quantum states, where it can be related to the difference in occupation numbers between particle and anti-particle states, or spin-up and spin-down states. The entire expression $\\tanh(\\beta E/2) / E$ weights the contribution of each energy level to the inverse volume. The summation $\\sum$ indicates that the total inverse volume is an aggregate property derived from the complete energy spectrum.",
-    "symmetry_origin": "This relation is not a direct consequence of a symmetry via Noether's theorem. It is a derived thermodynamic identity arising from the statistical mechanics of a system whose energy spectrum $E$ is dependent on its volume $V$. The underlying symmetries of the specific physical model (e.g., Lorentz or diffeomorphism invariance) constrain the form of the energy spectrum itself.",
-    "limits_and_boundary": "In the high-temperature limit ($T \\to \\infty$, thus $\\beta \\to 0$), the hyperbolic tangent can be approximated as $\\tanh(x) \\approx x$. The term in the sum becomes $\\tanh(\\beta E/2) / E \\approx (\\beta E/2) / E = \\beta/2$. The inverse volume $1/V$ becomes proportional to $\\beta$, implying the volume $V$ is directly proportional to temperature $T$. In the low-temperature limit ($T \\to 0$, thus $\\beta \\to \\infty$), $\\tanh(\\beta E/2)$ approaches $1$ for any positive energy $E > 0$. The sum then becomes $1/V \\approx 0.5 \\sum_{E>0} 1/E$. The behavior is dominated by the lowest-lying energy states. If the system has an energy gap $E_{gap} > 0$, the inverse volume approaches a constant value determined by the low-energy spectrum.",
+    "title": "BCS Finite-Temperature Gap Equation",
+    "equation": "\\frac{1}{V} = \\frac{1}{2} \\sum_{\\mathbf{k}} \\frac{\\tanh(\\beta E_{\\mathbf{k}} / 2)}{E_{\\mathbf{k}}}",
+    "conceptual_definition": "In Bardeen-Cooper-Schrieffer (BCS) theory, an effective phonon-mediated attractive interaction of strength $V > 0$ binds electrons near the Fermi surface into Cooper pairs, opening a superconducting energy gap $\\Delta(T)$ in the Bogoliubov quasiparticle dispersion $E_{\\mathbf{k}} = \\sqrt{\\xi_{\\mathbf{k}}^2 + |\\Delta(T)|^2}$. Self-consistency of the anomalous pairing amplitude requires $\\frac{1}{V} = \\frac{1}{2}\\sum_{\\mathbf{k}} \\frac{\\tanh(\\beta E_{\\mathbf{k}}/2)}{E_{\\mathbf{k}}}$.",
+    "intuitive_summary": "Cooper pairs collectively create the energy gap that protects them from thermal breakup, while thermal excitations weaken that gap as temperature rises until superconductivity vanishes cleanly at the critical temperature $T_c$.",
+    "interpretation": "Here $V$ denotes the effective attractive pairing potential constant (not spatial container volume), $E_{\\mathbf{k}} = \\sqrt{\\xi_{\\mathbf{k}}^2 + \\Delta^2}$ is the Bogoliubov excitation energy measured relative to the chemical potential, and $\\beta = 1/(k_B T)$ is the inverse thermal energy. The thermal factor $\\tanh(\\beta E_{\\mathbf{k}}/2) = 1 - 2 f(E_{\\mathbf{k}})$ accounts for Pauli blocking of pairing states occupied by thermally excited quasiparticles.",
+    "symmetry_origin": "Arises from spontaneous breaking of global $U(1)$ electromagnetic gauge/number symmetry in the superconducting ground state via a non-vanishing Cooper-pair condensate.",
+    "limits_and_boundary": "As $T \\to 0$ ($\\beta \\to \\infty$), $\\tanh(\\beta E_{\\mathbf{k}}/2) \\to 1$, yielding the zero-temperature weak-coupling gap $\\Delta(0) \\approx 2\\hbar\\omega_D e^{-1/(N(0)V)}$. As $T \\to T_c^-$, $\\Delta(T) \\to 0$ and $E_{\\mathbf{k}} \\to |\\xi_{\\mathbf{k}}|$, fixing the universal BCS ratio $2\\Delta(0)/(k_B T_c) \\approx 3.528$.",
     "status": "platinum",
     "semantic_variables": {
       "V": {
-        "name": "Volume",
-        "type": "variable",
-        "unit": "m^3",
-        "description": "The thermodynamic volume of the system."
+        "name": "Attractive Pairing Interaction Potential",
+        "type": "constant",
+        "unit": "J",
+        "description": "Effective phonon-mediated Cooper-pair coupling strength near the Fermi surface."
       },
-      "E": {
-        "name": "Energy",
+      "E_{\\mathbf{k}}": {
+        "name": "Bogoliubov Quasiparticle Energy",
         "type": "variable",
         "unit": "J",
-        "description": "The energy of a specific quantum state or mode in the system's spectrum."
+        "description": "Superconducting quasiparticle excitation energy $\\sqrt{\\xi_{\\mathbf{k}}^2 + \\Delta^2}$."
       },
       "\\beta": {
-        "name": "Inverse Temperature",
+        "name": "Inverse Thermal Energy",
         "type": "variable",
-        "unit": "J^{-1}",
-        "description": "The thermodynamic beta, defined as $1/(k_B T)$, where $k_B$ is the Boltzmann constant and $T$ is the absolute temperature."
-      },
-      "\\sum": {
-        "name": "Summation",
-        "type": "operator",
-        "unit": "N/A",
-        "description": "A sum over all accessible discrete or continuous energy states of the system."
-      },
-      "\\tanh": {
-        "name": "Hyperbolic Tangent",
-        "type": "operator",
-        "unit": "N/A",
-        "description": "The hyperbolic tangent function, defined as $\\tanh(x) = (e^x - e^{-x})/(e^x + e^{-x})$."
+        "unit": "J⁻¹",
+        "description": "Thermodynamic beta $\\beta = 1/(k_B T)$."
       }
     },
     "subcomponents": [],
-    "description": "A formula from quantum statistical mechanics relating the inverse volume of a system to a thermal sum over its energy spectrum, often appearing in models of quantum gravity and black hole thermodynamics.",
+    "description": "Self-consistency condition in Bardeen-Cooper-Schrieffer (BCS) superconductivity relating the attractive Cooper-pairing interaction potential V to the Bogoliubov quasiparticle spectrum.",
     "parent_formula_id": "partition-function-link-021543b5",
     "derivation_type": "DERIVED_FROM",
     "category": "condensed-matter",
@@ -1790,7 +1778,7 @@
   "contravariant-metric-tensor-component-bb3d7fb6": {
     "title": "Contravariant Metric Tensor Component",
     "description": "A component of the contravariant metric tensor, the inverse of the covariant metric tensor, used to define inner products and raise indices of tensors on a pseudo-Riemannian manifold.",
-    "conceptual_definition": "The contravariant metric tensor $g^{\\mu\nu}$ is defined as the matrix inverse of the covariant metric tensor $g_{\\mu\nu}$, such that their product yields the Kronecker delta: $g^{\\mu\\alpha} g_{\\alpha\nu} = \\delta^\\mu_\nu$. The term $g^{\\sigma\\rho}$ represents a single component of this inverse tensor, where $\\sigma$ and $\\rho$ are spacetime indices.",
+    "conceptual_definition": "The contravariant metric tensor $g^{\\mu\\nu}$ is defined as the matrix inverse of the covariant metric tensor $g_{\\mu\\nu}$, such that their product yields the Kronecker delta: $g^{\\mu\\alpha} g_{\\alpha\\nu} = \\delta^\\mu_\\nu$. The term $g^{\\sigma\\rho}$ represents a single component of this inverse tensor, where $\\sigma$ and $\\rho$ are spacetime indices.",
     "interpretation": "The term $g^{\\sigma\\rho}$ represents a component of the rank-(2,0) contravariant metric tensor, a fundamental object in general relativity and differential geometry. It is the inverse of the covariant metric tensor $g_{\\sigma\\rho}$, satisfying the relation $g^{\\sigma\\alpha}g_{\\alpha\\rho} = \\delta^\\sigma_\\rho$, where $\\delta^\\sigma_\\rho$ is the Kronecker delta. Its primary function is to 'raise' indices of covariant tensors. For instance, it transforms a covariant vector (a one-form) $V_\\rho$ into its corresponding contravariant vector $V^\\sigma$ via the operation $V^\\sigma = g^{\\sigma\\rho} V_\\rho$. It also facilitates the definition of the scalar product between two contravariant vectors $A^\\sigma$ and $B^\\rho$ as $A \\cdot B = g_{\\sigma\\rho} A^\\sigma B^\\rho$, or equivalently, between their one-form duals $A_\\sigma$ and $B_\\rho$ as $A \\cdot B = g^{\\sigma\\rho} A_\\sigma B_\\rho$.",
     "limits_and_boundary": "In the limit of a locally flat region of spacetime, as mandated by the equivalence principle, the contravariant metric tensor $g^{\\sigma\\rho}$ approaches the inverse Minkowski metric $\\\\beta^{\\sigma\\rho}$. For a flat Euclidean space described by Cartesian coordinates, the components become the Kronecker delta, $g^{ij} \\rightarrow \\delta^{ij}$.",
     "symmetry_origin": "The transformation properties of the metric tensor and its inverse are dictated by the principle of general covariance. This principle asserts that the laws of physics must maintain their form under arbitrary differentiable coordinate transformations, reflecting a fundamental geometric invariance of the underlying spacetime manifold.",
@@ -1824,7 +1812,7 @@
       "half-inverse-metric-tensor-component-42e9f4fd"
     ],
     "id": "contravariant-metric-tensor-component-bb3d7fb6",
-    "intuitive_summary": "If the standard metric tensor $g_{\\mu\nu}$ acts like a ruler for measuring distances and angles in curved spacetime, the contravariant metric tensor $g^{\\sigma\rho}$ is its 'undo' button. It provides the recipe for converting gradient-like quantities (covariant vectors) into direction-like quantities (contravariant vectors).",
+    "intuitive_summary": "If the standard metric tensor $g_{\\mu\\nu}$ acts like a ruler for measuring distances and angles in curved spacetime, the contravariant metric tensor $g^{\\sigma\\rho}$ is its 'undo' button. It provides the recipe for converting gradient-like quantities (covariant vectors) into direction-like quantities (contravariant vectors).",
     "cas_validation": {
       "status": "DIMENSIONAL_EXPRESSION",
       "is_homogeneous": true,

@@ -3,26 +3,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Relative Velocity (v/c): <span id="v-val" class="math-value">0.50</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Boost Velocity Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-secondary sr-preset" data-beta="0.00" style="font-size: 0.74rem; padding: 6px;">Rest (0.00c)</button>
+                <button type="button" class="btn btn-primary sr-preset" data-beta="0.50" style="font-size: 0.74rem; padding: 6px;">Sub-Rel (0.50c)</button>
+                <button type="button" class="btn btn-secondary sr-preset" data-beta="0.866" style="font-size: 0.74rem; padding: 6px;">γ = 2.0 (0.87c)</button>
+                <button type="button" class="btn btn-secondary sr-preset" data-beta="0.95" style="font-size: 0.74rem; padding: 6px;">Cosmic Ray (0.95c)</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Relative Velocity (β = v/c): <span id="v-val" class="math-value" style="color: #c084fc; font-weight: 700;">0.50</span></label>
             <input type="range" id="v-slider" min="-0.95" max="0.95" step="0.01" value="0.50" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px;">
-            <label><input type="checkbox" id="show-lightcone" checked> Show Light Cones (x = ±ct)</label><br>
-            <label><input type="checkbox" id="show-moving-grid" checked> Show Moving Coordinate Grid (x', ct')</label><br>
-            <label><input type="checkbox" id="show-contraction" checked> Highlight Length Contraction</label><br>
-            <label><input type="checkbox" id="show-dilation" checked> Highlight Time Dilation</label>
+        <div class="control-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.76rem;">
+            <label style="display: flex; align-items: center; gap: 6px; justify-content: flex-start; cursor: pointer;"><input type="checkbox" id="show-lightcone" checked> Light Cones</label>
+            <label style="display: flex; align-items: center; gap: 6px; justify-content: flex-start; cursor: pointer;"><input type="checkbox" id="show-moving-grid" checked> Boosted Grid</label>
+            <label style="display: flex; align-items: center; gap: 6px; justify-content: flex-start; cursor: pointer;"><input type="checkbox" id="show-contraction" checked> Length L/γ</label>
+            <label style="display: flex; align-items: center; gap: 6px; justify-content: flex-start; cursor: pointer;"><input type="checkbox" id="show-dilation" checked> Clock γτ</label>
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="play-pause" class="btn btn-primary" style="flex: 1;">Animate Observer</button>
-            <button id="reset-sim" class="btn btn-secondary">Reset</button>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="play-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Lorentz Factor (γ): <span id="gamma-val">1.15</span></div>
-            <div>Moving clock elapsed time: <span id="t-prime-val">0.00</span>s</div>
-            <div>Stationary clock elapsed time: <span id="t-val">0.00</span>s</div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <div style="grid-column: 1 / -1; display: flex; justify-content: space-between;">
+                <span style="color: #94a3b8;">Lorentz Factor (γ):</span>
+                <strong id="gamma-val" style="color: #c084fc; font-family: monospace;">1.155</strong>
+            </div>
+            <div>Proper τ: <strong id="t-prime-val" style="color: #fbbf24; font-family: monospace;">0.00</strong>s</div>
+            <div>Lab t = γτ: <strong id="t-val" style="color: #34d399; font-family: monospace;">0.00</strong>s</div>
+        </div>
+        <div class="wb-context-bar">
+            As |v/c| → 1, boosted x′ and ct′ axes scissor symmetrically toward the invariant null cone x = ±ct.
         </div>
     `;
 
@@ -40,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let beta = 0.50; // v/c
     let gamma = 1 / Math.sqrt(1 - beta * beta);
-    let isAnimating = false;
+    let isAnimating = true;
     let observerTime = 0; // proper time t' of the traveling observer
     let lastTimestamp = performance.now();
 
@@ -52,25 +67,33 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resize);
     resize();
 
-    // Event listeners
-    vSlider.oninput = () => {
-        beta = parseFloat(vSlider.value);
+    function applyBeta(newBeta) {
+        beta = Math.max(-0.95, Math.min(0.95, newBeta));
+        vSlider.value = beta.toFixed(2);
         vVal.innerText = beta.toFixed(2);
         gamma = 1 / Math.sqrt(1 - beta * beta);
         gammaVal.innerText = gamma.toFixed(3);
-    };
+    }
+
+    // Event listeners
+    vSlider.oninput = () => applyBeta(parseFloat(vSlider.value));
+
+    document.querySelectorAll('.sr-preset').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.sr-preset').forEach(b => b.className = 'btn btn-secondary sr-preset');
+            btn.className = 'btn btn-primary sr-preset';
+            applyBeta(parseFloat(btn.getAttribute('data-beta')));
+        };
+    });
 
     playPauseBtn.onclick = () => {
         isAnimating = !isAnimating;
-        playPauseBtn.innerText = isAnimating ? 'Pause' : 'Animate Observer';
-        playPauseBtn.className = isAnimating ? 'btn btn-secondary' : 'btn btn-primary';
+        playPauseBtn.innerText = isAnimating ? '❚❚ Pause' : '▶ Animate';
+        playPauseBtn.className = isAnimating ? 'btn btn-primary' : 'btn btn-secondary';
     };
 
     resetSimBtn.onclick = () => {
         observerTime = 0;
-        isAnimating = false;
-        playPauseBtn.innerText = 'Animate Observer';
-        playPauseBtn.className = 'btn btn-primary';
         tPrimeVal.innerText = '0.00';
         tVal.innerText = '0.00';
     };

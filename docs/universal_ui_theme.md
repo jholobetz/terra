@@ -144,27 +144,27 @@ Before marking any individual workbench or simulation complete, verify all 6 gat
 | 7 | **Equation Explainer & Dissection Suite** | `/physics/equation-explainer` | ✅ Aligned | Compact command header, truthful Launchpad proof/CAS badges, hero Copy LaTeX, Lineage Verified Only toggle |
 | 8 | **Universe Derivation Graph (Lineage Map)** | `/physics/universe-graph` | ✅ Aligned | Compact header + Depth 1/2/3 toggle + 2-card sticky rail + sample routes + Copy LaTeX |
 | 9 | **Fundamental Physical Constants (CODATA 2022)** | `/physics/constants` | ✅ Aligned | 4 interactive 3D depth-blur stacking card lists with staggered hover fan-out & sibling rack-focus |
-| 10 | **Symbols & Manifold Lexicon** | `/physics/symbols` | ⬜ Reference Page | 371+ symbols + CODATA 2022 overlay |
+| 10 | **Symbols & Manifold Lexicon** | `/physics/symbols` | ✅ Aligned | Sticky filter rail + Copy TeX + hover token context + 392 clean symbols |
 
 ### B. Interactive Physics Simulations (`17` Simulations + Gallery)
 
 | # | Simulation | Domain | Route | Status |
 | :-: | :--- | :--- | :--- | :---: |
-| 0 | **Simulations Gallery Hub** | Hub | `/physics/simulations` | ⬜ Queued |
-| 1 | **Chaotic Damped-Driven Pendulum** *(Elevated RK4 + Poincaré)* | Classical & Chaos | `/physics/simulations/pendulum` | ⬜ Queued |
-| 2 | **Newton's Orbital Cannon (Projectile Motion)** *(Elevated)* | Classical & Chaos | `/physics/simulations/projectile-motion` | ⬜ Queued |
-| 3 | **Double Pendulum** | Classical & Chaos | `/physics/simulations/double-pendulum` | ⬜ Queued |
-| 4 | **N-Body Orbital Mechanics** | Classical & Chaos | `/physics/simulations/n-body-orbit` | ⬜ Queued |
-| 5 | **Relativistic Kerr Black Hole Raytracer** *(60fps WebGL2 GPU)* | Relativity & Astro | `/physics/simulations/relativistic-black-hole` | ⬜ Queued |
-| 6 | **Spacetime Relativity (Minkowski Diagrams)** | Relativity & Astro | `/physics/simulations/spacetime-relativity` | ⬜ Queued |
-| 7 | **Gravitational Lensing** | Relativity & Astro | `/physics/simulations/gravitational-lensing` | ⬜ Queued |
-| 8 | **Curved Spacetime Geodesic Tracer** | Relativity & Astro | `/physics/simulations/geodesic-tracer` | ⬜ Queued |
-| 9 | **Wavefunction Quantum Tunneling** | Quantum | `/physics/simulations/wavefunction-tunneling` | ⬜ Queued |
-| 10 | **Feynman Path Integral** | Quantum | `/physics/simulations/path-integral` | ⬜ Queued |
-| 11 | **Bell's Inequality & Quantum Entanglement** | Quantum | `/physics/simulations/bells-inequality` | ⬜ Queued |
-| 12 | **Electric Field Lines & Equipotentials** | E&M & Waves | `/physics/simulations/electric-field` | ⬜ Queued |
-| 13 | **Gauss's Law Flux Sandbox** | E&M & Waves | `/physics/simulations/gauss-law` | ⬜ Queued |
-| 14 | **Wave Superposition & Interference** | E&M & Waves | `/physics/simulations/wave-superposition` | ⬜ Queued |
-| 15 | **Brownian Motion (Langevin Stochastic)** | Thermo & Fluids | `/physics/simulations/brownian-motion` | ⬜ Queued |
-| 16 | **Maxwell's Demon (Entropy & Information)** | Thermo & Fluids | `/physics/simulations/maxwells-demon` | ⬜ Queued |
-| 17 | **Kármán Vortex Street (Fluid Dynamics)** | Thermo & Fluids | `/physics/simulations/vortex-street` | ⬜ Queued |
+| 0 | **Simulations Gallery Hub** | Hub | `/physics/simulations` | ✅ Aligned |
+| 1 | **Chaotic Damped-Driven Pendulum** *(Elevated RK4 + Poincaré)* | Classical & Chaos | `/physics/simulations/pendulum` | ✅ Aligned |
+| 2 | **Newton's Orbital Cannon (Projectile Motion)** *(Elevated)* | Classical & Chaos | `/physics/simulations/projectile-motion` | ✅ Aligned |
+| 3 | **Double Pendulum** | Classical & Chaos | `/physics/simulations/double-pendulum` | ✅ Aligned |
+| 4 | **N-Body Orbital Mechanics** | Classical & Chaos | `/physics/simulations/n-body-orbit` | ✅ Aligned |
+| 5 | **Relativistic Kerr Black Hole Raytracer** *(60fps WebGL2 GPU)* | Relativity & Astro | `/physics/simulations/relativistic-black-hole` | ✅ Aligned |
+| 6 | **Spacetime Relativity (Minkowski Diagrams)** | Relativity & Astro | `/physics/simulations/spacetime-relativity` | ✅ Aligned |
+| 7 | **Gravitational Lensing** | Relativity & Astro | `/physics/simulations/gravitational-lensing` | ✅ Aligned |
+| 8 | **Curved Spacetime Geodesic Tracer** | Relativity & Astro | `/physics/simulations/geodesic-tracer` | ✅ Aligned |
+| 9 | **Wavefunction Quantum Tunneling** | Quantum | `/physics/simulations/wavefunction-tunneling` | ✅ Aligned |
+| 10 | **Feynman Path Integral** | Quantum | `/physics/simulations/path-integral` | ✅ Aligned |
+| 11 | **Bell's Inequality & Quantum Entanglement** | Quantum | `/physics/simulations/bells-inequality` | ✅ Aligned |
+| 12 | **Electric Field Lines & Equipotentials** | E&M & Waves | `/physics/simulations/electric-field` | ✅ Aligned |
+| 13 | **Gauss's Law Flux Sandbox** | E&M & Waves | `/physics/simulations/gauss-law` | ✅ Aligned |
+| 14 | **Wave Superposition & Interference** | E&M & Waves | `/physics/simulations/wave-superposition` | ✅ Aligned |
+| 15 | **Brownian Motion (Langevin Stochastic)** | Thermo & Fluids | `/physics/simulations/brownian-motion` | ✅ Aligned |
+| 16 | **Maxwell's Demon (Entropy & Information)** | Thermo & Fluids | `/physics/simulations/maxwells-demon` | ✅ Aligned |
+| 17 | **Kármán Vortex Street (Fluid Dynamics)** | Thermo & Fluids | `/physics/simulations/vortex-street` | ✅ Aligned |

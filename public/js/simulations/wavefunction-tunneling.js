@@ -3,31 +3,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Barrier Height (V₀): <span id="v0-val" class="math-value">0.25</span> eV</label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Scattering Regimes:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary wt-preset" data-v0="0.25" data-w="4" data-k0="0.65" style="font-size: 0.72rem; padding: 6px;">Sub-Barrier</button>
+                <button type="button" class="btn btn-secondary wt-preset" data-v0="0.30" data-w="10" data-k0="0.65" style="font-size: 0.72rem; padding: 6px;">Thick WKB</button>
+                <button type="button" class="btn btn-secondary wt-preset" data-v0="0.18" data-w="8" data-k0="0.95" style="font-size: 0.72rem; padding: 6px; grid-column: span 2;">Over-Barrier Resonance (E &gt; V₀)</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Barrier Height (V₀): <span id="v0-val" class="math-value" style="color: #f43f5e; font-weight: 700;">0.25</span> eV</label>
             <input type="range" id="v0-slider" min="0.00" max="0.60" step="0.01" value="0.25" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Barrier Width: <span id="w-val" class="math-value">4</span> nm</label>
+        <div class="control-group">
+            <label>Barrier Width: <span id="w-val" class="math-value" style="color: #fbbf24; font-weight: 700;">4</span> nm</label>
             <input type="range" id="w-slider" min="2" max="24" step="1" value="4" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Wave Packet Momentum (k₀): <span id="k0-val" class="math-value">0.65</span></label>
+        <div class="control-group">
+            <label>Packet Momentum (k₀): <span id="k0-val" class="math-value" style="color: #38bdf8; font-weight: 700;">0.65</span></label>
             <input type="range" id="k0-slider" min="0.30" max="1.50" step="0.05" value="0.65" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
-            <button id="reset-sim" class="btn btn-secondary">Reset</button>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="play-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Relaunch</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Packet Energy (E): <span id="e-pkt-val" class="math-value">0.20 eV</span></div>
-            <div>Transmission (T): <span id="trans-val">0.0%</span></div>
-            <div>Reflection (R): <span id="refl-val">0.0%</span></div>
-            <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 5px;">
-                Note: At default E ≈ 0.20 eV &lt; V₀ = 0.25 eV, classical crossing is forbidden—transmission (~20%) occurs strictly via evanescent quantum tunneling.
-            </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+            <div style="display: flex; justify-content: space-between;"><span>Packet Energy (E):</span><strong id="e-pkt-val" class="math-value" style="color: #38bdf8; font-family: monospace;">0.20 eV</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Transmission (T):</span><strong id="trans-val" style="color: #10b981; font-family: monospace;">0.0%</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Reflection (R):</span><strong id="refl-val" style="color: #f43f5e; font-family: monospace;">0.0%</strong></div>
+        </div>
+        <div class="wb-context-bar">
+            When E &lt; V₀, classical crossing is forbidden—non-zero transmission T occurs strictly via evanescent exponential decay inside the barrier.
         </div>
     `;
 
@@ -159,9 +167,30 @@ document.addEventListener('DOMContentLoaded', () => {
         initWavePacket();
     };
 
+    document.querySelectorAll('.wt-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.wt-preset').forEach(b => b.className = 'btn btn-secondary wt-preset');
+            btn.className = 'btn btn-primary wt-preset';
+            V0 = parseFloat(btn.dataset.v0);
+            barrierWidth = parseInt(btn.dataset.w, 10);
+            k0 = parseFloat(btn.dataset.k0);
+            v0Slider.value = V0;
+            wSlider.value = barrierWidth;
+            k0Slider.value = k0;
+            v0Val.innerText = V0.toFixed(2);
+            wVal.innerText = barrierWidth;
+            k0Val.innerText = k0.toFixed(2);
+            isPlaying = true;
+            playPauseBtn.innerText = '❚❚ Pause';
+            playPauseBtn.className = 'btn btn-primary';
+            updatePotential();
+            initWavePacket();
+        });
+    });
+
     playPauseBtn.onclick = () => {
         isPlaying = !isPlaying;
-        playPauseBtn.innerText = isPlaying ? 'Pause' : 'Resume';
+        playPauseBtn.innerText = isPlaying ? '❚❚ Pause' : '▶ Resume';
         playPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
     };
 

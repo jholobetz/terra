@@ -224,3 +224,18 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 | **Sprint 2: Proofs, CAS Engine & Lineage Epistemic Truthfulness** | Fix `schwarzschild-metric` + the 5 broken flagship proofs, repair `cas_engine.py` / `latex_parser.py` / `derivation_prover.py` (`h\nu`, `Theta` Kelvin, revoking stale tags, separating `DIMENSIONAL_EXPRESSION` from `HOMOGENEOUS_EQUATION`), separate single-equation homogeneity from parent$\to$child `lineage_confidence`, and reclassify the `349` `symbol_or_term` parents + flagship shard TeX corruptions. | `P0-D1..D5`, `P1-15` (shard TeX & symbol parents) |
 | **Sprint 3: Workbench & Simulation Physics Repair + Cosmic Instrument UI** | Fix `lab_cockpit.js`, `noethers_vault.js`, `legendre_transformer.js`, `correspondence_workspace.js`, `anthropic_tuner.js`, `notation_toggle.js`, `explainer_tokenizer.js`, `observatory_hero.js`, then repair & UI-align `/physics/simulations` + each of the **17 simulations one at a time**. | `P0-C1..C7`, `P1-1..8`, `P1-14`, `P2-3` (sim loops) |
 | **Sprint 4: Encyclopedia Card, Symbol & Convention Hygiene** | Sanitize `/physics/symbols` `notation.json` (paired with `/physics/symbols` UI upgrade), fix `VariableAggregator` / `subtopic.php` `\kappa`, `g_{ij}`, `k_B` hover collisions, purge the 533 string-collided/carpet-bombed `formula_ids` + 6 broken formula cards, align within-page metric signatures, and tidy taxonomy/prose. | `P0-B2..B5`, `P1-9..10`, `P2-3` (taxonomy/formatter) |
+
+---
+
+## 7. Staged Remediation Status (Stages 1–4B Completed)
+
+- **Stage 1 (`2aeff23a1`)**: Backend `HTTP 500` fixes (`P0-A1..A3`), DOM XSS & Tracy hardening (`P0-A4..A5`), cache `baseUrl` poisoning + SEO/Soft-404/`sitemap.xml` (`P1-16`), 19 truncated shard equations + stray `latex_equation`/`latex` cleanup, DB simulation title sync, and `/physics/sync` POST form.
+- **Stage 2 (`4628c92d1`)**: Formula Autocomplete starvation (`P0-A6`), `formula_aliases.json` graph resolution + landmark aliases (`P1-12`), Spotlight 1-char/constants/symbols/`formulas.equation` search + multi-candidate `findDerivationPath()` (`P1-13`), Orbital Menu `"📐 Dissect Equation"` across 633/648 hub nodes (`P0-B1`), `LabToolsLauncher` `$parentSlug` + reverse-substring + Kerr/Lensing bridges (`P1-11`), and Equation Explainer custom-LaTeX tokenizer (`P1-14`).
+- **Stage 3 (`51e0c323d`)**: Canonical `schwarzschild-metric` + removing `ds2` prover bypass (`P0-D1`), 4 unambiguous multi-step proofs + Dirac/Klein-Gordon prose mojibake (`P0-D2`), 6 broken subtopic formula cards (`P0-B3`), 1,213 shard control-char TeX escapes + 5 mojibake equations (`P1-15`), `\kappa`/`g_{ij}`/`k_B` hover-tooltip disambiguation (`P0-B5`), and `/physics/symbols` `notation.json` cleanup (`P0-B4`).
+- **Stage 4A (`592fdcf12`)**: All 7 workbenches (`P0-C5..C6`, `P1-8`), all unambiguous simulation physics repairs (`P0-C1..C2`, `P0-C7`, `P1-1..7`), W3C heading hierarchy (`P2-1`), orphaned asset cleanup (`P2-2`), and formatter/loop/taxonomy polish (`P2-3`).
+- **Stage 4B**: One-by-one Cosmic Instrument UI alignment (`docs/universal_ui_theme.md`) verified individually on `localhost:8000` across `/physics/symbols`, `/physics/simulations`, and all 17 individual simulations (`28 / 28` total interactive tools & simulations now `✅ Aligned`).
+- **Parked Special-Attention Projects (Next Phase)**:
+  1. **Epistemic Verification Taxonomy** (`P0-D3`, `P0-D4`, `P0-D5`, and `349` `symbol_or_term` parents in `P1-15`)
+  2. **Platform Sign & Metric Convention Charter** (`P1-9` and Dirac/4-Potential metric-signature alignment in `P0-D2`)
+  3. **True Kerr & Schwarzschild Null-Geodesic Raytracing** (`P0-C3`, `P0-C4`)
+  4. **Legacy GQS Formula-Card Collision & Carpet-Bombing Audit** (`P0-B2`, `P1-10`)

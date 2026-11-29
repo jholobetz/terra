@@ -3,24 +3,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
-        <div class="control-group" style="display: flex; flex-direction: column; gap: 8px;">
-            <button id="add-pos" class="btn btn-primary" style="background: #ef4444; border: none;">+ Add Positive Charge (+q)</button>
-            <button id="add-neg" class="btn btn-primary" style="background: #3b82f6; border: none;">- Add Negative Charge (-q)</button>
-            <button id="clear-btn" class="btn btn-secondary">Clear Charges</button>
-        </div>
-        <div class="control-group" style="margin-top: 15px;">
-            <label><input type="checkbox" id="show-field-lines" checked> Trace Field Lines</label><br>
-            <label><input type="checkbox" id="show-vector-grid" checked> Show Vector Field Grid</label><br>
-            <label><input type="checkbox" id="show-equipotentials" checked> Show Equipotential Glow</label>
-        </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div style="font-size:0.75rem; color: #64748b;">
-                • Drag charges to move them.<br>
-                • Double-click a charge to remove it.<br>
-                • Positive charges radiate lines outward, negative charges attract them.
+        <div class="control-group">
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Multipole Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary ef-preset" data-cfg="dipole" style="font-size: 0.72rem; padding: 6px;">Dipole</button>
+                <button type="button" class="btn btn-secondary ef-preset" data-cfg="quadrupole" style="font-size: 0.72rem; padding: 6px;">Quadrupole</button>
+                <button type="button" class="btn btn-secondary ef-preset" data-cfg="repel" style="font-size: 0.72rem; padding: 6px;">+q / +q</button>
             </div>
+        </div>
+        <div class="control-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <button type="button" id="add-pos" class="btn btn-primary" style="background: rgba(239, 68, 68, 0.85); border: 1px solid rgba(248, 113, 113, 0.5); font-size: 0.78rem; padding: 8px;">+ Add (+q)</button>
+            <button type="button" id="add-neg" class="btn btn-primary" style="background: rgba(59, 130, 246, 0.85); border: 1px solid rgba(96, 165, 250, 0.5); font-size: 0.78rem; padding: 8px;">− Add (−q)</button>
+            <button type="button" id="clear-btn" class="btn btn-secondary" style="grid-column: span 2; font-size: 0.78rem; padding: 7px;">↺ Clear All Charges</button>
+        </div>
+        <div class="control-group" style="display: flex; flex-direction: column; gap: 6px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 9px 11px; font-size: 0.8rem;">
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer; margin: 0;"><input type="checkbox" id="show-field-lines" checked> Trace Field Lines</label>
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer; margin: 0;"><input type="checkbox" id="show-vector-grid" checked> Vector Field Grid</label>
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer; margin: 0;"><input type="checkbox" id="show-equipotentials" checked> Equipotential Contours</label>
+        </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 9px 12px; font-size: 0.8rem; display: flex; justify-content: space-between;">
+            <span>Active Charges / Net Q:</span>
+            <strong id="ef-net-q" style="color: #38bdf8; font-family: monospace;">2 (0q)</strong>
+        </div>
+        <div class="wb-context-bar">
+            Drag point charges across the plane to deform equipotential contours in real time; double-click any charge to remove it.
         </div>
     `;
 
@@ -44,8 +52,17 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
     }
 
+    const netQEl = document.getElementById('ef-net-q');
+    function updateChargeReadout() {
+        if (!netQEl) return;
+        const net = charges.reduce((acc, c) => acc + c.q, 0);
+        const sign = net > 0 ? '+' : '';
+        netQEl.innerText = `${charges.length} (${sign}${net}q)`;
+    }
+
     let drawQueued = false;
     function requestDraw() {
+        updateChargeReadout();
         if (!drawQueued) {
             drawQueued = true;
             requestAnimationFrame(() => {
@@ -54,6 +71,35 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
+
+    document.querySelectorAll('.ef-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.ef-preset').forEach(b => b.className = 'btn btn-secondary ef-preset');
+            btn.className = 'btn btn-primary ef-preset';
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const cfg = btn.dataset.cfg;
+            if (cfg === 'dipole') {
+                charges = [
+                    { x: canvas.width / 3, y: cy, q: 1, radius: 12 },
+                    { x: (2 * canvas.width) / 3, y: cy, q: -1, radius: 12 }
+                ];
+            } else if (cfg === 'quadrupole') {
+                charges = [
+                    { x: cx - 90, y: cy - 90, q: 1, radius: 12 },
+                    { x: cx + 90, y: cy + 90, q: 1, radius: 12 },
+                    { x: cx + 90, y: cy - 90, q: -1, radius: 12 },
+                    { x: cx - 90, y: cy + 90, q: -1, radius: 12 }
+                ];
+            } else {
+                charges = [
+                    { x: cx - 110, y: cy, q: 1, radius: 12 },
+                    { x: cx + 110, y: cy, q: 1, radius: 12 }
+                ];
+            }
+            requestDraw();
+        });
+    });
 
     // Resize canvas
     function resize() {

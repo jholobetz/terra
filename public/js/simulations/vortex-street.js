@@ -3,37 +3,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Inflow Velocity (u₀): <span id="vel-val" class="math-value">0.08</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Reynolds Regimes:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-secondary vs-preset" data-vel="0.05" data-om="1.35" data-d="16" style="font-size: 0.71rem; padding: 6px;">Laminar</button>
+                <button type="button" class="btn btn-primary vs-preset" data-vel="0.08" data-om="1.82" data-d="18" style="font-size: 0.71rem; padding: 6px;">Kármán</button>
+                <button type="button" class="btn btn-secondary vs-preset" data-vel="0.12" data-om="1.90" data-d="20" style="font-size: 0.71rem; padding: 6px;">Turbulent</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Inflow Speed (u₀): <span id="vel-val" class="math-value" style="color: #2dd4bf; font-weight: 700;">0.08</span></label>
             <input type="range" id="vel-slider" min="0.02" max="0.15" step="0.01" value="0.08" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Viscosity / Reynolds Number (ω): <span id="omega-val" class="math-value">1.82</span></label>
+        <div class="control-group">
+            <label>LBM Relaxation (ω): <span id="omega-val" class="math-value" style="color: #38bdf8; font-weight: 700;">1.82</span></label>
             <input type="range" id="omega-slider" min="1.00" max="1.93" step="0.01" value="1.82" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Obstacle Diameter: <span id="r-val" class="math-value">18</span> px</label>
+        <div class="control-group">
+            <label>Cylinder Diameter (D): <span id="r-val" class="math-value" style="color: #fbbf24; font-weight: 700;">18</span> px</label>
             <input type="range" id="r-slider" min="8" max="28" step="2" value="18" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Visualization Mode:</label><br>
-            <select id="viz-mode" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
-                <option value="vorticity">Vorticity (Rotational Curl)</option>
-                <option value="velocity">Velocity Magnitude</option>
-                <option value="pressure">Density (Pressure)</option>
+        <div class="control-group">
+            <label style="margin-bottom: 4px; display: block;">Field Scalar Overlay:</label>
+            <select id="viz-mode" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
+                <option value="vorticity">Vorticity Curl (∇ × u)</option>
+                <option value="velocity">Velocity Magnitude |u|</option>
+                <option value="pressure">Lattice Density / Pressure</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
-            <button id="reset-sim" class="btn btn-secondary">Reset</button>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="play-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Re-seed</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Est. Reynolds Number (Re): <span id="re-val">150</span></div>
-            <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 5px;">
-                Red indicates counter-clockwise rotation, blue clockwise rotation. Semi-transparent particles show the local fluid velocity.
-            </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Reynolds Number (Re):</span>
+            <strong id="re-val" style="color: #2dd4bf; font-family: monospace; font-size: 0.95rem;">150</strong>
+        </div>
+        <div class="wb-context-bar">
+            Above Re ≈ 47, symmetric cylinder wakes undergo Hopf bifurcation into alternating counter-rotating von Kármán vortices (red CCW, blue CW).
         </div>
     `;
 
@@ -181,9 +190,30 @@ document.addEventListener('DOMContentLoaded', () => {
         vizMode = vizModeSelect.value;
     };
 
+    document.querySelectorAll('.vs-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.vs-preset').forEach(b => b.className = 'btn btn-secondary vs-preset');
+            btn.className = 'btn btn-primary vs-preset';
+            inletVel = parseFloat(btn.dataset.vel);
+            omega = parseFloat(btn.dataset.om);
+            const diam = parseInt(btn.dataset.d, 10);
+            obstacleR = diam / 2;
+            velSlider.value = inletVel;
+            omegaSlider.value = omega;
+            rSlider.value = diam;
+            velVal.innerText = inletVel.toFixed(2);
+            omegaVal.innerText = omega.toFixed(2);
+            rVal.innerText = diam;
+            isPlaying = true;
+            playPauseBtn.innerText = '❚❚ Pause';
+            playPauseBtn.className = 'btn btn-primary';
+            initFluid();
+        });
+    });
+
     playPauseBtn.onclick = () => {
         isPlaying = !isPlaying;
-        playPauseBtn.innerText = isPlaying ? 'Pause' : 'Resume';
+        playPauseBtn.innerText = isPlaying ? '❚❚ Pause' : '▶ Resume';
         playPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
     };
 

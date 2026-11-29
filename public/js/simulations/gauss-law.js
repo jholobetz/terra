@@ -31,28 +31,37 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resize);
     resize();
 
-    // Inject specific controls for this simulation
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <p style="font-size: 0.8rem; margin-bottom: 10px; opacity: 0.8; color: #8892b0;">
-                Click canvas to place a charge, or drag placed charges. Double-click to remove.
-            </p>
-            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                <button id="btn-pos" class="btn btn-primary" style="background: #ef4444; border:none; flex: 1; cursor: pointer;">Positive (+)</button>
-                <button id="btn-neg" class="btn btn-primary" style="background: #3b82f6; border:none; flex: 1; cursor: pointer; opacity: 0.5;">Negative (-)</button>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Gaussian Configurations:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary gl-preset" data-cfg="dipole" style="font-size: 0.71rem; padding: 6px;">Dipole (Φ=0)</button>
+                <button type="button" class="btn btn-secondary gl-preset" data-cfg="mono" style="font-size: 0.71rem; padding: 6px;">Inside (+q)</button>
+                <button type="button" class="btn btn-secondary gl-preset" data-cfg="ext" style="font-size: 0.71rem; padding: 6px;">Outside (+q)</button>
             </div>
-            <button id="btn-clear" class="btn btn-secondary" style="width: 100%; cursor: pointer;">Clear All Charges</button>
         </div>
-        <div class="control-group" style="margin-top: 15px;">
-            <label><input type="checkbox" id="show-crossings" checked> Highlight Flux Crossings</label>
-        </div>
-        <div class="stat-card" style="margin-top: 15px; text-align: center; border-top: 2px solid #a855f7; background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 6px;">
-            <div style="font-size: 0.85rem; opacity: 0.8; color: #ccd6f6;">Net Electric Flux (ΦE)</div>
-            <div id="q-enc-val" style="font-size: 2.2rem; font-weight: bold; color: #a855f7;">0</div>
-            <div style="font-size: 0.75rem; opacity: 0.6; color: #8892b0;">
-                Exiting lines: <span id="exiting-lines" style="color: #22c55e;">0</span><br>
-                Entering lines: <span id="entering-lines" style="color: #ef4444;">0</span>
+        <div class="control-group">
+            <label style="margin-bottom: 5px; display: block;">Click-to-Place Polarity:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
+                <button type="button" id="btn-pos" class="btn btn-primary" style="background: rgba(239, 68, 68, 0.88); border: 1px solid rgba(248, 113, 113, 0.55); font-size: 0.78rem; padding: 7px;">Positive (+q)</button>
+                <button type="button" id="btn-neg" class="btn btn-primary" style="background: rgba(59, 130, 246, 0.88); border: 1px solid rgba(96, 165, 250, 0.55); font-size: 0.78rem; padding: 7px; opacity: 0.5;">Negative (−q)</button>
             </div>
+            <button type="button" id="btn-clear" class="btn btn-secondary" style="width: 100%; font-size: 0.78rem; padding: 7px;">↺ Clear All Charges</button>
+        </div>
+        <div class="control-group" style="background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 8px 11px; font-size: 0.8rem;">
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer; margin: 0;"><input type="checkbox" id="show-crossings" checked> Highlight Boundary Crossings</label>
+        </div>
+        <div class="stat-card" style="text-align: center; border: 1px solid rgba(168, 85, 247, 0.3); border-top: 2px solid #a855f7; background: rgba(2, 6, 23, 0.7); padding: 11px 12px; border-radius: 9px;">
+            <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8;">Enclosed Charge Q_enc / ε₀</div>
+            <div id="q-enc-val" style="font-size: 1.85rem; font-weight: 800; color: #c084fc; font-family: monospace; line-height: 1.2; margin: 3px 0;">0</div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8; border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 6px; margin-top: 4px;">
+                <span>Exiting: <strong id="exiting-lines" style="color: #10b981; font-family: monospace;">0</strong></span>
+                <span>Entering: <strong id="entering-lines" style="color: #f43f5e; font-family: monospace;">0</strong></span>
+            </div>
+        </div>
+        <div class="wb-context-bar">
+            Click anywhere to add charges or drag existing charges across the dashed Gaussian boundary—exterior charges contribute equal entering and exiting flux (Φ_E = 0).
         </div>
     `;
 
@@ -70,8 +79,30 @@ document.addEventListener('DOMContentLoaded', () => {
             { x: canvas.width / 2 - 50, y: canvas.height / 2, type: 1, radius: 12 },
             { x: canvas.width / 2 + 50, y: canvas.height / 2, type: -1, radius: 12 }
         ];
+        requestDraw();
     }
     init();
+
+    document.querySelectorAll('.gl-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.gl-preset').forEach(b => b.className = 'btn btn-secondary gl-preset');
+            btn.className = 'btn btn-primary gl-preset';
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const cfg = btn.dataset.cfg;
+            if (cfg === 'dipole') {
+                charges = [
+                    { x: cx - 50, y: cy, type: 1, radius: 12 },
+                    { x: cx + 50, y: cy, type: -1, radius: 12 }
+                ];
+            } else if (cfg === 'mono') {
+                charges = [{ x: cx, y: cy, type: 1, radius: 12 }];
+            } else {
+                charges = [{ x: cx + sphereRadius + 65, y: cy, type: 1, radius: 12 }];
+            }
+            requestDraw();
+        });
+    });
 
     btnPos.onclick = () => { currentType = 1; btnPos.style.opacity = 1; btnNeg.style.opacity = 0.5; };
     btnNeg.onclick = () => { currentType = -1; btnNeg.style.opacity = 1; btnPos.style.opacity = 0.5; };

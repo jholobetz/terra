@@ -3,35 +3,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Mass 1 (Upper): <span id="m1-val" class="math-value">12</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Dynamical Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" id="dp-preset-chaos" class="btn btn-primary" style="font-size: 0.75rem; padding: 6px;">Chaos (90° / 90°)</button>
+                <button type="button" id="dp-preset-inphase" class="btn btn-secondary" style="font-size: 0.75rem; padding: 6px;">In-Phase Mode</button>
+                <button type="button" id="dp-preset-antiphase" class="btn btn-secondary" style="font-size: 0.75rem; padding: 6px;">Anti-Phase Mode</button>
+                <button type="button" id="dp-preset-whip" class="btn btn-secondary" style="font-size: 0.75rem; padding: 6px;">Heavy-Top Whip</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Upper Mass (m₁): <span id="m1-val" class="math-value" style="color: #38bdf8; font-weight: 700;">12</span></label>
             <input type="range" id="m1-slider" min="5" max="30" value="12" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Mass 2 (Lower): <span id="m2-val" class="math-value">12</span></label>
+        <div class="control-group">
+            <label>Lower Mass (m₂): <span id="m2-val" class="math-value" style="color: #f472b6; font-weight: 700;">12</span></label>
             <input type="range" id="m2-slider" min="5" max="30" value="12" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Gravity (g): <span id="g-val" class="math-value">1.0</span></label>
+        <div class="control-group">
+            <label>Gravity Scale (g): <span id="g-val" class="math-value" style="color: #34d399; font-weight: 700;">1.0</span></label>
             <input type="range" id="g-slider" min="0.2" max="2.5" step="0.1" value="1.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="reset-sim" class="btn btn-secondary" style="width: 100%">Reset Pendulums</button>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="dp-pause-btn" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div style="font-size:0.75rem; color:#64748b; margin-bottom:5px;">
-                • Simulates <strong>two identical double pendulums</strong> starting with a microscopic angle difference (Δθ₀ = 0.0001 rad).<br>
-                • Watch the <strong>Butterfly Effect</strong> (chaos): they stay aligned, then diverge exponentially.
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.82rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94a3b8;">Angular Divergence |Δθ(t)|:</span>
+                <strong id="dev-val" class="math-value" style="color: #fbbf24; font-family: monospace;">0.0001 rad</strong>
             </div>
-            <div>Chamber Deviation (Δθ): <span id="dev-val" class="math-value">0.0000</span> rad</div>
+        </div>
+        <div class="wb-context-bar">
+            Simulates <strong>two coupled pendulums</strong> separated by Δθ₀ = 10⁻⁴ rad. Drag either bob on the canvas to release from custom angles.
         </div>
     `;
 
     const m1Slider = document.getElementById('m1-slider');
     const m2Slider = document.getElementById('m2-slider');
     const gSlider = document.getElementById('g-slider');
+    const pauseBtn = document.getElementById('dp-pause-btn');
     const resetSimBtn = document.getElementById('reset-sim');
     const devVal = document.getElementById('dev-val');
 
@@ -60,6 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let isDragging = false;
+    let isRunning = true;
     let dragBobIndex = 0; // 1: upper, 2: lower
     let lastTimestamp = performance.now();
 
@@ -79,11 +93,28 @@ document.addEventListener('DOMContentLoaded', () => {
     m1Slider.oninput = () => { m1 = parseInt(m1Slider.value); document.getElementById('m1-val').innerText = m1; };
     m2Slider.oninput = () => { m2 = parseInt(m2Slider.value); document.getElementById('m2-val').innerText = m2; };
     gSlider.oninput = () => { g = parseFloat(gSlider.value); document.getElementById('g-val').innerText = g.toFixed(1); };
-    
-    resetSimBtn.onclick = () => {
-        pA.a1 = Math.PI / 2; pA.a2 = Math.PI / 2; pA.v1 = 0; pA.v2 = 0; pA.path = [];
-        pB.a1 = Math.PI / 2 + 0.0001; pB.a2 = Math.PI / 2; pB.v1 = 0; pB.v2 = 0; pB.path = [];
+
+    function loadAngles(a1, a2, newM1 = m1, newM2 = m2) {
+        m1 = newM1; m2 = newM2;
+        m1Slider.value = m1; document.getElementById('m1-val').innerText = m1;
+        m2Slider.value = m2; document.getElementById('m2-val').innerText = m2;
+        pA.a1 = a1; pA.a2 = a2; pA.v1 = 0; pA.v2 = 0; pA.path = [];
+        pB.a1 = a1 + 0.0001; pB.a2 = a2; pB.v1 = 0; pB.v2 = 0; pB.path = [];
+        devVal.innerText = '0.0001 rad';
+    }
+
+    document.getElementById('dp-preset-chaos').onclick = () => loadAngles(Math.PI / 2, Math.PI / 2, 12, 12);
+    document.getElementById('dp-preset-inphase').onclick = () => loadAngles(0.28, 0.39, 12, 12);
+    document.getElementById('dp-preset-antiphase').onclick = () => loadAngles(0.28, -0.39, 12, 12);
+    document.getElementById('dp-preset-whip').onclick = () => loadAngles(2.1, 1.4, 26, 6);
+
+    pauseBtn.onclick = () => {
+        isRunning = !isRunning;
+        pauseBtn.innerText = isRunning ? '❚❚ Pause' : '▶ Resume';
+        pauseBtn.className = isRunning ? 'btn btn-primary' : 'btn btn-secondary';
     };
+
+    resetSimBtn.onclick = () => loadAngles(Math.PI / 2, Math.PI / 2, m1, m2);
 
     // Mouse drag-and-drop settings for custom release
     function getMousePos(e) {
@@ -211,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * 15; // scale factor
         lastTimestamp = timestamp;
 
-        if (!isDragging) {
+        if (!isDragging && isRunning) {
             // Integrate both double pendulums using RK4 solver
             const substeps = 5;
             const subDt = dt / substeps;
@@ -224,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const d1 = Math.abs(pA.a1 - pB.a1);
             const d2 = Math.abs(pA.a2 - pB.a2);
             const dev = Math.sqrt(d1 * d1 + d2 * d2);
-            devVal.innerText = dev.toFixed(4);
+            devVal.innerText = dev.toFixed(4) + ' rad';
         }
 
         draw();

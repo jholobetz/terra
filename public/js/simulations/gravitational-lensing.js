@@ -3,30 +3,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Black Hole Mass (M): <span id="m-val" class="math-value">30</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Alignment Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" id="gl-preset-offset" class="btn btn-primary" style="font-size: 0.74rem; padding: 6px;">Offset Arcs</button>
+                <button type="button" id="gl-preset-ring" class="btn btn-secondary" style="font-size: 0.74rem; padding: 6px;">On-Axis Ring</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Black Hole Mass (M): <span id="m-val" class="math-value" style="color: #c084fc; font-weight: 700;">30</span></label>
             <input type="range" id="m-slider" min="15" max="55" step="1" value="30" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Visualization Mode:</label><br>
-            <select id="viz-mode" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
+        <div class="control-group">
+            <label style="margin-bottom: 4px; display: block;">Sky Plane Background:</label>
+            <select id="viz-mode" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
                 <option value="grid">Spacetime Coordinate Grid</option>
-                <option value="starfield">Starfield (Double Images)</option>
+                <option value="starfield">Background Starfield</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="reset-sim" class="btn btn-secondary" style="width: 100%">Reset Simulation</button>
+        <div class="control-group">
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="width: 100%">↺ Reset Ray Bundle</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Event Horizon (Rs): <span id="rs-val" class="math-value">60</span> px</div>
-            <div>Photon Sphere (Rph): <span id="rph-val" class="math-value">90</span> px</div>
-            <div>Einstein Radius (RE): <span id="re-val" class="math-value">110</span> px</div>
-            <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 8px;">
-                • Left Panel: Side view of photon trajectories (GR geodesics) shot from the left.<br>
-                • Right Panel: Drag the red source circle to see it lens into two images and form Einstein rings.
-            </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+            <div style="display: flex; justify-content: space-between;"><span>Horizon (r_s):</span><strong id="rs-val" style="color: #f87171; font-family: monospace;">60 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Photon Sphere (r_ph):</span><strong id="rph-val" style="color: #fbbf24; font-family: monospace;">90 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Einstein Radius (R_E):</span><strong id="re-val" style="color: #38bdf8; font-family: monospace;">110 px</strong></div>
+        </div>
+        <div class="wb-context-bar">
+            Drag the red background source on the right sky plane toward the optical axis to transition from twin lensed images into an Einstein ring.
         </div>
     `;
 
@@ -58,9 +64,9 @@ document.addEventListener('DOMContentLoaded', () => {
         rph = 1.5 * rs; // 3 * M
         re = Math.sqrt(4 * M * 100); // RE = sqrt(4GM * D) in pixels
 
-        rsVal.innerText = Math.round(rs);
-        rphVal.innerText = Math.round(rph);
-        reVal.innerText = Math.round(re);
+        rsVal.innerText = Math.round(rs) + ' px';
+        rphVal.innerText = Math.round(rph) + ' px';
+        reVal.innerText = Math.round(re) + ' px';
 
         const cxRight = (3 * canvas.width) / 4;
         const cyRight = canvas.height / 2;
@@ -135,9 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
         rph = 1.5 * rs;
         re = Math.sqrt(4 * M * 100);
 
-        rsVal.innerText = Math.round(rs);
-        rphVal.innerText = Math.round(rph);
-        reVal.innerText = Math.round(re);
+        rsVal.innerText = Math.round(rs) + ' px';
+        rphVal.innerText = Math.round(rph) + ' px';
+        reVal.innerText = Math.round(re) + ' px';
 
         initRays();
     };
@@ -146,7 +152,38 @@ document.addEventListener('DOMContentLoaded', () => {
         vizMode = vizModeSelect.value;
     };
 
+    const btnOffset = document.getElementById('gl-preset-offset');
+    const btnRing = document.getElementById('gl-preset-ring');
+
+    function setActivePreset(activeBtn) {
+        [btnOffset, btnRing].forEach(b => {
+            if (!b) return;
+            b.className = b === activeBtn ? 'btn btn-primary' : 'btn btn-secondary';
+        });
+    }
+
+    if (btnOffset) {
+        btnOffset.onclick = () => {
+            const cxRight = (3 * canvas.width) / 4;
+            const cyRight = canvas.height / 2;
+            source.x = cxRight + 70;
+            source.y = cyRight - 50;
+            setActivePreset(btnOffset);
+            initRays();
+        };
+    }
+
+    if (btnRing) {
+        btnRing.onclick = () => {
+            source.x = (3 * canvas.width) / 4;
+            source.y = canvas.height / 2;
+            setActivePreset(btnRing);
+            initRays();
+        };
+    }
+
     resetSimBtn.onclick = () => {
+        setActivePreset(btnOffset);
         init();
     };
 

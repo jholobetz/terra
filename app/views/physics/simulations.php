@@ -21,44 +21,43 @@ foreach ($simulations as $sim) {
 }
 ?>
 
-<div class="simulations-observatory-wrapper" style="padding: 10px 0 60px 0;">
+<div class="wb-container simulations-observatory-wrapper" style="--theme-color: #38bdf8; --theme-bg-color: rgba(56, 189, 248, 0.12); --theme-border-color: rgba(56, 189, 248, 0.35);">
     <!-- ================================================================= -->
-    <!-- OBSERVATORY HEADER                                                -->
+    <!-- COMPACT COSMIC INSTRUMENT COMMAND HEADER                          -->
     <!-- ================================================================= -->
-    <header class="simulations-header" style="margin-bottom: 28px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 24px;">
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-            <span class="arena-pill-badge" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">
-                Phenomenological Observatory
-            </span>
-            <span style="color: var(--text-muted); font-size: 0.85rem;">•</span>
-            <span style="color: var(--text-muted); font-size: 0.85rem;"><?= count($simulations) ?> Real-Time Numerical Engines</span>
+    <header class="wb-header" style="flex-direction: row; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+            <h1>The Simulations Observatory</h1>
+            <p class="wb-tagline">
+                <?= count($simulations) ?> real-time numerical solvers, symplectic Runge–Kutta integrators, and GPU spacetime raytracers across classical, quantum, and relativistic regimes.
+            </p>
         </div>
-        <h1 style="font-size: 2.9rem; margin: 0 0 10px 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; background: linear-gradient(135deg, #ffffff 50%, var(--accent-classical) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            The Simulations Observatory
-        </h1>
-        <p style="color: var(--text-muted); font-size: 1.15rem; line-height: 1.6; margin: 0; max-width: 820px;">
-            Explore dynamic physical phenomena through real-time numerical solvers, Runge-Kutta integrators, and GPU-accelerated spacetime raytracers across classical, quantum, and relativistic regimes.
-        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="/physics/universe-graph" class="wb-btn-mini" style="text-decoration: none; padding: 6px 11px; font-size: 0.76rem;">Universe Graph</a>
+            <a href="/physics/lab-tools" class="wb-btn-mini" style="text-decoration: none; padding: 6px 12px; font-size: 0.76rem; border-color: var(--wb-accent-border); color: var(--wb-accent); background: var(--wb-accent-bg);">
+                Lab Tools Cockpit &rarr;
+            </a>
+        </div>
     </header>
 
     <!-- ================================================================= -->
     <!-- HERO STAGE: THE LIVING OBSERVATORY VIEWPORT                       -->
     <!-- ================================================================= -->
-    <section class="observatory-hero-section" style="margin-bottom: 35px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 22px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);">
+    <section class="observatory-hero-section wb-card" style="margin-bottom: 22px; padding: 18px 20px;">
         <!-- Hero Header: Title & Preset Buttons -->
-        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 18px;">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;">
             <div style="max-width: 580px;">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                     <span id="hero-live-indicator" style="display: inline-block; width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981;"></span>
-                    <span id="hero-badge" style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8;">
+                    <span id="hero-badge" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8;">
                         GENERAL RELATIVITY • GPU NULL GEODESICS
                     </span>
                 </div>
-                <h2 id="hero-title" style="font-size: 1.6rem; margin: 0 0 6px 0; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
+                <h2 id="hero-title" style="font-size: 1.25rem; margin: 0 0 4px 0; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
                     Relativistic Kerr Black Hole Raytracer
                 </h2>
-                <div id="hero-desc" style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;">
-                    Simulating photons and a relativistic accretion disk around a spinning Kerr singularity ($a/M = 0.94$). Gravitational redshift and Doppler beaming ($I_{\text{obs}} = g^4 I_{\text{emit}}$) intensely brighten the approaching disk.
+                <div id="hero-desc" style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.45;">
+                    Simulating photons and a relativistic accretion disk around a spinning Kerr black hole (\(a/M = 0.94\)). Gravitational redshift and Doppler beaming (\(I_{\text{obs}} = g^4 I_{\text{emit}}\)) intensely brighten the approaching disk.
                 </div>
             </div>
 
@@ -126,46 +125,25 @@ foreach ($simulations as $sim) {
     </section>
 
     <!-- ================================================================= -->
-    <!-- ARCHITECTURAL CROSS-BRIDGE BANNER TO LAB TOOLS                     -->
-    <!-- ================================================================= -->
-    <div class="observatory-bridge-banner" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, rgba(139, 92, 246, 0.08) 100%); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 14px; padding: 18px 24px; margin-bottom: 35px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(56, 189, 248, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; border: 1px solid rgba(56, 189, 248, 0.3);">
-                🧮
-            </div>
-            <div>
-                <strong style="color: #ffffff; font-size: 1rem; display: block; margin-bottom: 2px;">
-                    Looking for Analytical Symmetries or Symbolic CAS Proofs?
-                </strong>
-                <span style="color: var(--text-muted); font-size: 0.88rem;">
-                    Switch from visual sandboxes to variational mechanics, Legendre transforms, and Noether current integrals in the Unified Lab Tools Cockpit.
-                </span>
-            </div>
-        </div>
-        <a href="/physics/lab-tools" class="btn btn-primary" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: none; padding: 10px 18px; border-radius: 8px; color: #fff; font-size: 0.88rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25); white-space: nowrap;">
-            Launch Lab Tools Cockpit &rarr;
-        </a>
-    </div>
-
-    <!-- ================================================================= -->
     <!-- FILTER BAR: CATEGORY PILLS & REAL-TIME SEARCH                      -->
     <!-- ================================================================= -->
-    <div class="observatory-controls-bar" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px 20px; margin-bottom: 30px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: flex; flex-direction: column; gap: 16px;">
+    <div class="observatory-controls-bar wb-card" style="padding: 15px 18px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px;">
         
         <!-- Search & Telemetry Row -->
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-            <div style="position: relative; flex: 1; min-width: 280px;">
-                <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1rem; color: var(--text-muted); pointer-events: none;">🔍</span>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+            <h2 style="margin: 0; font-size: 1.02rem; font-family: 'Space Grotesk', sans-serif; color: #ffffff;">Interactive Sandbox Deck</h2>
+            <div style="position: relative; flex: 1; min-width: 260px; max-width: 520px;">
+                <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; color: var(--text-muted); pointer-events: none;">🔍</span>
                 <input 
                     type="text" 
                     id="sim-search-input" 
-                    placeholder="Search by concept, equation, or keyword (e.g. chaos, kerr, wave, tunneling, rk4)..." 
-                    style="width: 100%; box-sizing: border-box; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 11px 16px 11px 40px; color: #ffffff; font-size: 0.92rem; outline: none; transition: all 0.2s;"
+                    placeholder="Search by concept, equation, or solver (e.g. chaos, kerr, tunneling, rk4)..." 
+                    style="width: 100%; box-sizing: border-box; background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 9px 14px 9px 36px; color: #ffffff; font-size: 0.86rem; outline: none; transition: all 0.2s;"
                 />
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
-                <span id="sim-count-badge" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 6px 14px; font-size: 0.84rem; color: var(--text-muted); font-weight: 500;">
-                    Showing <strong id="sim-visible-count" style="color: #38bdf8;"><?= count($simulations) ?></strong> of <?= count($simulations) ?>
+                <span id="sim-count-badge" class="wb-status-pill is-ok">
+                    Showing <strong id="sim-visible-count"><?= count($simulations) ?></strong> of <?= count($simulations) ?>
                 </span>
             </div>
         </div>

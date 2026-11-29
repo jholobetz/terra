@@ -3,31 +3,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Gate Operation Mode:</label><br>
-            <select id="demon-mode" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
-                <option value="auto">Auto Demon (Sorting)</option>
-                <option value="manual">Manual Gate (You are the Demon)</option>
+            <label style="margin-bottom: 4px; display: block;">Trapdoor Operation Mode:</label>
+            <select id="demon-mode" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
+                <option value="auto">Autonomous Demon (Sorting)</option>
+                <option value="manual">Manual Trapdoor (Hold Spacebar)</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Thermal Velocity (Temp): <span id="temp-val" class="math-value">3.0</span></label>
+        <div class="control-group">
+            <label>Reservoir Temp (T): <span id="temp-val" class="math-value" style="color: #fb923c; font-weight: 700;">3.0</span></label>
             <input type="range" id="temp-slider" min="1.0" max="6.0" step="0.2" value="3.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
-            <button id="btn-gate" class="btn btn-primary" style="display: none; background: #a855f7; border: none;">Open Gate (Spacebar)</button>
-            <button id="erase-memory" class="btn btn-secondary">Erase Demon Memory</button>
-            <button id="reset-sim" class="btn btn-secondary">Reset System</button>
-        </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 8px;">
-                • Auto Mode: Demon opens the gate only for fast particles going Left and slow particles going Right.<br>
-                • Manual Mode: Press & hold Spacebar or the Open Gate button to sort.
+        <div class="control-group" style="display: flex; flex-direction: column; gap: 6px;">
+            <button type="button" id="btn-gate" class="btn btn-primary" style="display: none; background: #a855f7; border: none;">Hold to Open Gate (Spacebar)</button>
+            <button type="button" id="erase-memory" class="btn btn-secondary" style="border-color: rgba(251, 146, 60, 0.45); color: #fdba74;">🔥 Erase Demon Memory (Landauer)</button>
+            <div style="display: flex; gap: 6px;">
+                <button type="button" id="md-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+                <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset</button>
             </div>
-            <div>Demon Memory: <span id="bit-count" class="math-value">0</span> bits</div>
-            <div>Erased heat dissipated: <span id="heat-diss" class="math-value">0</span> kBT ln2</div>
+        </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+            <div style="display: flex; justify-content: space-between;"><span>Demon Tape Register:</span><strong style="color: #c084fc; font-family: monospace;"><span id="bit-count">0</span> bits</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Erased Heat Dissipated:</span><strong style="color: #fb923c; font-family: monospace;"><span id="heat-diss">0</span> k_BT ln2</strong></div>
+        </div>
+        <div class="wb-context-bar">
+            Sorting fast particles left and slow particles right lowers gas entropy ΔS_gas &lt; 0, paid for by recording 1 bit per sorted molecule until Landauer erasure dissipates Q ≥ N k_B T ln 2.
         </div>
     `;
 
@@ -163,6 +165,15 @@ document.addEventListener('DOMContentLoaded', () => {
             heatDissVal.innerText = heatDissipated;
         }
     };
+
+    const mdPauseBtn = document.getElementById('md-pause');
+    if (mdPauseBtn) {
+        mdPauseBtn.onclick = () => {
+            isPlaying = !isPlaying;
+            mdPauseBtn.innerText = isPlaying ? '❚❚ Pause' : '▶ Resume';
+            mdPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
+        };
+    }
 
     resetSimBtn.onclick = initParticles;
 

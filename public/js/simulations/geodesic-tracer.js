@@ -199,6 +199,9 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <div class="telemetry-status status-orbiting" id="tele-status">ORBITING</div>
         </div>
+        <div class="wb-context-bar">
+            Click and drag anywhere on the spacetime plane to aim and launch custom null or timelike geodesics.
+        </div>
     `;
 
     // Elements lookup

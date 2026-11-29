@@ -3,41 +3,54 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Simulation Mode:</label><br>
-            <select id="sim-mode" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Bell Test Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary bell-preset" data-model="quantum" data-mode="chsh" style="font-size: 0.72rem; padding: 6px;">Singlet Violation</button>
+                <button type="button" class="btn btn-secondary bell-preset" data-model="classical" data-mode="chsh" style="font-size: 0.72rem; padding: 6px;">Local Realism</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label style="margin-bottom: 4px; display: block;">Simulation Mode:</label>
+            <select id="sim-mode" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
                 <option value="chsh">CHSH Auto Sweep (Inequality Test)</option>
-                <option value="interactive">Manual Dials (Plot Correlation)</option>
+                <option value="interactive">Manual Polarizer Dials</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Physical Theory Model:</label><br>
-            <select id="theory-model" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
+        <div class="control-group">
+            <label style="margin-bottom: 4px; display: block;">Physical Theory Model:</label>
+            <select id="theory-model" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
                 <option value="quantum">Quantum Entanglement (Singlet State)</option>
-                <option value="classical">Local Realism (Local Hidden Variables)</option>
+                <option value="classical">Local Realism (Hidden Variables)</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Measurement Rate (Speed):</label><br>
+        <div class="control-group">
+            <label>Coincidence Rate: <span id="rate-val" class="math-value" style="color: #38bdf8; font-weight: 700;">25</span> Hz</label>
             <input type="range" id="speed-slider" min="1" max="120" step="1" value="25" style="width: 100%">
         </div>
-        <div class="control-group" id="manual-controls" style="margin-top: 10px; display: none;">
-            <label>Alice Angle (a): <span id="angle-a-val" class="math-value">0°</span></label>
+        <div class="control-group" id="manual-controls" style="display: none;">
+            <label>Alice Polarizer (a): <span id="angle-a-val" class="math-value" style="color: #a855f7; font-weight: 700;">0°</span></label>
             <input type="range" id="angle-a-slider" min="0" max="180" step="0.5" value="0" style="width: 100%">
-            <label style="margin-top: 8px; display: block;">Bob Angle (b): <span id="angle-b-val" class="math-value">22.5°</span></label>
+            <label style="margin-top: 8px; display: block;">Bob Polarizer (b): <span id="angle-b-val" class="math-value" style="color: #10b981; font-weight: 700;">22.5°</span></label>
             <input type="range" id="angle-b-slider" min="0" max="180" step="0.5" value="22.5" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="reset-sim" class="btn btn-secondary" style="width: 100%">Reset Statistics</button>
+        <div class="control-group">
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="width: 100%">↺ Clear Coincidence Tally</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>CHSH Sum (S): <span id="chsh-val" class="math-value" style="font-size: 1.25rem; font-weight: bold; color: #fbbf24;">0.00</span></div>
-            <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 8px;">
-                • CHSH Auto Sweep measures correlations across 4 angle pairs: (a,b), (a,b'), (a',b), and (a',b').<br>
-                • Classical limit: |S| ≤ 2. Quantum limit: |S| ≤ 2.82 (Tsirelson Bound).
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>CHSH Sum |S|:</span>
+                <strong id="chsh-val" class="math-value" style="font-size: 1.05rem; color: #fbbf24; font-family: monospace;">0.00</strong>
             </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.73rem; color: #94a3b8;">
+                <span>Bell Bound: ≤ 2.00</span>
+                <span>Tsirelson: ≤ 2.83</span>
+            </div>
+        </div>
+        <div class="wb-context-bar">
+            Sweeps polarizer pairs (0°, 22.5°, 45°, 67.5°) to test whether spin-singlet correlations violate Bell's local-realist bound |S| ≤ 2.
         </div>
     `;
 
@@ -133,8 +146,24 @@ document.addEventListener('DOMContentLoaded', () => {
         initStats();
     };
 
+    const rateVal = document.getElementById('rate-val');
+
+    document.querySelectorAll('.bell-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.bell-preset').forEach(b => b.className = 'btn btn-secondary bell-preset');
+            btn.className = 'btn btn-primary bell-preset';
+            model = btn.dataset.model;
+            mode = btn.dataset.mode;
+            theoryModelSelect.value = model;
+            simModeSelect.value = mode;
+            manualControls.style.display = mode === 'interactive' ? 'block' : 'none';
+            initStats();
+        });
+    });
+
     speedSlider.oninput = () => {
         rate = parseInt(speedSlider.value);
+        if (rateVal) rateVal.innerText = rate;
     };
 
     angleASlider.oninput = () => {

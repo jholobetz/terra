@@ -139,7 +139,9 @@ document.addEventListener('DOMContentLoaded', () => {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = width * dpr;
         canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         center = { x: width * 0.5, y: height * 0.52 };
         pxPerKm = 135 / R_EARTH_KM;
         rebuildGradients();

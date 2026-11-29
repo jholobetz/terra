@@ -3,25 +3,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>System Temperature (Speed): <span id="t-val" class="math-value">3.0</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Thermal Bath Regimes:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-secondary bm-preset" data-t="1.2" data-c="60" style="font-size: 0.71rem; padding: 6px;">Cold Bath</button>
+                <button type="button" class="btn btn-primary bm-preset" data-t="3.0" data-c="70" style="font-size: 0.71rem; padding: 6px;">Ambient</button>
+                <button type="button" class="btn btn-secondary bm-preset" data-t="6.5" data-c="110" style="font-size: 0.71rem; padding: 6px;">Hot Gas</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Bath Temperature (T): <span id="t-val" class="math-value" style="color: #fb923c; font-weight: 700;">3.0</span></label>
             <input type="range" id="t-slider" min="0.5" max="8.0" step="0.1" value="3.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Gas Particles Count: <span id="c-val" class="math-value">70</span></label>
+        <div class="control-group">
+            <label>Solvent Molecules (N): <span id="c-val" class="math-value" style="color: #38bdf8; font-weight: 700;">70</span></label>
             <input type="range" id="c-slider" min="20" max="150" step="5" value="70" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
-            <button id="reset-sim" class="btn btn-secondary" style="flex: 1;">Reset Path</button>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="play-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset Walk</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Large Tracer Mass: <span class="math-value">100m</span></div>
-            <div>Tracer Displacement (Δr): <span id="disp-val" class="math-value">0</span> px</div>
-            <div>Squared Displacement (Δr²): <span id="msd-val" class="math-value">0</span> px²</div>
-            <div>Time-Avg MSD ⟨Δr²⟩: <span id="avg-msd-val" class="math-value">0</span> px²</div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+            <div style="display: flex; justify-content: space-between;"><span>Tracer Mass:</span><strong style="color: #94a3b8; font-family: monospace;">100 m₀</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Displacement (Δr):</span><strong style="color: #2dd4bf; font-family: monospace;"><span id="disp-val">0</span> px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Instantaneous Δr²:</span><strong style="color: #38bdf8; font-family: monospace;"><span id="msd-val">0</span> px²</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Time-Avg ⟨Δr²⟩:</span><strong style="color: #fbbf24; font-family: monospace;"><span id="avg-msd-val">0</span> px²</strong></div>
+        </div>
+        <div class="wb-context-bar">
+            Elastic Maxwell–Boltzmann collisions drive the heavy 100m₀ tracer in a random walk whose mean squared displacement grows linearly with diffusivity D = k_B T / γ.
         </div>
     `;
 
@@ -150,9 +161,26 @@ document.addEventListener('DOMContentLoaded', () => {
         simTime = 0;
     };
 
+    document.querySelectorAll('.bm-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.bm-preset').forEach(b => b.className = 'btn btn-secondary bm-preset');
+            btn.className = 'btn btn-primary bm-preset';
+            temp = parseFloat(btn.dataset.t);
+            count = parseInt(btn.dataset.c, 10);
+            tSlider.value = temp;
+            cSlider.value = count;
+            tVal.innerText = temp.toFixed(1);
+            cVal.innerText = count;
+            isPlaying = true;
+            playPauseBtn.innerText = '❚❚ Pause';
+            playPauseBtn.className = 'btn btn-primary';
+            init();
+        });
+    });
+
     playPauseBtn.onclick = () => {
         isPlaying = !isPlaying;
-        playPauseBtn.innerText = isPlaying ? 'Pause' : 'Resume';
+        playPauseBtn.innerText = isPlaying ? '❚❚ Pause' : '▶ Resume';
         playPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
     };
 

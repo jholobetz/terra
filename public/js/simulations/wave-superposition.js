@@ -3,30 +3,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Wave 1 Frequency (f₁): <span id="f1-val" class="math-value">4.0</span> Hz</label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Interference Presets:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary ws-preset" data-f1="4.0" data-f2="4.2" data-p="0.0" style="font-size: 0.71rem; padding: 6px;">Beats</button>
+                <button type="button" class="btn btn-secondary ws-preset" data-f1="4.0" data-f2="4.0" data-p="0.0" style="font-size: 0.71rem; padding: 6px;">Unison</button>
+                <button type="button" class="btn btn-secondary ws-preset" data-f1="4.0" data-f2="4.0" data-p="3.14" style="font-size: 0.71rem; padding: 6px;">π-Cancel</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Wave 1 Freq (f₁): <span id="f1-val" class="math-value" style="color: #38bdf8; font-weight: 700;">4.0</span> Hz</label>
             <input type="range" id="f1-slider" min="1.0" max="10.0" step="0.1" value="4.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Wave 2 Frequency (f₂): <span id="f2-val" class="math-value">4.2</span> Hz</label>
+        <div class="control-group">
+            <label>Wave 2 Freq (f₂): <span id="f2-val" class="math-value" style="color: #f43f5e; font-weight: 700;">4.2</span> Hz</label>
             <input type="range" id="f2-slider" min="1.0" max="10.0" step="0.1" value="4.2" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Relative Phase (φ): <span id="p-val" class="math-value">0.0</span> rad</label>
-            <input type="range" id="p-slider" min="0.0" max="6.28" step="0.1" value="0.0" style="width: 100%">
+        <div class="control-group">
+            <label>Relative Phase (φ): <span id="p-val" class="math-value" style="color: #a855f7; font-weight: 700;">0.00</span> rad</label>
+            <input type="range" id="p-slider" min="0.0" max="6.28" step="0.02" value="0.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Ripple Wavelength (λ): <span id="w-val" class="math-value">22</span> px</label>
+        <div class="control-group">
+            <label>Ripple Wavelength (λ): <span id="w-val" class="math-value" style="color: #22d3ee; font-weight: 700;">22</span> px</label>
             <input type="range" id="w-slider" min="10" max="50" step="1" value="22" style="width: 100%">
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div style="font-size:0.75rem; color:#64748b; margin-bottom:5px;">
-                • Top: 1D Wave superposition. Adjust frequencies close to each other (e.g. 4.0 &amp; 4.2) to observe <strong>acoustic beats</strong>.<br>
-                • Bottom: 2D Ripple Tank. Click and drag the two glowing wave source emitters to warp interference fringes.
-            </div>
-            <div id="beat-readout">Beat Frequency (f_beat): <span class="math-value">0.2 Hz</span></div>
+        <div class="control-group" style="display: flex; gap: 8px;">
+            <button type="button" id="ws-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
+            <button type="button" id="ws-reset" class="btn btn-secondary" style="flex: 1;">↺ Reset Emitters</button>
+        </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem;">
+            <div id="beat-readout" style="display: flex; justify-content: space-between;"><span>Beat Frequency |f₁ − f₂|:</span><strong class="math-value" style="color: #fbbf24; font-family: monospace;">0.2 Hz</strong></div>
+        </div>
+        <div class="wb-context-bar">
+            Drag glowing Source 1 and Source 2 emitters in the lower 2D ripple tank to shift hyperbolic nodal lines.
         </div>
     `;
 
@@ -72,18 +83,53 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resize);
     resize();
 
+    let isPlaying = true;
+    const pauseBtn = document.getElementById('ws-pause');
+    const resetBtn = document.getElementById('ws-reset');
+
     // Event listeners
     f1Slider.oninput = () => { f1 = parseFloat(f1Slider.value); document.getElementById('f1-val').innerText = f1.toFixed(1); updateBeat(); };
     f2Slider.oninput = () => { f2 = parseFloat(f2Slider.value); document.getElementById('f2-val').innerText = f2.toFixed(1); updateBeat(); };
-    pSlider.oninput = () => { phase = parseFloat(pSlider.value); document.getElementById('p-val').innerText = phase.toFixed(1); };
+    pSlider.oninput = () => { phase = parseFloat(pSlider.value); document.getElementById('p-val').innerText = phase.toFixed(2); };
     wSlider.oninput = () => { lambda = parseFloat(wSlider.value); document.getElementById('w-val').innerText = lambda; };
+
+    document.querySelectorAll('.ws-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.ws-preset').forEach(b => b.className = 'btn btn-secondary ws-preset');
+            btn.className = 'btn btn-primary ws-preset';
+            f1 = parseFloat(btn.dataset.f1);
+            f2 = parseFloat(btn.dataset.f2);
+            phase = parseFloat(btn.dataset.p);
+            f1Slider.value = f1;
+            f2Slider.value = f2;
+            pSlider.value = phase;
+            document.getElementById('f1-val').innerText = f1.toFixed(1);
+            document.getElementById('f2-val').innerText = f2.toFixed(1);
+            document.getElementById('p-val').innerText = phase.toFixed(2);
+            updateBeat();
+        });
+    });
+
+    if (pauseBtn) {
+        pauseBtn.onclick = () => {
+            isPlaying = !isPlaying;
+            pauseBtn.innerText = isPlaying ? '❚❚ Pause' : '▶ Resume';
+            pauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
+        };
+    }
+
+    if (resetBtn) {
+        resetBtn.onclick = () => {
+            resize();
+        };
+    }
 
     function updateBeat() {
         const beatF = Math.abs(f1 - f2);
         if (beatF === 0) {
-            beatReadout.innerHTML = `Waves in unison: <span class="math-value">Coherent</span>`;
+            beatReadout.innerHTML = `<span>Superposition State:</span><strong class="math-value" style="color: #10b981; font-family: monospace;">Coherent (Δf = 0)</strong>`;
         } else {
-            beatReadout.innerHTML = `Beat Frequency (f_beat): <span class="math-value">${beatF.toFixed(1)} Hz</span>`;
+            beatReadout.innerHTML = `<span>Beat Frequency |f₁ − f₂|:</span><strong class="math-value" style="color: #fbbf24; font-family: monospace;">${beatF.toFixed(1)} Hz</strong>`;
         }
     }
     updateBeat();
@@ -189,8 +235,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * 1.0;
         lastTimestamp = timestamp;
 
-        // Wave phase time update
-        time += dt * 8; // speed of wave propagation
+        if (isPlaying) {
+            time += dt * 8; // speed of wave propagation
+        }
 
         // Render off-screen 2D ripple map
         updateRippleImage();

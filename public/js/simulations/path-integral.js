@@ -3,38 +3,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom controls
+    // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
-            <label>Planck's Constant (ħ): <span id="hbar-val" class="math-value">0.40</span></label>
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Action Regime:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button type="button" class="btn btn-primary pi-preset" data-hbar="0.40" data-barrier="double" style="font-size: 0.72rem; padding: 6px;">Quantum Slits</button>
+                <button type="button" class="btn btn-secondary pi-preset" data-hbar="0.06" data-barrier="free" style="font-size: 0.72rem; padding: 6px;">Classical (ħ → 0)</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Planck's Constant (ħ): <span id="hbar-val" class="math-value" style="color: #38bdf8; font-weight: 700;">0.40</span></label>
             <input type="range" id="hbar-slider" min="0.05" max="1.50" step="0.01" value="0.40" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Path Count (N): <span id="n-val" class="math-value">120</span></label>
+        <div class="control-group">
+            <label>Path Count (N): <span id="n-val" class="math-value" style="color: #a855f7; font-weight: 700;">120</span></label>
             <input type="range" id="n-slider" min="20" max="250" step="5" value="120" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Particle Mass (m): <span id="m-val" class="math-value">1.0</span></label>
+        <div class="control-group">
+            <label>Particle Mass (m): <span id="m-val" class="math-value" style="color: #10b981; font-weight: 700;">1.0</span></label>
             <input type="range" id="m-slider" min="0.2" max="3.0" step="0.1" value="1.0" style="width: 100%">
         </div>
-        <div class="control-group" style="margin-top: 10px;">
-            <label>Barrier Configuration:</label><br>
-            <select id="barrier-type" style="width: 100%; padding: 6px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 4px; margin-top: 4px;">
+        <div class="control-group">
+            <label style="margin-bottom: 4px; display: block;">Barrier Configuration:</label>
+            <select id="barrier-type" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
                 <option value="free">Free Space (No Barrier)</option>
                 <option value="single">Single Slit Diffraction</option>
                 <option value="double">Double Slit Interference</option>
                 <option value="tunnel">Potential Energy Barrier</option>
             </select>
         </div>
-        <div class="control-group" style="margin-top: 15px; display: flex; gap: 10px;">
-            <button id="regenerate-paths" class="btn btn-secondary" style="width: 100%">Regenerate Paths</button>
+        <div class="control-group">
+            <button type="button" id="regenerate-paths" class="btn btn-secondary" style="width: 100%">↻ Sample New Paths</button>
         </div>
-        <div class="physics-readout" style="margin-top: 15px; font-size: 0.85rem; color: #8892b0; border-top: 1px solid #2d3748; padding-top: 10px;">
-            <div>Transition Probability |Ψ|²: <span id="prob-val" class="math-value">0%</span></div>
-            <div style="font-size: 0.75rem; color: #5f6c8d; margin-top: 8px;">
-                • Drag the blue target (Bob's detector B) up and down.<br>
-                • Observe how the vector chain (right) stretches out (constructive interference) or coils up (destructive interference) as Bob moves.
-            </div>
+        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
+            <span>Transition Probability |Ψ|²:</span>
+            <strong id="prob-val" class="math-value" style="color: #38bdf8; font-family: monospace; font-size: 0.92rem;">0%</strong>
+        </div>
+        <div class="wb-context-bar">
+            Drag Detector B vertically on the left canvas to watch the Feynman phasor chain uncoil at constructive interference maxima and curl into Cornu spirals at nodes.
         </div>
     `;
 
@@ -71,6 +78,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const slitSep = 55;
     let barrierV0 = 15.0; // potential barrier height
 
+    let drawQueued = false;
+    function requestDraw() {
+        if (!drawQueued) {
+            drawQueued = true;
+            requestAnimationFrame(() => {
+                drawQueued = false;
+                draw();
+            });
+        }
+    }
+
     // Resize canvas
     function resize() {
         canvas.width = canvas.parentElement.clientWidth;
@@ -82,17 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.addEventListener('resize', resize);
     resize();
-
-    let drawQueued = false;
-    function requestDraw() {
-        if (!drawQueued) {
-            drawQueued = true;
-            requestAnimationFrame(() => {
-                drawQueued = false;
-                draw();
-            });
-        }
-    }
 
     // Recompute discretized coordinates from stored Fourier modes without re-randomizing
     function rebuildPathCoords() {
@@ -208,6 +215,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // UI Control listeners
+    document.querySelectorAll('.pi-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.pi-preset').forEach(b => b.className = 'btn btn-secondary pi-preset');
+            btn.className = 'btn btn-primary pi-preset';
+            hbar = parseFloat(btn.dataset.hbar);
+            barrierType = btn.dataset.barrier;
+            hbarSlider.value = hbar;
+            hbarVal.innerText = hbar.toFixed(2);
+            barrierTypeSelect.value = barrierType;
+            calculateActions();
+            requestDraw();
+        });
+    });
+
     hbarSlider.oninput = () => {
         hbar = parseFloat(hbarSlider.value);
         hbarVal.innerText = hbar.toFixed(2);

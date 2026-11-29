@@ -625,11 +625,12 @@ class PhysicsController
         $topics = $content['topics'] ?? [];
         
         $this->renderWithLayout('physics/symbols', [
-            'title' => 'Fundamental Symbols & Notation Reference',
+            'title' => 'Symbols & Manifold Lexicon',
             'meta_description' => 'Comprehensive physics notation and symbol reference covering mathematical operators, spacetime tensors, quantum variables, and physical constants.',
             'notation' => $notation,
             'searchIndex' => $searchIndex,
-            'topics' => $topics
+            'topics' => $topics,
+            'extra_css' => ['workbench_theme.css']
         ]);
     }
 
@@ -1349,24 +1350,29 @@ class PhysicsController
         $simsConfig = file_exists($configPath) ? (json_decode(file_get_contents($configPath), true) ?: []) : [];
 
         foreach ($sims as &$s) {
-            $slug = $s['slug'] ?? '';
+            $sArr = is_object($s) && method_exists($s, 'getData') ? $s->getData() : (array)$s;
+            $slug = $sArr['slug'] ?? '';
             if (isset($simsConfig[$slug]) && is_array($simsConfig[$slug])) {
                 $cfg = $simsConfig[$slug];
-                $s = array_merge($s, $cfg);
-                if (is_string($s['equations'] ?? null)) {
-                    $s['equations'] = json_decode($s['equations'], true) ?: [];
+                $sArr = array_merge($sArr, $cfg);
+                if (is_string($sArr['equations'] ?? null)) {
+                    $sArr['equations'] = json_decode($sArr['equations'], true) ?: [];
                 }
-                if (empty($s['equations']) && !empty($cfg['equations'])) {
-                    $s['equations'] = $cfg['equations'];
+                if (empty($sArr['equations']) && !empty($cfg['equations'])) {
+                    $sArr['equations'] = $cfg['equations'];
                 }
+            } elseif (is_string($sArr['equations'] ?? null)) {
+                $sArr['equations'] = json_decode($sArr['equations'], true) ?: [];
             }
+            $s = $sArr;
         }
         unset($s);
 
         $this->renderWithLayout('physics/simulations', [
-            'title' => 'The Living Physics Observatory',
+            'title' => 'The Simulations Observatory',
             'meta_description' => '17 interactive numerical physics simulations including a 60fps WebGL2 Kerr black hole raytracer, RK4 chaotic pendula, quantum tunneling, and fluid vortex shedding.',
             'simulations' => $sims,
+            'extra_css' => ['workbench_theme.css'],
         ]);
     }
 
@@ -1376,12 +1382,17 @@ class PhysicsController
     public function viewSimulation(string $slug)
     {
         $data = $this->service()->fetchAndPrepare('simulations', $slug);
+        if (is_object($data) && method_exists($data, 'getData')) {
+            $data = $data->getData();
+        } elseif (!is_array($data)) {
+            $data = [];
+        }
         $configPath = PROJECT_ROOT . '/app/config/simulations.json';
         $simsConfig = file_exists($configPath) ? (json_decode(file_get_contents($configPath), true) ?: []) : [];
-        if (isset($simsConfig[$slug])) {
-            $data = array_merge($data ?: [], $simsConfig[$slug]);
+        if (isset($simsConfig[$slug]) && is_array($simsConfig[$slug])) {
+            $data = array_merge($data, $simsConfig[$slug]);
         }
-        if (!$data) {
+        if (empty($data)) {
             $this->renderNotFound();
             return;
         }
@@ -1392,6 +1403,8 @@ class PhysicsController
             'slug' => $slug,
             'equations' => $data['equations'] ?? [],
             'physics' => $data['physics'] ?? $data['description'] ?? '',
+            'meta_description' => $data['description'] ?? '',
+            'extra_css' => ['workbench_theme.css'],
         ]));
     }
 

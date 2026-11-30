@@ -60,6 +60,98 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
     }
 
     init() {
+        if (!document.getElementById('formula-graph-hud-styles')) {
+            const hudStyle = document.createElement('style');
+            hudStyle.id = 'formula-graph-hud-styles';
+            hudStyle.textContent = `
+                .fg-hud-bar {
+                    position: absolute;
+                    top: 10px;
+                    left: 14px;
+                    right: 14px;
+                    z-index: 25;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    pointer-events: none;
+                    font-family: 'Fira Code', 'Space Grotesk', monospace;
+                }
+                .fg-hud-telemetry {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
+                    pointer-events: auto;
+                    flex-wrap: wrap;
+                    font-size: 0.7rem;
+                    letter-spacing: 0.08em;
+                    text-transform: uppercase;
+                    color: rgba(148, 163, 184, 0.85);
+                    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+                    user-select: none;
+                }
+                .fg-hud-rail {
+                    display: inline-flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 2px;
+                    padding: 4px 10px;
+                    background: rgba(2, 6, 23, 0.62);
+                    border: 1px solid rgba(100, 255, 218, 0.16);
+                    border-radius: 4px;
+                    backdrop-filter: blur(8px);
+                    -webkit-backdrop-filter: blur(8px);
+                    pointer-events: auto;
+                }
+                .fg-hud-sep {
+                    color: rgba(148, 163, 184, 0.28);
+                    font-size: 0.72rem;
+                    padding: 0 5px;
+                    user-select: none;
+                }
+                .fg-hud-btn {
+                    background: transparent;
+                    border: none;
+                    color: #94a3b8;
+                    padding: 2px 5px;
+                    font-family: 'Fira Code', 'Space Grotesk', monospace;
+                    font-size: 0.7rem;
+                    font-weight: 600;
+                    letter-spacing: 0.04em;
+                    text-transform: uppercase;
+                    cursor: pointer;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                    transition: color 0.15s ease, opacity 0.15s ease;
+                    outline: none;
+                    white-space: nowrap;
+                }
+                .fg-hud-btn:hover {
+                    color: #ffffff;
+                }
+                .fg-hud-btn.is-active {
+                    color: var(--accent-default, #64ffda);
+                }
+                .fg-hud-btn.is-muted {
+                    opacity: 0.38;
+                    text-decoration: line-through;
+                }
+                .fg-hud-line-solid {
+                    display: inline-block;
+                    width: 13px;
+                    border-top: 2px solid #64ffda;
+                }
+                .fg-hud-line-dashed {
+                    display: inline-block;
+                    width: 13px;
+                    border-top: 2px dashed #94a3b8;
+                }
+            `;
+            document.head.appendChild(hudStyle);
+        }
+
         this.container.innerHTML = '';
         this.container.style.position = 'relative';
         this.container.style.overflow = 'hidden';
@@ -68,44 +160,40 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         this.container.style.border = '1px solid rgba(100, 255, 218, 0.2)';
         this.container.style.minHeight = '360px';
 
-        // 1. Controls Header
+        // 1. Minimalist Observatory HUD Overlay
         const header = document.createElement('div');
-        header.style.cssText = 'position: absolute; top: 12px; left: 16px; right: 16px; z-index: 25; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; pointer-events: none;';
+        header.className = 'fg-hud-bar';
         header.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 10px; pointer-events: auto; flex-wrap: wrap;">
-                <span style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--accent-default, #64ffda); font-family: 'Space Grotesk', sans-serif;">
-                    🌌 Lineage &amp; Derivation Map
-                </span>
-                <span id="graph-node-count-badge" style="font-size: 0.68rem; padding: 2px 8px; background: rgba(100,255,218,0.12); color: #64ffda; border-radius: 12px; border: 1px solid rgba(100,255,218,0.25);">
-                    Loading...
-                </span>
+            <div class="fg-hud-telemetry">
+                <span id="graph-node-count-badge">LOADING...</span>
                 <!-- Full-Screen Quick Search Bar (shown in Full-Screen mode) -->
-                <div id="graph-fs-search-wrap" style="display: none; position: relative; min-width: 280px;">
+                <div id="graph-fs-search-wrap" style="display: none; position: relative; min-width: 260px; text-transform: none; letter-spacing: normal;">
                     <input type="text"
                            id="graph-fs-search-input"
-                           placeholder="🔍 Search &amp; center any formula..."
+                           placeholder="Search &amp; center any formula..."
                            autocomplete="off"
-                           style="width: 100%; box-sizing: border-box; background: rgba(3, 7, 18, 0.92); border: 1px solid rgba(100, 255, 218, 0.35); border-radius: 8px; padding: 5px 12px; color: #ffffff; font-size: 0.78rem; font-family: 'Space Grotesk', sans-serif; outline: none; box-shadow: 0 4px 14px rgba(0,0,0,0.5);" />
-                    <div id="graph-fs-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100; background: rgba(3, 7, 18, 0.98); border: 1px solid rgba(100, 255, 218, 0.4); border-radius: 8px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.85); backdrop-filter: blur(12px);"></div>
+                           style="width: 100%; box-sizing: border-box; background: rgba(3, 7, 18, 0.88); border: 1px solid rgba(100, 255, 218, 0.3); border-radius: 4px; padding: 4px 10px; color: #ffffff; font-size: 0.75rem; font-family: 'Space Grotesk', sans-serif; outline: none;" />
+                    <div id="graph-fs-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100; background: rgba(3, 7, 18, 0.98); border: 1px solid rgba(100, 255, 218, 0.4); border-radius: 6px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.85);"></div>
                 </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-wrap: wrap;">
-                <label style="font-size: 0.72rem; color: #94a3b8; display: flex; align-items: center; gap: 4px; background: rgba(15,23,42,0.85); padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08);">
-                    Depth:
-                    <select id="graph-depth-select" style="background: transparent; border: none; color: #64ffda; font-size: 0.72rem; font-weight: 600; outline: none; cursor: pointer;">
-                        <option value="1" style="background: #030712;">1 Hop (Direct)</option>
-                        <option value="2" selected style="background: #030712;">2 Hops (Lineage)</option>
-                        <option value="3" style="background: #030712;">3 Hops (Expanded)</option>
-                    </select>
-                </label>
-                <div style="display: inline-flex; align-items: center; background: rgba(15,23,42,0.85); border: 1px solid rgba(100,255,218,0.25); border-radius: 6px; overflow: hidden;">
-                    <button type="button" id="graph-btn-zoom-out" title="Zoom Out" style="background: transparent; border: none; color: #e2e8f0; padding: 3px 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">−</button>
-                    <button type="button" id="graph-btn-reset" title="Auto-Fit &amp; Reset View" style="background: rgba(100,255,218,0.08); border: none; border-left: 1px solid rgba(100,255,218,0.2); border-right: 1px solid rgba(100,255,218,0.2); color: #e2e8f0; padding: 3px 9px; font-size: 0.72rem; cursor: pointer;">⟲ Fit</button>
-                    <button type="button" id="graph-btn-zoom-in" title="Zoom In" style="background: transparent; border: none; color: #e2e8f0; padding: 3px 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">+</button>
-                </div>
-                <button type="button" id="graph-btn-fullscreen" title="Toggle Full-Screen View (Esc to exit)" style="background: rgba(100, 255, 218, 0.14); border: 1px solid rgba(100, 255, 218, 0.45); color: #64ffda; border-radius: 6px; padding: 4px 10px; font-size: 0.73rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
-                    <span>⛶</span>
-                    <span id="graph-btn-fullscreen-label">Full Screen</span>
+            <div class="fg-hud-rail" role="toolbar" aria-label="Lineage HUD Controls">
+                <button type="button" id="graph-hud-verified-btn" class="fg-hud-btn is-active" title="Toggle Verified Only vs All Links">
+                    <span class="fg-hud-line-solid"></span><span>Verified</span>
+                </button>
+                <button type="button" id="graph-hud-heuristic-btn" class="fg-hud-btn is-active" title="Click to show or hide dashed heuristic links">
+                    <span class="fg-hud-line-dashed"></span><span>Heuristic</span>
+                </button>
+                <span class="fg-hud-sep">|</span>
+                <button type="button" class="fg-hud-btn fg-hud-depth" data-depth="1" title="1 Hop (Direct)">1H</button>
+                <button type="button" class="fg-hud-btn fg-hud-depth is-active" data-depth="2" title="2 Hops (Lineage)">2H</button>
+                <button type="button" class="fg-hud-btn fg-hud-depth" data-depth="3" title="3 Hops (Expanded)">3H</button>
+                <span class="fg-hud-sep">|</span>
+                <button type="button" id="graph-btn-zoom-out" class="fg-hud-btn" title="Zoom Out">&minus;</button>
+                <button type="button" id="graph-btn-reset" class="fg-hud-btn" title="Auto-Fit &amp; Reset View">&#10226; Fit</button>
+                <button type="button" id="graph-btn-zoom-in" class="fg-hud-btn" title="Zoom In">+</button>
+                <span class="fg-hud-sep">|</span>
+                <button type="button" id="graph-btn-fullscreen" class="fg-hud-btn is-active" title="Toggle Full-Screen View (Esc to exit)">
+                    <span id="graph-btn-fullscreen-label">Full Screen [ ]</span>
                 </button>
             </div>
         `;
@@ -218,15 +306,30 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
         }
 
-        const depthSelect = this.container.querySelector('#graph-depth-select');
-        if (depthSelect) {
-            depthSelect.addEventListener('change', (e) => {
-                this.options.depth = parseInt(e.target.value, 10);
+        const depthBtns = this.container.querySelectorAll('.fg-hud-depth');
+        depthBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.options.depth = parseInt(btn.getAttribute('data-depth'), 10) || 2;
+                this.syncHudState();
                 if (this.currentFormulaId) {
                     this.loadFormula(this.currentFormulaId);
                 }
             });
-        }
+        });
+
+        const toggleHeuristic = () => {
+            this.options.verifiedOnly = !this.options.verifiedOnly;
+            this.syncHudState();
+            if (this.currentFormulaId) {
+                this.loadFormula(this.currentFormulaId);
+            }
+        };
+        const verifiedHudBtn = this.container.querySelector('#graph-hud-verified-btn');
+        const heuristicHudBtn = this.container.querySelector('#graph-hud-heuristic-btn');
+        if (verifiedHudBtn) verifiedHudBtn.addEventListener('click', toggleHeuristic);
+        if (heuristicHudBtn) heuristicHudBtn.addEventListener('click', toggleHeuristic);
+
+        this.syncHudState();
 
         // Escape key to exit Full-Screen
         window.addEventListener('keydown', (e) => {
@@ -259,6 +362,21 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                     this.resetView();
                 }
             });
+        }
+    }
+
+    syncHudState() {
+        if (!this.container) return;
+        const depthBtns = this.container.querySelectorAll('.fg-hud-depth');
+        depthBtns.forEach(btn => {
+            const d = parseInt(btn.getAttribute('data-depth'), 10);
+            btn.classList.toggle('is-active', d === this.options.depth);
+        });
+        const heuristicBtn = this.container.querySelector('#graph-hud-heuristic-btn');
+        if (heuristicBtn) {
+            heuristicBtn.classList.toggle('is-active', !this.options.verifiedOnly);
+            heuristicBtn.classList.toggle('is-muted', Boolean(this.options.verifiedOnly));
+            heuristicBtn.setAttribute('aria-pressed', this.options.verifiedOnly ? 'false' : 'true');
         }
     }
 
@@ -318,7 +436,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             this.container.style.borderRadius = '0';
             document.body.style.overflow = 'hidden';
 
-            if (labelEl) labelEl.textContent = 'Exit Full Screen (Esc)';
+            if (labelEl) labelEl.textContent = 'Exit Full Screen [×]';
             if (fsSearchWrap) fsSearchWrap.style.display = 'block';
             if (this.fsHud && this.activeRootNode) {
                 this.fsHud.style.display = 'block';
@@ -345,7 +463,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             }
             document.body.style.overflow = '';
 
-            if (labelEl) labelEl.textContent = 'Full Screen';
+            if (labelEl) labelEl.textContent = 'Full Screen [ ]';
             if (fsSearchWrap) fsSearchWrap.style.display = 'none';
             if (this.fsHud) this.fsHud.style.display = 'none';
         }
@@ -542,8 +660,9 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
 
     async loadFormula(formulaId) {
         this.currentFormulaId = formulaId;
+        this.syncHudState();
         const badge = this.container.querySelector('#graph-node-count-badge');
-        if (badge) badge.innerText = 'Traversing...';
+        if (badge) badge.innerText = 'TRAVERSING...';
 
         try {
             const verifiedQuery = this.options.verifiedOnly ? '&verified=1' : '';
@@ -562,11 +681,11 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                 }
                 this.renderGraph(res.data);
                 if (badge) {
-                    const linkWord = this.options.verifiedOnly ? 'verified links' : 'links';
-                    badge.innerText = `${res.data.stats.total_nodes} nodes • ${res.data.stats.total_links} ${linkWord}`;
+                    const linkWord = this.options.verifiedOnly ? 'VERIFIED LINKS' : 'LINKS';
+                    badge.innerText = `${res.data.stats.total_nodes} NODES · ${res.data.stats.total_links} ${linkWord}`;
                 }
                 if (typeof this.options.onRootLoaded === 'function' && res.data.root_node) {
-                    this.options.onRootLoaded(res.data.root_node);
+                    this.options.onRootLoaded(res.data.root_node, res.data);
                 }
             } else {
                 this.renderEmptyState("No direct mathematical lineage recorded for this formula.");
@@ -735,21 +854,13 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             label.textContent = titleText;
             gNode.appendChild(label);
 
-            // Hover Events
-            gNode.addEventListener('mouseenter', (e) => {
-                if (this.hideTimeout) {
-                    clearTimeout(this.hideTimeout);
-                    this.hideTimeout = null;
-                }
-                circle.setAttribute('r', String(isRoot ? (rootRadius + 4) : (childRadius + 4)));
-                this.showTooltip(node, e);
+            // Hover highlight only (hover popup card disabled)
+            gNode.addEventListener('mouseenter', () => {
+                circle.setAttribute('r', String(isRoot ? (rootRadius + 3) : (childRadius + 3)));
             });
 
             gNode.addEventListener('mouseleave', () => {
                 circle.setAttribute('r', String(isRoot ? rootRadius : childRadius));
-                this.hideTimeout = setTimeout(() => {
-                    this.hideTooltip();
-                }, 300);
             });
 
             // Click navigation

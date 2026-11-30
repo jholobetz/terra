@@ -24,6 +24,21 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; max-width: 840px;"></p>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <nav id="explainer-nav-tabs" class="ee-segmented-tabs" aria-label="Explainer Workbench Stages">
+                    <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">
+                        <span>📖</span>
+                        <span>Breakdown</span>
+                    </button>
+                    <button type="button" class="explainer-tab-btn" id="btn-tab-lineage" data-target="stage-lineage">
+                        <span>🌌</span>
+                        <span>Lineage Map</span>
+                        <span id="lineage-tab-count" class="ee-tab-count" style="display: none;">0</span>
+                    </button>
+                    <button type="button" class="explainer-tab-btn" data-target="stage-cas" style="display: none;">
+                        <span>⚙️</span>
+                        <span>CAS</span>
+                    </button>
+                </nav>
                 <button type="button" id="btn-hero-copy-latex" class="ee-copy-btn" title="Copy equation LaTeX to clipboard">
                     Copy LaTeX
                 </button>
@@ -36,10 +51,19 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
         </div>
 
         <div id="math-preview-box" 
-             style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.5) 0%, rgba(3, 7, 18, 0.8) 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 36px 24px; min-height: 110px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; position: relative; overflow: hidden; max-width: 100%; width: 100%; min-width: 0;">
+             style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.5) 0%, rgba(3, 7, 18, 0.8) 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 34px 24px; min-height: 108px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; position: relative; overflow: hidden; max-width: 100%; width: 100%; min-width: 0;">
             <div id="math-render-target" style="font-size: 1.8rem; color: #ffd700; transition: color 0.2s; margin: 0 auto; line-height: 1.4; width: 100%; max-width: 100%; min-width: 0; text-align: center;">
                 <!-- LaTeX rendered here -->
             </div>
+        </div>
+
+        <!-- Integrated 1-Line Ancestry & Lineage Strip -->
+        <div id="hero-ancestry-strip" class="ee-ancestry-strip" style="display: none;">
+            <div id="hero-ancestry-chain" class="ee-ancestry-chain"></div>
+            <button type="button" id="btn-ancestry-toggle-map" class="ee-ancestry-cta">
+                <span>🌌 Explore Lineage Map</span>
+                <span>&rarr;</span>
+            </button>
         </div>
     </div>
 
@@ -130,22 +154,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 </button>
             </div>
         </div>
-    </div>
-
-    <!-- Full-Width Workbench Tab Navigation Bar (Translucent Glass Capsule Dock) -->
-    <div style="width: 100%; margin-bottom: 22px;">
-        <nav id="explainer-nav-tabs" class="explainer-tabs-dock" style="display: none;" aria-label="Explainer Workbench Stages">
-            <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">
-                <span class="tab-icon">📖</span> Narrative &amp; Breakdown
-            </button>
-            <!-- Preserved for future expansion: Symbolic CAS & Limits Laboratory -->
-            <button type="button" class="explainer-tab-btn" data-target="stage-cas" style="display: none;">
-                <span class="tab-icon">⚙️</span> Symbolic CAS &amp; Limits
-            </button>
-            <button type="button" class="explainer-tab-btn" data-target="stage-lineage">
-                <span class="tab-icon">🌌</span> Derivation Lineage Map
-            </button>
-        </nav>
     </div>
 
     <!-- WORKBENCH STAGE 1: Narrative & Breakdown (Side-by-Side Grid) -->
@@ -351,31 +359,13 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <!-- WORKBENCH STAGE 3: Full-Width Derivation Lineage Map -->
     <div id="stage-lineage" class="explainer-tab-pane glass-card" style="display: none; padding: 28px; flex-direction: column; gap: 20px;">
         <div id="knowledge-graph-card" style="display: flex; flex-direction: column; gap: 18px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div>
-                    <h3 style="font-size: 1.25rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 4px 0; letter-spacing: 0.08em; display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif;">
-                        🌌 Mathematical Lineage &amp; Derivation Map
-                    </h3>
-                    <p style="margin: 0; font-size: 0.88rem; color: #94a3b8;">
-                        Explore multi-hop mathematical ancestry, prerequisite foundational laws, and derived component sub-equations.
-                    </p>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span class="ee-edge-key" aria-label="Edge Provenance Key">
-                        <span class="ee-key-item" title="Curated or CAS-verified derivation"><span class="ee-line ee-line-solid"></span>Verified</span>
-                        <span class="ee-key-item" title="Heuristic / inferred connection"><span class="ee-line ee-line-dashed"></span>Heuristic</span>
-                    </span>
-                    <button type="button" id="btn-lineage-verified-only" class="ee-action-btn ee-verified-toggle" aria-pressed="false" title="Show only curated and CAS-verified derivations">
-                        <span class="ee-verified-dot"></span>
-                        <span>Verified Only</span>
-                    </button>
-                    <a id="btn-lineage-open-universe" href="/physics/universe-graph" class="ee-action-btn">
-                        <span>🌌 Open in Universe Graph</span>
-                    </a>
-                    <button type="button" id="btn-lineage-fullscreen" class="ee-action-btn ee-action-primary">
-                        <span>⛶ Full Screen Map</span>
-                    </button>
-                </div>
+            <div>
+                <h3 style="font-size: 1.2rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 4px 0; letter-spacing: 0.08em; display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif;">
+                    Mathematical Lineage &amp; Derivation Map
+                </h3>
+                <p style="margin: 0; font-size: 0.86rem; color: #94a3b8;">
+                    Explore multi-hop mathematical ancestry, prerequisite foundational laws, and derived component sub-equations.
+                </p>
             </div>
             
             <!-- Full-Width Canvas: 620px high -->

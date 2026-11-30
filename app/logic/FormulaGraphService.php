@@ -108,9 +108,9 @@ class FormulaGraphService {
         $seenLinks = [];
         $directChildren = array_values(array_filter($downstream[$formulaId] ?? [], $isAllowedEdge));
         $isSparseLeaf = count($directChildren) < 3;
-        $upstreamDepth = ($isSparseLeaf && empty($directChildren)) ? max($depth, 3) : $depth;
+        $upstreamDepth = $depth;
 
-        // 1. Traverse Upstream (Parents / Prerequisites / Axioms)
+        // 1. Traverse Upstream (Parents / Prerequisites / Axioms) up to $depth hops
         $currentLayer = [$formulaId];
         for ($d = 1; $d <= $upstreamDepth; $d++) {
             $nextLayer = [];
@@ -184,12 +184,17 @@ class FormulaGraphService {
             $currentLayer = $nextLayer;
         }
 
-        // 2b. Leaf & Sparse Neighborhood Expansion (Co-Derived Siblings & Parallel Branches)
-        if ($isSparseLeaf && !$verifiedOnly) {
+        // 2b. Hop-Faithful Lateral Neighborhood Expansion
+        // - depth === 1: strict 1-hop direct parents & children only (0 lateral nodes)
+        // - depth === 2: for sparse branches, add 2-hop co-derived siblings (root <- parent -> sibling)
+        // - depth >= 3: add 2-hop siblings + 3-hop parallel branches (grandparent -> uncle) & nephews (sibling -> child)
+        $verticalCountBeforeLateral = count($visitedNodes);
+        $needsLateralAt3H = ($depth >= 3) && ($isSparseLeaf || $verticalCountBeforeLateral < 14);
+        if (!$verifiedOnly && (($depth === 2 && $isSparseLeaf) || $needsLateralAt3H)) {
             $directParentIds = array_keys(array_filter($visitedNodes, fn($v) => $v === -1));
             $grandparentIds = array_keys(array_filter($visitedNodes, fn($v) => $v === -2));
 
-            // Expand co-derived siblings from direct parent(s) at Layer 0
+            // 2-hop co-derived siblings from direct parent(s) at Layer 0
             $siblingsAdded = 0;
             $siblingIds = [];
             foreach ($directParentIds as $pid) {
@@ -216,87 +221,89 @@ class FormulaGraphService {
                 }
             }
 
-            // Expand parallel branches (aunts/uncles) from grandparent(s) at Layer -1
-            $unclesAdded = 0;
-            $uncleIds = [];
-            foreach ($grandparentIds as $gpId) {
-                foreach (($downstream[$gpId] ?? []) as $uncleEdge) {
-                    if ($unclesAdded >= 5) break;
-                    $uncleId = $uncleEdge['id'];
-                    if (in_array($uncleId, $directParentIds, true)) continue;
-                    $edgeKey = "$gpId->$uncleId";
-                    if (!isset($seenLinks[$edgeKey])) {
-                        $seenLinks[$edgeKey] = true;
-                        $subgraphLinks[] = [
-                            'source' => $gpId,
-                            'target' => $uncleId,
-                            'type' => 'sibling',
-                            'label' => 'Parallel Branch',
-                            'direction' => 'sibling'
-                        ];
-                    }
-                    if (!isset($visitedNodes[$uncleId])) {
-                        $visitedNodes[$uncleId] = -1;
-                        $uncleIds[] = $uncleId;
-                        $unclesAdded++;
-                    }
-                }
-            }
-
-            // If Layer 0 still has < 4 nodes, include up to 2 children per parallel branch at Layer 0
-            if ($siblingsAdded < 3 && !empty($uncleIds)) {
-                foreach ($uncleIds as $uncleId) {
-                    $cousinPerUncle = 0;
-                    foreach (($downstream[$uncleId] ?? []) as $cousinEdge) {
-                        if ($siblingsAdded >= 5 || $cousinPerUncle >= 2) break;
-                        $cousinId = $cousinEdge['id'];
-                        $edgeKey = "$uncleId->$cousinId";
+            // 3-hop expansions: only when $depth >= 3
+            if ($depth >= 3) {
+                // Parallel branches (aunts/uncles) from grandparent(s) at Layer -1 (3 hops from root)
+                $unclesAdded = 0;
+                $uncleIds = [];
+                foreach ($grandparentIds as $gpId) {
+                    foreach (($downstream[$gpId] ?? []) as $uncleEdge) {
+                        if ($unclesAdded >= 5) break;
+                        $uncleId = $uncleEdge['id'];
+                        if (in_array($uncleId, $directParentIds, true)) continue;
+                        $edgeKey = "$gpId->$uncleId";
                         if (!isset($seenLinks[$edgeKey])) {
                             $seenLinks[$edgeKey] = true;
                             $subgraphLinks[] = [
-                                'source' => $uncleId,
-                                'target' => $cousinId,
+                                'source' => $gpId,
+                                'target' => $uncleId,
                                 'type' => 'sibling',
-                                'label' => 'Parallel Derivative',
+                                'label' => 'Parallel Branch',
                                 'direction' => 'sibling'
                             ];
                         }
-                        if (!isset($visitedNodes[$cousinId])) {
-                            $visitedNodes[$cousinId] = 0;
-                            $siblingIds[] = $cousinId;
-                            $siblingsAdded++;
-                            $cousinPerUncle++;
+                        if (!isset($visitedNodes[$uncleId])) {
+                            $visitedNodes[$uncleId] = -1;
+                            $uncleIds[] = $uncleId;
+                            $unclesAdded++;
                         }
                     }
                 }
-            }
 
-            // Expand up to 2 downstream children of Layer 0 siblings at Layer +1
-            $nephewsAdded = 0;
-            foreach ($siblingIds as $sibId) {
-                $perSib = 0;
-                foreach (($downstream[$sibId] ?? []) as $nephewEdge) {
-                    if ($nephewsAdded >= 6 || $perSib >= 2) break;
-                    $nephewId = $nephewEdge['id'];
-                    $edgeKey = "$sibId->$nephewId";
-                    if (!isset($seenLinks[$edgeKey])) {
-                        $seenLinks[$edgeKey] = true;
-                        $edgeData = [
-                            'source' => $sibId,
-                            'target' => $nephewId,
-                            'type' => $nephewEdge['type'] ?? 'subcomponent',
-                            'label' => $nephewEdge['label'] ?? 'Derived Equation',
-                            'direction' => 'downstream'
-                        ];
-                        if (!empty($nephewEdge['confidence'])) {
-                            $edgeData['confidence'] = $nephewEdge['confidence'];
+                if ($siblingsAdded < 3 && !empty($uncleIds)) {
+                    foreach ($uncleIds as $uncleId) {
+                        $cousinPerUncle = 0;
+                        foreach (($downstream[$uncleId] ?? []) as $cousinEdge) {
+                            if ($siblingsAdded >= 5 || $cousinPerUncle >= 2) break;
+                            $cousinId = $cousinEdge['id'];
+                            $edgeKey = "$uncleId->$cousinId";
+                            if (!isset($seenLinks[$edgeKey])) {
+                                $seenLinks[$edgeKey] = true;
+                                $subgraphLinks[] = [
+                                    'source' => $uncleId,
+                                    'target' => $cousinId,
+                                    'type' => 'sibling',
+                                    'label' => 'Parallel Derivative',
+                                    'direction' => 'sibling'
+                                ];
+                            }
+                            if (!isset($visitedNodes[$cousinId])) {
+                                $visitedNodes[$cousinId] = 0;
+                                $siblingIds[] = $cousinId;
+                                $siblingsAdded++;
+                                $cousinPerUncle++;
+                            }
                         }
-                        $subgraphLinks[] = $edgeData;
                     }
-                    if (!isset($visitedNodes[$nephewId])) {
-                        $visitedNodes[$nephewId] = 1;
-                        $nephewsAdded++;
-                        $perSib++;
+                }
+
+                // Downstream children of Layer 0 siblings at Layer +1 (3 hops from root)
+                $nephewsAdded = 0;
+                foreach ($siblingIds as $sibId) {
+                    $perSib = 0;
+                    foreach (($downstream[$sibId] ?? []) as $nephewEdge) {
+                        if ($nephewsAdded >= 6 || $perSib >= 2) break;
+                        $nephewId = $nephewEdge['id'];
+                        $edgeKey = "$sibId->$nephewId";
+                        if (!isset($seenLinks[$edgeKey])) {
+                            $seenLinks[$edgeKey] = true;
+                            $edgeData = [
+                                'source' => $sibId,
+                                'target' => $nephewId,
+                                'type' => $nephewEdge['type'] ?? 'subcomponent',
+                                'label' => $nephewEdge['label'] ?? 'Derived Equation',
+                                'direction' => 'downstream'
+                            ];
+                            if (!empty($nephewEdge['confidence'])) {
+                                $edgeData['confidence'] = $nephewEdge['confidence'];
+                            }
+                            $subgraphLinks[] = $edgeData;
+                        }
+                        if (!isset($visitedNodes[$nephewId])) {
+                            $visitedNodes[$nephewId] = 1;
+                            $nephewsAdded++;
+                            $perSib++;
+                        }
                     }
                 }
             }

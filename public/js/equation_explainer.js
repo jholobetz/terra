@@ -290,7 +290,9 @@ const EquationExplainer = {
         
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'block';
         this.explainerPlaceholder.style.display = 'none';
-        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'flex';
+        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
+        const strip = document.getElementById('hero-ancestry-strip');
+        if (strip) strip.style.display = 'none';
         this.switchTab('stage-narrative');
         this.officialBreakdown.style.display = 'none';
         this.symbolsBreakdown.style.display = 'block';
@@ -663,6 +665,15 @@ const EquationExplainer = {
             });
         }
 
+        const ancestryToggleBtn = document.getElementById('btn-ancestry-toggle-map');
+        if (ancestryToggleBtn) {
+            ancestryToggleBtn.addEventListener('click', () => {
+                const activeTab = document.querySelector('.explainer-tab-btn.active');
+                const currentStage = activeTab ? activeTab.getAttribute('data-target') : 'stage-narrative';
+                this.switchTab(currentStage === 'stage-lineage' ? 'stage-narrative' : 'stage-lineage');
+            });
+        }
+
         // Initialize Curator Drawer
         this.initCuratorDrawer();
     },
@@ -678,6 +689,13 @@ const EquationExplainer = {
                 btn.classList.remove('active');
             }
         });
+
+        const ancestryToggleBtn = document.getElementById('btn-ancestry-toggle-map');
+        if (ancestryToggleBtn) {
+            ancestryToggleBtn.innerHTML = targetId === 'stage-lineage'
+                ? '<span>&larr;</span><span>Back to Breakdown</span>'
+                : '<span>🌌 Explore Lineage Map</span><span>&rarr;</span>';
+        }
 
         // Update stage visibility
         this.tabPanes.forEach(pane => {
@@ -1131,7 +1149,7 @@ const EquationExplainer = {
         // Display status
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'block';
         this.explainerPlaceholder.style.display = 'none';
-        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'flex';
+        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'inline-flex';
         
         // Ensure active stage is displayed
         let activeTab = document.querySelector('.explainer-tab-btn.active');
@@ -1247,7 +1265,9 @@ const EquationExplainer = {
         // Show workbench & hide launchpad placeholder
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'block';
         this.explainerPlaceholder.style.display = 'none';
-        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'flex';
+        if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
+        const strip = document.getElementById('hero-ancestry-strip');
+        if (strip) strip.style.display = 'none';
         this.switchTab('stage-narrative');
         this.officialBreakdown.style.display = 'none';
         this.symbolsBreakdown.style.display = 'block';
@@ -1946,6 +1966,8 @@ const EquationExplainer = {
         this.explainerPlaceholder.style.display = 'flex';
         this.triggerTypeset([this.explainerPlaceholder]);
         if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
+        const strip = document.getElementById('hero-ancestry-strip');
+        if (strip) strip.style.display = 'none';
         if (this.tabPanes) {
             this.tabPanes.forEach(pane => pane.style.display = 'none');
         }

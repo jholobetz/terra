@@ -23,7 +23,92 @@ const ExplainerCards = {
         return `<span title="${m.title}" style="display: inline-flex; align-items: center; gap: 3px; font-size: ${fontSize}; font-weight: 600; padding: ${pad}; color: ${m.color}; background: ${m.bg}; border: ${m.border}; border-radius: 4px; white-space: nowrap; flex-shrink: 0;"><span>${m.icon}</span><span>${m.label}</span></span>`;
     },
 
+    renderHeroAncestryStrip(formula) {
+        const strip = document.getElementById('hero-ancestry-strip');
+        const chainEl = document.getElementById('hero-ancestry-chain');
+        const countBadge = document.getElementById('lineage-tab-count');
+        const lineageTabBtn = document.getElementById('btn-tab-lineage');
+        if (!strip || !chainEl) return;
+
+        if (!formula || !formula.id) {
+            strip.style.display = 'none';
+            if (countBadge) countBadge.style.display = 'none';
+            if (lineageTabBtn) lineageTabBtn.style.display = 'none';
+            return;
+        }
+
+        if (lineageTabBtn) lineageTabBtn.style.display = 'inline-flex';
+
+        const escHtml = (s) => String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        let parentId = '';
+        let parentTitle = '';
+        if (formula.parent_formula && formula.parent_formula.id) {
+            parentId = formula.parent_formula.id;
+            parentTitle = formula.parent_formula.title || parentId.replace(/-/g, ' ');
+        } else if (formula.parent_formula_id) {
+            parentId = formula.parent_formula_id;
+            parentTitle = parentId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        const seenChildKeys = new Set();
+        let downstreamCount = 0;
+        if (Array.isArray(formula.subcomponents)) {
+            formula.subcomponents.forEach(child => {
+                const cid = typeof child === 'string' ? child : (child && child.id);
+                if (!cid || cid === formula.id) return;
+                const rawEq = (typeof child === 'object' && child.equation) ? child.equation.replace(/\s+/g, '') : '';
+                const cTitle = (typeof child === 'object' && child.title) ? child.title : cid;
+                const key = rawEq ? `eq:${rawEq}` : `id:${cTitle.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+                if (seenChildKeys.has(key)) return;
+                seenChildKeys.add(key);
+                downstreamCount++;
+            });
+        }
+
+        const parts = [];
+        if (parentId) {
+            const pUrl = `/physics/equation-explainer?id=${encodeURIComponent(parentId)}`;
+            parts.push(
+                `<span><span style="color: #94a3b8;">⬆ Derived from:</span> <a href="${pUrl}" class="ee-ancestry-parent-link" data-parent-id="${escHtml(parentId)}">${escHtml(parentTitle)}</a></span>`
+            );
+        } else {
+            parts.push(`<span style="color: #fbbf24; font-weight: 600;">◈ Foundational Identity</span>`);
+        }
+
+        if (downstreamCount > 0) {
+            parts.push(
+                `<span><span style="color: #94a3b8;">⬇ Spawns</span> <strong style="color: #f8fafc;">${downstreamCount}</strong> <span style="color: #94a3b8;">derived ${downstreamCount === 1 ? 'equation' : 'equations'}</span></span>`
+            );
+        }
+
+        chainEl.innerHTML = parts.join('<span class="ee-ancestry-dot">·</span>');
+        strip.style.display = 'flex';
+
+        const parentLink = chainEl.querySelector('.ee-ancestry-parent-link');
+        if (parentLink) {
+            parentLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                const pid = parentLink.getAttribute('data-parent-id');
+                if (pid) {
+                    this.loadFormulaById(pid, { switchToNarrative: true });
+                }
+            });
+        }
+
+        const immediateNodes = 1 + (parentId ? 1 : 0) + downstreamCount;
+        if (countBadge) {
+            countBadge.textContent = String(immediateNodes);
+            countBadge.style.display = 'inline-flex';
+        }
+    },
+
     renderKnowledgeGraphCard(formula) {
+        this.renderHeroAncestryStrip(formula);
         const card = document.getElementById('knowledge-graph-card');
         const details = document.getElementById('knowledge-graph-details');
         const canvasContainer = document.getElementById('formula-lineage-graph-canvas');
@@ -36,39 +121,20 @@ const ExplainerCards = {
 
         card.style.display = 'flex';
 
-        const openUniverseBtn = document.getElementById('btn-lineage-open-universe');
-        if (openUniverseBtn) {
-            openUniverseBtn.href = `/physics/universe-graph?id=${encodeURIComponent(formula.id)}`;
-        }
-
         if (window.FormulaLineageGraph && canvasContainer) {
             if (!this.lineageGraph) {
                 this.lineageGraph = new window.FormulaLineageGraph('formula-lineage-graph-canvas', {
                     onNodeClick: (node) => {
                         this.loadFormulaById(node.id);
+                    },
+                    onRootLoaded: (_rootNode, graphData) => {
+                        const countBadge = document.getElementById('lineage-tab-count');
+                        if (countBadge && graphData && graphData.stats && typeof graphData.stats.total_nodes === 'number') {
+                            countBadge.textContent = String(graphData.stats.total_nodes);
+                            countBadge.style.display = 'inline-flex';
+                        }
                     }
                 });
-                const fsHeaderBtn = document.getElementById('btn-lineage-fullscreen');
-                if (fsHeaderBtn) {
-                    fsHeaderBtn.addEventListener('click', () => {
-                        if (this.lineageGraph) {
-                            this.lineageGraph.toggleFullscreen(true);
-                        }
-                    });
-                }
-                const verifiedBtn = document.getElementById('btn-lineage-verified-only');
-                if (verifiedBtn) {
-                    verifiedBtn.addEventListener('click', () => {
-                        if (!this.lineageGraph) return;
-                        const next = !this.lineageGraph.options.verifiedOnly;
-                        this.lineageGraph.options.verifiedOnly = next;
-                        verifiedBtn.classList.toggle('is-active', next);
-                        verifiedBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
-                        if (this.lineageGraph.currentFormulaId) {
-                            this.lineageGraph.loadFormula(this.lineageGraph.currentFormulaId);
-                        }
-                    });
-                }
             }
             this.lineageGraph.loadFormula(formula.id);
         }

@@ -77,8 +77,7 @@ const ExplainerCards = {
         let html = '';
 
         if (formula.derivation_type) {
-            const provPill = this.renderProvenancePill(formula.lineage_confidence, false);
-            html += `<div style="margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><strong>Derivation Relationship:</strong> <span class="badge-status badge-platinum" style="font-size: 0.72rem; padding: 2px 6px; background: rgba(100,255,218,0.1); color: var(--accent-default, #64ffda); border: 1px solid rgba(100,255,218,0.3); border-radius: 4px;">${formula.derivation_type}</span>${provPill}</div>`;
+            html += `<div style="margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><strong>Derivation Relationship:</strong> <span class="badge-status badge-platinum" style="font-size: 0.72rem; padding: 2px 6px; background: rgba(100,255,218,0.1); color: var(--accent-default, #64ffda); border: 1px solid rgba(100,255,218,0.3); border-radius: 4px;">${formula.derivation_type}</span></div>`;
         }
 
         if (formula.parent_formula && formula.parent_formula.id) {
@@ -182,7 +181,6 @@ const ExplainerCards = {
                 const safeChildAttr = safeChildEq.replace(/"/g, '&quot;');
                 const childUrl = `/physics/equation-explainer?id=${encodeURIComponent(child.id)}`;
                 const dtypeLabel = (child.derivation_type || 'DERIVED_FROM').replace(/_/g, ' ');
-                const childProvPill = this.renderProvenancePill(child.lineage_confidence, true);
                 const mathPart = safeChildEq ? `<span data-latex="${safeChildAttr}" style="font-size: 0.9rem; color: #ffd700;">\\(${safeChildEq}\\)</span>` : '';
                 const hiddenStyle = (hasMore && idx >= initialCap) ? 'display: none;' : 'display: flex;';
                 const searchKey = `${child.title} ${child.id} ${dtypeLabel} ${child.lineage_confidence || ''}`.toLowerCase().replace(/"/g, '');
@@ -192,7 +190,6 @@ const ExplainerCards = {
                             <span style="font-size: 0.82rem; color: #f1f5f9; font-weight: 600;">${child.title}</span>
                             <span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
                                 <span style="font-size: 0.62rem; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: rgba(100, 255, 218, 0.08); color: #64ffda; border: 1px solid rgba(100, 255, 218, 0.2); white-space: nowrap;">${dtypeLabel}</span>
-                                ${childProvPill}
                             </span>
                         </div>
                         ${mathPart}

@@ -233,9 +233,86 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - **Stage 2 (`4628c92d1`)**: Formula Autocomplete starvation (`P0-A6`), `formula_aliases.json` graph resolution + landmark aliases (`P1-12`), Spotlight 1-char/constants/symbols/`formulas.equation` search + multi-candidate `findDerivationPath()` (`P1-13`), Orbital Menu `"📐 Dissect Equation"` across 633/648 hub nodes (`P0-B1`), `LabToolsLauncher` `$parentSlug` + reverse-substring + Kerr/Lensing bridges (`P1-11`), and Equation Explainer custom-LaTeX tokenizer (`P1-14`).
 - **Stage 3 (`51e0c323d`)**: Canonical `schwarzschild-metric` + removing `ds2` prover bypass (`P0-D1`), 4 unambiguous multi-step proofs + Dirac/Klein-Gordon prose mojibake (`P0-D2`), 6 broken subtopic formula cards (`P0-B3`), 1,213 shard control-char TeX escapes + 5 mojibake equations (`P1-15`), `\kappa`/`g_{ij}`/`k_B` hover-tooltip disambiguation (`P0-B5`), and `/physics/symbols` `notation.json` cleanup (`P0-B4`).
 - **Stage 4A (`592fdcf12`)**: All 7 workbenches (`P0-C5..C6`, `P1-8`), all unambiguous simulation physics repairs (`P0-C1..C2`, `P0-C7`, `P1-1..7`), W3C heading hierarchy (`P2-1`), orphaned asset cleanup (`P2-2`), and formatter/loop/taxonomy polish (`P2-3`).
-- **Stage 4B**: One-by-one Cosmic Instrument UI alignment (`docs/universal_ui_theme.md`) verified individually on `localhost:8000` across `/physics/symbols`, `/physics/simulations`, and all 17 individual simulations (`28 / 28` total interactive tools & simulations now `✅ Aligned`).
-- **Parked Special-Attention Projects (Next Phase)**:
-  1. **Epistemic Verification Taxonomy** (`P0-D3`, `P0-D4`, `P0-D5`, and `349` `symbol_or_term` parents in `P1-15`)
-  2. **Platform Sign & Metric Convention Charter** (`P1-9` and Dirac/4-Potential metric-signature alignment in `P0-D2`)
-  3. **True Kerr & Schwarzschild Null-Geodesic Raytracing** (`P0-C3`, `P0-C4`)
-  4. **Legacy GQS Formula-Card Collision & Carpet-Bombing Audit** (`P0-B2`, `P1-10`)
+- **Stage 4B (`954f1e2d0`)**: One-by-one Cosmic Instrument UI alignment (`docs/universal_ui_theme.md`) verified individually on `localhost:8000` across `/physics/symbols`, `/physics/simulations`, and all 17 individual simulations (`28 / 28` total interactive tools & simulations now `✅ Aligned`).
+- **Parked Special-Attention Projects (Next Phase — Detailed in §8 Below)**:
+  1. **Project A — Epistemic Verification Taxonomy** (`P0-D3`, `P0-D4`, `P0-D5`, and `349` `symbol_or_term` parents in `P1-15`)
+  2. **Project B — Platform Sign & Metric Convention Charter** (`P1-9` and Dirac/4-Potential metric-signature alignment in `P0-D2`)
+  3. **Project C — True Kerr & Schwarzschild Null-Geodesic Raytracing** (`P0-C3`, `P0-C4`)
+  4. **Project D — Legacy GQS Formula-Card Collision & Carpet-Bombing Audit** (`P0-B2`, `P1-10`)
+
+---
+
+## 8. Special-Attention Projects Blueprint & Execution Order (`B → D → A → C`)
+
+### Project A — Epistemic Verification Taxonomy (`P0-D3`, `P0-D4`, `P0-D5` + `349` `symbol_or_term` Parents)
+* **Why It Needs Architectural Care**: `"Verified"` currently conflates four distinct epistemic claims under one green badge, while [`scripts/maintenance/run_project_assessment.py`](../scripts/maintenance/run_project_assessment.py) (`L522`) gates Phase 3 on a raw `cas_verified_count >= 5000` threshold. Tightening the prover without upgrading both the badge taxonomy and the assessment gate would either break CI ratchets or incentivize Goodhart inflation.
+* **Live Code Touchpoints**:
+  * **Formula CAS (`10,135` tagged)**: [`lib/cas/cas_engine.py`](../lib/cas/cas_engine.py), [`lib/cas/latex_parser.py`](../lib/cas/latex_parser.py), and [`scripts/batch_cas_prover.py`](../scripts/batch_cas_prover.py) (`L212-L254`) never revoke stale `cas_validation` blocks (`1,614` currently fail live CAS), stamp `3,065` bare symbols/arrows (`DIMENSIONAL_EXPRESSION`) as `"Verified"`, pass `A = 0` (`763`) and `<, >, \propto` (`428`) as equations, drop 3rd+ chained `=` segments (`599`), label `Theta` (Kelvin) / `N` (molar) as `"Dimensionless"`, and misparse $E = h\nu$ as `h * n * u`.
+  * **Multi-Step Proofs (`104` proofs)**: [`lib/cas/derivation_prover.py`](../lib/cas/derivation_prover.py) (`L93-L154`) blanket-passes any step matching `\partial|\nabla|\int|\sum|\hat{` and accepts substring RHS matches.
+  * **Lineage Edges (`5,833` `"cas_verified"` edges)**: [`scripts/maintenance/audit_lineage_health.py`](../scripts/maintenance/audit_lineage_health.py) stamped edges `"cas_verified"` whenever the *child alone* was dimensionally homogeneous (`0` edges test parent $\to$ child reduction; `349` parents are bare `symbol_or_term` entries like $c$ or $\hbar$, and `650` share zero symbols), polluting `?verified=1` in [`app/logic/FormulaGraphService.php`](../app/logic/FormulaGraphService.php) (`L98-L105`).
+* **Design Specification**:
+  1. **Repair genuine CAS parser blind spots first**: fix `h\nu` tokenization, `Theta` (Kelvin) and `mol` SI dimension reporting, multi-segment `A = B = C` pairwise verification, and stale-tag revocation in `batch_cas_prover.py` (recovering valid equations while stripping false positives).
+  2. **Split `cas_validation.tier` into explicit, truthful badges**:
+     * `strict_si_equation` (*"SI Equation Verified"* — two-sided `=`, all symbols mapped in SI)
+     * `natural_unit_equation` (*"Natural-Units Equation Verified"* — $\hbar = c = k_B = 1$)
+     * `dimensional_expression` (*"Dimensional Term Checked"* — well-typed expression or inequality bound, never badged as a verified equality)
+     * `operator_or_tensor` (*"Symbolic Operator / Tensor Form"* — outside scalar dimensional algebra)
+  3. **Separate child homogeneity from parent $\to$ child `lineage_confidence`**: demote `349` `symbol_or_term` nodes from `derived_from` parents to a non-derivation `uses_symbols` / `constants` relation (or re-parent children to true physical axioms), relabel child-only stamps to `heuristic_dim_checked`, and reserve `cas_verified` on lineage edges for verified symbolic substitution/limit reductions.
+  4. **Align `run_project_assessment.py`**: replace the raw `>= 5000` count gate with a tiered truthfulness invariant (`0` unrevoked stale tags + explicit strict-SI equation count).
+
+---
+
+### Project B — Platform Sign & Metric Convention Charter (`P1-9` + `P0-D2` Dirac / 4-Potential)
+* **Why It Needs Curatorial Design**: Both $(-,+,+,+)$ (MTW / Carroll / Wald — standard in GR) and $(+,-,-,-)$ (Peskin & Schroeder / Bjorken & Drell — standard in QFT/particle physics), as well as SI vs. Gaussian cgs in electrodynamics, are standard in physics—**what is broken is mixing them silently within the same page or proof**.
+* **Live Code Touchpoints**:
+  * `minkowski-spacetime` and `schwarzschild-metric` use $(-,+,+,+)$ in prose and $(+,-,-,-)$ in attached formula cards.
+  * `dirac-equation-relativistic` (`shard_bb.json`), `unified-wave-3e179f6c` (`shard_57.json`), and `klein-gordon-equation-mass` (`shard_06.json`) flip metric signs mid-proof, and `klein-gordon-equation` opens with the spin-$1/2$ Dirac equation.
+  * `larmor-formula` mixes SI and Gaussian cgs cards alongside a mis-titled *Bremsstrahlung* card.
+* **Design Specification**:
+  1. **Codify a two-rule Convention Charter** in `docs/conventions.md` (referenced from `GEMINI.md`):
+     * **Domain Defaults**: GR, Cosmology & Astrophysics default to $(-,+,+,+)$; Relativistic QM, QFT & Standard Model default to $(+,-,-,-)$; Electrodynamics defaults to **SI** (Gaussian variants explicitly badged `[Gaussian cgs]`).
+     * **Zero Intra-Page Silent Contradiction**: Every subtopic and every multi-step proof must maintain a single internal convention; cross-domain formula cards must either swap to the matching signature variant or render an explicit convention pill (`η = diag(−,+,+,+)` vs. `diag(+,−,−,−)`).
+  2. Audit all relativity/QFT/EM subtopics and the 3 relativistic wave proofs against the charter.
+
+---
+
+### Project C — True Kerr & Schwarzschild Null-Geodesic Raytracing (`P0-C3`, `P0-C4`)
+* **Why It Needs Dedicated Physics Engineering**: Self-contained GPU/2D numerical-relativity upgrade replacing ad-hoc central forces with true general-relativistic null geodesics while preserving 60fps performance in WebGL2 and HTML5 Canvas.
+* **Live Code Touchpoints**:
+  * **[`public/js/simulations/relativistic-black-hole.js`](../public/js/simulations/relativistic-black-hole.js) (`L407-L468`)**:
+    * `L440`: `aGrav = -(0.35*M/r^3 + 1.5*M*L2/r^5)*rayPos` places the circular photon orbit at $r_{\text{ph}} \approx 1.85M < r_s = 2M$ (inside the horizon!), faking the photon ring via an artificial `exp(-pow(minR - rPhoton, 2))` glow.
+    * `L407`: `rPhoton` misses factor `2.0` (`2.732M` at $a=0$ instead of Bardeen's $2M[1 + \cos(\frac{2}{3}\arccos(\mp |a|/M))] = 3.0M$).
+    * `L467`: `vPhi = sqrt(M) / (pow(rHit, 1.5) + a*sqrt(M))` uses coordinate angular speed $\Omega_K$ as linear 3-velocity, under-scaling relativistic Doppler beaming $g^4$ by ~10×.
+    * HUD appends `" M"` to values already multiplied by `M`.
+  * **[`public/js/simulations/gravitational-lensing.js`](../public/js/simulations/gravitational-lensing.js) (`L225`)**:
+    * Sums both Newtonian $2M/r^3$ and GR $3ML^2/r^5$ terms ($\Delta\theta = 8GM/c^2b$, twice Einstein's $4GM/c^2b$, and $r_{\text{ph}} = 5M$ vs. the drawn $3M$ ring), and renders on-axis lensed extended sources as two `6px` dots instead of tangential arcs merging into an Einstein ring.
+* **Design Specification**:
+  1. **Kerr / Schwarzschild WebGL2 Raytracer (`relativistic-black-hole.js`)**: Integrate exact null-geodesic effective acceleration $\mathbf{a} = -\frac{3ML^2}{r^5}\mathbf{r}$ (where $r_{\text{ph}} = 3M$ and critical impact parameter $b_c = 3\sqrt{3}M$ arise naturally from raymarching without synthetic glow hacks) + Lense–Thirring spin coupling calibrated to Bardeen's $r_{\text{ph}\pm}$, exact LNRF disk 3-velocity $v^{(\phi)}$ + total gravitational $\times$ kinematic redshift factor $g$, and dimensionless `/ M` HUD readouts.
+  2. **Gravitational Lensing (`gravitational-lensing.js`)**: Remove the spurious $2M/r^3$ term on the side-view geodesic bundle so rays bend by $4GM/c^2b$ with $r_{\text{ph}} = 3M$, and render the sky-plane panel via inverse lens mapping ($\vec{\beta} = \vec{\theta} - \theta_E^2 \vec{\theta}/|\vec{\theta}|^2$) over a finite-radius source disk so approaching $\beta \to 0$ stretches twin images into tangential arcs and a complete Einstein ring.
+
+---
+
+### Project D — Legacy GQS Formula-Card Collision & Carpet-Bombing Audit (`P0-B2`, `P1-10`)
+* **Why It Needs Guarded Execution**: Modifies `app/config/content/*.json` shards governed by `integrity_shield.py` OPS gates (word counts, MathJax density, topological link symmetry, and formula cardinality). Blindly deleting collided `formula_ids` without backfilling canonical domain formulas or re-authoring contaminated prose would trip OPS invariants.
+* **Live Code Touchpoints**:
+  * **`533` short-string TeX collisions (`P0-B2`)**: Short TeX matches (`n=3`, `k=0`, `\gamma=5/3`, `\theta=0`, `d^2=0`, `T\to 0`) attached cross-domain cards (*Refractive Index* and *3 Fermion Generations* on `white-dwarfs` & `lane-emden-equation`; *Zero Kinetic Energy* on `cmb-flatness`; *Lorentz Factor* on `ideal-gas-law`; *Hawking Temperature* on `superconductivity`).
+  * **Carpet-bombed `formula_ids` & off-topic prose (`P1-10`)**: Over-attached generic IDs (`classical-limit` 163×, `field-equations-bd49b95e` 154×, `early-universe-friedmann-equation` 72×) occupy `formula_ids[0]`; duplicate cards (`6×` $\mathbf{p}=m\mathbf{v}$ on `four-momentum`); colloquial shard titles (`"Energy Pie"`, `"Global Handshake"`); and `cno-cycle` (`astrophysics.json`) contains 3 paragraphs deriving Friedmann cosmology instead of Bethe–Weizsäcker stellar nucleosynthesis.
+* **Design Specification**:
+  1. Run a deterministic cross-domain collision & over-attachment detector (checking subtopic hub/tags/prose symbols against each attached `formula_id`'s shard domain, TeX length, and attachment count $>25$) to generate a reviewable prune/backfill manifest.
+  2. Strip collided/duplicate/carpet-bombed `formula_ids`, promote each subtopic's true governing equation to `formula_ids[0]`, rename colloquial shard titles to academic physics titles, backfill any subtopic dropping below OPS formula bounds with genuine domain formulas, and re-author `cno-cycle` (plus any sibling prose contamination found by the scan) in-session to full OPS Platinum compliance.
+
+---
+
+### Recommended Execution Dependency Chain
+
+```mermaid
+flowchart LR
+    B["1. Project B<br/>Sign & Metric Charter"] --> D["2. Project D<br/>Subtopic Card & Prose Audit"]
+    D --> A["3. Project A<br/>CAS & Lineage Taxonomy"]
+    C["4. Project C<br/>Kerr & Lensing Raytracing<br/>(Independent — anytime)"]
+```
+
+1. **First — Project B (Sign & Metric Charter)**: locks in metric-signature and unit rules before swapping relativistic/EM cards or touching proofs.
+2. **Second — Project D (Subtopic Card & Prose Audit)**: cleans `formula_ids`, shard titles, and `cno-cycle` prose so the formula catalog is clean prior to sitewide CAS/lineage re-tagging.
+3. **Third — Project A (Epistemic Verification Taxonomy)**: runs the upgraded SymPy CAS prover and lineage confidence classifier **once** across the cleaned shards and updates `scripts/assess`.
+4. **Fourth (or anytime in parallel) — Project C (Kerr & Lensing Null-Geodesic Raytracing)**: isolated inside `relativistic-black-hole.js`, `gravitational-lensing.js`, and `tests/test_webgl_simulations.py`.

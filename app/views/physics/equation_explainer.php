@@ -7,49 +7,20 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <!-- Compact Cosmic Instrument Command Header -->
     <header class="ee-header">
         <div class="ee-header-left">
-            <h1>Equation Explainer</h1>
+            <h1><a href="/physics/equation-explainer" id="ee-home-link" class="ee-title-link">Equation Explainer</a></h1>
             <p class="ee-tagline">Deconstruct physical identities into constituent variables, inspect step-by-step derivations, and trace the lineage graph.</p>
-        </div>
-        <div class="ee-header-actions">
-            <button type="button" id="btn-header-launchpad" class="ee-action-btn" title="Browse flagship equations or enter a new expression">
-                🔍 Launchpad
-            </button>
-            <button type="button" id="btn-header-random" class="ee-action-btn" title="Load a random verified formula with multi-step proof">
-                🎲 Surprise Me
-            </button>
-            <a href="/physics/universe-graph" class="ee-action-btn ee-action-primary">
-                🌌 Universe Graph
-            </a>
         </div>
     </header>
 
     <!-- Math Rendering Box (Full-Width Top Panel with Integrated Title & Curation) -->
     <div id="math-preview-card" class="glass-card math-preview-fullwidth" style="<?= (!empty($formula) || !empty($latex)) ? 'display: block;' : 'display: none;' ?> margin-bottom: 25px; padding: 22px 24px;">
-        <!-- Integrated Header: Title, Breadcrumbs, Compiler Status, and Curate Button -->
+        <!-- Integrated Header: Title, Breadcrumbs, Copy LaTeX, and Curate Button -->
         <div id="explanation-header-wrapper" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px;">
             <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1;">
                 <div id="explainer-breadcrumbs" style="display: none; font-size: 0.8rem; font-family: 'Space Grotesk', sans-serif; color: var(--text-muted, #94a3b8); align-items: center; gap: 6px;"></div>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <h2 id="formula-title" style="margin: 0; font-size: 1.45rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
-                        Selecting Equation...
-                    </h2>
-                    <span id="compiler-status" style="display: none; font-size: 0.76rem; color: #10b981; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif; font-weight: 500; background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.25);">
-                        <span style="width: 6px; height: 6px; background: currentColor; border-radius: 50%; display: inline-block;"></span>
-                        Ready
-                    </span>
-                    <span id="cas-verified-badge" style="display: none; font-size: 0.75rem; color: #38bdf8; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; background: rgba(56, 189, 248, 0.1); padding: 2px 10px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.3); transition: all 0.2s;" title="Symbolically certified for dimensional invariance">
-                        <span style="font-size: 0.82rem; color: #38bdf8;">✓</span>
-                        <span id="cas-verified-text">CAS Verified</span>
-                    </span>
-                    <span id="lineage-provenance-badge" style="display: none !important; font-size: 0.74rem; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; padding: 2px 10px; border-radius: 12px; transition: all 0.2s;">
-                        <span id="lineage-provenance-icon">✦</span>
-                        <span id="lineage-provenance-text">Curated Lineage</span>
-                    </span>
-                    <span id="record-type-badge" style="display: none; font-size: 0.72rem; color: #c084fc; align-items: center; gap: 4px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; background: rgba(192, 132, 252, 0.1); padding: 2px 9px; border-radius: 12px; border: 1px solid rgba(192, 132, 252, 0.28);" title="Standalone physical symbol, operator, or term definition">
-                        <span>𝑆</span>
-                        <span>Symbol / Term</span>
-                    </span>
-                </div>
+                <h2 id="formula-title" style="margin: 0; font-size: 1.45rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
+                    Selecting Equation...
+                </h2>
                 <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; max-width: 840px;"></p>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -61,7 +32,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     <span id="btn-curator-label">Curate / Suggest Fix</span>
                 </button>
-                <span id="formula-badge" style="display: none !important; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-family: 'Space Grotesk', sans-serif;"></span>
             </div>
         </div>
 
@@ -99,10 +69,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                     <span>Analyze Equation</span>
                     <span>&rarr;</span>
                 </button>
-                <button type="button" id="launchpad-random-btn" class="launchpad-btn-secondary" title="Load a random verified formula with multi-step proof">
-                    <span>🎲</span>
-                    <span>Surprise Me</span>
-                </button>
             </div>
         </div>
 
@@ -112,16 +78,12 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #cbd5e1;">
                     Flagship Identities — Click to Dissect
                 </span>
-                <span style="font-size: 0.75rem; color: #94a3b8; font-family: 'Space Grotesk', sans-serif;">
-                    Includes Multi-Step Proofs &amp; Derivation Lineage
-                </span>
             </div>
 
             <div class="launchpad-examples-grid">
                 <button type="button" class="launchpad-example-card" data-formula-id="euler-lagrange-equations-dcda7a85">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Analytical Mechanics</span>
-                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Euler–Lagrange Equations</span>
                     <span class="launchpad-card-math">\(\frac{d}{dt}\left(\frac{\partial L}{\partial \dot{q}_i}\right) - \frac{\partial L}{\partial q_i} = 0\)</span>
@@ -130,7 +92,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="time-independent-schrodinger-53ae29ae">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Quantum Mechanics</span>
-                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Time-Independent Schrödinger Equation</span>
                     <span class="launchpad-card-math">\(\hat{H}|\psi\rangle = E|\psi\rangle\)</span>
@@ -139,7 +100,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="schwarzschild-metric">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">General Relativity</span>
-                        <span class="launchpad-card-badge">6-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Schwarzschild Spacetime Metric</span>
                     <span class="launchpad-card-math">\(ds^2 = -\left(1 - \frac{2GM}{c^2 r}\right)c^2 dt^2 + \left(1 - \frac{2GM}{c^2 r}\right)^{-1} dr^2 + r^2 d\Omega^2\)</span>
@@ -148,7 +108,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="dirac-equation-relativistic">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Quantum Field Theory</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
                     </span>
                     <span class="launchpad-card-title">Relativistic Dirac Equation</span>
                     <span class="launchpad-card-math">\((i\gamma^\mu \partial_\mu - m)\psi = 0\)</span>
@@ -157,7 +116,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="local-energy-conservation-in-electromagnetism-7fd769fd">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Electrodynamics</span>
-                        <span class="launchpad-card-badge">Proof + CAS ✓</span>
                     </span>
                     <span class="launchpad-card-title">Poynting's Theorem (EM Energy Conservation)</span>
                     <span class="launchpad-card-math">\(\frac{\partial u}{\partial t} + \nabla \cdot \mathbf{S} = -\mathbf{J} \cdot \mathbf{E}\)</span>
@@ -166,7 +124,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <button type="button" class="launchpad-example-card" data-formula-id="plancks-law">
                     <span class="launchpad-card-top">
                         <span class="launchpad-card-domain">Thermodynamics &amp; Quantum</span>
-                        <span class="launchpad-card-badge">5-Step Proof</span>
                     </span>
                     <span class="launchpad-card-title">Planck's Blackbody Radiation Law</span>
                     <span class="launchpad-card-math">\(B_\nu(\nu, T) = \frac{2h\nu^3}{c^2} \frac{1}{e^{h\nu / k_B T} - 1}\)</span>
@@ -636,36 +593,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const headerRandomBtn = document.getElementById('btn-header-random');
-    if (headerRandomBtn) {
-        headerRandomBtn.addEventListener('click', () => {
-            const launchpadRandom = document.getElementById('launchpad-random-btn');
-            if (launchpadRandom) launchpadRandom.click();
-        });
-    }
-
-    const headerLaunchpadBtn = document.getElementById('btn-header-launchpad');
-    if (headerLaunchpadBtn) {
-        headerLaunchpadBtn.addEventListener('click', () => {
+    const homeLink = document.getElementById('ee-home-link');
+    if (homeLink) {
+        homeLink.addEventListener('click', (e) => {
             const placeholder = document.getElementById('explainer-placeholder');
-            const previewCard = document.getElementById('math-preview-card');
-            const navTabs = document.getElementById('explainer-nav-tabs');
-            const stages = document.querySelectorAll('.explainer-tab-pane');
-            if (placeholder) {
-                const isHidden = placeholder.style.display === 'none';
-                placeholder.style.display = isHidden ? 'flex' : 'none';
-                if (isHidden) {
-                    if (previewCard) previewCard.style.display = 'none';
-                    if (navTabs) navTabs.style.display = 'none';
-                    stages.forEach(s => { s.style.display = 'none'; });
-                    const searchInput = document.getElementById('launchpad-latex-input');
-                    if (searchInput) searchInput.focus();
-                } else if (previewCard) {
-                    previewCard.style.display = 'block';
-                    if (navTabs) navTabs.style.display = 'inline-flex';
-                    const activeStage = document.getElementById('stage-narrative');
-                    if (activeStage) activeStage.style.display = 'grid';
-                }
+            if (placeholder && placeholder.style.display === 'none' && window.EquationExplainer) {
+                e.preventDefault();
+                window.EquationExplainer.currentId = null;
+                window.EquationExplainer.currentLatex = '';
+                window.EquationExplainer.navigationStack = [];
+                if (window.EquationExplainer.latexInput) window.EquationExplainer.latexInput.value = '';
+                window.EquationExplainer.resetExplanation();
+                window.history.pushState({}, '', '/physics/equation-explainer');
             }
         });
     }

@@ -474,37 +474,7 @@ const EquationExplainer = {
         this.launchpadInput = document.getElementById('launchpad-latex-input');
         this.launchpadAutocomplete = document.getElementById('launchpad-autocomplete-dropdown');
         this.launchpadCompileBtn = document.getElementById('launchpad-compile-btn');
-        this.launchpadRandomBtn = document.getElementById('launchpad-random-btn');
         this.launchpadExampleCards = document.querySelectorAll('.launchpad-example-card');
-    },
-
-    flagshipProofIds: [
-        'euler-lagrange-equations-dcda7a85',
-        'time-independent-schrodinger-53ae29ae',
-        'relativistic-energy-momentum-invariant-f61a9ff1',
-        'schwarzschild-metric',
-        'wave-equation-physics-816dc899',
-        'local-energy-conservation-in-electromagnetism-7fd769fd',
-        'dirac-equation-relativistic',
-        'algebraic-uncertainty-bound-9e7e0df3',
-        'plancks-law',
-        'carnot-efficiency-factor-47f8b746',
-        'exact-gravitational-redshift-factor-schwarzschild-5a0de121',
-        'hamiltons-equations',
-        'virial-theorem',
-        'snells-law-of-refraction-74d97afe',
-        'larmor-formula-aa594928',
-        'de-broglie-relation-8bbf6275',
-        'bernoulli-constant-standard-form-ff90fb4b',
-        'jeans-mass-critical-threshold-21a223b3',
-        'stefan-boltzmann-law',
-        'maxwell-boltzmann-speed-distribution'
-    ],
-
-    loadRandomFlagshipFormula() {
-        const pool = this.flagshipProofIds.filter(id => id !== this.currentId);
-        const targetId = pool[Math.floor(Math.random() * pool.length)] || this.flagshipProofIds[0];
-        this.loadFormulaById(targetId, { switchToNarrative: true });
     },
 
     submitLaunchpadInput() {
@@ -589,12 +559,6 @@ const EquationExplainer = {
         if (this.launchpadCompileBtn) {
             this.launchpadCompileBtn.addEventListener('click', () => {
                 this.submitLaunchpadInput();
-            });
-        }
-
-        if (this.launchpadRandomBtn) {
-            this.launchpadRandomBtn.addEventListener('click', () => {
-                this.loadRandomFlagshipFormula();
             });
         }
 
@@ -1160,44 +1124,6 @@ const EquationExplainer = {
             .catch(err => console.warn('Could not load formula by id:', err));
     },
 
-    getLineageBadgeMeta(confidence) {
-        const map = {
-            curated: {
-                label: 'Curated Lineage',
-                icon: '✦',
-                color: '#10b981',
-                bg: 'rgba(16, 185, 129, 0.1)',
-                border: '1px solid rgba(16, 185, 129, 0.32)',
-                title: 'Human-curated derivation lineage verified in the encyclopedia manifold'
-            },
-            cas_verified: {
-                label: 'CAS-Verified Lineage',
-                icon: '✓',
-                color: '#38bdf8',
-                bg: 'rgba(56, 189, 248, 0.1)',
-                border: '1px solid rgba(56, 189, 248, 0.32)',
-                title: 'Derivation lineage certified via symbolic CAS & shared physical invariants'
-            },
-            root_axiom: {
-                label: 'Foundational Axiom',
-                icon: '◈',
-                color: '#fbbf24',
-                bg: 'rgba(251, 191, 36, 0.1)',
-                border: '1px solid rgba(251, 191, 36, 0.34)',
-                title: 'Foundational axiom, canonical definition, or empirical root law'
-            },
-            heuristic: {
-                label: 'Heuristic Link',
-                icon: '◌',
-                color: '#94a3b8',
-                bg: 'rgba(148, 163, 184, 0.08)',
-                border: '1px dashed rgba(148, 163, 184, 0.36)',
-                title: 'Automated structural / heuristic lineage association'
-            }
-        };
-        return map[confidence] || null;
-    },
-
     renderFormula(formula, subtopics) {
         this.currentFormula = formula;
         this.currentSubtopics = subtopics;
@@ -1215,55 +1141,8 @@ const EquationExplainer = {
         this.officialBreakdown.style.display = 'none'; // Keep legacy tiers container hidden, we map them below
         this.symbolsBreakdown.style.display = 'block';
         
-        // Populate Title and Badge
+        // Populate Title and Subtitle
         this.formulaTitle.textContent = formula.title;
-        
-        // Status formatting
-        const status = formula.status || 'platinum-draft';
-        if (this.formulaBadge) {
-            this.formulaBadge.className = 'badge-status ' + (status.includes('draft') || status.includes('synthesized') ? 'badge-draft' : 'badge-platinum');
-            this.formulaBadge.textContent = status.replace('-', ' ').toUpperCase();
-        }
-
-        // CAS Verification Badge
-        const casBadge = document.getElementById('cas-verified-badge');
-        const casText = document.getElementById('cas-verified-text');
-        if (casBadge && casText) {
-            const casVal = formula.cas_validation;
-            if (casVal && casVal.is_homogeneous) {
-                casBadge.style.display = 'inline-flex';
-                const qty = casVal.quantity || 'Homogeneous';
-                casText.textContent = `CAS: ${qty}`;
-                const dimInfo = casVal.dimension_latex ? ` [${casVal.dimension_latex}]` : '';
-                casBadge.title = `Symbolic CAS Verified: Homogeneous physical dimensions${dimInfo}`;
-            } else {
-                casBadge.style.display = 'none';
-            }
-        }
-
-        // Lineage Provenance & Record Type Badges + Technical Description Subtitle
-        const provBadge = document.getElementById('lineage-provenance-badge');
-        const provIcon = document.getElementById('lineage-provenance-icon');
-        const provText = document.getElementById('lineage-provenance-text');
-        if (provBadge && provIcon && provText) {
-            const meta = this.getLineageBadgeMeta(formula.lineage_confidence);
-            if (meta) {
-                provBadge.style.display = 'inline-flex';
-                provBadge.style.color = meta.color;
-                provBadge.style.background = meta.bg;
-                provBadge.style.border = meta.border;
-                provBadge.title = meta.title;
-                provIcon.textContent = meta.icon;
-                provText.textContent = meta.label;
-            } else {
-                provBadge.style.display = 'none';
-            }
-        }
-
-        const recBadge = document.getElementById('record-type-badge');
-        if (recBadge) {
-            recBadge.style.display = (formula.record_type === 'symbol_or_term') ? 'inline-flex' : 'none';
-        }
 
         const descSubtitle = document.getElementById('formula-description-subtitle');
         if (descSubtitle) {
@@ -1380,16 +1259,10 @@ const EquationExplainer = {
         // Synthesize dynamic AI Overview
         const synthesis = this.synthesizeCustomOverview(latex);
 
-        // Title and Badge
+        // Title
         this.formulaTitle.textContent = this.activeBinder ? this.activeBinder.name : (synthesis.title || 'Custom Physics Formula');
-        if (this.formulaBadge) {
-            this.formulaBadge.className = 'badge-status badge-unregistered';
-            this.formulaBadge.textContent = 'Live Analysis';
-        }
-        ['cas-verified-badge', 'lineage-provenance-badge', 'record-type-badge', 'formula-description-subtitle'].forEach(elId => {
-            const el = document.getElementById(elId);
-            if (el) el.style.display = 'none';
-        });
+        const descSubtitle = document.getElementById('formula-description-subtitle');
+        if (descSubtitle) descSubtitle.style.display = 'none';
 
         if (this.conceptualIntroCard) {
             this.conceptualIntroCard.style.display = 'flex';
@@ -1535,32 +1408,36 @@ const EquationExplainer = {
                 };
             } else if (tok.type === 'operator' && symbol.includes('\\frac{')) {
                 const isPartial = symbol.includes('\\partial');
-                const isTotal = symbol.includes('\\frac{d');
+                const isVariational = symbol.includes('\\delta');
+                const cleanSym = symbol.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|bar|tilde|dot|ddot|underline)\{?([^\}]*)\}?/g, '$2');
+                const isTotal = cleanSym.includes('\\frac{d');
                 
-                if (isPartial || isTotal) {
-                    const cleanSym = symbol.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|bar|tilde|dot|ddot|underline)/g, '');
-                    const match = cleanSym.match(/\\frac\{(?:\\partial|d)\^?[0-9]*\s*([a-zA-Z\\]+(?:_[a-zA-Z0-9]+|\{[^\}]+\})*)?\}\{(?:\\partial|d)\s*([a-zA-Z\\]+)\^?[0-9]*\}/);
+                if (isPartial || isTotal || isVariational) {
+                    const match = cleanSym.match(/\\frac\{(?:\\partial|\\delta|d)\^?[0-9]*\s*([a-zA-Z\\]+(?:_[a-zA-Z0-9]+|\{[^\}]+\})*)?\}\{(?:\\partial|\\delta|d)\s*([a-zA-Z\\]+)\^?[0-9]*\}/);
                     
-                    let name = isPartial ? 'Partial Derivative' : 'Ordinary Derivative';
-                    let desc = isPartial 
-                        ? 'Represents the rate of change of a multi-variable function with respect to one variable, holding other variables constant.' 
-                        : 'Represents the instantaneous rate of change of a dependent variable with respect to an independent variable.';
+                    const kindLabel = isVariational ? 'Functional' : (isPartial ? 'Partial' : 'Total');
+                    let name = `${kindLabel} Derivative`;
+                    let desc = isVariational
+                        ? 'Represents the variational (functional) derivative of an action or functional with respect to a field or path.'
+                        : (isPartial 
+                            ? 'Represents the rate of change of a multi-variable function with respect to one variable, holding other variables constant.' 
+                            : 'Represents the instantaneous rate of change of a dependent variable with respect to an independent variable.');
                     
                     if (match) {
                         const num = match[1];
                         const den = match[2];
                         
                         const denEntry = this.officialVariables[den] || this.physicsDictionary[den];
-                        const denName = denEntry ? denEntry.name.split('/')[0].trim() : den;
+                        const denName = (denEntry && denEntry.name) ? denEntry.name.split('/')[0].trim() : den;
                         
                         if (num) {
                             const numEntry = this.officialVariables[num] || this.physicsDictionary[num];
-                            const numName = numEntry ? numEntry.name.split('/')[0].trim() : num;
+                            const numName = (numEntry && numEntry.name) ? numEntry.name.split('/')[0].trim() : num;
                             
-                            name = `${isPartial ? 'Partial' : 'Total'} Derivative of ${numName} with respect to ${denName}`;
+                            name = `${kindLabel} Derivative of ${numName} with respect to ${denName}`;
                             desc = `Represents how the quantity ${numName.toLowerCase()} changes with respect to the variable ${denName.toLowerCase()}.`;
                         } else {
-                            name = `${isPartial ? 'Partial' : 'Total'} Derivative Operator`;
+                            name = `${kindLabel} Derivative Operator`;
                             desc = `The differential operator representing the rate of change with respect to the variable ${denName.toLowerCase()}.`;
                         }
                     }
@@ -1569,6 +1446,14 @@ const EquationExplainer = {
                         name: name,
                         type: 'operator',
                         description: desc,
+                        unit: 'operator',
+                        source: 'heuristic'
+                    };
+                } else {
+                    info = {
+                        name: 'Differential / Fractional Operator',
+                        type: 'operator',
+                        description: 'Composite fractional or differential operator acting on the expression.',
                         unit: 'operator',
                         source: 'heuristic'
                     };

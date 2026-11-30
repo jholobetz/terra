@@ -106,28 +106,33 @@ def test_schema_rejects_invalid_cas_status():
     assert any("COMPLETELY_INVALID_STATUS" in str(e) for e in errors), "Schema must reject invalid cas_validation status enum"
 
 
-def test_explainer_php_view_contains_cas_badge_markup():
+def test_explainer_php_view_contains_clean_header_markup():
     assert os.path.exists(EXPLAINER_VIEW_PATH)
     with open(EXPLAINER_VIEW_PATH, "r", encoding="utf-8") as f:
         html = f.read()
 
-    assert 'id="cas-verified-badge"' in html, "View must contain #cas-verified-badge"
-    assert 'id="cas-verified-text"' in html, "View must contain #cas-verified-text"
-    assert 'id="lineage-provenance-badge"' in html, "View must contain #lineage-provenance-badge"
-    assert 'id="record-type-badge"' in html, "View must contain #record-type-badge"
-    assert 'id="formula-description-subtitle"' in html, "View must contain #formula-description-subtitle"
+    assert 'id="formula-title"' in html
+    assert 'id="formula-description-subtitle"' in html
+    for removed_id in (
+        'id="btn-header-launchpad"',
+        'id="btn-header-random"',
+        'id="launchpad-random-btn"',
+        'id="cas-verified-badge"',
+        'id="lineage-provenance-badge"',
+        'id="record-type-badge"',
+        'id="compiler-status"',
+    ):
+        assert removed_id not in html, f"Removed UI clutter {removed_id} must stay absent from equation_explainer.php"
 
 
-def test_explainer_js_handles_cas_validation():
+def test_explainer_js_populates_clean_subtitle_without_badge_clutter():
     assert os.path.exists(EXPLAINER_JS_PATH)
     with open(EXPLAINER_JS_PATH, "r", encoding="utf-8") as f:
         code = f.read()
 
-    assert "cas-verified-badge" in code, "equation_explainer.js must reference cas-verified-badge"
-    assert "cas_validation" in code, "equation_explainer.js must read cas_validation property"
-    assert "lineage-provenance-badge" in code, "equation_explainer.js must populate lineage-provenance-badge"
     assert "formula-description-subtitle" in code, "equation_explainer.js must populate formula-description-subtitle"
-    assert "lineage_confidence" in code, "equation_explainer.js must read lineage_confidence"
+    assert "cas-verified-badge" not in code
+    assert "lineage-provenance-badge" not in code
 
 
 def test_inspector_js_handles_cas_badge():

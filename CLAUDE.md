@@ -239,6 +239,11 @@ The platform maintains a deliberate dual-layer operational model:
   * **Shared Test Helper**: Tests and CI gates import `scripts.lib.delimiters` (`strip_math_blocks`, `validate_narrative_delimiters`) for unified, delimiter-agnostic verification.
   * **Frontend Formatter**: `public/js/math_prose_formatter.js` formats math prose dynamically for the Equation Explainer, Formula Inspector, and Graph Tooltips.
 
+### E. Global Sign, Metric & Unit Convention Charter
+* Governed by [`docs/conventions.md`](docs/conventions.md) and enforced by [`tests/test_convention_charter.py`](tests/test_convention_charter.py):
+  * **East-Coast Lorentzian Signature `(-, +, +, +)` Globally**: $\eta_{\mu\nu} = \operatorname{diag}(-1, +1, +1, +1)$, $ds^2 = -c^2 dt^2 + d\mathbf{x}^2$, $p^\mu p_\mu = -m^2 c^2$, $U^\mu U_\mu = -c^2$, and $\Box \equiv \partial_\mu\partial^\mu = -\frac{1}{c^2}\partial_t^2 + \nabla^2$ across all 14 hubs, 256 shards, and multi-step proofs.
+  * **SI Units & Covariant Field Equations**: Electrodynamics defaults to SI ($\partial_\nu F^{\mu\nu} = \mu_0 J^\mu$, $\Box A^\mu = -\mu_0 J^\mu$, with any historical Gaussian/CGS card explicitly labeled in its title); QFT & Standard Model follow Srednicki `(-, +, +, +)` conventions ($(\Box - m^2)\phi = 0$, $\{\gamma^\mu, \gamma^\nu\} = -2\eta^{\mu\nu}I_4$, $(i\gamma^\mu\partial_\mu - m)\psi = 0$).
+
 
 ---
 

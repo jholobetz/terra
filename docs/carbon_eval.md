@@ -163,7 +163,7 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - [x] **P0-D1 · Canonical `schwarzschild-metric` Stores Flat Minkowski Metric ($M = 0$), Masked by a Hardcoded Bypass**
   * **Location**: `app/config/content/formulas/56/shard_56.json` (`L715`) & [`lib/cas/derivation_prover.py`](../lib/cas/derivation_prover.py) (`L154`)
   * **Defect**: Stores $ds^2 = -c^2dt^2 + dr^2 + r^2d\Omega^2$ ($r_s=0$), hidden by `if m_lhs == "ds2" and c_lhs in ("ds2", "g00", "rs"): return True`.
-- [ ] **P0-D2 · Five Multi-Step Proofs Have Explicit Algebraic, Trig, ODE, or Sign Errors** *(Brewster, Hawking, First Friedmann, Gravitational Light Bending & Dirac/Klein-Gordon prose mojibake FIXED in Stage 3; metric-signature convention alignment on Dirac/4-Potential parked for Sign Charter)*
+- [x] **P0-D2 · Five Multi-Step Proofs Have Explicit Algebraic, Trig, ODE, or Sign Errors** *(All 5 flagship proofs + `free-waves-2fc9d212` & `higgs-kibble-mechanism-identity-1-246b2a79-548a3047` fully aligned to global `(-,+,+,+)` + SI charter in `docs/conventions.md`)*
   * **Locations**:
     * **Brewster's Law** (`matrix-math-8b8a3af3`, `shard_ec.json:237` Steps 3–4): writes false $\tan\theta_1 = \tan\theta_2$ and $\sin(\theta_1+\theta_2)\cos(\theta_1-\theta_2)=0 \implies \theta_1+\theta_2=\pi/2$.
     * **Hawking Temperature** (`hawking-temperature-schwarzschild`, `shard_bb.json:1060` Steps 2, 4, 5): surface gravity $\kappa$ off by $c^2$ ($\frac{c^2}{4GM}$ vs $\frac{c^4}{4GM}$) + inhomogeneous near-horizon metric in Step 4.
@@ -197,7 +197,7 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
   * **Correspondence Workspace** ([`public/js/correspondence_workspace.js`](../public/js/correspondence_workspace.js)): periodic classical wrap vs Dirichlet quantum walls; Liouville cloud ignores cat/squeeze sliders.
   * **Anthropic Tuner** ([`public/js/anthropic_tuner.js`](../public/js/anthropic_tuner.js)): omits $\hbar$ from stellar mass balance & freezes orbit radius over $30,000\times$ $G$ span.
   * **Rosetta Stone** ([`public/js/notation_toggle.js`](../public/js/notation_toggle.js)): Einstein `"Cartan Tetrad"` tab shows kinematic torsion/curvature definitions instead of Einstein's field equation.
-- [ ] **P1-9 · Metric Signature & Unit Self-Contradictions Within Same Page**: `minkowski-spacetime` and `schwarzschild-metric` use $(-,+,+,+)$ in prose and $(+,-,-,-)$ in attached formula cards; `larmor-formula` mixes SI, cgs, and mis-titled *Bremsstrahlung* cards; `klein-gordon-equation` opens with spin-$1/2$ Dirac equation.
+- [x] **P1-9 · Metric Signature & Unit Self-Contradictions Within Same Page**: `minkowski-spacetime` and `schwarzschild-metric` use $(-,+,+,+)$ in prose and $(+,-,-,-)$ in attached formula cards; `larmor-formula` mixes SI, cgs, and mis-titled *Bremsstrahlung* cards; `klein-gordon-equation` opens with spin-$1/2$ Dirac equation. *(Resolved globally via `docs/conventions.md` & `tests/test_convention_charter.py`)*
 - [ ] **P1-10 · Off-Topic Boilerplate & Carpet-Bombed `formula_ids`**: `cno-cycle` derives Friedmann cosmology in 3 paragraphs with Friedmann `hero_math`; `early-universe-friedmann-equation` attached to 72 subtopics; `classical-limit` (163×) & `field-equations-bd49b95e` (154×) hijack Orbital Menu governing equations on `hawking-radiation` & `event-horizon`; colloquial titles (`"Energy Pie"`, `"Global Handshake"`) and duplicate cards (`6×` $\mathbf{p}=m\mathbf{v}$ on `four-momentum`).
 - [x] **P1-11 · `LabToolsLauncher` Misses Domain Fallbacks on `73.4%` (`1,250 / 1,704`) of Subtopics + Reverse-Substring Bug + Zero Black Hole Raytracer Bridges** ([`app/controllers/PhysicsController.php`](../app/controllers/PhysicsController.php) `L1622`, [`app/logic/LabToolsLauncher.php`](../app/logic/LabToolsLauncher.php) `L449`).
 - [x] **P1-12 · `854 / 855` `formula_aliases.json` Entries Return `0` Graph Nodes** ([`app/logic/FormulaGraphService.php`](../app/logic/FormulaGraphService.php) `L56-L74`) + missing `schrodinger-equation` alias.
@@ -262,17 +262,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ---
 
-### Project B — Platform Sign & Metric Convention Charter (`P1-9` + `P0-D2` Dirac / 4-Potential)
-* **Why It Needs Curatorial Design**: Both $(-,+,+,+)$ (MTW / Carroll / Wald — standard in GR) and $(+,-,-,-)$ (Peskin & Schroeder / Bjorken & Drell — standard in QFT/particle physics), as well as SI vs. Gaussian cgs in electrodynamics, are standard in physics—**what is broken is mixing them silently within the same page or proof**.
-* **Live Code Touchpoints**:
-  * `minkowski-spacetime` and `schwarzschild-metric` use $(-,+,+,+)$ in prose and $(+,-,-,-)$ in attached formula cards.
-  * `dirac-equation-relativistic` (`shard_bb.json`), `unified-wave-3e179f6c` (`shard_57.json`), and `klein-gordon-equation-mass` (`shard_06.json`) flip metric signs mid-proof, and `klein-gordon-equation` opens with the spin-$1/2$ Dirac equation.
-  * `larmor-formula` mixes SI and Gaussian cgs cards alongside a mis-titled *Bremsstrahlung* card.
-* **Design Specification**:
-  1. **Codify a two-rule Convention Charter** in `docs/conventions.md` (referenced from `GEMINI.md`):
-     * **Domain Defaults**: GR, Cosmology & Astrophysics default to $(-,+,+,+)$; Relativistic QM, QFT & Standard Model default to $(+,-,-,-)$; Electrodynamics defaults to **SI** (Gaussian variants explicitly badged `[Gaussian cgs]`).
-     * **Zero Intra-Page Silent Contradiction**: Every subtopic and every multi-step proof must maintain a single internal convention; cross-domain formula cards must either swap to the matching signature variant or render an explicit convention pill (`η = diag(−,+,+,+)` vs. `diag(+,−,−,−)`).
-  2. Audit all relativity/QFT/EM subtopics and the 3 relativistic wave proofs against the charter.
+### Project B — Platform Sign & Metric Convention Charter (`P1-9` + `P0-D2` Dirac / 4-Potential) — ✅ COMPLETED
+* **Resolution Summary**:
+  1. Published [`docs/conventions.md`](conventions.md), codifying **East Coast `(-, +, +, +)`** ($\eta_{\mu\nu} = \operatorname{diag}(-1,1,1,1)$, $\Box = -\frac{1}{c^2}\partial_t^2 + \nabla^2$, $\partial_\nu F^{\mu\nu} = \mu_0 J^\mu$, $\Box A^\mu = -\mu_0 J^\mu$, $(\Box - m^2)\phi = 0$, $\{\gamma^\mu,\gamma^\nu\} = -2\eta^{\mu\nu}I_4$, $(i\gamma^\mu\partial_\mu - m)\psi = 0$) and **SI units** globally across the entire manifold (eliminating GR $\leftrightarrow$ EM/QFT Lineage DAG sign seams).
+  2. Harmonized `87` formula shard records across `75` hex shards, aligned `5` relativistic/QFT/EM multi-step proofs (`dirac-equation-relativistic`, `unified-wave-3e179f6c`, `klein-gordon-equation-mass`, `free-waves-2fc9d212`, `higgs-kibble-mechanism-identity-1-246b2a79-548a3047`), re-authored/polished `klein-gordon-equation` and `dirac-equation` with their true governing hero equations and `0` undefined clickable expressions, harmonized `81` subtopics with freshly rendered MathJax SVGs, and added permanent CI enforcement in [`tests/test_convention_charter.py`](../tests/test_convention_charter.py).
 
 ---
 

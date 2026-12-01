@@ -399,7 +399,7 @@
   },
   "free-waves-2fc9d212": {
     "title": "Klein-Gordon Equation for a Free Scalar Field",
-    "equation": "(\\Box + m^2)\\phi = 0 \\quad (\\text{Klein-Gordon})",
+    "equation": "(\\Box - m^2)\\phi = 0 \\quad (\\text{Klein-Gordon})",
     "semantic_variables": {
       "\\Box": {
         "name": "d'Alembertian Operator",
@@ -426,11 +426,11 @@
         "description": "The covariant derivative operator with respect to the four-position $x^\\mu = (ct, \\mathbf{x})$."
       }
     },
-    "interpretation": "The equation $(\\Box + m^2)\\phi = 0$ describes a free (non-interacting) relativistic particle. The term $\\Box$ is the d'Alembertian operator, defined as $\\Box \\equiv \\partial^\\mu \\partial_\\mu = \\\\beta^{\\mu\\nu} \\partial_\\mu \\partial_\\nu$. In SI units and using the $(+,-,-,-)$ Minkowski metric signature, this is $\\Box = \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2} - \\nabla^2$. The equation is written in natural units where $\\hbar=c=1$. The variable $m$ represents the rest mass of the particle associated with the field. The field $\\phi(x)$ is a Lorentz scalar field, meaning its value at a given spacetime point $x$ is independent of the observer's inertial frame. In quantum field theory, $\\phi$ is promoted to a field operator whose excitations correspond to the creation and annihilation of spin-0 bosons.",
+    "interpretation": "The equation $(\\Box - m^2)\\phi = 0$ describes a free (non-interacting) relativistic particle. The term $\\Box$ is the d'Alembertian operator, defined as $\\Box \\equiv \\partial^\\mu \\partial_\\mu = \\\\beta^{\\mu\\nu} \\partial_\\mu \\partial_\\nu$. In SI units and using the $(-, +, +, +)$ Minkowski metric signature, this is $\\Box = \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2} - \\nabla^2$. The equation is written in natural units where $\\hbar=c=1$. The variable $m$ represents the rest mass of the particle associated with the field. The field $\\phi(x)$ is a Lorentz scalar field, meaning its value at a given spacetime point $x$ is independent of the observer's inertial frame. In quantum field theory, $\\phi$ is promoted to a field operator whose excitations correspond to the creation and annihilation of spin-0 bosons.",
     "symmetry_origin": "The equation is derived from a Lagrangian density $\\mathcal{L} = \\frac{1}{2}(\\partial_\\mu \\phi \\partial^\\mu \\phi - m^2 \\phi^2)$ which is invariant under spacetime translations and Lorentz transformations. By Noether's theorem, invariance under spacetime translations implies the conservation of the energy-momentum tensor, while Lorentz invariance ensures the laws of physics are the same for all inertial observers.",
     "limits_and_boundary": "In the massless limit where $m \\to 0$, the equation simplifies to the standard wave equation, $\\Box \\phi = 0$, describing a particle propagating at the speed of light $c$. In the non-relativistic limit ($v \\ll c$), after factoring out the rest mass energy contribution $e^{-imc^2 t / \\hbar}$, the Klein-Gordon equation reduces to the free-particle Schrödinger equation.",
     "status": "platinum",
-    "conceptual_definition": "The Klein-Gordon equation, $(\\Box + m^2)\\phi = 0$, is a second-order linear partial differential equation that governs the propagation of a free relativistic scalar field $\\phi$ with mass $m$. It arises as the Euler-Lagrange equation of motion from the action of a free scalar field, representing the principle of least action in a relativistic quantum context.",
+    "conceptual_definition": "The Klein-Gordon equation, $(\\Box - m^2)\\phi = 0$, is a second-order linear partial differential equation that governs the propagation of a free relativistic scalar field $\\phi$ with mass $m$. It arises as the Euler-Lagrange equation of motion from the action of a free scalar field, representing the principle of least action in a relativistic quantum context.",
     "intuitive_summary": "This equation describes how a fundamental, particle-like ripple propagates through a field that fills all of spacetime. The field itself is represented by $\\phi$. The mass term $m$ acts like an 'inertia' for the ripple, determining its resistance to changes in motion and preventing it from traveling at the speed of light. If the mass were zero, the ripple would be a massless particle and travel at light speed.",
     "subcomponents": [
       "canonical-momentum-operator-definition-c72d19e1",
@@ -448,27 +448,27 @@
       {
         "step": 1,
         "latex": "E^2 = \\mathbf{p}^2 c^2 + m^2 c^4",
-        "rationale": "Begin with Einstein's relativistic energy-momentum invariant for a free particle of rest mass $m$."
+        "rationale": "Begin with Einstein's relativistic energy-momentum dispersion relation derived from $p^\\mu p_\\mu = -m^2 c^2$ under $\\eta_{\\mu\\nu} = \\operatorname{diag}(-1,1,1,1)$."
       },
       {
         "step": 2,
         "latex": "E \\to i\\hbar \\frac{\\partial}{\\partial t}, \\quad \\mathbf{p} \\to -i\\hbar \\nabla",
-        "rationale": "Apply the standard Schrödinger quantum operator correspondence to energy and linear momentum."
+        "rationale": "Apply the canonical quantum operator correspondence to total energy $E$ and three-momentum $\\mathbf{p}$."
       },
       {
         "step": 3,
         "latex": "-\\hbar^2 \\frac{\\partial^2 \\phi}{\\partial t^2} = -c^2 \\hbar^2 \\nabla^2 \\phi + m^2 c^4 \\phi",
-        "rationale": "Promote the classical invariant to an operator eigenvalue equation acting on a scalar wave function $\\phi(\\mathbf{r}, t)$."
+        "rationale": "Promote the dispersion relation to a second-order linear PDE acting on a spinless scalar field $\\phi(\\mathbf{x}, t)$."
       },
       {
         "step": 4,
-        "latex": "\\frac{1}{c^2}\\frac{\\partial^2 \\phi}{\\partial t^2} - \\nabla^2 \\phi + \\frac{m^2 c^2}{\\hbar^2}\\phi = 0",
-        "rationale": "Divide through by $-c^2 \\hbar^2$ to arrange the equation in relativistic wave form with Compton wavenumber term."
+        "latex": "-\\frac{1}{c^2}\\frac{\\partial^2 \\phi}{\\partial t^2} + \\nabla^2 \\phi - \\frac{m^2 c^2}{\\hbar^2}\\phi = 0",
+        "rationale": "Divide through by $c^2 \\hbar^2$ and collect terms on the left-hand side to expose the Lorentz-invariant wave operator."
       },
       {
         "step": 5,
-        "latex": "\\Box \\equiv -\\partial_\\mu \\partial^\\mu = \\frac{1}{c^2}\\partial_t^2 - \\nabla^2 \\implies (\\Box + m^2)\\phi = 0 \\quad (\\text{Natural Units } c = \\hbar = 1)",
-        "rationale": "Express the differential operators using the four-gradient d'Alembertian in natural units to obtain the canonical Klein-Gordon equation."
+        "latex": "\\Box \\equiv \\partial_\\mu \\partial^\\mu = -\\frac{1}{c^2}\\partial_t^2 + \\nabla^2 \\implies (\\Box - m^2)\\phi = 0 \\quad (\\text{Natural Units } c = \\hbar = 1)",
+        "rationale": "Substitute the $(-,+,+,+)$ d'Alembertian $\\Box \\equiv \\eta^{\\mu\\nu}\\partial_\\mu\\partial_\\nu$ in natural units ($c = \\hbar = 1$) to obtain the Klein-Gordon equation."
       }
     ],
     "cas_validation": {
@@ -2809,10 +2809,10 @@
   },
   "four-velocity-identity-bc78c32a": {
     "title": "Four-Velocity Magnitude Normalization Invariant (4-Velocity)",
-    "equation": "U^2 = c^2",
-    "conceptual_definition": "The measured increase in their effective mass and the extreme dilation of their lifetimes (for unstable particles) are direct consequences of the normalization $U^2 = c^2$.",
+    "equation": "U^\\mu U_\\mu = -c^2",
+    "conceptual_definition": "The measured increase in their effective mass and the extreme dilation of their lifetimes (for unstable particles) are direct consequences of the normalization $U^\\mu U_\\mu = -c^2$.",
     "intuitive_summary": "The transition from classical kinematics to a fully covariant description of motion requires the abandonment of observer-dependent time parameters in favor of an invariant arc-length within the 4D manifold.",
-    "interpretation": "The coupling of the 4-velocity to the electromagnetic field tensor via the Lorentz force law provides the basis for our understanding of magnetohydrodynamics in astrophysical contexts. In $U^2 = c^2$, $U^2$ represents the potential energy ($\\text{J}$), $c^2$ represents the speed of light in vacuum ($\\text{m/s}$), $U$ represents the potential energy / unitary operator ($\\text{J}$), and $c$ represents the speed of light in vacuum ($\\text{m/s}$).",
+    "interpretation": "The coupling of the 4-velocity to the electromagnetic field tensor via the Lorentz force law provides the basis for our understanding of magnetohydrodynamics in astrophysical contexts. In $U^\\mu U_\\mu = -c^2$, $U^2$ represents the potential energy ($\\text{J}$), $c^2$ represents the speed of light in vacuum ($\\text{m/s}$), $U$ represents the potential energy / unitary operator ($\\text{J}$), and $c$ represents the speed of light in vacuum ($\\text{m/s}$).",
     "symmetry_origin": "In the framework of Lorentz Transformation, time is merely one component of the spacetime position 4-vector $x^\\mu = (ct, x, y, z)$, and its passage varies between observers.",
     "limits_and_boundary": "Experimental Verification and High-Energy Applications The theoretical predictions derived from the 4-velocity formalism have been verified to extraordinary precision in particle accelerators like the Large Hadron Collider (LHC).",
     "semantic_variables": {

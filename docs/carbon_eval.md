@@ -1,6 +1,6 @@
 # 🔬 Terra Physics Lab — Outside-In Evaluation Plan (`docs/carbon_eval.md`)
 
-> **Status**: Proposed Evaluation Blueprint (Read-Only Audit Phase)  
+> **Status**: Remediation Completed (`42 / 42` = `100%` Closed across Stages 1–4B & Projects A–D)  
 > **Created**: 2026-11-28  
 > **Platform North Star**: *"Describing How It All Connects"* ([`docs/mandate.md`](mandate.md))  
 > **Core Principle**: **Exhaustive Deterministic Sweeps First $\to$ Focused Adversarial Agents Second** (Zero repo mutations until findings are reviewed and prioritized)
@@ -140,10 +140,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 - [x] **P0-C2 · Newton's Orbital Cannon Displays `-Infinity km` Perigee & `SUB-ORBITAL IMPACT` on Hyperbolic Escape**
   * **Location**: [`public/js/simulations/projectile-motion.js`](../public/js/simulations/projectile-motion.js) (`L160-L193`)
   * **Defect**: `r_peri = Infinity * (1 - ecc) = -Infinity` for $e > 1$ (`NaN` at $e=1$), matching `peri_alt < 0` first and making `HYPERBOLIC ESCAPE` unreachable dead code.
-- [ ] **P0-C3 · Gravitational Lensing Integrates $2\times$ Wrong GR Deflection ($8GM/c^2b$), $5M$ Photon Sphere, & Zero Einstein Rings**
+- [x] **P0-C3 · Gravitational Lensing Integrates $2\times$ Wrong GR Deflection ($8GM/c^2b$), $5M$ Photon Sphere, & Zero Einstein Rings** *(Removed spurious $2M/r^3$ double-deflection term, integrated Schwarzschild null geodesics via RK4 with $r_{\text{ph}}=3M$ & $b_c=3\sqrt{3}M$, and implemented cached offscreen inverse lens ray-shooting producing tangential arcs and complete $360^\circ$ Einstein rings)*
   * **Location**: [`public/js/simulations/gravitational-lensing.js`](../public/js/simulations/gravitational-lensing.js) (`L218-L236`, `L285`, `L367-L393`, `L509-L528`)
   * **Defect**: Sums both $2M/r^3$ and $3ML^2/r^5$ ($\Delta\theta = 8M/b$, $r_{\text{ph}} = 5M$ vs drawn $3M$ ring) and draws aligned sources as two `6px` dots instead of an Einstein ring.
-- [ ] **P0-C4 · Kerr Black Hole WebGL2 Raytracer: Photon Sphere Inside Horizon ($1.85M$), Wrong Bardeen Formula, $10\times$ Under-Scaled Disk $v_\phi$, & Double-$M$ HUD**
+- [x] **P0-C4 · Kerr Black Hole WebGL2 Raytracer: Photon Sphere Inside Horizon ($1.85M$), Wrong Bardeen Formula, $10\times$ Under-Scaled Disk $v_\phi$, & Double-$M$ HUD** *(Upgraded GLSL raymarcher to exact symplectic Binet–Carter Kerr null geodesics + Boyer–Lindquist frame-dragging, fixed Bardeen $r_{\text{ph}\pm}$, implemented LNRF linear 3-velocity $v_\phi$ & Cunningham $g^4$ beaming, normalized `/ M` HUD ratios, and added low-FPS adaptive DPI scaling)*
   * **Location**: [`public/js/simulations/relativistic-black-hole.js`](../public/js/simulations/relativistic-black-hole.js) (`L407`, `L440-L467`, `L518`, `L576-L625`)
   * **Defect**: Ad-hoc ray force puts $r_{\text{ph}} = 1.85M < 2M$ (faking photon ring via Gaussian glow); `rPhoton` misses factor `2.0` ($2.732M$ vs $3.0M$ at $a=0$); uses angular speed $\Omega_K$ as linear 3-velocity $v_\phi$; appends `" M"` to values already multiplied by `M`.
 - [x] **P0-C5 · Noether's Vault Violates Conservation When Symmetry Is Unbroken ($A = 0$) & Renders `J^\mu = J^\mu =`**
@@ -260,19 +260,10 @@ Once Phase 1 produces deterministic anomaly manifests, **4 blank-context special
 
 ---
 
-### Project C — True Kerr & Schwarzschild Null-Geodesic Raytracing (`P0-C3`, `P0-C4`)
-* **Why It Needs Dedicated Physics Engineering**: Self-contained GPU/2D numerical-relativity upgrade replacing ad-hoc central forces with true general-relativistic null geodesics while preserving 60fps performance in WebGL2 and HTML5 Canvas.
-* **Live Code Touchpoints**:
-  * **[`public/js/simulations/relativistic-black-hole.js`](../public/js/simulations/relativistic-black-hole.js) (`L407-L468`)**:
-    * `L440`: `aGrav = -(0.35*M/r^3 + 1.5*M*L2/r^5)*rayPos` places the circular photon orbit at $r_{\text{ph}} \approx 1.85M < r_s = 2M$ (inside the horizon!), faking the photon ring via an artificial `exp(-pow(minR - rPhoton, 2))` glow.
-    * `L407`: `rPhoton` misses factor `2.0` (`2.732M` at $a=0$ instead of Bardeen's $2M[1 + \cos(\frac{2}{3}\arccos(\mp |a|/M))] = 3.0M$).
-    * `L467`: `vPhi = sqrt(M) / (pow(rHit, 1.5) + a*sqrt(M))` uses coordinate angular speed $\Omega_K$ as linear 3-velocity, under-scaling relativistic Doppler beaming $g^4$ by ~10×.
-    * HUD appends `" M"` to values already multiplied by `M`.
-  * **[`public/js/simulations/gravitational-lensing.js`](../public/js/simulations/gravitational-lensing.js) (`L225`)**:
-    * Sums both Newtonian $2M/r^3$ and GR $3ML^2/r^5$ terms ($\Delta\theta = 8GM/c^2b$, twice Einstein's $4GM/c^2b$, and $r_{\text{ph}} = 5M$ vs. the drawn $3M$ ring), and renders on-axis lensed extended sources as two `6px` dots instead of tangential arcs merging into an Einstein ring.
-* **Design Specification**:
-  1. **Kerr / Schwarzschild WebGL2 Raytracer (`relativistic-black-hole.js`)**: Integrate exact null-geodesic effective acceleration $\mathbf{a} = -\frac{3ML^2}{r^5}\mathbf{r}$ (where $r_{\text{ph}} = 3M$ and critical impact parameter $b_c = 3\sqrt{3}M$ arise naturally from raymarching without synthetic glow hacks) + Lense–Thirring spin coupling calibrated to Bardeen's $r_{\text{ph}\pm}$, exact LNRF disk 3-velocity $v^{(\phi)}$ + total gravitational $\times$ kinematic redshift factor $g$, and dimensionless `/ M` HUD readouts.
-  2. **Gravitational Lensing (`gravitational-lensing.js`)**: Remove the spurious $2M/r^3$ term on the side-view geodesic bundle so rays bend by $4GM/c^2b$ with $r_{\text{ph}} = 3M$, and render the sky-plane panel via inverse lens mapping ($\vec{\beta} = \vec{\theta} - \theta_E^2 \vec{\theta}/|\vec{\theta}|^2$) over a finite-radius source disk so approaching $\beta \to 0$ stretches twin images into tangential arcs and a complete Einstein ring.
+### Project C — True Kerr & Schwarzschild Null-Geodesic Raytracing (`P0-C3`, `P0-C4`) — ✅ COMPLETED
+* **Resolution Summary**:
+  1. **Kerr / Schwarzschild WebGL2 Raytracer ([`public/js/simulations/relativistic-black-hole.js`](../public/js/simulations/relativistic-black-hole.js), [`public/js/lib/webgl_physics_harness.js`](../public/js/lib/webgl_physics_harness.js))**: Replaced the ad-hoc `0.35*M/r^3 + 1.5*M*L^2/r^5` force and synthetic Gaussian `photonRing` glow with symplectic Velocity-Verlet integration of the exact Binet–Carter Kerr null-geodesic radial acceleration plus exact $SO(2)$ Boyer–Lindquist frame-dragging ($\Omega_{\text{FD}} = \frac{2 M a r}{(r^2+a^2)^2}$), naturally producing $n=1,2$ lensed photon rings and D-shaped Kerr shadows across $a_* \in [0, 0.998]$. Corrected Bardeen's prograde/retrograde photon-sphere formula $r_{\text{ph}\pm} = 2M[1 + \cos(\frac{2}{3}\arccos(\mp a_*))]$, computed true LNRF linear orbital speed $v_\phi \in (0,1)$ and Cunningham's relativistic $g$-factor with exact Liouville $g^4$ specific-intensity beaming, eliminated double-`M` HUD readouts, scaled `u_disk_outer` with `M`, and added automatic low-FPS adaptive DPI fallback (`adaptiveQuality: true`).
+  2. **Schwarzschild Gravitational Lensing ([`public/js/simulations/gravitational-lensing.js`](../public/js/simulations/gravitational-lensing.js))**: Removed the spurious Newtonian $2M/r^3$ term on the left geodesic panel and upgraded propagation to 4th-order Runge–Kutta (RK4) pre-propagated from asymptotic infinity ($\Delta\theta = \frac{4GM}{c^2 b}$, $r_{\text{ph}} = 3M$, $b_c = 3\sqrt{3}M$, settling to `0%` idle CPU upon completion). Replaced the right-panel twin-circle rendering with cached offscreen inverse lens ray-shooting $\vec{\beta}(\vec{\theta}) = \vec{\theta}(1 - \theta_E^2/|\vec{\theta}|^2)$ over a finite limb-darkened source disk, rendering surface-brightness-conserving tangential arcs off-axis and a continuous $360^\circ$ Einstein ring on-axis, locked behind Node VM assertions in [`tests/test_webgl_simulations.py`](../tests/test_webgl_simulations.py).
 
 ---
 

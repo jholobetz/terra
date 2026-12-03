@@ -1295,7 +1295,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/universe_graph', [
             'title' => "Physics Universe Graph - Mathematical Lineage & Derivations",
-            'meta_description' => 'Interactive directed acyclic graph mapping mathematical derivations and foundational axioms across 15,583 physics formulas and 12 domains.'
+            'meta_description' => 'Interactive directed acyclic graph mapping mathematical derivations and foundational axioms across 15,584 physics formulas and 12 domains.',
+            'extra_css' => ['/css/universe_graph.css']
         ]);
     }
 

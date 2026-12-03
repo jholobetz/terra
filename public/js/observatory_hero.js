@@ -25,7 +25,7 @@
             telemetry: [
                 { label: 'Singularity Spin (a/M)', id: 'telem-1', val: '0.94' },
                 { label: 'Event Horizon (r₊)', id: 'telem-2', val: '1.34 M' },
-                { label: 'Photon Sphere (r_ph)', id: 'telem-3', val: '2.05 M' },
+                { label: 'Photon Sphere (r_ph)', id: 'telem-3', val: '1.42 M' },
                 { label: 'Max Doppler Boost (g⁴)', id: 'telem-4', val: '5.2×' }
             ],
             launchText: 'Launch Full Kerr WebGL Sandbox →'

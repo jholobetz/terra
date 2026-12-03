@@ -53,8 +53,8 @@ def test_simulations_observatory_php_rendering():
     // Check essential elements
     $must_contain = [
         'The Simulations Observatory',
-        'Phenomenological Observatory',
-        'Looking for Analytical Symmetries or Symbolic CAS Proofs',
+        'real-time numerical solvers',
+        'Lab Tools Cockpit',
         'observatory-hero-section',
         'observatory-hero-canvas',
         'hero-preset-btn',
@@ -148,7 +148,7 @@ def test_elevated_simulations():
     // Check projectile-motion page
     ob_start();
     $controller->viewSimulation('projectile-motion');
-    $pm_html = ob_get_clean();
+    $pm_html = html_entity_decode(ob_get_clean(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     if (strpos($pm_html, "Newton's Orbital Cannon & Escape Trajectories") === false) {
         echo 'Missing Newton Orbital Cannon in page';
         exit(2);

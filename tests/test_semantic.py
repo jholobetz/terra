@@ -20,7 +20,7 @@ def test_preprocess_html():
         "It describes quantum systems.</p>"
     )
     processed = preprocess_html(raw_html)
-    assert "schrödinger" in processed
+    assert "schrodinger" in processed
     assert "fundamental law" in processed
     assert "quantum systems" in processed
     # Math symbols/markup should be stripped

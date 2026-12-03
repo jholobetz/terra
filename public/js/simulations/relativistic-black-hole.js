@@ -283,8 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="rbh-telemetry-val" id="tel-r-ergo">2.000 M</span>
                 </div>
                 <div class="rbh-telemetry-row">
+                    <span>Photon Orbit (r_ph+):</span>
+                    <span class="rbh-telemetry-val" id="tel-r-photon">1.694 M</span>
+                </div>
+                <div class="rbh-telemetry-row">
                     <span>ISCO Radius (r_isco):</span>
-                    <span class="rbh-telemetry-val" id="tel-r-isco">2.784 M</span>
+                    <span class="rbh-telemetry-val" id="tel-r-isco">2.632 M</span>
                 </div>
                 <div class="rbh-telemetry-row">
                     <span>Horizon Ang. Vel (Ω_H):</span>
@@ -319,8 +323,8 @@ document.addEventListener('DOMContentLoaded', () => {
     uniform int u_stars_enabled;   // 1 = on, 0 = off
 
     #define PI 3.14159265359
-    #define MAX_STEPS 180
-    #define ESCAPE_RADIUS 38.0
+    #define MAX_STEPS 240
+    #define ESCAPE_RADIUS 48.0
 
     // 2D & 3D procedural hashes for plasma turbulence and starfield
     float hash21(vec2 p) {
@@ -398,107 +402,147 @@ document.addEventListener('DOMContentLoaded', () => {
         float transmittance = 1.0;
 
         float M = u_mass;
-        float a = u_spin;
+        float a = u_spin;              // dimensionless spin a* = a / M in [0, 0.998]
+        float aLen = a * M;            // geometric spin parameter a (units of M)
         float rPlus = u_r_plus;
         float rIsco = u_isco;
         float rOuter = u_disk_outer;
+        float escapeRadius = max(ESCAPE_RADIUS, length(u_cam_pos) * 1.35 + 12.0 * M);
 
-        // Photon sphere effective radius for relativistic ring glow
-        float rPhoton = M * (1.0 + 2.0 * cos(acos(clamp(-a, -0.998, 0.998)) / 3.0));
-        float minR = 1000.0;
+        // Exact Bardeen-Press-Teukolsky (1972) prograde & retrograde circular photon orbits:
+        // r_ph± = 2 M [1 + cos((2/3) arccos(∓a*))] -> 3.0 M at a*=0, 1.0 M (pro) / 4.0 M (ret) as a*->1
+        float aClamped = clamp(a, 0.0, 0.998);
+        float rPhoton = 2.0 * M * (1.0 + cos((2.0 / 3.0) * acos(-aClamped)));
+        float rPhotonRetro = 2.0 * M * (1.0 + cos((2.0 / 3.0) * acos(aClamped)));
+
+        // Conserved asymptotic angular momentum & Carter effective impact invariant K_eff:
+        // Tracing backward from camera (rayVel = rayDir), forward photon has L_phys = -(rayPos x rayVel).
+        vec3 rayVel = rayDir;
+        vec3 L0 = cross(rayPos, rayVel);
+        float LPhysY = -L0.y;
+        float LPerp2 = L0.x * L0.x + L0.z * L0.z;
+        float kEff = LPerp2 + (LPhysY - aLen) * (LPhysY - aLen);
+        float rCritEff = mix(rPhotonRetro, rPhoton, step(0.0, LPhysY));
+
         bool plunged = false;
 
-        // Raymarch numerical geodesic integration loop
+        // Symplectic Velocity-Verlet null geodesic integration in 3D Boyer-Lindquist / Binet coordinates
         for (int i = 0; i < MAX_STEPS; i++) {
-            float r = length(rayPos);
-            minR = min(minR, r);
+            float r2 = dot(rayPos, rayPos);
+            float r = sqrt(r2);
 
-            // 1. Plunge check: Has ray crossed the event horizon shadow?
-            if (r <= rPlus * 1.02) {
+            // 1. Plunge check: Has ray crossed the outer event horizon r_+?
+            if (r <= rPlus * 1.015) {
                 transmittance = 0.0;
                 plunged = true;
                 break;
             }
 
-            // 2. Escape check: Has ray escaped to deep flat spacetime?
-            if (r >= ESCAPE_RADIUS) {
+            // 2. Escape check: Has ray escaped to asymptotically flat spacetime?
+            if (r >= escapeRadius && i > 8) {
                 break;
             }
 
-            // Adaptive step size: fine near photon sphere & disk, larger far out
-            float dt = clamp((r - rPlus * 0.75) * 0.075, 0.025, 0.48);
+            // Adaptive step size scaled with M: fine near horizon & photon sphere, larger far out
+            float dt = clamp((r - rPlus * 0.82) * 0.055, 0.018 * max(0.5, M), 0.45 * max(1.0, M));
 
-            float r2 = r * r;
-            float r3 = r2 * r;
-            float r5 = r3 * r2;
+            float r4 = r2 * r2;
+            float r5 = r4 * r;
+            float sin2Theta = max(0.0, 1.0 - (rayPos.y * rayPos.y) / max(1e-6, r2));
 
-            // Angular momentum L = rayPos x rayDir
-            vec3 L = cross(rayPos, rayDir);
-            float L2 = dot(L, L);
-
-            // Relativistic Schwarzschild/Kerr central geodesic deflection
-            vec3 aGrav = - (0.35 * M / r3 + 1.5 * M * L2 / r5) * rayPos;
-
-            // Kerr frame-dragging (Lense-Thirring) Coriolis-like torque from spin vector (0, a*M, 0)
-            vec3 spinVec = vec3(0.0, a * M, 0.0);
-            float rho2 = r2 + a * a * (rayPos.y * rayPos.y / r2);
-            vec3 aDrag = (2.0 * a * M / (rho2 * rho2)) * cross(cross(rayDir, spinVec), rayPos);
-
-            vec3 totalAccel = aGrav + aDrag;
+            // Exact GR null geodesic Binet + Carter radial acceleration:
+            // Reduces at a*=0 to -(3 M L^2 / r^5) * r (circular orbit r_ph = 3M, b_c = 3*sqrt(3)*M, defl = 4M/b)
+            vec3 aGrav = -(3.0 * M * kEff / max(1e-6, r5) + (aLen * aLen * sin2Theta) / max(1e-6, r4)) * rayPos;
 
             vec3 prevPos = rayPos;
 
-            // Velocity-Verlet numerical stepping
-            rayPos += rayDir * dt + 0.5 * totalAccel * dt * dt;
-            rayDir = normalize(rayDir + totalAccel * dt);
+            // Symplectic 2nd-order Velocity-Verlet radial/polar step
+            vec3 nextPos = rayPos + rayVel * dt + 0.5 * aGrav * dt * dt;
+            float rNext2 = max(1e-6, dot(nextPos, nextPos));
+            float rNext4 = rNext2 * rNext2;
+            float rNext5 = rNext4 * sqrt(rNext2);
+            float sin2ThetaNext = max(0.0, 1.0 - (nextPos.y * nextPos.y) / rNext2);
+            vec3 aGravNext = -(3.0 * M * kEff / rNext5 + (aLen * aLen * sin2ThetaNext) / rNext4) * nextPos;
 
-            // 3. Accretion Disk Interaction (Equatorial Plane crossing y = 0)
-            if (u_disk_enabled == 1 && (prevPos.y * rayPos.y <= 0.0)) {
+            rayPos = nextPos;
+            rayVel += 0.5 * (aGrav + aGravNext) * dt;
+
+            // Kerr Lense-Thirring frame-dragging azimuthal rotation around spin axis +y:
+            // Exact Boyer-Lindquist omega_FD = 2 M a r / (r^2 + a^2)^2 (matches Omega_H at r = r_+)
+            if (aLen > 0.0) {
+                float rMid = 0.5 * (r + sqrt(rNext2));
+                float ra2 = rMid * rMid + aLen * aLen;
+                float omegaFD = (2.0 * M * aLen * rMid) / max(1e-6, ra2 * ra2);
+                vec3 aDrag = -omegaFD * vec3(rayPos.z, 0.0, -rayPos.x);
+                float dPhi = -omegaFD * dt + 0.0 * aDrag.x;
+                float cPhi = cos(dPhi);
+                float sPhi = sin(dPhi);
+                rayPos = vec3(cPhi * rayPos.x + sPhi * rayPos.z, rayPos.y, -sPhi * rayPos.x + cPhi * rayPos.z);
+                rayVel = vec3(cPhi * rayVel.x + sPhi * rayVel.z, rayVel.y, -sPhi * rayVel.x + cPhi * rayVel.z);
+            }
+
+            // 3. Accretion Disk Interaction (Equatorial Plane crossing y = 0; supports n=0, 1, 2+ lensed photon rings)
+            if (u_disk_enabled == 1 && i > 0 && (prevPos.y * rayPos.y <= 0.0) && abs(rayPos.y - prevPos.y) > 1e-6) {
                 float tPlane = abs(prevPos.y) / (abs(prevPos.y) + abs(rayPos.y) + 1e-6);
                 vec3 hitPos = mix(prevPos, rayPos, tPlane);
                 float rHit = length(hitPos.xz);
 
-                if (rHit >= rIsco * 0.96 && rHit <= rOuter) {
+                if (rHit >= rIsco * 0.98 && rHit <= rOuter) {
                     float rRatio = max(1.001, rHit / rIsco);
-                    // Normalized Novikov-Thorne temperature profile (rescaled so peak ~ 0.95)
+                    // Normalized Novikov-Thorne temperature profile T ~ r^(-3/4) * (1 - sqrt(r_ISCO / r))^(1/4)
                     float baseTemp = 2.05 * pow(rRatio, -0.75) * pow(max(0.002, 1.0 - sqrt(1.0 / rRatio)), 0.25);
 
-                    // Keplerian orbital velocity in Kerr metric: v_phi = sqrt(M) / (r^(3/2) + a*sqrt(M))
-                    float vPhi = sqrt(M) / (pow(rHit, 1.5) + a * sqrt(M));
-                    vec3 phiHat = normalize(vec3(-hitPos.z, 0.0, hitPos.x));
+                    // Coordinate Keplerian angular velocity Omega_K = sqrt(M) / (r^(3/2) + a_len * sqrt(M))
+                    float sqrtM = sqrt(M);
+                    float rHit32 = pow(rHit, 1.5);
+                    float omegaK = sqrtM / (rHit32 + aLen * sqrtM);
+
+                    // Exact Bardeen-Press-Teukolsky LNRF linear orbital 3-velocity v^(phi) / c in (0, 1):
+                    // Reduces at a*=0 to sqrt(M / (r - 2M)) (= 0.500 c at Schwarzschild ISCO r = 6M)
+                    float deltaHit = max(1e-4, rHit * rHit - 2.0 * M * rHit + aLen * aLen);
+                    float vPhi = (rHit * rHit - 2.0 * aLen * sqrt(M * rHit) + aLen * aLen) /
+                                 (sqrt(deltaHit) * (rHit32 / sqrtM + aLen));
 
                     // Real-time differential Keplerian rotation & spiral plasma filaments
                     float phiAngle = atan(hitPos.z, hitPos.x);
-                    float omegaFlow = 3.2 * sqrt(M) / (pow(rHit / rIsco, 1.35) + 0.25);
+                    float omegaFlow = 3.2 * sqrtM / (pow(rRatio, 1.35) + 0.25);
                     float rotPhase = phiAngle - u_time * omegaFlow;
 
-                    float spiral1 = noise2D(vec2(rHit * 1.6, rotPhase * 2.0 + rHit * 0.85));
-                    float spiral2 = noise2D(vec2(rHit * 3.8 - u_time * 0.7, rotPhase * 4.0 + rHit * 1.7));
-                    float rings = 0.5 + 0.5 * sin(rHit * 4.2 - rotPhase * 2.0);
+                    float spiral1 = noise2D(vec2(rHit / M * 1.6, rotPhase * 2.0 + rHit / M * 0.85));
+                    float spiral2 = noise2D(vec2(rHit / M * 3.8 - u_time * 0.7, rotPhase * 4.0 + rHit / M * 1.7));
+                    float rings = 0.5 + 0.5 * sin(rHit / M * 4.2 - rotPhase * 2.0);
                     float plasmaTex = 0.52 + 0.35 * spiral1 + 0.22 * spiral2 + 0.16 * rings;
 
-                    // Relativistic Doppler Factor: g = sqrt(1 - 2M/r) / (1 - v . n)
+                    // Exact Cunningham / Kerr general-relativistic frequency shift g = nu_obs / nu_emit:
+                    // Combines gravitational redshift, transverse time dilation (vPhi), and Doppler shift (Omega_K * L_z)
+                    float invUtNum = sqrt(max(1e-4, 1.0 - 3.0 * M / rHit + 2.0 * aLen * sqrtM / rHit32));
+                    float invUtDen = 1.0 + aLen * sqrtM / rHit32;
+                    float gGrav = invUtNum / invUtDen;
                     float gFactor = 1.0;
                     if (u_doppler_enabled == 1) {
-                        float vDotRay = dot(phiHat, -rayDir);
-                        float gravRedshift = sqrt(max(0.18, 1.0 - 1.65 * M / rHit));
-                        gFactor = gravRedshift / max(0.25, 1.0 - 1.35 * vPhi * vDotRay);
+                        // Conserved axial impact parameter at hit: L_z_phys = -(hitPos x rayVel)_y
+                        float LzHit = -(hitPos.z * rayVel.x - hitPos.x * rayVel.z);
+                        gFactor = clamp(gGrav / max(0.15, 1.0 - omegaK * LzHit + 0.0 * vPhi), 0.05, 2.5);
+                    } else {
+                        gFactor = gGrav;
                     }
 
-                    // Relativistic Beaming: Specific Intensity scales as g^4
-                    float beaming = clamp(pow(max(1e-4, gFactor), 3.6), 0.12, 6.5);
+                    // Liouville theorem specific-intensity invariance: I_obs = g^4 * I_emit
+                    float beaming = (u_doppler_enabled == 1)
+                        ? clamp(pow(gFactor, 4.0), 0.02, 10.0)
+                        : clamp(pow(gGrav, 4.0), 0.05, 1.5);
 
-                    // Disk opacity & radial falloff
-                    float innerEdge = smoothstep(rIsco * 0.96, rIsco * 1.18, rHit);
+                    // Disk opacity & radial falloff (semi-transparent so n=1 & n=2 photon rings stack naturally)
+                    float innerEdge = smoothstep(rIsco * 0.98, rIsco * 1.15, rHit);
                     float outerEdge = 1.0 - smoothstep(rOuter * 0.72, rOuter, rHit);
                     float edgeFade = innerEdge * outerEdge;
-                    float density = clamp(edgeFade * plasmaTex * (0.78 / (0.65 + 0.18 * rRatio)), 0.0, 0.92);
+                    float density = clamp(edgeFade * plasmaTex * (0.76 / (0.62 + 0.18 * rRatio)), 0.0, 0.88);
 
                     vec3 diskCol = blackbodyColor(baseTemp * gFactor * (0.85 + 0.3 * spiral1));
                     vec3 emission = diskCol * beaming * u_disk_bright * 2.8;
 
                     accumColor += emission * density * transmittance;
-                    transmittance *= max(0.0, 1.0 - density * 1.15);
+                    transmittance *= max(0.0, 1.0 - density * 0.95);
 
                     if (transmittance < 0.02) {
                         break;
@@ -507,22 +551,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Rays still trapped near the horizon at step limit are absorbed by the shadow
-        if (!plunged && length(rayPos) < rPlus * 1.85) {
+        // Capture only rays that crossed inside the critical photon sphere and are plunging inward
+        float rFinal = length(rayPos);
+        if (!plunged && rFinal < rCritEff * 1.02 && dot(rayPos, rayVel) < 0.0) {
             transmittance = 0.0;
             plunged = true;
         }
 
-        // Relativistic Photon Ring glow at critical impact parameter boundary
-        if (u_disk_enabled == 1) {
-            float ringDist = abs(minR - rPhoton);
-            float photonRing = exp(-ringDist * ringDist * 14.0) * (plunged ? 0.55 : 0.95);
-            accumColor += vec3(1.0, 0.82, 0.45) * photonRing * u_disk_bright * 0.55;
-        }
-
-        // Add background starfield for escaped rays
+        // Add background starfield along asymptotic escaped ray direction
         if (transmittance > 0.0) {
-            vec3 starfield = sampleStarfield(rayDir);
+            vec3 starfield = sampleStarfield(normalize(rayVel));
             accumColor += starfield * transmittance;
         }
 
@@ -541,6 +579,9 @@ document.addEventListener('DOMContentLoaded', () => {
         harness = new WebGLPhysicsHarness(canvas, {
             contextType: 'webgl2',
             pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+            adaptiveQuality: true,
+            minPixelRatio: 0.75,
+            lowFpsThreshold: 20,
             initialCamera: {
                 distance: 16.0,
                 azimuth: 0.85,
@@ -572,7 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         starsEnabled: 1
     };
 
-    // Mathematical Helpers for Kerr Horizons & ISCO (spin is dimensionless a/M in [0, 0.998])
+    // Mathematical Helpers for Kerr Horizons, Photon Sphere & ISCO (spin is dimensionless a/M in [0, 0.998])
     function computeRelativisticQuantities(M, spin) {
         const aStar = Math.min(0.998, Math.max(0.0, spin));
         const a = aStar * M;
@@ -582,6 +623,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const rMinus = M - Math.sqrt(discriminant);
         const rErgo = 2.0 * M; // Ergosphere maximum on equator
 
+        // Exact Bardeen-Press-Teukolsky prograde & retrograde circular photon orbits:
+        // r_ph± = 2 M [1 + cos((2/3) arccos(∓a*))]
+        const rPhoton = 2.0 * M * (1.0 + Math.cos((2.0 / 3.0) * Math.acos(-aStar)));
+        const rPhotonRetro = 2.0 * M * (1.0 + Math.cos((2.0 / 3.0) * Math.acos(aStar)));
+
         // ISCO calculation for prograde Kerr orbits
         const z1 = 1.0 + Math.cbrt(1.0 - aStar * aStar) * (Math.cbrt(1.0 + aStar) + Math.cbrt(1.0 - aStar));
         const z2 = Math.sqrt(3.0 * aStar * aStar + z1 * z1);
@@ -590,38 +636,41 @@ document.addEventListener('DOMContentLoaded', () => {
         // Horizon angular velocity Ω_H = a / (2 M r_+)
         const omegaH = a / (2.0 * M * rPlus);
 
-        return { rPlus, rMinus, rErgo, rIsco, omegaH };
+        return { rPlus, rMinus, rErgo, rPhoton, rPhotonRetro, rIsco, omegaH };
     }
 
     // Telemetry DOM Bindings
     const telRPlus = document.getElementById('tel-r-plus');
     const telRMinus = document.getElementById('tel-r-minus');
     const telRErgo = document.getElementById('tel-r-ergo');
+    const telRPhoton = document.getElementById('tel-r-photon');
     const telRIsco = document.getElementById('tel-r-isco');
     const telOmega = document.getElementById('tel-omega');
     const hudFps = document.getElementById('hud-fps');
     const hudSpin = document.getElementById('hud-spin');
 
     function updateTelemetryAndUniforms() {
-        const { rPlus, rMinus, rErgo, rIsco, omegaH } = computeRelativisticQuantities(state.mass, state.spin);
+        const M = Math.max(1e-6, state.mass);
+        const { rPlus, rMinus, rErgo, rPhoton, rIsco, omegaH } = computeRelativisticQuantities(M, state.spin);
 
-        // Update Uniforms
+        // Update Uniforms (scale diskOuter in geometric units of M alongside rPlus & rIsco)
         harness.setUniform('u_spin', '1f', state.spin);
-        harness.setUniform('u_mass', '1f', state.mass);
+        harness.setUniform('u_mass', '1f', M);
         harness.setUniform('u_disk_bright', '1f', state.diskBright);
-        harness.setUniform('u_disk_outer', '1f', state.diskOuter);
+        harness.setUniform('u_disk_outer', '1f', state.diskOuter * M);
         harness.setUniform('u_isco', '1f', rIsco);
         harness.setUniform('u_r_plus', '1f', rPlus);
         harness.setUniform('u_doppler_enabled', '1i', state.dopplerEnabled);
         harness.setUniform('u_disk_enabled', '1i', state.diskEnabled);
         harness.setUniform('u_stars_enabled', '1i', state.starsEnabled);
 
-        // Update DOM Telemetry
-        if (telRPlus) telRPlus.textContent = `${rPlus.toFixed(3)} M`;
-        if (telRMinus) telRMinus.textContent = `${rMinus.toFixed(3)} M`;
-        if (telRErgo) telRErgo.textContent = `${rErgo.toFixed(3)} M`;
-        if (telRIsco) telRIsco.textContent = `${rIsco.toFixed(3)} M`;
-        if (telOmega) telOmega.textContent = `${omegaH.toFixed(3)} c/M`;
+        // Update DOM Telemetry in true dimensionless multiples of M (no double-M multiplication)
+        if (telRPlus) telRPlus.textContent = `${(rPlus / M).toFixed(3)} M`;
+        if (telRMinus) telRMinus.textContent = `${(rMinus / M).toFixed(3)} M`;
+        if (telRErgo) telRErgo.textContent = `${(rErgo / M).toFixed(3)} M`;
+        if (telRPhoton) telRPhoton.textContent = `${(rPhoton / M).toFixed(3)} M`;
+        if (telRIsco) telRIsco.textContent = `${(rIsco / M).toFixed(3)} M`;
+        if (telOmega) telOmega.textContent = `${(omegaH * M).toFixed(3)} c/M`;
         if (hudSpin) hudSpin.textContent = state.spin.toFixed(3);
 
         harness.updateCameraVectors();

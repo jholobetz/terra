@@ -52,7 +52,10 @@
                 depth: false,
                 preserveDrawingBuffer: true,
                 targetFps: 30,
-                pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                pixelRatio: Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2),
+                adaptiveQuality: false,
+                minPixelRatio: 0.75,
+                lowFpsThreshold: 20,
                 cameraEnabled: true
             }, options);
 
@@ -544,15 +547,17 @@
                 onPointerDown(e.clientX, e.clientY);
             });
 
-            window.addEventListener('mousemove', (e) => {
-                onPointerMove(e.clientX, e.clientY);
-            });
+            if (typeof window !== 'undefined') {
+                window.addEventListener('mousemove', (e) => {
+                    onPointerMove(e.clientX, e.clientY);
+                });
 
-            window.addEventListener('mouseup', () => {
-                if (this.mouseState.isDown) {
-                    onPointerUp();
-                }
-            });
+                window.addEventListener('mouseup', () => {
+                    if (this.mouseState.isDown) {
+                        onPointerUp();
+                    }
+                });
+            }
 
             // Wheel / Zoom Event
             canvas.addEventListener('wheel', (e) => {
@@ -606,7 +611,7 @@
                     this.resize();
                 });
                 this.resizeObserver.observe(this.canvas.parentElement || this.canvas);
-            } else {
+            } else if (typeof window !== 'undefined') {
                 window.addEventListener('resize', () => this.resize());
             }
         }
@@ -768,6 +773,25 @@
                 const sum = this._fpsHistory.reduce((a, b) => a + b, 0);
                 this.fps = Math.round(sum / this._fpsHistory.length);
                 this._lastFpsUpdate = now;
+
+                if (
+                    this.options.adaptiveQuality &&
+                    this._fpsHistory.length >= 24 &&
+                    this.fps < (this.options.lowFpsThreshold || 20) &&
+                    this.options.pixelRatio > (this.options.minPixelRatio || 0.75)
+                ) {
+                    const minDpr = this.options.minPixelRatio || 0.75;
+                    const nextDpr = this.options.pixelRatio > 1.05
+                        ? Math.max(minDpr, 1.0)
+                        : minDpr;
+                    if (nextDpr < this.options.pixelRatio - 1e-3) {
+                        this._fpsHistory = [];
+                        this.resize(nextDpr);
+                        if (typeof this.onQualityFallback === 'function') {
+                            this.onQualityFallback(nextDpr, this.fps);
+                        }
+                    }
+                }
             }
         }
 

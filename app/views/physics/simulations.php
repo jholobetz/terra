@@ -108,7 +108,7 @@ foreach ($simulations as $sim) {
                     </div>
                     <div>
                         <span id="hero-telem-label-3" style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); display: block; font-weight: 600;">Photon Sphere (r_ph)</span>
-                        <strong id="hero-telem-val-3" style="color: #fbbf24; font-size: 0.95rem; font-family: monospace;">2.05 M</strong>
+                        <strong id="hero-telem-val-3" style="color: #fbbf24; font-size: 0.95rem; font-family: monospace;">1.42 M</strong>
                     </div>
                     <div>
                         <span id="hero-telem-label-4" style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); display: block; font-weight: 600;">Max Doppler Boost (g⁴)</span>

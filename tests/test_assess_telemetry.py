@@ -28,18 +28,18 @@ def mock_audit_data():
         },
         "diagnostics": {
             "lineage": {
-                "total_formulas": 14684,
+                "total_formulas": 15584,
                 "dag_edges": 14119,
                 "lhi_score": 99.9,
-                "rich_count": 14684,
+                "rich_count": 15584,
                 "moderate_count": 0,
                 "isolated_nodes": 0,
                 "overloaded_hubs": 0,
                 "max_direct_children": 19,
             },
             "gqs": {
-                "total_subtopics": 1584,
-                "graduated_platinum": 1584,
+                "total_subtopics": 1704,
+                "graduated_platinum": 1704,
                 "broken_links": 0,
                 "lead_violations": 0,
                 "artifact_violations": 0,
@@ -103,7 +103,7 @@ def test_telemetry_schema_v1_structure(mock_audit_data):
 
     assert "mathematical_manifold" in telemetry
     manifold = telemetry["mathematical_manifold"]
-    assert manifold["total_formulas"] == 14684
+    assert manifold["total_formulas"] == 15584
     assert manifold["dag_edges"] == 14119
     assert manifold["lhi_score"] == 99.9
     assert manifold["isolated_nodes"] == 0
@@ -112,7 +112,7 @@ def test_telemetry_schema_v1_structure(mock_audit_data):
 
     assert "knowledge_web" in telemetry
     web = telemetry["knowledge_web"]
-    assert web["total_subtopics"] == 1584
+    assert web["total_subtopics"] == 1704
     assert web["broken_links"] == 0
     assert web["lead_violations"] == 0
 

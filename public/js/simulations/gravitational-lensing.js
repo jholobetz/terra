@@ -1,7 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('simulation-canvas');
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
+    if (!ctx || !controls) return;
 
     // Inject Cosmic Instrument controls
     controls.innerHTML = `
@@ -27,12 +29,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="button" id="reset-sim" class="btn btn-secondary" style="width: 100%">↺ Reset Ray Bundle</button>
         </div>
         <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between;"><span>Horizon (r_s):</span><strong id="rs-val" style="color: #f87171; font-family: monospace;">60 px</strong></div>
-            <div style="display: flex; justify-content: space-between;"><span>Photon Sphere (r_ph):</span><strong id="rph-val" style="color: #fbbf24; font-family: monospace;">90 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Horizon (r_s = 2M):</span><strong id="rs-val" style="color: #f87171; font-family: monospace;">60 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Photon Sphere (3M):</span><strong id="rph-val" style="color: #fbbf24; font-family: monospace;">90 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Critical Impact (b_c):</span><strong id="bc-val" style="color: #fdba74; font-family: monospace;">156 px</strong></div>
             <div style="display: flex; justify-content: space-between;"><span>Einstein Radius (R_E):</span><strong id="re-val" style="color: #38bdf8; font-family: monospace;">110 px</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span>Total Magnification (μ):</span><strong id="mu-val" style="color: #34d399; font-family: monospace;">1.66×</strong></div>
         </div>
         <div class="wb-context-bar">
-            Drag the red background source on the right sky plane toward the optical axis to transition from twin lensed images into an Einstein ring.
+            Drag the extended source on the right sky plane toward the optical axis to stretch twin tangential arcs into a full 360° Einstein ring.
         </div>
     `;
 
@@ -41,115 +45,662 @@ document.addEventListener('DOMContentLoaded', () => {
     const mVal = document.getElementById('m-val');
     const rsVal = document.getElementById('rs-val');
     const rphVal = document.getElementById('rph-val');
+    const bcVal = document.getElementById('bc-val');
     const reVal = document.getElementById('re-val');
+    const muVal = document.getElementById('mu-val');
     const resetSimBtn = document.getElementById('reset-sim');
 
-    let M = 30; // Mass scaling parameter
+    let M = 30;
     let rs = 2 * M;
     let rph = 3 * M;
-    let re = Math.sqrt(4 * M * 100); // Einstein radius scaling
+    let bCrit = 3 * Math.sqrt(3) * M;
+    let re = Math.sqrt(4 * M * 100);
     let vizMode = 'grid';
-    let isPlaying = true;
+    let rafId = null;
 
-    // Interactive lensed source
-    let source = { x: 0, y: 0, radius: 10, isDragging: false };
+    // Interactive extended background source
+    const source = { x: 0, y: 0, radius: 11, isDragging: false };
     let stars = [];
-
-    // Left panel light rays definition
     let rays = [];
 
-    // Initialize simulation parameters and objects
-    function init() {
+    // Offscreen inverse-ray-shooting buffer (cached when stationary -> 0% idle CPU)
+    const lensCanvas = document.createElement('canvas');
+    const lensCtx = lensCanvas.getContext('2d');
+    let lensImageData = null;
+    let cachedLensKey = '';
+
+    // Observer angular shadow radius theta_sh = 3*sqrt(3)*M / D_L (strictly inside R_E across M in [15, 55])
+    function computeObserverShadowRadius(mass) {
+        return (Math.sqrt(27) * mass) / 3.2;
+    }
+
+    // Exact Schwarzschild Binet null-geodesic central acceleration:
+    // d^2 u / dphi^2 + u = 3 M u^2  <=>  d^2 r_vec / dsigma^2 = -(3 M L^2 / r^5) * r_vec
+    // Weak-field deflection: Delta theta = 4 G M / (c^2 b); circular photon sphere: r_ph = 3 M, b_c = 3*sqrt(3)*M.
+    function schwarzschildNullAccel(dx, dy, L2, mass) {
+        const r2 = dx * dx + dy * dy;
+        const r = Math.sqrt(r2);
+        const r5 = Math.max(1e-6, r2 * r2 * r);
+        const accelMag = (3.0 * mass * L2) / r5;
+        return { ax: -accelMag * dx, ay: -accelMag * dy };
+    }
+
+    // Single 4th-order Runge-Kutta step preserving conserved angular momentum L^2 = b^2
+    function rk4GeodesicStep(state, dt, cxLeft, cyLeft, mass) {
+        const L2 = state.L2;
+
+        const dx1 = state.x - cxLeft;
+        const dy1 = state.y - cyLeft;
+        const a1 = schwarzschildNullAccel(dx1, dy1, L2, mass);
+        const k1x = state.vx;
+        const k1y = state.vy;
+        const k1vx = a1.ax;
+        const k1vy = a1.ay;
+
+        const x2 = state.x + 0.5 * dt * k1x;
+        const y2 = state.y + 0.5 * dt * k1y;
+        const a2 = schwarzschildNullAccel(x2 - cxLeft, y2 - cyLeft, L2, mass);
+        const k2x = state.vx + 0.5 * dt * k1vx;
+        const k2y = state.vy + 0.5 * dt * k1vy;
+        const k2vx = a2.ax;
+        const k2vy = a2.ay;
+
+        const x3 = state.x + 0.5 * dt * k2x;
+        const y3 = state.y + 0.5 * dt * k2y;
+        const a3 = schwarzschildNullAccel(x3 - cxLeft, y3 - cyLeft, L2, mass);
+        const k3x = state.vx + 0.5 * dt * k2vx;
+        const k3y = state.vy + 0.5 * dt * k2vy;
+        const k3vx = a3.ax;
+        const k3vy = a3.ay;
+
+        const x4 = state.x + dt * k3x;
+        const y4 = state.y + dt * k3y;
+        const a4 = schwarzschildNullAccel(x4 - cxLeft, y4 - cyLeft, L2, mass);
+        const k4x = state.vx + dt * k3vx;
+        const k4y = state.vy + dt * k3vy;
+        const k4vx = a4.ax;
+        const k4vy = a4.ay;
+
+        state.x += (dt / 6.0) * (k1x + 2.0 * k2x + 2.0 * k3x + k4x);
+        state.y += (dt / 6.0) * (k1y + 2.0 * k2y + 2.0 * k3y + k4y);
+        state.vx += (dt / 6.0) * (k1vx + 2.0 * k2vx + 2.0 * k3vx + k4vx);
+        state.vy += (dt / 6.0) * (k1vy + 2.0 * k2vy + 2.0 * k3vy + k4vy);
+    }
+
+    function updateMetricReadouts() {
         rs = 2 * M;
-        rph = 1.5 * rs; // 3 * M
-        re = Math.sqrt(4 * M * 100); // RE = sqrt(4GM * D) in pixels
+        rph = 3 * M;
+        bCrit = 3 * Math.sqrt(3) * M;
+        re = Math.sqrt(4 * M * 100);
 
         rsVal.innerText = Math.round(rs) + ' px';
         rphVal.innerText = Math.round(rph) + ' px';
+        bcVal.innerText = Math.round(bCrit) + ' px';
         reVal.innerText = Math.round(re) + ' px';
+        updateMagnificationReadout();
+    }
 
+    function updateMagnificationReadout() {
+        const cxRight = (3 * canvas.width) / 4;
+        const cyRight = canvas.height / 2;
+        const s = Math.hypot(source.x - cxRight, source.y - cyRight);
+        // Finite-source regularized dimensionless separation u = sqrt((beta/theta_E)^2 + (0.5 R_src / theta_E)^2)
+        const uEff = Math.hypot(s / Math.max(1e-6, re), (0.5 * source.radius) / Math.max(1e-6, re));
+        const mu = (uEff * uEff + 2.0) / (uEff * Math.sqrt(uEff * uEff + 4.0));
+        if (muVal) {
+            muVal.innerText = mu.toFixed(2) + '×';
+        }
+    }
+
+    function init() {
         const cxRight = (3 * canvas.width) / 4;
         const cyRight = canvas.height / 2;
 
-        // Reset interactive source
-        source.x = cxRight + 70;
-        source.y = cyRight - 50;
+        source.x = cxRight + 68;
+        source.y = cyRight - 46;
         source.isDragging = false;
+        cachedLensKey = '';
 
-        // Generate stars for right panel background
+        updateMetricReadouts();
+
+        // Deterministic-feeling starfield on sky plane
         stars = [];
         for (let i = 0; i < 180; i++) {
-            // Distribute stars randomly on the right panel
             const rx = cxRight + (Math.random() - 0.5) * (canvas.width / 2 - 40);
             const ry = cyRight + (Math.random() - 0.5) * (canvas.height - 40);
-            
-            // Source coordinates relative to right center
             stars.push({
                 sx: rx - cxRight,
                 sy: ry - cyRight,
                 brightness: 0.3 + Math.random() * 0.7,
-                size: 1 + Math.random() * 1.5
+                size: 1 + Math.random() * 1.4
             });
         }
 
-        // Initialize left panel photon rays
         initRays();
     }
 
-    // Left Panel: side-view photon geodesics initialization
+    // Left Panel: side-view photon geodesic bundle pre-propagated from asymptotic infinity (x = -infinity)
     function initRays() {
         rays = [];
         const cxLeft = canvas.width / 4;
         const cyLeft = canvas.height / 2;
+        const halfH = canvas.height / 2 - 14;
 
-        // Spawn 15 parallel rays on the left side
-        const numRays = 13;
-        for (let i = 0; i < numRays; i++) {
-            // Spacing above and below horizontal centerline (impact parameters)
-            const b = (i - (numRays - 1) / 2) * 16;
-            if (b === 0) continue; // skip exact direct hit
+        // Impact parameter list: regular bundle + critical grazing pair at ±1.004 b_c and plunging pair at ±0.985 b_c
+        const impactParams = [];
+        const numRegular = 14;
+        for (let i = 0; i < numRegular; i++) {
+            const frac = (i - (numRegular - 1) / 2) / ((numRegular - 1) / 2);
+            const b = frac * halfH;
+            if (Math.abs(b) < 6) continue;
+            impactParams.push({ b, isCritical: false });
+        }
+        if (bCrit < halfH - 4) {
+            impactParams.push({ b: -1.004 * bCrit, isCritical: true });
+            impactParams.push({ b: 1.004 * bCrit, isCritical: true });
+            impactParams.push({ b: -0.982 * bCrit, isCritical: false });
+            impactParams.push({ b: 0.982 * bCrit, isCritical: false });
+        }
+        impactParams.sort((a, b) => a.b - b.b);
 
-            rays.push({
-                path: [{ x: 10, y: cyLeft + b }],
-                x: 10,
+        const xAsymptotic = cxLeft - Math.max(2400, 60 * M);
+        const xEntry = 8;
+
+        for (const item of impactParams) {
+            const b = item.b;
+            const ray = {
+                x: xAsymptotic,
                 y: cyLeft + b,
-                vx: 1.0, // moving right
+                vx: 1.0,
                 vy: 0.0,
-                ax: 0,
-                ay: 0,
                 b: b,
+                L2: b * b,
+                isCritical: item.isCritical,
+                path: [],
                 active: true,
-                swallowed: false
-            });
+                swallowed: false,
+                steps: 0
+            };
+
+            // Pre-propagate from asymptotic flat space up to left edge of canvas (x = xEntry)
+            let guard = 0;
+            while (ray.x < xEntry && guard < 400) {
+                const distToEntry = xEntry - ray.x;
+                const speed = Math.hypot(ray.vx, ray.vy) || 1.0;
+                const step = Math.min(28.0, Math.max(1.5, distToEntry * 0.35)) / speed;
+                rk4GeodesicStep(ray, step, cxLeft, cyLeft, M);
+                guard++;
+            }
+
+            ray.path.push({ x: ray.x, y: ray.y });
+            rays.push(ray);
+        }
+
+        ensureLoopRunning();
+    }
+
+    function stepRays() {
+        const cxLeft = canvas.width / 4;
+        const cyLeft = canvas.height / 2;
+        const panelRight = canvas.width / 2;
+        const arcStep = 2.4; // visual pixels per frame along geodesic
+        let anyActive = false;
+
+        for (const ray of rays) {
+            if (!ray.active) continue;
+
+            // Sub-step RK4 twice per frame for crisp strong-field photon-sphere wrapping at r = 3M
+            for (let sub = 0; sub < 2; sub++) {
+                const dx = ray.x - cxLeft;
+                const dy = ray.y - cyLeft;
+                const r = Math.hypot(dx, dy);
+
+                if (r <= rs) {
+                    // Clamp final path vertex cleanly on the event horizon r_s = 2M
+                    if (r > 1e-6) {
+                        ray.x = cxLeft + (dx / r) * rs;
+                        ray.y = cyLeft + (dy / r) * rs;
+                        ray.path.push({ x: ray.x, y: ray.y });
+                    }
+                    ray.active = false;
+                    ray.swallowed = true;
+                    break;
+                }
+
+                if (ray.x > panelRight || ray.x < -20 || ray.y < -20 || ray.y > canvas.height + 20 || ray.steps > 1400) {
+                    ray.active = false;
+                    break;
+                }
+
+                const speed = Math.hypot(ray.vx, ray.vy) || 1.0;
+                const dt = (0.5 * arcStep) / speed;
+                rk4GeodesicStep(ray, dt, cxLeft, cyLeft, M);
+                ray.steps++;
+            }
+
+            if (ray.path.length === 0 || Math.hypot(ray.x - ray.path[ray.path.length - 1].x, ray.y - ray.path[ray.path.length - 1].y) >= 1.2) {
+                ray.path.push({ x: ray.x, y: ray.y });
+            }
+
+            if (ray.active) {
+                anyActive = true;
+            }
+        }
+
+        return anyActive;
+    }
+
+    // Point-mass forward lens mapping for point stars & coordinate grid lines:
+    // theta_{1,2} = (beta ± sqrt(beta^2 + 4 * theta_E^2)) / 2
+    function lensCoordinates(sx, sy, cxRight, cyRight) {
+        const s = Math.hypot(sx, sy);
+        if (s < 1e-5) {
+            return [
+                { x: cxRight + re, y: cyRight, mag: 5.0 },
+                { x: cxRight - re, y: cyRight, mag: 5.0 }
+            ];
+        }
+
+        const disc = Math.sqrt(s * s + 4 * re * re);
+        const r1 = 0.5 * (s + disc);
+        const x1 = cxRight + (sx / s) * r1;
+        const y1 = cyRight + (sy / s) * r1;
+        const mag1 = 1.0 / Math.max(0.05, 1.0 - Math.pow(re / r1, 4));
+
+        const r2 = 0.5 * (s - disc);
+        const x2 = cxRight + (sx / s) * r2;
+        const y2 = cyRight + (sy / s) * r2;
+        const mag2 = 1.0 / Math.max(0.05, Math.pow(re / Math.abs(r2), 4) - 1.0);
+
+        return [
+            { x: x1, y: y1, mag: Math.min(6, Math.abs(mag1)) },
+            { x: x2, y: y2, mag: Math.min(6, Math.abs(mag2)) }
+        ];
+    }
+
+    // Exact inverse ray-shooting for extended finite-radius background source:
+    // Maps sky-plane angle theta -> source-plane beta = theta * (1 - R_E^2 / |theta|^2),
+    // naturally stretching off-axis disks into tangential arcs and merging on-axis into a 360° Einstein ring.
+    function renderExtendedLensedSource(panelW, panelH, sx, sy) {
+        const w = Math.max(1, Math.floor(panelW));
+        const h = Math.max(1, Math.floor(panelH));
+        const key = `${M}|${sx.toFixed(2)}|${sy.toFixed(2)}|${w}|${h}`;
+        if (key === cachedLensKey && lensCanvas.width === w && lensCanvas.height === h) {
+            return;
+        }
+        cachedLensKey = key;
+
+        if (lensCanvas.width !== w || lensCanvas.height !== h || !lensImageData) {
+            lensCanvas.width = w;
+            lensCanvas.height = h;
+            lensImageData = lensCtx.createImageData(w, h);
+        }
+
+        const data = lensImageData.data;
+        data.fill(0);
+
+        const cxLocal = w * 0.5;
+        const cyLocal = h * 0.5;
+        const re2 = re * re;
+        const shadowRad = computeObserverShadowRadius(M);
+        const shadowRad2 = shadowRad * shadowRad;
+
+        const rSrc = source.radius;
+        const invRSrc2 = 1.0 / (rSrc * rSrc);
+        const haloCutoff2 = (rSrc * 2.5) * (rSrc * 2.5);
+
+        // Tight bounding box around the outer image radius r_1(s + 2.5 R_src)
+        const sDist = Math.hypot(sx, sy) + rSrc * 2.5;
+        const maxImageRad = 0.5 * (sDist + Math.sqrt(sDist * sDist + 4.0 * re2)) + 4.0;
+        const maxImageRad2 = maxImageRad * maxImageRad;
+
+        const xMin = Math.max(0, Math.floor(cxLocal - maxImageRad));
+        const xMax = Math.min(w - 1, Math.ceil(cxLocal + maxImageRad));
+        const yMin = Math.max(0, Math.floor(cyLocal - maxImageRad));
+        const yMax = Math.min(h - 1, Math.ceil(cyLocal + maxImageRad));
+
+        for (let py = yMin; py <= yMax; py++) {
+            const dy = py - cyLocal;
+            const dy2 = dy * dy;
+            const rowOffset = py * w * 4;
+
+            for (let px = xMin; px <= xMax; px++) {
+                const dx = px - cxLocal;
+                const r2 = dx * dx + dy2;
+
+                if (r2 <= shadowRad2 || r2 > maxImageRad2) continue;
+
+                // Inverse point-mass lens equation: beta = theta * (1 - R_E^2 / |theta|^2)
+                const factor = 1.0 - re2 / r2;
+                const bx = dx * factor - sx;
+                const by = dy * factor - sy;
+                const dSrc2 = bx * bx + by * by;
+
+                if (dSrc2 >= haloCutoff2) continue;
+
+                const u2 = dSrc2 * invRSrc2;
+                let intensity = 0.0;
+                if (u2 <= 1.0) {
+                    const core = Math.sqrt(1.0 - 0.52 * u2);
+                    const halo = 0.32 * Math.exp(-2.0 * u2);
+                    intensity = Math.min(1.0, core + halo);
+                } else {
+                    intensity = 0.58 * Math.exp(-2.15 * (u2 - 0.35));
+                }
+
+                if (intensity < 0.012) continue;
+
+                const idx = rowOffset + px * 4;
+                // Hot white-amber core transitioning to bright relativistic coral-red limb
+                const coreMix = u2 <= 1.0 ? Math.pow(1.0 - u2, 1.35) : 0.0;
+                data[idx] = Math.min(255, Math.round(248 + 7 * coreMix));
+                data[idx + 1] = Math.min(255, Math.round(88 + 148 * coreMix));
+                data[idx + 2] = Math.min(255, Math.round(88 + 126 * coreMix));
+                data[idx + 3] = Math.min(255, Math.round(255 * Math.min(1.0, intensity)));
+            }
+        }
+
+        lensCtx.putImageData(lensImageData, 0, 0);
+    }
+
+    function draw() {
+        ctx.fillStyle = '#05070f';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const halfW = canvas.width / 2;
+        const cxLeft = canvas.width / 4;
+        const cyLeft = canvas.height / 2;
+        const cxRight = (3 * canvas.width) / 4;
+        const cyRight = canvas.height / 2;
+        const shadowRadius = computeObserverShadowRadius(M);
+
+        // ==========================================
+        // LEFT PANEL: Schwarzschild Null Geodesics
+        // ==========================================
+        ctx.fillStyle = 'rgba(10, 15, 30, 0.3)';
+        ctx.fillRect(0, 0, halfW, canvas.height);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, halfW, canvas.height);
+        ctx.clip();
+
+        // Critical impact asymptotes ±b_c = ±3√3 M (faint guide lines)
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.moveTo(0, cyLeft - bCrit);
+        ctx.lineTo(halfW, cyLeft - bCrit);
+        ctx.moveTo(0, cyLeft + bCrit);
+        ctx.lineTo(halfW, cyLeft + bCrit);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Photon Sphere (Dashed orange ring at r_ph = 3M)
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cxLeft, cyLeft, rph, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.88)';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Photon Sphere (3M)', cxLeft, cyLeft - rph - 6);
+
+        // Event Horizon (Black disk at r_s = 2M)
+        ctx.fillStyle = '#000000';
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+        ctx.beginPath();
+        ctx.arc(cxLeft, cyLeft, rs, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cxLeft, cyLeft, rs, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '9px monospace';
+        ctx.fillText('Event Horizon (2M)', cxLeft, cyLeft - rs - 5);
+
+        // Geodesic trajectories
+        for (const ray of rays) {
+            if (ray.path.length < 2) continue;
+
+            ctx.beginPath();
+            ctx.moveTo(ray.path[0].x, ray.path[0].y);
+            for (let i = 1; i < ray.path.length; i++) {
+                ctx.lineTo(ray.path[i].x, ray.path[i].y);
+            }
+
+            if (ray.swallowed) {
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.58)';
+                ctx.lineWidth = 1.4;
+            } else if (ray.isCritical) {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
+                ctx.lineWidth = 1.7;
+            } else {
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.68)';
+                ctx.lineWidth = 1.5;
+            }
+            ctx.stroke();
+
+            if (ray.active) {
+                ctx.fillStyle = ray.isCritical ? '#fbbf24' : '#22d3ee';
+                ctx.beginPath();
+                ctx.arc(ray.x, ray.y, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 13px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Photon Geodesic Paths (Side View)', 15, 25);
+        ctx.restore();
+
+        // ==========================================
+        // RIGHT PANEL: Observer's Sky Plane View
+        // ==========================================
+        ctx.fillStyle = 'rgba(5, 7, 15, 0.5)';
+        ctx.fillRect(halfW, 0, halfW, canvas.height);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(halfW, 0, halfW, canvas.height);
+        ctx.clip();
+
+        // Einstein Ring critical curve (dashed emerald circle at R_E)
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(cxRight, cyRight, re, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Background visualization: lensed coordinate grid or starfield
+        if (vizMode === 'grid') {
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.2)';
+
+            const stepRad = 25;
+            for (let rSrc = stepRad; rSrc <= 160; rSrc += stepRad) {
+                ctx.beginPath();
+                for (let a = 0; a <= 2 * Math.PI + 0.05; a += 0.05) {
+                    const imgs = lensCoordinates(rSrc * Math.cos(a), rSrc * Math.sin(a), cxRight, cyRight);
+                    if (a === 0) ctx.moveTo(imgs[0].x, imgs[0].y);
+                    else ctx.lineTo(imgs[0].x, imgs[0].y);
+                }
+                ctx.stroke();
+
+                ctx.beginPath();
+                let started = false;
+                for (let a = 0; a <= 2 * Math.PI + 0.05; a += 0.05) {
+                    const imgs = lensCoordinates(rSrc * Math.cos(a), rSrc * Math.sin(a), cxRight, cyRight);
+                    const innerD = Math.hypot(imgs[1].x - cxRight, imgs[1].y - cyRight);
+                    if (innerD > shadowRadius + 1) {
+                        if (!started) {
+                            ctx.moveTo(imgs[1].x, imgs[1].y);
+                            started = true;
+                        } else {
+                            ctx.lineTo(imgs[1].x, imgs[1].y);
+                        }
+                    } else {
+                        started = false;
+                    }
+                }
+                ctx.stroke();
+            }
+
+            const numGridRays = 12;
+            for (let i = 0; i < numGridRays; i++) {
+                const a = (i * 2 * Math.PI) / numGridRays;
+                const cosA = Math.cos(a);
+                const sinA = Math.sin(a);
+
+                ctx.beginPath();
+                for (let rSrc = 10; rSrc <= 200; rSrc += 4) {
+                    const imgs = lensCoordinates(rSrc * cosA, rSrc * sinA, cxRight, cyRight);
+                    if (rSrc === 10) ctx.moveTo(imgs[0].x, imgs[0].y);
+                    else ctx.lineTo(imgs[0].x, imgs[0].y);
+                }
+                ctx.stroke();
+
+                ctx.beginPath();
+                let started = false;
+                for (let rSrc = 10; rSrc <= 200; rSrc += 4) {
+                    const imgs = lensCoordinates(rSrc * cosA, rSrc * sinA, cxRight, cyRight);
+                    const innerD = Math.hypot(imgs[1].x - cxRight, imgs[1].y - cyRight);
+                    if (innerD > shadowRadius + 1) {
+                        if (!started) {
+                            ctx.moveTo(imgs[1].x, imgs[1].y);
+                            started = true;
+                        } else {
+                            ctx.lineTo(imgs[1].x, imgs[1].y);
+                        }
+                    } else {
+                        started = false;
+                    }
+                }
+                ctx.stroke();
+            }
+        } else if (vizMode === 'starfield') {
+            for (const star of stars) {
+                const imgs = lensCoordinates(star.sx, star.sy, cxRight, cyRight);
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.brightness})`;
+                const size1 = Math.max(1, star.size * Math.sqrt(imgs[0].mag));
+                ctx.beginPath();
+                ctx.arc(imgs[0].x, imgs[0].y, size1, 0, Math.PI * 2);
+                ctx.fill();
+
+                const d2 = Math.hypot(imgs[1].x - cxRight, imgs[1].y - cyRight);
+                if (d2 > shadowRadius + 1) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${star.brightness * 0.72})`;
+                    const size2 = Math.max(0.8, star.size * Math.sqrt(imgs[1].mag));
+                    ctx.beginPath();
+                    ctx.arc(imgs[1].x, imgs[1].y, size2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Render extended lensed arcs / Einstein ring via inverse ray-shooting
+        const sx = source.x - cxRight;
+        const sy = source.y - cyRight;
+        renderExtendedLensedSource(halfW, canvas.height, sx, sy);
+        ctx.drawImage(lensCanvas, halfW, 0);
+
+        // Central Black Hole Shadow on sky plane (theta_sh = 3√3 M / D_L)
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(cxRight, cyRight, shadowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cxRight, cyRight, shadowRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Draggable unlensed true source marker (dashed outline + center handle)
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(source.x, source.y, source.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(source.x, source.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText("Observer's Lensed View (Sky Plane)", halfW + 15, 25);
+        ctx.restore();
+
+        // ==========================================
+        // MIDDLE SEPARATOR LINE
+        // ==========================================
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(halfW, canvas.height);
+        ctx.stroke();
+    }
+
+    function loop() {
+        const anyActive = stepRays();
+        draw();
+        if (anyActive || source.isDragging) {
+            rafId = requestAnimationFrame(loop);
+        } else {
+            rafId = null;
         }
     }
 
-    // Resize canvas
+    function ensureLoopRunning() {
+        if (rafId === null) {
+            rafId = requestAnimationFrame(loop);
+        }
+    }
+
     function resize() {
-        canvas.width = canvas.parentElement.clientWidth;
+        const w = (canvas.parentElement && canvas.parentElement.clientWidth) ? canvas.parentElement.clientWidth : 840;
+        canvas.width = Math.max(360, w);
         canvas.height = 500;
         init();
     }
     window.addEventListener('resize', resize);
     resize();
 
-    // Event listeners
+    // Controls & Presets
     mSlider.oninput = () => {
-        M = parseInt(mSlider.value);
+        M = parseInt(mSlider.value, 10);
         mVal.innerText = M;
-        rs = 2 * M;
-        rph = 1.5 * rs;
-        re = Math.sqrt(4 * M * 100);
-
-        rsVal.innerText = Math.round(rs) + ' px';
-        rphVal.innerText = Math.round(rph) + ' px';
-        reVal.innerText = Math.round(re) + ' px';
-
+        cachedLensKey = '';
+        updateMetricReadouts();
         initRays();
     };
 
     vizModeSelect.onchange = () => {
         vizMode = vizModeSelect.value;
+        draw();
     };
 
     const btnOffset = document.getElementById('gl-preset-offset');
@@ -166,9 +717,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btnOffset.onclick = () => {
             const cxRight = (3 * canvas.width) / 4;
             const cyRight = canvas.height / 2;
-            source.x = cxRight + 70;
-            source.y = cyRight - 50;
+            source.x = cxRight + 68;
+            source.y = cyRight - 46;
+            cachedLensKey = '';
             setActivePreset(btnOffset);
+            updateMagnificationReadout();
             initRays();
         };
     }
@@ -177,7 +730,9 @@ document.addEventListener('DOMContentLoaded', () => {
         btnRing.onclick = () => {
             source.x = (3 * canvas.width) / 4;
             source.y = canvas.height / 2;
+            cachedLensKey = '';
             setActivePreset(btnRing);
+            updateMagnificationReadout();
             initRays();
         };
     }
@@ -187,31 +742,40 @@ document.addEventListener('DOMContentLoaded', () => {
         init();
     };
 
-    // Mouse events on lensed source (Right Panel)
-    function getMousePos(e) {
+    // Mouse & Touch dragging on extended source (Right Panel)
+    function getPointerPos(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / Math.max(1, rect.width);
+        const scaleY = canvas.height / Math.max(1, rect.height);
         return {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
         };
     }
 
+    function updateDraggedSource(pos) {
+        source.x = Math.max(canvas.width / 2 + 18, Math.min(canvas.width - 18, pos.x));
+        source.y = Math.max(18, Math.min(canvas.height - 18, pos.y));
+        updateMagnificationReadout();
+        draw();
+    }
+
     canvas.addEventListener('mousedown', (e) => {
-        const pos = getMousePos(e);
-        const dist = Math.sqrt((pos.x - source.x) ** 2 + (pos.y - source.y) ** 2);
-        if (dist < source.radius + 10) {
+        const pos = getPointerPos(e.clientX, e.clientY);
+        if (Math.hypot(pos.x - source.x, pos.y - source.y) < source.radius + 14) {
             source.isDragging = true;
+            ensureLoopRunning();
+        } else if (pos.x > canvas.width / 2 + 12) {
+            // Allow direct click-to-place anywhere on the right sky plane
+            source.isDragging = true;
+            updateDraggedSource(pos);
+            ensureLoopRunning();
         }
     });
 
     canvas.addEventListener('mousemove', (e) => {
-        if (source.isDragging) {
-            const pos = getMousePos(e);
-            const cxRight = (3 * canvas.width) / 4;
-            // Bound inside right panel
-            source.x = Math.max(canvas.width / 2 + 20, Math.min(canvas.width - 20, pos.x));
-            source.y = Math.max(20, Math.min(canvas.height - 20, pos.y));
-        }
+        if (!source.isDragging) return;
+        updateDraggedSource(getPointerPos(e.clientX, e.clientY));
     });
 
     canvas.addEventListener('mouseup', () => {
@@ -222,374 +786,24 @@ document.addEventListener('DOMContentLoaded', () => {
         source.isDragging = false;
     });
 
-    // Relativistic Ray Integration for Left Panel
-    // Uses post-Newtonian Cartesian GR photon bending acceleration:
-    // a = - (2M/r^3 + 3M*L^2/r^5) * r_vec
-    function stepRays() {
-        const cxLeft = canvas.width / 4;
-        const cyLeft = canvas.height / 2;
-        const dt = 1.4; // integration step
-
-        for (let ray of rays) {
-            if (!ray.active) continue;
-
-            const dx = ray.x - cxLeft;
-            const dy = ray.y - cyLeft;
-            const r2 = dx * dx + dy * dy;
-            const r = Math.sqrt(r2);
-
-            // 1. Swallowed check (within event horizon)
-            if (r < rs) {
-                ray.active = false;
-                ray.swallowed = true;
-                continue;
-            }
-
-            // 2. Offscreen check
-            if (ray.x > canvas.width / 2 || ray.x < 0 || ray.y < 0 || ray.y > canvas.height) {
-                ray.active = false;
-                continue;
-            }
-
-            // 3. Post-Newtonian GR acceleration
-            const L = dx * ray.vy - dy * ray.vx; // angular momentum L
-            const accelMag = (2 * M) / (r2 * r) + (3 * M * L * L) / (r2 * r2 * r);
-            
-            ray.ax = -accelMag * dx;
-            ray.ay = -accelMag * dy;
-
-            // 4. Integrate position & velocity (Velocity Verlet approximation)
-            ray.x += ray.vx * dt + 0.5 * ray.ax * dt * dt;
-            ray.y += ray.vy * dt + 0.5 * ray.ay * dt * dt;
-
-            ray.vx += ray.ax * dt;
-            ray.vy += ray.ay * dt;
-
-            // Normalize velocity to keep speed of light (c = 1) constant
-            const vMag = Math.sqrt(ray.vx * ray.vx + ray.vy * ray.vy);
-            if (vMag > 0) {
-                ray.vx /= vMag;
-                ray.vy /= vMag;
-            }
-
-            // 5. Save path point
-            ray.path.push({ x: ray.x, y: ray.y });
-            if (ray.path.length > 500) {
-                ray.path.shift();
-            }
+    canvas.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length === 0) return;
+        const pos = getPointerPos(e.touches[0].clientX, e.touches[0].clientY);
+        if (pos.x > canvas.width / 2) {
+            e.preventDefault();
+            source.isDragging = true;
+            updateDraggedSource(pos);
+            ensureLoopRunning();
         }
-    }
+    }, { passive: false });
 
-    // Main render and physics loop
-    function loop(timestamp) {
-        if (isPlaying) {
-            stepRays();
-        }
+    canvas.addEventListener('touchmove', (e) => {
+        if (!source.isDragging || !e.touches || e.touches.length === 0) return;
+        e.preventDefault();
+        updateDraggedSource(getPointerPos(e.touches[0].clientX, e.touches[0].clientY));
+    }, { passive: false });
 
-        draw();
-        requestAnimationFrame(loop);
-    }
-
-    function draw() {
-        // Deep space background
-        ctx.fillStyle = '#05070f';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        const cxLeft = canvas.width / 4;
-        const cyLeft = canvas.height / 2;
-        const cxRight = (3 * canvas.width) / 4;
-        const cyRight = canvas.height / 2;
-
-        // ==========================================
-        // LEFT PANEL: Relativistic Geodesic Paths
-        // ==========================================
-        
-        // Draw Left Panel boundaries
-        ctx.fillStyle = 'rgba(10, 15, 30, 0.3)';
-        ctx.fillRect(0, 0, canvas.width / 2, canvas.height);
-
-        // Draw Left Panel Labels
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 13px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText('Photon Geodesic Paths (Side View)', 15, 25);
-
-        // Draw Photon Sphere (Dashed orange ring)
-        ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.arc(cxLeft, cyLeft, rph, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
-        ctx.font = '9px monospace';
-        ctx.fillText('Photon Sphere (3M)', cxLeft - 45, cyLeft - rph - 6);
-
-        // Draw Event Horizon Shadow (Black circle)
-        ctx.fillStyle = '#000000';
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = 'rgba(0,0,0,1)';
-        ctx.beginPath();
-        ctx.arc(cxLeft, cyLeft, rs, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0; // reset
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cxLeft, cyLeft, rs, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '9px monospace';
-        ctx.fillText('Event Horizon (2M)', cxLeft - 45, cyLeft - rs - 6);
-
-        // Draw Geodesic ray trajectories
-        for (let ray of rays) {
-            if (ray.path.length < 2) continue;
-
-            // Draw line trail
-            ctx.beginPath();
-            ctx.moveTo(ray.path[0].x, ray.path[0].y);
-            for (let i = 1; i < ray.path.length; i++) {
-                ctx.lineTo(ray.path[i].x, ray.path[i].y);
-            }
-            
-            // Style based on state
-            if (ray.swallowed) {
-                ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)'; // Red for swallowed photons
-                ctx.lineWidth = 1.5;
-            } else {
-                ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)'; // Cyan for escaping photons
-                ctx.lineWidth = 1.5;
-            }
-            ctx.stroke();
-
-            // Draw active photon head dot
-            if (ray.active) {
-                ctx.fillStyle = '#22d3ee';
-                ctx.beginPath();
-                ctx.arc(ray.x, ray.y, 3.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        // ==========================================
-        // RIGHT PANEL: Observer's Lensed View
-        // ==========================================
-        
-        ctx.fillStyle = 'rgba(5, 7, 15, 0.5)';
-        ctx.fillRect(canvas.width / 2, 0, canvas.width / 2, canvas.height);
-
-        // Draw Panel Label
-        ctx.fillStyle = '#94a3b8';
-        ctx.textAlign = 'left';
-        ctx.font = 'bold 13px monospace';
-        ctx.fillText("Observer's Lensed View (Front)", canvas.width / 2 + 15, 25);
-
-        // Draw Einstein Ring boundary helper (very faint dashed green circle)
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.12)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.arc(cxRight, cyRight, re, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // RENDER METHOD: Einstein lensing equation mapping
-        // Source pos: s_vec, Apparent pos: r_vec
-        // r^2 - s*r - RE^2 = 0 => r = (s + sqrt(s^2 + 4RE^2)) / 2
-        function lensCoordinates(sx, sy) {
-            const s = Math.sqrt(sx * sx + sy * sy);
-            if (s === 0) {
-                // Perfect singularity align yields Einstein Ring
-                return [
-                    { x: cxRight + re, y: cyRight, mag: 1 },
-                    { x: cxRight - re, y: cyRight, mag: 1 }
-                ];
-            }
-
-            // Image 1 (Outer, positive parity)
-            const r1 = (s + Math.sqrt(s * s + 4 * re * re)) / 2;
-            const x1 = cxRight + (sx / s) * r1;
-            const y1 = cyRight + (sy / s) * r1;
-            const mag1 = 1 / (1 - Math.pow(re / r1, 4));
-
-            // Image 2 (Inner, negative parity, opposite side)
-            const r2 = (s - Math.sqrt(s * s + 4 * re * re)) / 2; // negative
-            const x2 = cxRight + (sx / s) * r2;
-            const y2 = cyRight + (sy / s) * r2;
-            const mag2 = 1 / (Math.pow(re / r2, 4) - 1);
-
-            return [
-                { x: x1, y: y1, mag: Math.min(5, Math.abs(mag1)) },
-                { x: x2, y: y2, mag: Math.min(5, Math.abs(mag2)) }
-            ];
-        }
-
-        // Draw coordinates grid mode
-        if (vizMode === 'grid') {
-            ctx.lineWidth = 1;
-            // Draw lensed concentric rings
-            ctx.strokeStyle = 'rgba(139, 92, 246, 0.2)'; // purple grid
-            
-            const stepRad = 25;
-            for (let rSrc = stepRad; rSrc <= 160; rSrc += stepRad) {
-                ctx.beginPath();
-                // Sweep angle
-                for (let a = 0; a <= 2 * Math.PI + 0.05; a += 0.05) {
-                    const sx = rSrc * Math.cos(a);
-                    const sy = rSrc * Math.sin(a);
-                    const imgs = lensCoordinates(sx, sy);
-                    
-                    if (a === 0) ctx.moveTo(imgs[0].x, imgs[0].y);
-                    else ctx.lineTo(imgs[0].x, imgs[0].y);
-                }
-                ctx.stroke();
-
-                // Draw inner images circle sweep (if outside horizon shadow)
-                ctx.beginPath();
-                for (let a = 0; a <= 2 * Math.PI + 0.05; a += 0.05) {
-                    const sx = rSrc * Math.cos(a);
-                    const sy = rSrc * Math.sin(a);
-                    const imgs = lensCoordinates(sx, sy);
-                    
-                    // Don't draw inner image if swallowed by black hole shadow
-                    const innerD = Math.sqrt((imgs[1].x - cxRight) ** 2 + (imgs[1].y - cyRight) ** 2);
-                    if (innerD > rs - 2) {
-                        if (a === 0) ctx.moveTo(imgs[1].x, imgs[1].y);
-                        else ctx.lineTo(imgs[1].x, imgs[1].y);
-                    }
-                }
-                ctx.stroke();
-            }
-
-            // Draw lensed radial rays
-            const numRays = 12;
-            for (let i = 0; i < numRays; i++) {
-                const a = (i * 2 * Math.PI) / numRays;
-                const cosA = Math.cos(a);
-                const sinA = Math.sin(a);
-
-                // Outer image ray line
-                ctx.beginPath();
-                for (let rSrc = 10; rSrc <= 200; rSrc += 4) {
-                    const imgs = lensCoordinates(rSrc * cosA, rSrc * sinA);
-                    if (rSrc === 10) ctx.moveTo(imgs[0].x, imgs[0].y);
-                    else ctx.lineTo(imgs[0].x, imgs[0].y);
-                }
-                ctx.stroke();
-
-                // Inner image ray line
-                ctx.beginPath();
-                for (let rSrc = 10; rSrc <= 200; rSrc += 4) {
-                    const imgs = lensCoordinates(rSrc * cosA, rSrc * sinA);
-                    const innerD = Math.sqrt((imgs[1].x - cxRight) ** 2 + (imgs[1].y - cyRight) ** 2);
-                    if (innerD > rs - 2) {
-                        if (rSrc === 10) ctx.moveTo(imgs[1].x, imgs[1].y);
-                        else ctx.lineTo(imgs[1].x, imgs[1].y);
-                    }
-                }
-                ctx.stroke();
-            }
-        } 
-        // Draw starfield mode
-        else if (vizMode === 'starfield') {
-            for (let star of stars) {
-                const imgs = lensCoordinates(star.sx, star.sy);
-
-                // Draw outer image
-                ctx.fillStyle = `rgba(255, 255, 255, ${star.brightness})`;
-                const size1 = Math.max(1, star.size * Math.sqrt(imgs[0].mag));
-                ctx.beginPath();
-                ctx.arc(imgs[0].x, imgs[0].y, size1, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Draw inner image (if outside black hole shadow)
-                const d2 = Math.sqrt((imgs[1].x - cxRight) ** 2 + (imgs[1].y - cyRight) ** 2);
-                if (d2 > rs) {
-                    ctx.fillStyle = `rgba(255, 255, 255, ${star.brightness * 0.7})`; // slightly dimmer
-                    const size2 = Math.max(0.8, star.size * Math.sqrt(imgs[1].mag));
-                    ctx.beginPath();
-                    ctx.arc(imgs[1].x, imgs[1].y, size2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-        }
-
-        // Draw central Event Horizon Shadow (observer's point of view)
-        ctx.fillStyle = '#000000';
-        ctx.beginPath();
-        // A black hole's visual shadow is actually larger than its event horizon due to gravitational lensing!
-        // The critical impact parameter is b_crit = 3*sqrt(3) * M ≈ 5.19 * M ≈ 2.6 * Rs.
-        // Thus, the shadow radius in observer view is 3*sqrt(3)*M:
-        const shadowRadius = Math.sqrt(27) * M * 0.6; // scaled for canvas
-        ctx.arc(cxRight, cyRight, shadowRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cxRight, cyRight, shadowRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Draw Interactive Lensed Source Object (Red Circle)
-        // 1. Draw its lensed images (glow arcs/circles)
-        const srcOffset = {
-            x: source.x - cxRight,
-            y: source.y - cyRight
-        };
-        const srcImgs = lensCoordinates(srcOffset.x, srcOffset.y);
-
-        // Outer image (banana arc)
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = '#ef4444';
-        ctx.fillStyle = '#f87171';
-        
-        // Render outer lensed image
-        const outerRad = Math.max(3, source.radius * Math.sqrt(srcImgs[0].mag));
-        ctx.beginPath();
-        ctx.arc(srcImgs[0].x, srcImgs[0].y, outerRad, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Inner lensed image
-        const innerD = Math.sqrt((srcImgs[1].x - cxRight) ** 2 + (srcImgs[1].y - cyRight) ** 2);
-        if (innerD > shadowRadius) {
-            const innerRad = Math.max(2, source.radius * Math.sqrt(srcImgs[1].mag));
-            ctx.beginPath();
-            ctx.arc(srcImgs[1].x, srcImgs[1].y, innerRad, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.shadowBlur = 0; // reset
-
-        // 2. Draw actual draggable raw source object on top (semi-transparent red outline)
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(source.x, source.y, source.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Center dot on actual source
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(source.x, source.y, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // ==========================================
-        // MIDDLE SEPARATOR LINE
-        // ==========================================
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(canvas.width / 2, 0);
-        ctx.lineTo(canvas.width / 2, canvas.height);
-        ctx.stroke();
-    }
-
-    // Start simulation loop
-    requestAnimationFrame(loop);
+    canvas.addEventListener('touchend', () => {
+        source.isDragging = false;
+    });
 });

@@ -77,7 +77,7 @@ def test_stage1_collision_guard_disambiguation():
     prep_same = pipeline.stage1_validate_and_prepare({
         "id": "light-cone-boundary-d970bdae",
         "title": "Light Cone Boundary",
-        "equation": "ds^2 = 0 \\iff c^2 dt^2 - d\\mathbf{x}^2 = 0"
+        "equation": "ds^2 = 0 \\iff -c^2 dt^2 + d\\mathbf{x}^2 = 0"
     })
     assert prep_same["id"] == "light-cone-boundary-d970bdae"
 

@@ -37,6 +37,7 @@ from lib.cas.latex_parser import (
     latex_to_sympy_str,
     clean_latex_equation,
     clean_equation_for_cas,
+    classify_relation_kind,
     normalize_math_string,
     split_top_level_equals,
 )
@@ -423,6 +424,7 @@ STANDARD_PHYSICS_DIMENSIONS = {
 
     # Densities & Pressures
     "rho": mass / (length**3),
+    "n_e": 1 / (length**3), "n_p": 1 / (length**3), "n_i": 1 / (length**3), "n_0": 1 / (length**3),
     "P": mass / (length * (time**2)),
 
     # Geometry, Area & Volume
@@ -431,7 +433,22 @@ STANDARD_PHYSICS_DIMENSIONS = {
     "k_wave": 1 / length,
 
     # Dimensionless & Angles
-    "theta": 1, "phi": 1, "alpha": 1,
+    "theta": 1, "phi": 1, "alpha": 1, "gamma": 1, "beta": 1,
+    "n": 1, "N": 1, "Z": 1, "chi": 1, "eta": 1, "xi": 1, "zeta": 1,
+    "Omega": 1, "epsilon_r": 1, "mu_r": 1, "g_e": 1, "g_s": 1,
+    "g_00": 1, "g_11": 1, "g_22": 1, "g_33": 1, "g_tt": 1, "g_rr": 1,
+    "Re": 1, "Pr": 1, "Mach": 1, "Kn": 1, "Nu": 1, "Ra": 1,
+}
+
+SI_BASE_DIM_SYMBOL_NAMES = {
+    "mass",
+    "length",
+    "time",
+    "electric_current",
+    "temperature",
+    "amount_of_substance",
+    "luminous_intensity",
+    "energy",
 }
 
 
@@ -488,38 +505,101 @@ def _identify_physical_quantity(dim_powers: Dict[str, Any]) -> str:
     l = dim_powers.get("L", 0)
     t = dim_powers.get("T", 0)
     i = dim_powers.get("I", 0)
-    if not dim_powers or (m == 0 and l == 0 and t == 0 and i == 0):
+    th = dim_powers.get("Theta", 0)
+    n_mol = dim_powers.get("N", 0)
+    j_lum = dim_powers.get("J", 0)
+
+    if not dim_powers or (m == 0 and l == 0 and t == 0 and i == 0 and th == 0 and n_mol == 0 and j_lum == 0):
         return "Dimensionless Quantity (Ratio / Angle)"
-    if m == 0 and l == 1 and t == 0:
-        return "Length / Spatial Extent / Radius"
-    if m == 0 and l == 0 and t == 1:
-        return "Time / Period"
-    if m == 1 and l == 0 and t == 0:
-        return "Mass / Inertia"
-    if m == 0 and l == 1 and t == -1:
-        return "Velocity / Speed of Propagation"
-    if m == 0 and l == 1 and t == -2:
-        return "Acceleration / Gravitational Field"
-    if m == 1 and l == 1 and t == -2:
-        return "Force"
-    if m == 1 and l == 2 and t == -2:
-        return "Energy / Work / Hamiltonian"
-    if m == 1 and l == 2 and t == -1:
-        return "Action / Angular Momentum"
-    if m == 1 and l == 1 and t == -1:
-        return "Linear Momentum"
-    if m == 1 and l == 2 and t == -3:
-        return "Power / Radiant Flux"
-    if m == 1 and l == -1 and t == -2:
-        return "Pressure / Energy Density"
-    if m == 1 and l == -3 and t == 0:
-        return "Mass Density"
-    if m == 0 and l == 0 and t == -1:
-        return "Frequency / Angular Rate"
-    if m == 0 and l == 0 and t == 1 and i == 1:
-        return "Electric Charge"
-    if m == -1 and l == 3 and t == -2:
-        return "Gravitational Constant (G)"
+
+    # Pure thermal, molar, current, and luminous base/derived quantities
+    if i == 0 and n_mol == 0 and j_lum == 0 and th != 0:
+        if m == 0 and l == 0 and t == 0 and th == 1:
+            return "Thermodynamic Temperature"
+        if m == 0 and l == 0 and t == 0 and th == -1:
+            return "Inverse Temperature / Thermal Expansion Coefficient"
+        if m == 1 and l == 2 and t == -2 and th == -1:
+            return "Entropy / Heat Capacity"
+        if m == 0 and l == 2 and t == -2 and th == -1:
+            return "Specific Heat Capacity / Specific Entropy"
+        if m == -1 and l == -2 and t == 2 and th == 0:
+            return "Thermodynamic Beta (Inverse Thermal Energy)"
+        if m == 1 and l == 1 and t == -3 and th == -1:
+            return "Thermal Conductivity"
+        if m == 1 and l == 0 and t == -3 and th == -4:
+            return "Stefan-Boltzmann Radiative Constant"
+    if m == 0 and l == 0 and t == 0 and i == 0 and th == 0 and j_lum == 0 and n_mol == 1:
+        return "Amount of Substance (Molar Quantity)"
+    if m == 0 and l == -3 and t == 0 and i == 0 and th == 0 and j_lum == 0 and n_mol == 1:
+        return "Molar Concentration / Density"
+    if m == 1 and l == 2 and t == -2 and i == 0 and th == -1 and j_lum == 0 and n_mol == -1:
+        return "Molar Gas Constant / Molar Heat Capacity"
+    if m == 0 and l == 0 and t == 0 and i == 0 and th == 0 and n_mol == 0 and j_lum == 1:
+        return "Luminous Intensity"
+
+    # Electromagnetic quantities (I != 0, th == 0, n_mol == 0, j_lum == 0)
+    if th == 0 and n_mol == 0 and j_lum == 0 and i != 0:
+        if m == 0 and l == 0 and t == 0 and i == 1:
+            return "Electric Current"
+        if m == 0 and l == 0 and t == 1 and i == 1:
+            return "Electric Charge"
+        if m == 0 and l == -2 and t == 0 and i == 1:
+            return "Electric Current Density"
+        if m == 0 and l == -3 and t == 1 and i == 1:
+            return "Electric Charge Density"
+        if m == 1 and l == 2 and t == -3 and i == -1:
+            return "Electric Potential / Electromotive Force"
+        if m == 1 and l == 1 and t == -3 and i == -1:
+            return "Electric Field Strength"
+        if m == 1 and l == 0 and t == -2 and i == -1:
+            return "Magnetic Flux Density"
+        if m == 1 and l == 2 and t == -2 and i == -1:
+            return "Magnetic Flux"
+        if m == 1 and l == 2 and t == -3 and i == -2:
+            return "Electrical Resistance / Impedance"
+        if m == -1 and l == -2 and t == 4 and i == 2:
+            return "Electrical Capacitance"
+        if m == 1 and l == 2 and t == -2 and i == -2:
+            return "Electrical Inductance"
+
+    # Pure mechanical quantities (I == 0, Theta == 0, N == 0, J == 0)
+    if i == 0 and th == 0 and n_mol == 0 and j_lum == 0:
+        if m == 0 and l == 1 and t == 0:
+            return "Length / Spatial Extent / Radius"
+        if m == 0 and l == 2 and t == 0:
+            return "Area / Cross-Section"
+        if m == 0 and l == 3 and t == 0:
+            return "Spatial Volume"
+        if m == 0 and l == -1 and t == 0:
+            return "Wavenumber / Inverse Length"
+        if m == 0 and l == -3 and t == 0:
+            return "Number Density"
+        if m == 0 and l == 0 and t == 1:
+            return "Time / Period"
+        if m == 1 and l == 0 and t == 0:
+            return "Mass / Inertia"
+        if m == 0 and l == 1 and t == -1:
+            return "Velocity / Speed of Propagation"
+        if m == 0 and l == 1 and t == -2:
+            return "Acceleration / Gravitational Field"
+        if m == 1 and l == 1 and t == -2:
+            return "Force"
+        if m == 1 and l == 2 and t == -2:
+            return "Energy / Work / Hamiltonian"
+        if m == 1 and l == 2 and t == -1:
+            return "Action / Angular Momentum"
+        if m == 1 and l == 1 and t == -1:
+            return "Linear Momentum"
+        if m == 1 and l == 2 and t == -3:
+            return "Power / Radiant Flux"
+        if m == 1 and l == -1 and t == -2:
+            return "Pressure / Energy Density"
+        if m == 1 and l == -3 and t == 0:
+            return "Mass Density"
+        if m == 0 and l == 0 and t == -1:
+            return "Frequency / Angular Rate"
+        if m == -1 and l == 3 and t == -2:
+            return "Gravitational Constant (G)"
     return "Composite Physical Invariant"
 
 
@@ -673,7 +753,7 @@ def build_entry_dimensions(
 
         for sym in candidate_syms:
             if sym not in local_dims and sym not in RESERVED_MATH_TOKENS:
-                inferred = infer_symbol_dimension(sym, STANDARD_PHYSICS_DIMENSIONS)
+                inferred = infer_symbol_dimension(sym, local_dims)
                 if inferred is not None:
                     local_dims[sym] = inferred
 
@@ -759,66 +839,187 @@ def _is_explicit_velocity_power_mismatch(
     return bool(tokens & velocity_tokens)
 
 
+def _find_unmapped_symbols(*exprs: Any) -> list:
+    return sorted(
+        {
+            s.name
+            for ex in exprs
+            if hasattr(ex, "free_symbols")
+            for s in ex.free_symbols
+        }
+        - SI_BASE_DIM_SYMBOL_NAMES
+    )
+
+
+def _split_top_level_additive(latex_side: str) -> list:
+    """Splits `latex_side` into top-level additive summands (ignoring leading unary +/-)."""
+    s = latex_side.strip()
+    while s.startswith("(") and s.endswith(")"):
+        # Unwrap outer parens if balanced across whole string
+        depth_chk = 0
+        ok = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                depth_chk += 1
+            elif ch == ")":
+                depth_chk -= 1
+                if depth_chk == 0 and idx < len(s) - 1:
+                    ok = False
+                    break
+        if ok and depth_chk == 0:
+            s = s[1:-1].strip()
+        else:
+            break
+
+    terms = []
+    cur = []
+    depth = 0
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "\\":
+            cur.append(s[i : i + 2])
+            i += 2
+            continue
+        if ch in "({[":
+            depth += 1
+            cur.append(ch)
+        elif ch in ")}]":
+            if depth > 0:
+                depth -= 1
+            cur.append(ch)
+        elif ch in "+-" and depth == 0 and "".join(cur).strip():
+            prev_non_ws = "".join(cur).rstrip()[-1:]
+            if prev_non_ws not in ("^", "_", "*", "/", "="):
+                terms.append("".join(cur).strip())
+                cur = [ch]
+            else:
+                cur.append(ch)
+        else:
+            cur.append(ch)
+        i += 1
+    if "".join(cur).strip():
+        terms.append("".join(cur).strip())
+    return terms
+
+
+def _has_multiple_additive_terms(latex_side: str) -> bool:
+    return len(_split_top_level_additive(latex_side)) >= 2
+
+
+def _is_operator_or_tensor_form(raw_eq: str, clean_eq: str) -> bool:
+    return bool(
+        re.search(
+            r"\\langle|\\rangle|\|[a-zA-Z0-9_\\'\s]+\\rangle|\\begin\{[pbvBV]?matrix\}|"
+            r"\\gamma\^\{?\\[a-zA-Z]+\}?|\\partial_\{\\mu\}|\\partial_\\mu|\\nabla_\\mu|"
+            r"\^\\mu|\^\\nu|_\{\\mu\\nu\}|\\dagger|\\hat\{[A-Za-z]|\[\\hat\{",
+            f"{raw_eq} {clean_eq}",
+        )
+    )
+
+
 def _evaluate_natural_units(
     formula_id: str,
     entry: Dict[str, Any],
     clean_eq: str,
     transformations: Any,
     custom_vars: Optional[Dict[str, str]] = None,
+    rel_kind: str = "equality",
 ) -> Optional[Dict[str, Any]]:
     """
     Fallback verification under Natural Units (hbar = c = k_B = 1).
     All physical quantities project to integer/rational mass-energy dimensions [E]^d.
+    Verifies all chained equality segments and rejects unmapped unknown symbols.
     """
     symbols_dict = build_entry_dimensions(
         entry, natural_units=True, equation_str=clean_eq, custom_vars=custom_vars
     )
     try:
-        top_parts = split_top_level_equals(clean_eq)
-        if len(top_parts) >= 2:
-            lhs_latex, rhs_latex = top_parts[0].strip(), top_parts[1].strip()
-            lhs_str = latex_to_sympy_str(lhs_latex)
-            rhs_str = latex_to_sympy_str(rhs_latex)
-            if not lhs_str.strip() or not rhs_str.strip():
-                return None
+        top_parts = [p.strip() for p in split_top_level_equals(clean_eq) if p.strip()]
+        if len(top_parts) >= 2 and rel_kind in ("equality", "inequality"):
+            seg_exprs = []
+            seg_strs = []
+            for seg in top_parts:
+                s_str = latex_to_sympy_str(seg)
+                if not s_str.strip():
+                    return None
+                s_expr = parse_expr(s_str, local_dict=symbols_dict, transformations=transformations)
+                if _find_unmapped_symbols(s_expr):
+                    return None
+                seg_strs.append(s_str)
+                seg_exprs.append(s_expr)
 
-            lhs_expr = parse_expr(lhs_str, local_dict=symbols_dict, transformations=transformations)
-            rhs_expr = parse_expr(rhs_str, local_dict=symbols_dict, transformations=transformations)
+            seg_dims = []
+            any_nontrivial = len(top_parts) > 2
+            for seg_latex, s_str, s_expr in zip(top_parts, seg_strs, seg_exprs):
+                is_lit_zero = s_str.strip() == "0"
+                if is_lit_zero:
+                    seg_dims.append("ZERO")
+                else:
+                    if s_expr == 0 and _has_multiple_additive_terms(seg_latex):
+                        first_term = _split_top_level_additive(seg_latex)[0]
+                        ft_expr = parse_expr(
+                            latex_to_sympy_str(first_term),
+                            local_dict=symbols_dict,
+                            transformations=transformations,
+                        )
+                        d_val = get_natural_dimension_power(ft_expr)
+                    else:
+                        d_val = get_natural_dimension_power(s_expr)
+                    if d_val is None:
+                        return None
+                    if _has_multiple_additive_terms(seg_latex):
+                        any_nontrivial = True
+                    seg_dims.append(d_val)
 
-            d_lhs = get_natural_dimension_power(lhs_expr)
-            d_rhs = get_natural_dimension_power(rhs_expr)
+            non_zero_dims = [d for d in seg_dims if d != "ZERO"]
+            if not non_zero_dims:
+                d_ref = 0
+            else:
+                d_ref = non_zero_dims[0]
+                if any(d != d_ref for d in non_zero_dims):
+                    return None
+                if len(non_zero_dims) >= 2:
+                    any_nontrivial = True
 
-            if (rhs_str.strip() == "0" or rhs_expr == 0) and d_lhs is not None:
-                d_rhs = d_lhs
-            elif (lhs_str.strip() == "0" or lhs_expr == 0) and d_rhs is not None:
-                d_lhs = d_rhs
-
-            if d_lhs is not None and d_rhs is not None and d_lhs == d_rhs:
-                quantity = (
-                    f"Natural Invariant [E]^{d_lhs}"
-                    if d_lhs != 0
-                    else "Dimensionless Invariant (Natural Units)"
-                )
-                dim_latex = f"[\\text{{E}}^{{{d_lhs}}}]" if d_lhs != 0 else "[1] \\text{ (Dimensionless)}"
-                return {
-                    "id": formula_id,
-                    "title": entry.get("title", ""),
-                    "raw_equation": entry.get("equation", ""),
-                    "cleaned_equation": clean_eq,
-                    "status": "HOMOGENEOUS",
-                    "is_homogeneous": True,
-                    "framework": "natural_units",
-                    "quantity": quantity,
-                    "dimension_latex": dim_latex,
-                    "natural_power": d_lhs,
-                    "lhs_latex": lhs_latex,
-                    "rhs_latex": rhs_latex,
-                    "lhs_powers": {"E": d_lhs},
-                    "rhs_powers": {"E": d_rhs},
-                }
+            quantity = (
+                f"Natural Invariant [E]^{d_ref}"
+                if d_ref != 0
+                else "Dimensionless Invariant (Natural Units)"
+            )
+            dim_latex = f"[\\text{{E}}^{{{d_ref}}}]" if d_ref != 0 else "[1] \\text{ (Dimensionless)}"
+            is_strict_eq = (
+                rel_kind == "equality"
+                and entry.get("record_type") != "symbol_or_term"
+                and any_nontrivial
+            )
+            status = "HOMOGENEOUS" if is_strict_eq else "DIMENSIONAL_EXPRESSION"
+            tier = "natural_unit_equation" if is_strict_eq else "dimensional_expression"
+            return {
+                "id": formula_id,
+                "title": entry.get("title", ""),
+                "raw_equation": entry.get("equation", ""),
+                "cleaned_equation": clean_eq,
+                "status": status,
+                "tier": tier,
+                "is_homogeneous": True,
+                "framework": "natural_units",
+                "quantity": quantity,
+                "dimension_latex": dim_latex,
+                "natural_power": d_ref,
+                "lhs_latex": top_parts[0],
+                "rhs_latex": top_parts[-1],
+                "lhs_powers": {"E": d_ref},
+                "rhs_powers": {"E": d_ref},
+                "powers": {"E": d_ref},
+            }
         else:
-            expr_str = latex_to_sympy_str(clean_eq)
+            target_seg = top_parts[0] if top_parts else clean_eq
+            expr_str = latex_to_sympy_str(target_seg)
             expr = parse_expr(expr_str, local_dict=symbols_dict, transformations=transformations)
+            if _find_unmapped_symbols(expr):
+                return None
             d = get_natural_dimension_power(expr)
             if d is not None:
                 quantity = (
@@ -832,6 +1033,7 @@ def _evaluate_natural_units(
                     "title": entry.get("title", ""),
                     "raw_equation": entry.get("equation", ""),
                     "status": "DIMENSIONAL_EXPRESSION",
+                    "tier": "dimensional_expression",
                     "is_homogeneous": True,
                     "framework": "natural_units",
                     "quantity": quantity,
@@ -850,9 +1052,14 @@ def evaluate_formula_invariance(
     precomputed_si_dims: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Evaluates dimensional homogeneity and algebraic consistency for a single formula.
-    First attempts strict SI verification (including Zero-RHS `A - B = 0`), falling back
-    to Natural Units (`hbar = c = k_B = 1`) when appropriate.
+    Evaluates dimensional homogeneity and algebraic consistency for a single formula,
+    returning an explicit epistemic `tier`:
+      - `strict_si_equation`: Two-sided equality (or multi-term sum = 0) verified across all
+        chained segments with 0 unmapped symbols in SI.
+      - `natural_unit_equation`: Two-sided equality verified in Natural Units (hbar = c = k_B = 1).
+      - `dimensional_expression`: Dimensionally consistent standalone term, proportionality,
+        inequality bound, or single-monomial zero condition (`X = 0`).
+      - `operator_or_tensor`: Non-scalar matrix, bra-ket, differential operator, or tensor form.
     """
     raw_equation = entry.get("equation", "")
     if not raw_equation or not raw_equation.strip():
@@ -863,13 +1070,14 @@ def evaluate_formula_invariance(
             "error": "Empty equation string",
         }
 
+    rel_kind = classify_relation_kind(raw_equation)
     clean_eq = clean_equation_for_cas(raw_equation)
     if precomputed_si_dims is not None and not custom_vars:
         symbols_dict = dict(precomputed_si_dims)
         sympy_preview = latex_to_sympy_str(clean_eq)
         for tok in set(re.findall(r"\b[a-zA-Z][a-zA-Z0-9_]*\b", sympy_preview)):
             if tok not in symbols_dict and tok not in RESERVED_MATH_TOKENS:
-                inferred = infer_symbol_dimension(tok, STANDARD_PHYSICS_DIMENSIONS)
+                inferred = infer_symbol_dimension(tok, symbols_dict)
                 if inferred is not None:
                     symbols_dict[tok] = inferred
     else:
@@ -879,74 +1087,183 @@ def evaluate_formula_invariance(
 
     transformations = standard_transformations + (implicit_multiplication_application,)
 
-    if re.search(r"\\langle[^|]+\|[^|]+\|[^|]+\\rangle", clean_eq):
+    if re.search(r"\\langle[^|]+\|[^|]+\|[^|]+\\rangle|\\begin\{[pbvBV]?matrix\}", f"{raw_equation} {clean_eq}"):
         return {
             "id": formula_id,
             "title": entry.get("title", ""),
             "raw_equation": raw_equation,
             "status": "OPERATOR_OR_TENSOR",
+            "tier": "operator_or_tensor",
             "is_homogeneous": None,
-            "note": "Differential operator, tensor index, or bra-ket formulation",
+            "note": "Matrix, differential operator, tensor index, or bra-ket formulation",
         }
 
-    top_parts = split_top_level_equals(clean_eq)
-    is_eq = len(top_parts) >= 2
+    top_parts = [p.strip() for p in split_top_level_equals(clean_eq) if p.strip()]
+    is_eq_or_ineq = len(top_parts) >= 2 and rel_kind in ("equality", "inequality")
 
     try:
-        if is_eq:
-            lhs_latex, rhs_latex = top_parts[0].strip(), top_parts[1].strip()
-            lhs_str = latex_to_sympy_str(lhs_latex)
-            rhs_str = latex_to_sympy_str(rhs_latex)
+        if rel_kind == "proportionality" and len(top_parts) >= 2:
+            # Proportionality (A \propto B) omits dimensional constants by definition:
+            # verify every side is internally homogeneous and all symbols are mapped.
+            seg_powers_list = []
+            for seg in top_parts:
+                s_str = latex_to_sympy_str(seg)
+                if not s_str.strip():
+                    raise ValueError("Empty proportionality side")
+                s_expr = parse_expr(s_str, local_dict=symbols_dict, transformations=transformations)
+                unmapped = _find_unmapped_symbols(s_expr)
+                if unmapped:
+                    if _is_operator_or_tensor_form(raw_equation, clean_eq):
+                        return {
+                            "id": formula_id,
+                            "title": entry.get("title", ""),
+                            "raw_equation": raw_equation,
+                            "status": "OPERATOR_OR_TENSOR",
+                            "tier": "operator_or_tensor",
+                            "is_homogeneous": None,
+                            "note": "Operator or tensor scaling relation",
+                        }
+                    return {
+                        "id": formula_id,
+                        "title": entry.get("title", ""),
+                        "raw_equation": raw_equation,
+                        "status": "UNVERIFIED",
+                        "is_homogeneous": False,
+                        "unmapped_symbols": unmapped,
+                        "error": f"Unmapped symbols: {', '.join(unmapped)}",
+                    }
+                deps = dimsys_SI.get_dimensional_dependencies(s_expr)
+                seg_powers_list.append(_extract_dim_powers(deps))
 
-            if not lhs_str.strip() or not rhs_str.strip():
+            powers = seg_powers_list[0]
+            quantity = _identify_physical_quantity(powers)
+            return {
+                "id": formula_id,
+                "title": entry.get("title", ""),
+                "raw_equation": raw_equation,
+                "status": "DIMENSIONAL_EXPRESSION",
+                "tier": "dimensional_expression",
+                "is_homogeneous": True,
+                "framework": "SI",
+                "quantity": quantity,
+                "dimension_latex": _format_dim_latex(powers),
+                "powers": powers,
+            }
+
+        if is_eq_or_ineq:
+            seg_exprs = []
+            seg_strs = []
+            for seg in top_parts:
+                s_str = latex_to_sympy_str(seg)
+                if not s_str.strip():
+                    return {
+                        "id": formula_id,
+                        "title": entry.get("title", ""),
+                        "raw_equation": raw_equation,
+                        "status": "PARSE_SKIPPED",
+                        "is_homogeneous": False,
+                        "error": "Empty LHS or RHS after sanitization",
+                    }
+                s_expr = parse_expr(s_str, local_dict=symbols_dict, transformations=transformations)
+                seg_strs.append(s_str)
+                seg_exprs.append(s_expr)
+
+            unmapped = _find_unmapped_symbols(*seg_exprs)
+            if unmapped:
+                nat_try = _evaluate_natural_units(
+                    formula_id, entry, clean_eq, transformations, custom_vars=custom_vars, rel_kind=rel_kind
+                )
+                if nat_try and nat_try.get("is_homogeneous"):
+                    return nat_try
+                if _is_operator_or_tensor_form(raw_equation, clean_eq):
+                    return {
+                        "id": formula_id,
+                        "title": entry.get("title", ""),
+                        "raw_equation": raw_equation,
+                        "status": "OPERATOR_OR_TENSOR",
+                        "tier": "operator_or_tensor",
+                        "is_homogeneous": None,
+                        "note": "Differential operator, tensor index, or bra-ket formulation",
+                    }
                 return {
                     "id": formula_id,
                     "title": entry.get("title", ""),
                     "raw_equation": raw_equation,
-                    "status": "PARSE_SKIPPED",
+                    "status": "UNVERIFIED",
                     "is_homogeneous": False,
-                    "error": "Empty LHS or RHS after sanitization",
+                    "unmapped_symbols": unmapped,
+                    "error": f"Unmapped symbols: {', '.join(unmapped)}",
                 }
 
-            lhs_expr = parse_expr(lhs_str, local_dict=symbols_dict, transformations=transformations)
-            rhs_expr = parse_expr(rhs_str, local_dict=symbols_dict, transformations=transformations)
+            seg_powers = []
+            any_nontrivial = len(top_parts) > 2
+            for seg_latex, s_str, s_expr in zip(top_parts, seg_strs, seg_exprs):
+                is_lit_zero = s_str.strip() == "0"
+                if is_lit_zero:
+                    seg_powers.append("ZERO")
+                else:
+                    if s_expr == 0 and _has_multiple_additive_terms(seg_latex):
+                        first_term = _split_top_level_additive(seg_latex)[0]
+                        ft_expr = parse_expr(
+                            latex_to_sympy_str(first_term),
+                            local_dict=symbols_dict,
+                            transformations=transformations,
+                        )
+                        deps = dimsys_SI.get_dimensional_dependencies(ft_expr)
+                    else:
+                        deps = dimsys_SI.get_dimensional_dependencies(s_expr)
+                    p_dict = _extract_dim_powers(deps)
+                    if _has_multiple_additive_terms(seg_latex):
+                        any_nontrivial = True
+                    seg_powers.append(p_dict)
 
-            lhs_deps = dimsys_SI.get_dimensional_dependencies(lhs_expr)
-            rhs_deps = dimsys_SI.get_dimensional_dependencies(rhs_expr)
-
-            lhs_powers = _extract_dim_powers(lhs_deps)
-            rhs_powers = _extract_dim_powers(rhs_deps)
-
-            is_zero_rhs = rhs_str.strip() == "0" or rhs_expr == 0
-            is_zero_lhs = lhs_str.strip() == "0" or lhs_expr == 0
-
-            if is_zero_rhs:
+            non_zero_powers = [p for p in seg_powers if p != "ZERO"]
+            if not non_zero_powers:
+                ref_powers: Dict[str, Any] = {}
                 is_homo = True
-                rhs_powers = dict(lhs_powers)
-                quantity = _identify_physical_quantity(lhs_powers)
-            elif is_zero_lhs:
-                is_homo = True
-                lhs_powers = dict(rhs_powers)
-                quantity = _identify_physical_quantity(rhs_powers)
             else:
-                is_homo = lhs_powers == rhs_powers
-                quantity = _identify_physical_quantity(lhs_powers)
+                ref_powers = non_zero_powers[0]
+                is_homo = all(p == ref_powers for p in non_zero_powers)
+                if len(non_zero_powers) >= 2:
+                    any_nontrivial = True
+
+            lhs_powers = ref_powers if seg_powers[0] == "ZERO" else seg_powers[0]
+            rhs_powers = ref_powers if seg_powers[-1] == "ZERO" else seg_powers[-1]
+            if not is_homo:
+                # Find the first mismatching pair to report exact LHS vs RHS powers
+                for idx_p in range(len(seg_powers) - 1):
+                    pa = ref_powers if seg_powers[idx_p] == "ZERO" else seg_powers[idx_p]
+                    pb = ref_powers if seg_powers[idx_p + 1] == "ZERO" else seg_powers[idx_p + 1]
+                    if pa != pb:
+                        lhs_powers, rhs_powers = pa, pb
+                        break
+
+            quantity = _identify_physical_quantity(lhs_powers)
 
             if is_homo:
+                is_strict_eq = (
+                    rel_kind == "equality"
+                    and entry.get("record_type") != "symbol_or_term"
+                    and any_nontrivial
+                )
+                status = "HOMOGENEOUS" if is_strict_eq else "DIMENSIONAL_EXPRESSION"
+                tier = "strict_si_equation" if is_strict_eq else "dimensional_expression"
                 return {
                     "id": formula_id,
                     "title": entry.get("title", ""),
                     "raw_equation": raw_equation,
                     "cleaned_equation": clean_eq,
-                    "status": "HOMOGENEOUS",
+                    "status": status,
+                    "tier": tier,
                     "is_homogeneous": True,
                     "framework": "SI",
                     "quantity": quantity,
                     "dimension_latex": _format_dim_latex(lhs_powers),
-                    "lhs_latex": lhs_latex,
-                    "rhs_latex": rhs_latex,
+                    "lhs_latex": top_parts[0],
+                    "rhs_latex": top_parts[-1],
                     "lhs_powers": lhs_powers,
                     "rhs_powers": rhs_powers,
+                    "powers": lhs_powers,
                 }
 
             sem_vars = entry.get("semantic_variables", {})
@@ -965,10 +1282,10 @@ def evaluate_formula_invariance(
                         has_conflicting_si_units = True
 
             if not has_conflicting_si_units and not _is_explicit_velocity_power_mismatch(
-                lhs_str, rhs_str, lhs_powers, rhs_powers, entry
+                seg_strs[0], seg_strs[-1], lhs_powers, rhs_powers, entry
             ):
                 nat_result = _evaluate_natural_units(
-                    formula_id, entry, clean_eq, transformations, custom_vars=custom_vars
+                    formula_id, entry, clean_eq, transformations, custom_vars=custom_vars, rel_kind=rel_kind
                 )
                 if nat_result and nat_result.get("is_homogeneous"):
                     return nat_result
@@ -983,14 +1300,41 @@ def evaluate_formula_invariance(
                 "framework": "SI",
                 "quantity": quantity,
                 "dimension_latex": _format_dim_latex(lhs_powers),
-                "lhs_latex": lhs_latex,
-                "rhs_latex": rhs_latex,
+                "lhs_latex": top_parts[0],
+                "rhs_latex": top_parts[-1],
                 "lhs_powers": lhs_powers,
                 "rhs_powers": rhs_powers,
             }
         else:
-            expr_str = latex_to_sympy_str(clean_eq)
+            target_seg = top_parts[0] if top_parts else clean_eq
+            expr_str = latex_to_sympy_str(target_seg)
             expr = parse_expr(expr_str, local_dict=symbols_dict, transformations=transformations)
+            unmapped = _find_unmapped_symbols(expr)
+            if unmapped:
+                nat_try = _evaluate_natural_units(
+                    formula_id, entry, clean_eq, transformations, custom_vars=custom_vars, rel_kind=rel_kind
+                )
+                if nat_try and nat_try.get("is_homogeneous"):
+                    return nat_try
+                if _is_operator_or_tensor_form(raw_equation, clean_eq):
+                    return {
+                        "id": formula_id,
+                        "title": entry.get("title", ""),
+                        "raw_equation": raw_equation,
+                        "status": "OPERATOR_OR_TENSOR",
+                        "tier": "operator_or_tensor",
+                        "is_homogeneous": None,
+                        "note": "Differential operator, tensor index, or bra-ket formulation",
+                    }
+                return {
+                    "id": formula_id,
+                    "title": entry.get("title", ""),
+                    "raw_equation": raw_equation,
+                    "status": "UNVERIFIED",
+                    "is_homogeneous": False,
+                    "unmapped_symbols": unmapped,
+                    "error": f"Unmapped symbols: {', '.join(unmapped)}",
+                }
             deps = dimsys_SI.get_dimensional_dependencies(expr)
             powers = _extract_dim_powers(deps)
             quantity = _identify_physical_quantity(powers)
@@ -1000,6 +1344,7 @@ def evaluate_formula_invariance(
                 "title": entry.get("title", ""),
                 "raw_equation": raw_equation,
                 "status": "DIMENSIONAL_EXPRESSION",
+                "tier": "dimensional_expression",
                 "is_homogeneous": True,
                 "framework": "SI",
                 "quantity": quantity,
@@ -1008,20 +1353,18 @@ def evaluate_formula_invariance(
             }
     except Exception as e:
         nat_result = _evaluate_natural_units(
-            formula_id, entry, clean_eq, transformations, custom_vars=custom_vars
+            formula_id, entry, clean_eq, transformations, custom_vars=custom_vars, rel_kind=rel_kind
         )
         if nat_result and nat_result.get("is_homogeneous"):
             return nat_result
 
-        if re.search(
-            r"\\langle|\\rangle|\|[a-zA-Z0-9\s]+\\rangle|\\nabla|\\partial_\{\\mu\}|\^\\mu|\^\\nu|_\{\\mu\\nu\}|\\dagger|\\begin\{[pbvBV]?matrix\}",
-            clean_eq,
-        ):
+        if _is_operator_or_tensor_form(raw_equation, clean_eq):
             return {
                 "id": formula_id,
                 "title": entry.get("title", ""),
                 "raw_equation": raw_equation,
                 "status": "OPERATOR_OR_TENSOR",
+                "tier": "operator_or_tensor",
                 "is_homogeneous": None,
                 "note": "Differential operator, tensor index, or bra-ket formulation",
             }

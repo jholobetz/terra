@@ -272,11 +272,9 @@ CURATED_AFFINITY_KEEP = {
 
 
 def has_parent_child_affinity(fid, form, pid, pform, subtopic_ctx=None):
-    if (
-        bool(form.get('derivation_steps'))
-        or form.get('lineage_confidence') in ('curated', 'cas_verified')
-        or fid in CURATED_AFFINITY_KEEP
-    ):
+    if pform.get('record_type') == 'symbol_or_term':
+        return False
+    if bool(form.get('derivation_steps')) or fid in CURATED_AFFINITY_KEEP:
         return True
     c_vars = extract_math_tokens(form)
     p_vars = extract_math_tokens(pform)
@@ -607,7 +605,9 @@ def print_summary(results):
     overloaded = sum(1 for r in results.values() if r.get('is_overloaded_hub'))
     zero_affinity = sum(1 for r in results.values() if r.get('parent_id') and not r.get('has_parent_affinity', True))
     corrupted = sum(1 for r in results.values() if r.get('is_corrupted_equation'))
-    curated_links = sum(1 for r in results.values() if r.get('lineage_confidence') in ('curated', 'cas_verified'))
+    cas_links = sum(1 for r in results.values() if r.get('lineage_confidence') == 'cas_verified')
+    curated_links = sum(1 for r in results.values() if r.get('lineage_confidence') == 'curated')
+    dim_heuristic_links = sum(1 for r in results.values() if r.get('lineage_confidence') == 'heuristic_dim_checked')
     heuristic_links = sum(1 for r in results.values() if r.get('lineage_confidence') == 'heuristic')
     root_nodes = sum(1 for r in results.values() if not r.get('parent_id'))
     max_children = max((r.get('children_count', 0) for r in results.values()), default=0)
@@ -620,7 +620,7 @@ def print_summary(results):
     print(f"Average Encyclopedia LHI: {avg_score:.1f} / 100")
     print(f"Max Direct Children/Hub:  {max_children} (Cap <= {MAX_DIRECT_CHILDREN}, Overloaded Hubs: {overloaded})")
     print(f"Zero-Affinity Links:      {zero_affinity} | Corrupted Equations: {corrupted}")
-    print(f"Lineage Confidence:       {curated_links:,} Curated/Verified | {heuristic_links:,} Heuristic | {root_nodes:,} Roots\n")
+    print(f"Lineage Confidence:       {cas_links:,} CAS-Proven | {curated_links:,} Curated | {dim_heuristic_links:,} Dim-Heuristic | {heuristic_links:,} Heuristic | {root_nodes:,} Roots\n")
     print(f"  🟢 Rich & Complete (Score 75-100): {green:,} ({green/total*100:.1f}%)")
     print(f"  🟡 Moderate        (Score 40-74):  {yellow:,} ({yellow/total*100:.1f}%)")
     print(f"  🔴 Thin            (Score 1-39):   {red:,} ({red/total*100:.1f}%)")

@@ -539,13 +539,20 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
 
     renderNodeProvenanceBadges(node) {
         const badges = [];
-        if (node.cas_verified) {
-            badges.push(`<span style="font-size: 0.64rem; color: #38bdf8; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); border-radius: 8px; padding: 1px 6px; font-weight: 600;">✓ CAS</span>`);
+        if (node.cas_tier === 'natural_unit_equation') {
+            badges.push(`<span style="font-size: 0.64rem; color: #7dd3fc; background: rgba(125,211,252,0.12); border: 1px solid rgba(125,211,252,0.3); border-radius: 8px; padding: 1px 6px; font-weight: 600;">✓ CAS (Nat)</span>`);
+        } else if (node.cas_verified) {
+            badges.push(`<span style="font-size: 0.64rem; color: #38bdf8; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); border-radius: 8px; padding: 1px 6px; font-weight: 600;">✓ CAS (SI)</span>`);
+        } else if (node.cas_tier === 'dimensional_expression') {
+            badges.push(`<span style="font-size: 0.64rem; color: #cbd5e1; background: rgba(148,163,184,0.1); border: 1px dashed rgba(148,163,184,0.32); border-radius: 8px; padding: 1px 6px; font-weight: 600;">◈ Dim Term</span>`);
+        } else if (node.cas_tier === 'operator_or_tensor') {
+            badges.push(`<span style="font-size: 0.64rem; color: #d8b4fe; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.28); border-radius: 8px; padding: 1px 6px; font-weight: 600;">⊗ Operator</span>`);
         }
         const provMap = {
             curated: { label: 'Curated', icon: '✦', color: '#10b981', bg: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)' },
             cas_verified: { label: 'CAS Lineage', icon: '✓', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)' },
             root_axiom: { label: 'Axiom', icon: '◈', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)', border: '1px solid rgba(251,191,36,0.32)' },
+            heuristic_dim_checked: { label: 'Dim-Checked', icon: '◇', color: '#93c5fd', bg: 'rgba(147,197,253,0.1)', border: '1px dashed rgba(147,197,253,0.34)' },
             heuristic: { label: 'Heuristic', icon: '◌', color: '#94a3b8', bg: 'rgba(148,163,184,0.1)', border: '1px dashed rgba(148,163,184,0.34)' }
         };
         const pm = provMap[node.lineage_confidence];

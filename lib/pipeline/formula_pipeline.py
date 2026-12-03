@@ -452,15 +452,26 @@ class FormulaIngestionPipeline:
             cas_res = check_dimensions(eq)
             if cas_res.get("success"):
                 is_homo = cas_res.get("is_homogeneous")
-                status = "HOMOGENEOUS" if is_homo else ("INHOMOGENEOUS" if is_homo is False else "DIMENSIONAL_EXPRESSION")
-                formula_data["cas_validation"] = {
+                is_eq = cas_res.get("is_equation", False)
+                fw = cas_res.get("framework", "SI")
+                status = "HOMOGENEOUS" if (is_homo and is_eq) else ("INHOMOGENEOUS" if is_homo is False else "DIMENSIONAL_EXPRESSION")
+                tier = (
+                    ("natural_unit_equation" if fw == "natural_units" else "strict_si_equation")
+                    if status == "HOMOGENEOUS"
+                    else ("dimensional_expression" if status == "DIMENSIONAL_EXPRESSION" else None)
+                )
+                cv_block = {
                     "status": status,
                     "is_homogeneous": is_homo,
+                    "framework": fw,
                     "lhs": cas_res.get("lhs"),
                     "rhs": cas_res.get("rhs"),
                     "quantity": cas_res.get("quantity"),
-                    "summary": cas_res.get("summary")
+                    "summary": cas_res.get("summary"),
                 }
+                if tier:
+                    cv_block["tier"] = tier
+                formula_data["cas_validation"] = cv_block
             else:
                 formula_data["cas_validation"] = {
                     "status": "UNVERIFIED",

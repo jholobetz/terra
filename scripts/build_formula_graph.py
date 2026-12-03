@@ -302,10 +302,16 @@ def main():
         summary = formula.get("intuitive_summary", "")
         domain = resolved_domains.get(fid, "unmapped")
         cas_val = formula.get("cas_validation")
-        is_cas_verified = bool(
-            (isinstance(cas_val, dict) and (cas_val.get("overall_valid") or cas_val.get("is_homogeneous") is True))
-            or formula.get("verified_by") == "sympy_cas"
-        )
+        cas_tier = cas_val.get("tier") if isinstance(cas_val, dict) else None
+        if cas_tier is None and isinstance(cas_val, dict):
+            st_legacy = cas_val.get("status")
+            if st_legacy == "HOMOGENEOUS":
+                cas_tier = "natural_unit_equation" if cas_val.get("framework") == "natural_units" else "strict_si_equation"
+            elif st_legacy == "DIMENSIONAL_EXPRESSION":
+                cas_tier = "dimensional_expression"
+            elif st_legacy == "OPERATOR_OR_TENSOR":
+                cas_tier = "operator_or_tensor"
+        is_cas_verified = cas_tier in ("strict_si_equation", "natural_unit_equation")
         lineage_conf = formula.get("lineage_confidence", "heuristic")
         deriv_type = formula.get("derivation_type", "DERIVED_FROM")
         rec_type = formula.get("record_type", "equation")
@@ -321,7 +327,8 @@ def main():
             "lineage_confidence": lineage_conf,
             "derivation_type": deriv_type,
             "record_type": rec_type,
-            "cas_verified": is_cas_verified
+            "cas_verified": is_cas_verified,
+            "cas_tier": cas_tier,
         }
 
         # 1. Explicit Parent Formula ID Link (Parent -> Child, with specific derivation_type label & provenance)

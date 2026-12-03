@@ -293,17 +293,37 @@ const FormulaInspector = {
                         curated: { label: 'Curated Lineage', icon: '✦', color: '#10b981', bg: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' },
                         cas_verified: { label: 'CAS-Verified Lineage', icon: '✓', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)' },
                         root_axiom: { label: 'Foundational Axiom', icon: '◈', color: '#fbbf24', bg: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.32)' },
+                        heuristic_dim_checked: { label: 'Dim-Checked Link', icon: '◇', color: '#93c5fd', bg: 'rgba(147,197,253,0.08)', border: '1px dashed rgba(147,197,253,0.34)' },
                         heuristic: { label: 'Heuristic Link', icon: '◌', color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: '1px dashed rgba(148,163,184,0.34)' }
                     };
                     const provMeta = provMap[f.lineage_confidence] || null;
 
                     if (f.title) {
                         titleEl.textContent = f.title;
-                        if (f.cas_validation && f.cas_validation.is_homogeneous) {
-                            const casSpan = document.createElement('span');
-                            casSpan.style.cssText = 'font-size: 0.72rem; color: #38bdf8; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 1px 7px; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;';
-                            casSpan.innerHTML = `✓ CAS: ${f.cas_validation.quantity || 'Verified'}`;
-                            titleEl.appendChild(casSpan);
+                        if (f.cas_validation) {
+                            const cv = f.cas_validation;
+                            const tier = cv.tier || (cv.status === 'HOMOGENEOUS' ? 'strict_si_equation' : (cv.status === 'DIMENSIONAL_EXPRESSION' ? 'dimensional_expression' : (cv.status === 'OPERATOR_OR_TENSOR' ? 'operator_or_tensor' : null)));
+                            if (tier === 'strict_si_equation' || (cv.is_homogeneous && !cv.tier)) {
+                                const casSpan = document.createElement('span');
+                                casSpan.style.cssText = 'font-size: 0.72rem; color: #38bdf8; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 1px 7px; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;';
+                                casSpan.textContent = `✓ CAS: ${cv.quantity || 'SI Equation Verified'}`;
+                                titleEl.appendChild(casSpan);
+                            } else if (tier === 'natural_unit_equation') {
+                                const casSpan = document.createElement('span');
+                                casSpan.style.cssText = 'font-size: 0.72rem; color: #7dd3fc; background: rgba(125, 211, 252, 0.1); border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 10px; padding: 1px 7px; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;';
+                                casSpan.textContent = `✓ CAS (Nat. Units): ${cv.quantity || 'Verified'}`;
+                                titleEl.appendChild(casSpan);
+                            } else if (tier === 'dimensional_expression') {
+                                const casSpan = document.createElement('span');
+                                casSpan.style.cssText = 'font-size: 0.7rem; color: #cbd5e1; background: rgba(148, 163, 184, 0.1); border: 1px dashed rgba(148, 163, 184, 0.34); border-radius: 10px; padding: 1px 7px; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;';
+                                casSpan.textContent = `◈ Dim Term: ${cv.quantity || 'Checked'}`;
+                                titleEl.appendChild(casSpan);
+                            } else if (tier === 'operator_or_tensor') {
+                                const casSpan = document.createElement('span');
+                                casSpan.style.cssText = 'font-size: 0.7rem; color: #d8b4fe; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.28); border-radius: 10px; padding: 1px 7px; font-weight: 600; margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;';
+                                casSpan.textContent = '⊗ Operator / Tensor Form';
+                                titleEl.appendChild(casSpan);
+                            }
                         }
                         if (provMeta) {
                             const provSpan = document.createElement('span');

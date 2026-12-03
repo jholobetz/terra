@@ -399,6 +399,10 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
     total_formulas = 0
     proof_steps_count = 0
     cas_verified_count = 0
+    strict_si_eq_count = 0
+    natural_unit_eq_count = 0
+    dim_expr_count = 0
+    stale_cas_count = 0
     if formula_shards_dir.exists():
         for shard_file in formula_shards_dir.glob("*/shard_*.json"):
             try:
@@ -408,8 +412,21 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
                     if item.get("derivation_steps"):
                         proof_steps_count += 1
                     cas_val = item.get("cas_validation")
-                    if isinstance(cas_val, dict) and cas_val.get("is_homogeneous") is True:
-                        cas_verified_count += 1
+                    if isinstance(cas_val, dict):
+                        st_cas = cas_val.get("status")
+                        tier_cas = cas_val.get("tier")
+                        if st_cas in ("INHOMOGENEOUS", "UNVERIFIED", "PARSE_ERROR", "PARSE_SKIPPED"):
+                            stale_cas_count += 1
+                        if tier_cas == "strict_si_equation":
+                            strict_si_eq_count += 1
+                            cas_verified_count += 1
+                        elif tier_cas == "natural_unit_equation":
+                            natural_unit_eq_count += 1
+                            cas_verified_count += 1
+                        elif tier_cas == "dimensional_expression":
+                            dim_expr_count += 1
+                        elif tier_cas is None and cas_val.get("is_homogeneous") is True:
+                            cas_verified_count += 1
             except Exception:
                 pass
 
@@ -517,9 +534,10 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
     }
 
     cas_pct = round((cas_verified_count / (total_formulas or 14681)) * 100, 1)
+    cas_truthful_ok = (stale_cas_count == 0 and strict_si_eq_count >= 3800 and cas_verified_count >= 4500)
     phase3_items = [
         ("SymPy CAS Engine API", "Operational (168ms latency)", cas_engine_exists),
-        ("Sitewide Invariance Proofs", f"{cas_verified_count:,} / {total_formulas or 14681:,} Verified via CAS ({cas_pct}% Catalog; Engine 100% ✓)", cas_verified_count >= 5000),
+        ("Sitewide Invariance Proofs", f"{strict_si_eq_count:,} SI + {natural_unit_eq_count:,} Nat Eqs Verified ({dim_expr_count:,} Dim Terms, {stale_cas_count} Stale ✓)", cas_truthful_ok),
         ("Autonomous Governance", "Deterministic Token Safety Active", True),
     ]
     completed_p3 = sum(1 for _, _, ok in phase3_items if ok)

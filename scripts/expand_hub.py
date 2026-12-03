@@ -459,6 +459,7 @@ def run_cas_preflight(
             if st in ("HOMOGENEOUS", "DIMENSIONAL_EXPRESSION", "OPERATOR_OR_TENSOR"):
                 stamp: Dict[str, Any] = {
                     "status": st,
+                    "tier": res.get("tier") or ("operator_or_tensor" if st == "OPERATOR_OR_TENSOR" else ("strict_si_equation" if st == "HOMOGENEOUS" else "dimensional_expression")),
                     "is_homogeneous": res.get("is_homogeneous"),
                     "verified_by": "sympy_cas",
                 }

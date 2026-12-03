@@ -266,7 +266,7 @@ def test_no_placeholder_titles_or_templated_prefixes():
         re.DOTALL,
     )
 
-    valid_lineage_confidence = {"curated", "cas_verified", "root_axiom", "heuristic"}
+    valid_lineage_confidence = {"curated", "cas_verified", "root_axiom", "heuristic_dim_checked", "heuristic"}
     valid_derivation_types = {
         "AXIOMATIC_FOUNDATION", "DEFINITION", "DERIVED_FROM", "SPECIAL_CASE",
         "GENERALIZATION", "LIMITING_CASE", "APPROXIMATION", "EMPIRICAL_LAW",
@@ -354,7 +354,7 @@ def test_derived_graph_and_latex_index_parity():
     assert not missing_in_dag, f"Found {len(missing_in_dag)} shard formulas missing from derivation graph: {missing_in_dag[:10]}"
     assert not extra_in_dag, f"Found {len(extra_in_dag)} dangling nodes in derivation graph: {extra_in_dag[:10]}"
 
-    valid_conf = {"curated", "cas_verified", "root_axiom", "heuristic"}
+    valid_conf = {"curated", "cas_verified", "root_axiom", "heuristic_dim_checked", "heuristic"}
     missing_prov = [
         nid for nid, nd in nodes.items()
         if nd.get("lineage_confidence") not in valid_conf

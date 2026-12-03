@@ -193,12 +193,16 @@ def run_batch_prover(
 
     # Aggregate Statistics
     status_counts: Dict[str, int] = {}
+    tier_counts: Dict[str, int] = {}
     quantity_counts: Dict[str, int] = {}
     homogeneous_count = 0
 
     for r in results:
         st = r.get("status", "UNKNOWN")
         status_counts[st] = status_counts.get(st, 0) + 1
+        tier = r.get("tier")
+        if tier:
+            tier_counts[tier] = tier_counts.get(tier, 0) + 1
         if r.get("is_homogeneous") is True:
             homogeneous_count += 1
         qty = r.get("quantity")
@@ -207,24 +211,34 @@ def run_batch_prover(
 
     homogeneous_rate = (homogeneous_count / total_formulas * 100) if total_formulas > 0 else 0.0
 
-    # Apply tagging to shards if requested
+    # Apply tagging (and stale-tag revocation!) to shards if requested
     tagged_count = 0
+    revoked_count = 0
     if tag:
-        shards_to_update: Dict[str, Dict[str, Any]] = {}
+        shards_to_update: Dict[str, Dict[str, Optional[Dict[str, Any]]]] = {}
+        now_ts = int(time.time())
         for r, shard_path in raw_results:
-            if r.get("is_homogeneous") is True and shard_path:
-                fid = r.get("id")
-                if fid:
-                    if shard_path not in shards_to_update:
-                        shards_to_update[shard_path] = {}
-                    shards_to_update[shard_path][fid] = {
-                        "status": r.get("status", "HOMOGENEOUS"),
-                        "is_homogeneous": True,
-                        "quantity": r.get("quantity"),
-                        "dimension_latex": r.get("dimension_latex"),
-                        "verified_at": int(time.time())
-                    }
-                    tagged_count += 1
+            if not shard_path:
+                continue
+            fid = r.get("id")
+            if not fid:
+                continue
+            st = r.get("status", "UNKNOWN")
+            tier = r.get("tier")
+            if r.get("is_homogeneous") is True or st == "OPERATOR_OR_TENSOR":
+                shards_to_update.setdefault(shard_path, {})[fid] = {
+                    "status": st,
+                    "tier": tier or ("operator_or_tensor" if st == "OPERATOR_OR_TENSOR" else "dimensional_expression"),
+                    "framework": r.get("framework"),
+                    "is_homogeneous": r.get("is_homogeneous"),
+                    "quantity": r.get("quantity"),
+                    "dimension_latex": r.get("dimension_latex"),
+                    "verified_at": now_ts,
+                }
+                tagged_count += 1
+            else:
+                # Explicitly revoke any stale cas_validation block on failed/unverified formulas
+                shards_to_update.setdefault(shard_path, {})[fid] = None
 
         for s_path, updates in shards_to_update.items():
             try:
@@ -232,22 +246,31 @@ def run_batch_prover(
                     s_data = json.load(f)
                 changed = False
                 for fid, meta in updates.items():
-                    if fid in s_data:
-                        old_cas = s_data[fid].get("cas_validation")
-                        if (
-                            isinstance(old_cas, dict)
-                            and old_cas.get("is_homogeneous") is True
-                            and old_cas.get("status") == meta["status"]
-                            and old_cas.get("quantity") == meta["quantity"]
-                            and old_cas.get("dimension_latex") == meta["dimension_latex"]
-                        ):
-                            continue
-                        s_data[fid]["cas_validation"] = meta
-                        changed = True
+                    if fid not in s_data:
+                        continue
+                    old_cas = s_data[fid].get("cas_validation")
+                    if meta is None:
+                        if "cas_validation" in s_data[fid]:
+                            s_data[fid].pop("cas_validation", None)
+                            revoked_count += 1
+                            changed = True
+                        continue
+                    if (
+                        isinstance(old_cas, dict)
+                        and old_cas.get("is_homogeneous") == meta["is_homogeneous"]
+                        and old_cas.get("status") == meta["status"]
+                        and old_cas.get("tier") == meta["tier"]
+                        and old_cas.get("framework") == meta["framework"]
+                        and old_cas.get("quantity") == meta["quantity"]
+                        and old_cas.get("dimension_latex") == meta["dimension_latex"]
+                    ):
+                        continue
+                    s_data[fid]["cas_validation"] = meta
+                    changed = True
                 if changed:
                     tmp_s_path = s_path + ".tmp"
                     with open(tmp_s_path, "w", encoding="utf-8") as f:
-                        json.dump(s_data, f, indent=4, ensure_ascii=False)
+                        json.dump(s_data, f, indent=2, ensure_ascii=False)
                         f.write("\n")
                     os.replace(tmp_s_path, s_path)
             except Exception as e:
@@ -262,9 +285,15 @@ def run_batch_prover(
             "avg_latency_ms": round(avg_latency_ms, 2),
             "homogeneous_count": homogeneous_count,
             "homogeneous_rate_pct": round(homogeneous_rate, 2),
-            "tagged_count": tagged_count
+            "strict_si_equation_count": tier_counts.get("strict_si_equation", 0),
+            "natural_unit_equation_count": tier_counts.get("natural_unit_equation", 0),
+            "dimensional_expression_count": tier_counts.get("dimensional_expression", 0),
+            "operator_or_tensor_count": tier_counts.get("operator_or_tensor", 0),
+            "tagged_count": tagged_count,
+            "revoked_count": revoked_count,
         },
         "status_distribution": status_counts,
+        "tier_distribution": tier_counts,
         "top_physical_quantities": dict(sorted(quantity_counts.items(), key=lambda x: x[1], reverse=True)[:10]),
         "results": results if total_formulas <= 100 else results[:100]
     }

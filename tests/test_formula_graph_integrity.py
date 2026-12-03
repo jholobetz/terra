@@ -197,19 +197,25 @@ def test_golden_landmark_canary_table(graph):
 
 
 def test_cas_verified_flag_populated(graph):
-    """cas_verified must reflect SymPy homogeneity/validation across the catalog."""
+    """cas_verified must strictly reflect verified two-sided equations, with cas_tier exposing full taxonomy."""
     nodes = graph["nodes"]
     cas_verified_count = sum(1 for n in nodes.values() if n.get("cas_verified") is True)
-    assert cas_verified_count >= 10000, f"cas_verified count collapsed: {cas_verified_count}"
+    cas_tiered_count = sum(1 for n in nodes.values() if n.get("cas_tier") is not None)
+    assert cas_verified_count >= 4500, f"Verified equation count collapsed: {cas_verified_count}"
+    assert cas_tiered_count >= 10000, f"Tiered CAS graph coverage collapsed: {cas_tiered_count}"
 
     for fid in (
-        "time-independent-schrodinger-equation",
-        "heisenberg-uncertainty-principle",
         "lorentz-factor-exact",
-        "dirac-equation",
         "gibbs-entropy-formula-fb0b23b8",
+        "schwarzschild-metric",
+        "expansion-clock-26a3aced",
     ):
         assert nodes[fid].get("cas_verified") is True, f"Expected cas_verified=True on {fid}"
+        assert nodes[fid].get("cas_tier") == "strict_si_equation", f"Expected strict_si_equation on {fid}"
+
+    # Inequalities and bounds must carry dimensional_expression tier, never cas_verified=True
+    assert nodes["heisenberg-uncertainty-principle"].get("cas_tier") == "dimensional_expression"
+    assert nodes["heisenberg-uncertainty-principle"].get("cas_verified") is False
 
 
 def test_select_best_domain_unit_behavior():

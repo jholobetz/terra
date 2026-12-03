@@ -167,11 +167,28 @@ def test_sitewide_shards_tagged_with_cas_validation():
     tagged_count = sum(
         1 for entry in formulas
         if isinstance(entry.get("cas_validation"), dict)
-        and entry["cas_validation"].get("is_homogeneous") is True
+        and entry["cas_validation"].get("tier") in (
+            "strict_si_equation",
+            "natural_unit_equation",
+            "dimensional_expression",
+            "operator_or_tensor",
+        )
+    )
+    strict_si_count = sum(
+        1 for entry in formulas
+        if isinstance(entry.get("cas_validation"), dict)
+        and entry["cas_validation"].get("tier") == "strict_si_equation"
+    )
+    stale_count = sum(
+        1 for entry in formulas
+        if isinstance(entry.get("cas_validation"), dict)
+        and entry["cas_validation"].get("status") in ("INHOMOGENEOUS", "UNVERIFIED", "PARSE_ERROR", "PARSE_SKIPPED")
     )
 
     assert total_formulas >= 14600, f"Full sitewide catalog must contain >= 14,600 formulas (found {total_formulas})"
-    assert tagged_count >= 9000, f"At least 9,000 formulas must be tagged with cas_validation in Git shards (found {tagged_count})"
+    assert tagged_count >= 10000, f"At least 10,000 formulas must carry tiered cas_validation in Git shards (found {tagged_count})"
+    assert strict_si_count >= 3800, f"At least 3,800 formulas must pass strict_si_equation verification (found {strict_si_count})"
+    assert stale_count == 0, f"Zero stale/failed cas_validation blocks may remain in shards (found {stale_count})"
 
 
 def test_physics_service_persists_cas_validation_and_avoids_shard_fallback():

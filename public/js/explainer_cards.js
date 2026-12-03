@@ -12,8 +12,9 @@ const ExplainerCards = {
     renderProvenancePill(confidence, compact = false) {
         const map = {
             curated: { label: compact ? 'Curated' : 'Curated Lineage', icon: '✦', color: '#10b981', bg: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', title: 'Human-curated derivation lineage' },
-            cas_verified: { label: compact ? 'CAS' : 'CAS-Verified Lineage', icon: '✓', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', title: 'CAS-certified derivation lineage' },
+            cas_verified: { label: compact ? 'CAS' : 'CAS-Verified Lineage', icon: '✓', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', title: 'CAS-certified symbolic reduction or multi-step proof' },
             root_axiom: { label: compact ? 'Axiom' : 'Foundational Axiom', icon: '◈', color: '#fbbf24', bg: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.32)', title: 'Foundational axiom or canonical definition' },
+            heuristic_dim_checked: { label: compact ? 'Dim-Checked' : 'Dim-Checked Link', icon: '◇', color: '#93c5fd', bg: 'rgba(147,197,253,0.08)', border: '1px dashed rgba(147,197,253,0.34)', title: 'Dimensionally verified equation linked heuristically by shared symbols' },
             heuristic: { label: compact ? 'Heuristic' : 'Heuristic Link', icon: '◌', color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: '1px dashed rgba(148,163,184,0.34)', title: 'Automated structural / heuristic lineage association' }
         };
         const m = map[confidence];

@@ -429,8 +429,8 @@ def sanitize_unit_string(raw_unit: str) -> str:
         if s.startswith(open_b) and s.endswith(close_b):
             s = s[1:-1].strip()
 
-    # Extract unit if formatted like "Joules (J)" or "Volts [V]"
-    paren_match = re.search(r"\(([A-Za-z0-9/·⋅*^ _-]+)\)", raw_unit)
+    # Extract unit if formatted like "Joules (J)" (pure prose label followed by parenthesized unit, never "m^3/(kg s^2)")
+    paren_match = re.match(r"^[A-Za-z][A-Za-z\s-]*\(([A-Za-z0-9/·⋅*^ _-]+)\)\s*$", s)
     if paren_match:
         cand = paren_match.group(1).strip()
         if cand.lower() not in DIMENSIONLESS_SYNONYMS:
@@ -464,12 +464,12 @@ def sanitize_unit_string(raw_unit: str) -> str:
     # Strip scientific notation multipliers like \times 10^3 or \times 10^{3}
     s = re.sub(r"\\times\s*10\^\{?[+-]?[0-9]+\}?", " ", s)
 
-    # Replace superscript unicode powers: m⁻¹ -> m**(-1), m² -> m**(2)
+    # Replace superscript unicode powers (including fractional exponents like m⁻³/² -> m**(-3/2))
     def _sub_sup(m):
         seq = "".join(SUPERSCRIPT_MAP.get(c, c) for c in m.group(0))
         return f"**({seq})"
 
-    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+", _sub_sup, s)
+    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+(?:/[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?", _sub_sup, s)
 
     # Convert ^2 or ^{...} to **2
     s = re.sub(r"\^\{([^{}]+)\}", r"**(\1)", s)
@@ -491,6 +491,15 @@ def parse_unit_string(raw_unit: Optional[str]) -> Optional[Any]:
     """
     if not raw_unit:
         return 1
+
+    if re.search(r"\bor\b", str(raw_unit), flags=re.IGNORECASE):
+        for alt in re.split(r"\bor\b", str(raw_unit), flags=re.IGNORECASE):
+            alt_clean = alt.strip()
+            if alt_clean:
+                alt_res = parse_unit_string(alt_clean)
+                if alt_res is not None:
+                    return alt_res
+        return None
 
     clean = sanitize_unit_string(raw_unit)
     if not clean or clean.lower() in DIMENSIONLESS_SYNONYMS:

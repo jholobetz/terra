@@ -655,11 +655,20 @@ $runner->run('FormulaGraphServiceTest', 'testSubgraphProvenanceAndReverseLatexPa
         $t->assertTrue(is_bool($root['cas_verified'] ?? null), "Root node {$newId} must expose boolean cas_verified");
     }
 
-    // 2. Derivation links carry edge confidence
+    // 2. Derivation links carry truthful edge confidence & ?verified=1 filters out heuristic_dim_checked
     $driftSub = \app\logic\FormulaGraphService::getFormulaSubgraph('cross-field-electric-magnetic-drift-velocity-magnitude', 1);
     $derivEdges = array_values(array_filter($driftSub['links'] ?? [], fn($l) => ($l['type'] ?? '') === 'derivation'));
     $t->assertTrue(count($derivEdges) >= 1, 'Expected at least 1 upstream derivation edge');
-    $t->assertSame('cas_verified', $derivEdges[0]['confidence'] ?? null, 'Derivation edge must forward lineage_confidence');
+    $t->assertSame('heuristic_dim_checked', $derivEdges[0]['confidence'] ?? null, 'Child-only dim-checked edge must carry heuristic_dim_checked');
+
+    $driftVerifiedOnly = \app\logic\FormulaGraphService::getFormulaSubgraph('cross-field-electric-magnetic-drift-velocity-magnitude', 1, true);
+    $verifiedDerivEdges = array_values(array_filter($driftVerifiedOnly['links'] ?? [], fn($l) => ($l['type'] ?? '') === 'derivation'));
+    $t->assertSame(0, count($verifiedDerivEdges), '?verified=1 must exclude heuristic_dim_checked edges');
+
+    $schwSub = \app\logic\FormulaGraphService::getFormulaSubgraph('schwarzschild-metric', 1, true);
+    $schwEdges = array_values(array_filter($schwSub['links'] ?? [], fn($l) => ($l['type'] ?? '') === 'derivation' && ($l['target'] ?? '') === 'schwarzschild-metric'));
+    $t->assertTrue(count($schwEdges) >= 1, 'Certified proof node schwarzschild-metric must retain upstream edge under ?verified=1');
+    $t->assertSame('cas_verified', $schwEdges[0]['confidence'] ?? null);
 
     // 3. Reverse LaTeX lookup resolves hex-repaired equations cleanly in offline shard mode
     $app = new \flight\Engine();
@@ -681,7 +690,7 @@ $runner->run('FormulaGraphServiceTest', 'testSubgraphProvenanceAndReverseLatexPa
         // 4. Hierarchy hydration forwards lineage_confidence & record_type on parent and downstream children
         $hier = $svc->getFormulaWithHierarchy('cross-field-electric-magnetic-drift-velocity-magnitude');
         $t->assertTrue(!empty($hier['description']), 'Hydrated formula must expose description');
-        $t->assertSame('cas_verified', $hier['lineage_confidence'] ?? null);
+        $t->assertSame('heuristic_dim_checked', $hier['lineage_confidence'] ?? null);
         $t->assertTrue(!empty($hier['parent_formula']['lineage_confidence']), 'Parent formula must expose lineage_confidence');
         $parentHier = $svc->getFormulaWithHierarchy('lorentz-force-law');
         $t->assertTrue(!empty($parentHier['subcomponents']), 'Lorentz force law must hydrate subcomponents');

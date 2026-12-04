@@ -120,7 +120,7 @@
 
 ---
 
-### Stage A — Credential Scrub & Legacy Archival (`archive/` + `scripts/archive/`)
+### Stage A — Credential Scrub & Legacy Archival (`archive/` + `scripts/archive/`) — ✅ COMPLETED (`926bf0e61`)
 1. Scrub the hardcoded local MariaDB password from `scripts/link_lineage` and `archive/fix_equation_by_url_update_v2.md`, and add a secret-leak guard to `tests/test_audit_and_path_safety.py`.
 2. Move the 15 dead/dangerous June–August scripts (`link_lineage`, `ingest_unmapped_prose_equations.php`, `bundle_js.js`, `compile_notation.py`, `init_sprint.py`, `hallucination_shield.py`, `run_gqs_sprint.py`, `count_unlinked.py`, `auto_linker.py`, `run_critic.py`, `commit_node.py`, `batch_ingest.py`, `generate_sprint_queue.py`, `sync_node.php`, `latex_sanitizer.py`) and stale June–July `subfiles/` JSON dumps into `scripts/archive/`, updating or archiving coupled legacy tests.
 3. Streamline `gqs.py` to `status` + `audit [slug]` (with proper non-zero exit codes), fix `orchestrator.py:1031` to write nested `formulas/[xx]/shard_[xx].json`, and prevent read-only `PhysicsOrchestrator` loads from mutating disk caches.
@@ -141,3 +141,45 @@
 ### Stage D — Documentation Metric Sync (Housekeeping Wrap-Up)
 1. Wrap the single metrics table in `README.md` in `<!-- TELEMETRY:START --> ... <!-- TELEMETRY:END -->` (updated only on `assess --heal` / `expand_hub.py --apply`, verified by Pytest).
 2. Remove stale hardcoded counts from `CLAUDE.md` (and update §1 commands), `docs/architecture.md`, `docs/roadmap.md`, `docs/optics.md`, `docs/OPS 2.0 (The Qualitative Rubric).md`, and `PhysicsController.php:1990`, then verify 100% pass across Pytest, `composer test`, `integrity_shield.py`, and `scripts/assess`.
+
+---
+
+## 4. Post-Remediation Telemetry & Phase 6 Metrics Strategy
+
+Once Stages B–D complete, platform telemetry will follow a strict **two-tier separation** between engineering time-series telemetry ([`docs/reports/latest.json`](reports/latest.json) + `/physics/admin/assess`), binary test/hook invariants, and calibrated Phase 6 qualitative metrics:
+
+### 4.1 Zero-Overhead Epistemic & Coupling Telemetry (`latest.json`)
+Persist high-signal metrics that [`scripts/maintenance/run_project_assessment.py`](../scripts/maintenance/run_project_assessment.py) already computes during its shard and graph pass (`+0 ms` runtime cost), rather than discarding them after printing the CLI banner:
+
+1. **4-Tier CAS Taxonomy Breakdown**:
+   - `strict_si_equations` (`4,111`), `natural_unit_equations` (`811`), `dimensional_expressions` (`4,285`), `operators_and_tensors` (`1,640`), and `stale_cas_count` (`0`).
+2. **Epistemic Lineage Provenance (Non-Goodharted Successor to Maxed-Out `99.9` LHI)**:
+   - Because `lhi_score: 99.9` treats heuristic dimensional guesses identically to formal SymPy proofs, track `lineage_provenance`: `cas_verified_edges` (`786`), `curated_edges` (`724`), `heuristic_edges` (`3,557+`), and **`verified_derivation_pct`**. This gives an honest North Star metric that rises monotonically as heuristic edges are upgraded into verified proofs.
+3. **Formula–Encyclopedia Coupling ("Dark Matter" & Fanout Guards)**:
+   - `subtopic_bridged_formulas_pct`: Percentage of the `15,584` formulas attached to or cited in at least one subtopic (surfacing unreachable "dark matter" shard entries).
+   - `max_card_attachment_fanout`: Maximum subtopics any single formula card is attached to (currently `17`, ratcheted $\le 25$ to prevent card carpet-bombing).
+   - `undefined_clickable_equations`: Count of relational prose equations lacking canonical resolution (`0`).
+4. **Curriculum & Gateway Surface Completeness**:
+   - `phase_5_curriculum_pct` (`100`) and `hub_gateway_cards` (`648` curated roadmap cards across all `12` Pillar Hubs).
+
+### 4.2 Architectural Guardrails ("No Telemetry Theater")
+To prevent schema bloat, brittle tests, and Goodhart distortion:
+
+1. **Binary Invariants Belong in Pytest & Pre-Commit Hooks, Not Time-Series JSON**:
+   - Static pass/fail invariants—such as NIST CODATA 2022 (`24/24`), PDG 2024 (`20/20`), PHP view line ceilings (`< 1,000` lines), CSP nonce compliance, and `node --check` on staged `.js` files—rarely change unless broken. Enforce them as hard gates in `pytest` and `.githooks/pre-commit`, rather than recording static constants in `latest.json` and `timeline.jsonl` on every run.
+2. **Offline `assess -q` vs. Live MariaDB Parity**:
+   - Keep `scripts/assess -q` 100% offline- and sandbox-safe (per [`CLAUDE.md`](../CLAUDE.md) §4.A). Enforce live MariaDB $\leftrightarrow$ shard parity in `cli_sync.php`, `/healthz`, and `tests/test_formula_latex_integrity.py` rather than inside offline shard assessments.
+3. **Two-Level Presentation (`latest.json` vs. `README.md`)**:
+   - Store full diagnostic breakdowns in `docs/reports/latest.json` (and `/physics/admin/assess`), while rendering only the ~10 headline metrics inside `README.md`'s `<!-- TELEMETRY:START --> ... <!-- TELEMETRY:END -->` block—updated **only** by explicit write commands (`assess --heal`, `expand_hub.py --apply`) and never by read-only audit runs.
+   - Public production PHP routes must never read `docs/reports/latest.json` at request time; use durable phrasing (`"15,500+ formulas"`) for SEO metadata and static marketing copy.
+
+### 4.3 Deferred to Phase 6 Step 1 ([`docs/OPS 2.0 (The Qualitative Rubric).md`](OPS%202.0%20%28The%20Qualitative%20Rubric%29.md)) — Calibrated Qualitative Prose Telemetry
+Do **not** rush uncalibrated prose regex heuristics into housekeeping or `assess -q` (which would slow down the 3-second pre-commit gate across `1.32M` words and penalize pure mathematical formalism articles). Instead, implement and calibrate these three deterministic signals at the start of **Phase 6 (OPS 2.0)** against curated exemplar vs. weak physics articles:
+
+1. **`ai_cliche_count` & `mechanical_transition_count`**:
+   - Replace the dead `ai_cliches_found: 0` placeholder with calibrated corpus counts of LLM tropes (*"rich tapestry"*, *"unassailable"*, *"testament to"*) and mechanical paragraph-opening transitions (*"Furthermore,"*, *"Moreover,"*, *"Additionally,"*).
+2. **`low_burstiness_articles`**:
+   - Measure sentence-length standard deviation ($\sigma_{\text{len}}$) per article to flag flat, robotic AI cadence for editorial rewriting.
+3. **`experimental_anchor_pct` (with Formalism Exemptions)**:
+   - Track the percentage of empirical physics articles anchored to concrete physical units, orders of magnitude, or experimental apparatus (OPS 2.0 Dimension 2), with explicit domain exemptions for pure mathematical-methods and axiomatic formalism subtopics (e.g., *Symplectic Manifolds*, *Noether's Theorem*).
+

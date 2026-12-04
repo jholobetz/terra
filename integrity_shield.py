@@ -117,7 +117,7 @@ class IntegrityShield:
         else:
             # Standard full crawl path
             from orchestrator import PhysicsOrchestrator
-            self.orch = PhysicsOrchestrator(content_dir=self.content_dir)
+            self.orch = PhysicsOrchestrator(content_dir=self.content_dir, read_only=True)
             self.all_subtopics = self.orch.data["subtopics"]
             self.all_slugs = set(self.all_subtopics.keys()).union(set(self.topics.keys()))
             self.stats["topics"] = len(self.all_subtopics)
@@ -453,7 +453,7 @@ class IntegrityShield:
                         report = json.load(f)
                     unmapped = report.get("unmapped_equations_count", 0)
                     if unmapped > 0:
-                        self.errors.append(f"MANIFOLD CLOSURE VIOLATION: {unmapped} unmapped physical equations detected in subtopic prose. Run scripts/maintenance/ingest_unmapped_prose_equations.php to resolve.")
+                        self.errors.append(f"MANIFOLD CLOSURE VIOLATION: {unmapped} unmapped physical equations detected in subtopic prose. Register canonical formula cards via scripts/expand_hub.py or PhysicsService::saveFormula() to resolve.")
             except Exception as e:
                 self.warnings.append(f"Could not run Manifold Closure audit: {str(e)}")
 

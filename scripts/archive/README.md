@@ -72,4 +72,19 @@ This directory contains historical, one-off migration scripts, legacy fixers, an
 | `maintenance_watcher.py` | `gqs.py ingest` & `run_gqs_sprint.py` | Retired inbox file-watcher daemon. |
 | `retrieve_concept.py` | `gqs.py` | Legacy single-concept JSON reader helper. |
 | `scaffold_upgrade.py` | `gqs.py template` | Pre-GQS subtopic upgrade scaffolder. |
+| `link_lineage` | `scripts/fixlineage` & `build_formula_graph.py` | Early single-edge lineage linker (retired & credential-scrubbed in Stage A). |
+| `ingest_unmapped_prose_equations.php` | `scripts/expand_hub.py` & `FormulaIngestionPipeline` | Legacy prose-equation minter with placeholder descriptions. |
+| `bundle_js.js` | Individual ES/browser scripts + HTTP/2 immutable caching | Unused early JavaScript bundler targeting flat `public/js/bundle.min.js`. |
+| `compile_notation.py` | `app/config/content/notation.json` | Retired notation extraction stub. |
+| `init_sprint.py` | `scripts/expand_hub.py` & `subfiles/expansion_batches/` | Retired June 2026 sprint initializer. |
+| `hallucination_shield.py` | `nist_constants_verifier.py` & `pdg_particle_verifier.py` | Early regex prototype superseded by CODATA/PDG verifiers (`tests/` archived under `scripts/archive/tests/`). |
+| `run_gqs_sprint.py` | `scripts/expand_hub.py` & `scripts/lib/ops_validator.py` | Retired pre-Phase-5 GQS sprint runner with `git reset --hard` rollback. |
+| `count_unlinked.py` | `integrity_shield.py` | Retired root-level unlinked term counter targeting flat `subtopics.json`. |
+| `auto_linker.py` | `scripts/expand_hub.py` | Retired regex auto-linker superseded by curated `expand_hub.py` cross-links. |
+| `run_critic.py` | `integrity_shield.py` & `scripts/assess` | Retired June 2026 heuristic consensus critic (`tests/` archived under `scripts/archive/tests/`). |
+| `commit_node.py` | `scripts/expand_hub.py` | Retired single-node compiler targeting pre-256-shard paths (`tests/` archived under `scripts/archive/tests/`). |
+| `batch_ingest.py` | `scripts/expand_hub.py` | Retired `batch_payload.json` graduation wrapper around `commit_node.py`. |
+| `generate_sprint_queue.py` | `scripts/expand_hub.py` & `sync_backlog.py` | Retired `graduation_queue_stack.json` generator. |
+| `sync_node.php` | `cli_sync.php` & `ShardSyncService.php` | Retired single-subtopic MariaDB sync helper. |
+| `latex_sanitizer.py` | `app/logic/LatexSanitizer.php` & `scripts/lib/delimiters.py` | Retired early Python regex LaTeX sanitizer. |
 

@@ -16,7 +16,7 @@ This document outlines the proposed architectural, operational, performance, and
 * **Benefits**: Instant verification without network latency; allows the script to verify repairs completely offline without requiring a running web server (`composer start`).
 
 ### 1.2 Decoupled / Graceful MariaDB Connections
-* **Current Behavior**: Database credentials (`doc` / `DIM^10$ymJ@zz`) are hardcoded, and the script terminates immediately with `exit(1)` if MariaDB is unavailable.
+* **Current Behavior**: Database credentials (`doc` / `<REDACTED_LOCAL_DB_PASSWORD>`) are hardcoded, and the script terminates immediately with `exit(1)` if MariaDB is unavailable.
 * **Proposed Update**: Read credentials dynamically from `.env` / `Flight::config()`, and handle database connection failures gracefully with a soft fallback.
 * **Benefits**: Enables developers to repair local JSON disk shards even when MariaDB is offline or not installed in the environment.
 

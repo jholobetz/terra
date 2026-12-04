@@ -261,7 +261,7 @@ flowchart TD
 
 ## 7. Phase 5: Physics Lab Curriculum Completion & Curatorial Polish (Completed)
 
-> **Running Expansion Ledger**: [`docs/new_expansion_phase_5.md`](new_expansion_phase_5.md)
+> **Historical Expansion Ledger**: [`archive/new_expansion_phase_5.md`](../archive/new_expansion_phase_5.md)
 
 Rather than chasing arbitrary topic quotas, **Phase 5** fleshed out Physics Lab into a complete, publication-grade digital physics encyclopedia (`1,584 → 1,659` Platinum subtopics, `+505` canonical formulas to `15,203` total, `0` undefined clicks, `$0.00` external API cost) before Phase 6 (OPS 2.0) and Phase 7 (Multi-Science Expansion):
 
@@ -312,6 +312,6 @@ Physics Lab serves as the flagship domain module for **Project Terra**. With the
 | **Phase 4** | 4.2 | Debian 13 Packaging, `/healthz` & Cache Warmer | `requirements.txt`<br/>`PhysicsController.php`<br/>`cli_sync.php` | 🔴 **P1** | 🟢 Completed |
 | **Phase 4** | 4.3 | Branded Error Views, CSP Hygiene & SEO/Sitemap | `error_404.php`<br/>`error_500.php`<br/>`layout.php` | 🔴 **P1** | 🟢 Completed |
 | **Phase 4** | 4.4 | Apache/MariaDB Provisioning & Git Deploy Pipeline | `public/.htaccess`<br/>`ShardSyncService.php`<br/>`scripts/update_prod.sh` | 🔴 **P1** | 🟢 Completed (Live on `physicslab.ca`) |
-| **Phase 5** | 5.1–5.3 | Physics Lab Curriculum Completion & Curatorial Polish | `scripts/expand_hub.py`<br/>`docs/new_expansion_phase_5.md`<br/>`hub_manifests/*.json` | 🔴 **P1** | 🟢 Completed (Batches 1–24, +120 Subtopics) |
+| **Phase 5** | 5.1–5.3 | Physics Lab Curriculum Completion & Curatorial Polish | `scripts/expand_hub.py`<br/>`archive/new_expansion_phase_5.md`<br/>`hub_manifests/*.json` | 🔴 **P1** | 🟢 Completed (Batches 1–24, +120 Subtopics) |
 | **Phase 6** | 6.1 | OPS 2.0 Upgrade | `docs/OPS 2.0 (The Qualitative Rubric).md`<br/>`gqs.py` | 🟡 **P2** | 📋 Planned |
 | **Phase 7** | 7.1 | Project Terra Multi-Science Expansion | Chemistry, Mathematics, Earth Sciences | 🟢 **P3** | 🔭 Strategic |

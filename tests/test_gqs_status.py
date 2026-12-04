@@ -74,3 +74,70 @@ def test_well_formed_health_renders_breakdown(tmp_path, capsys):
     # Integrity section surfaces broken links / formulas / orphans.
     assert "Broken links" in out
     assert "Orphans" in out and "314" in out
+
+
+def test_missing_health_file_marked_stale_when_content_exists(tmp_path):
+    from gqs import is_system_health_stale
+
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    (content_dir / "quantum-physics.json").write_text("{}", encoding="utf-8")
+    missing_health = tmp_path / "system_health.json"
+    assert is_system_health_stale(str(missing_health), str(content_dir)) is True
+
+
+def test_retired_subcommand_exits_nonzero():
+    import subprocess
+    import sys
+
+    res = subprocess.run(
+        [sys.executable, "gqs.py", "ingest"],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 2
+    assert "retired" in res.stderr.lower()
+
+
+def test_audit_propagates_nonzero_exit_code(monkeypatch):
+    import types
+    import pytest
+    import gqs
+
+    monkeypatch.setattr(
+        gqs.subprocess,
+        "run",
+        lambda cmd, check=False: types.SimpleNamespace(returncode=1),
+    )
+    with pytest.raises(SystemExit) as exc:
+        gqs.audit("nonexistent-slug")
+    assert exc.value.code == 1
+
+
+def test_orchestrator_nested_formula_shards_and_read_only(tmp_path):
+    from orchestrator import PhysicsOrchestrator
+
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    (content_dir / "categories.json").write_text("{}", encoding="utf-8")
+    (content_dir / "entities.json").write_text("{}", encoding="utf-8")
+    registry_file = tmp_path / "registry.json"
+    registry_file.write_text('{"Quantum Mechanics": "quantum-mechanics"}', encoding="utf-8")
+
+    orch = PhysicsOrchestrator(
+        content_dir=str(content_dir),
+        registry_path=str(registry_file),
+        read_only=True,
+    )
+    assert not (content_dir / "compiled_trie_regex.json").exists()
+
+    orch.data["formula_registry"] = {
+        "newtons-second-law": {"title": "Newton's Second Law", "equation": "F = ma"}
+    }
+    orch.save_formula_registry()
+
+    import hashlib
+    prefix = hashlib.md5(b"newtons-second-law").hexdigest()[:2]
+    assert (content_dir / "formulas" / prefix / f"shard_{prefix}.json").exists()
+    assert not (content_dir / "formulas" / f"shard_{prefix}.json").exists()
+

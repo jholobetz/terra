@@ -24,7 +24,7 @@ def test_no_hardcoded_brain_uuids_in_scripts():
 
 def test_scorecard_reconciliation_invariant():
     """Verify the mathematical alignment between the health dashboard violations and unique substandard nodes."""
-    orch = PhysicsOrchestrator()
+    orch = PhysicsOrchestrator(read_only=True)
     
     # Resolve category mapping
     slug_to_cat = {}
@@ -125,5 +125,47 @@ def test_no_machine_local_paths_in_active_docs():
             f"Machine-local path detected in {rel_path}: {matches}. "
             "Active docs must use portable repository-relative links."
         )
+
+
+def test_no_leaked_db_credentials_in_tracked_files():
+    """Ensure local credentials from .gitignored app/config/config.php never leak into Git-tracked files."""
+    import subprocess
+
+    secrets = set()
+    config_path = "app/config/config.php"
+    placeholders = {"", "secret", "password", "changeme", "change_me", "your_password", "root", "null"}
+    if os.path.exists(config_path):
+        with open(config_path, "r", encoding="utf-8", errors="ignore") as f:
+            cfg_text = f.read()
+        for match in re.findall(r"['\"](?:password|pass|secret|api_key)['\"]\s*=>\s*['\"]([^'\"]+)['\"]", cfg_text, re.IGNORECASE):
+            val = match.strip()
+            if len(val) >= 8 and val.lower() not in placeholders and not val.startswith("<REDACTED"):
+                secrets.add(val)
+
+    res = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=False)
+    if res.returncode != 0:
+        return
+
+    binary_exts = (".gz", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".pdf", ".pyc")
+    leaks = []
+    for rel_path in res.stdout.splitlines():
+        rel_path = rel_path.strip()
+        if not rel_path or rel_path == config_path or rel_path.endswith(binary_exts) or not os.path.isfile(rel_path):
+            continue
+        # Skip large shard data payloads when no secrets are configured in CI, otherwise scan scripts/docs/archive/app/lib/tests
+        if rel_path.startswith("app/config/content/formulas/") and not secrets:
+            continue
+        try:
+            with open(rel_path, "r", encoding="utf-8", errors="ignore") as f:
+                text = f.read()
+        except OSError:
+            continue
+
+        for secret in secrets:
+            if secret in text:
+                leaks.append(f"{rel_path} (contains live config.php credential)")
+
+    assert not leaks, f"LIVE CREDENTIAL LEAK DETECTED in Git-tracked files: {leaks}"
+
 
 

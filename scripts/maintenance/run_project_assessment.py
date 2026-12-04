@@ -602,7 +602,10 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
     }
 
     expand_hub_exists = (WORKSPACE_ROOT / "scripts" / "expand_hub.py").exists()
-    phase5_ledger_exists = (WORKSPACE_ROOT / "docs" / "new_expansion_phase_5.md").exists()
+    phase5_ledger_exists = (
+        (WORKSPACE_ROOT / "docs" / "new_expansion_phase_5.md").exists()
+        or (WORKSPACE_ROOT / "archive" / "new_expansion_phase_5.md").exists()
+    )
     legacy_orphans_path = WORKSPACE_ROOT / "app" / "config" / "content" / "legacy-orphans.json"
     legacy_orphans_count = 0
     if legacy_orphans_path.exists():

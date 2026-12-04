@@ -234,19 +234,14 @@ class AdminController
             return;
         }
 
-        $cmd = "cd " . escapeshellarg(PROJECT_ROOT) . " && PYTHONPATH=. .venv/bin/python3 scripts/maintenance/auto_linker.py 2>&1";
-        exec($cmd, $output, $return_var);
-
-        exec("cd " . escapeshellarg(PROJECT_ROOT) . " && PYTHONPATH=. .venv/bin/python3 scripts/maintenance/generate_system_health.py > /dev/null 2>&1");
-
         $this->app->json([
-            'success' => ($return_var === 0),
-            'logs' => implode("\n", $output)
+            'success' => false,
+            'logs' => 'auto_linker.py has been retired to scripts/archive/. Use scripts/expand_hub.py for transactional cross-linking.'
         ]);
     }
 
     /**
-     * REST Endpoint: Run Consensus Critic on a slug
+     * REST Endpoint: Run Consensus Critic on a slug (retired to scripts/archive/)
      */
     public function apiRunCritic()
     {
@@ -254,33 +249,9 @@ class AdminController
             return;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true);
-        $slug = $input['slug'] ?? '';
-        $writeCitations = $input['write_citations'] ?? false;
-
-        $slugFlag = !empty($slug) ? " --slug " . escapeshellarg($slug) : "";
-        $writeFlag = $writeCitations ? ' --write-citations' : '';
-        $cmd = "cd " . escapeshellarg(PROJECT_ROOT) . " && PYTHONPATH=. .venv/bin/python3 scripts/maintenance/run_critic.py" . $slugFlag . $writeFlag . " 2>&1";
-        exec($cmd, $output, $return_var);
-
-        if ($writeCitations && $return_var === 0) {
-            $this->service()->clearCache();
-            if (!empty($slug)) {
-                $subtopicData = $this->service()->fetchAndPrepare('subtopics', $slug);
-                if (!empty($subtopicData)) {
-                    $this->service()->syncIndividualSubtopic($slug, $subtopicData);
-                }
-            } else {
-                $this->service()->loadAllShards();
-                $this->service()->performSync();
-            }
-        }
-
-        exec("cd " . escapeshellarg(PROJECT_ROOT) . " && PYTHONPATH=. .venv/bin/python3 scripts/maintenance/generate_system_health.py > /dev/null 2>&1");
-
         $this->app->json([
-            'success' => ($return_var === 0),
-            'logs' => implode("\n", $output)
+            'success' => false,
+            'logs' => 'run_critic.py has been retired to scripts/archive/. Use scripts/assess or integrity_shield.py for OPS auditing.'
         ]);
     }
 

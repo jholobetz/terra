@@ -140,7 +140,7 @@ class HealthDashboard:
 
     def load_data(self):
         from orchestrator import PhysicsOrchestrator
-        self.orch = PhysicsOrchestrator(content_dir=self.content_dir)
+        self.orch = PhysicsOrchestrator(content_dir=self.content_dir, read_only=True)
         self.all_subtopics = self.orch.data["subtopics"]
         self.formula_registry = self.orch.data["formula_registry"]
         self.topics = self.orch.data["topics"]

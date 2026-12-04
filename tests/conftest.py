@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / "scripts" / "maintenance" / "run_gqs_sprint.py"
+SCRIPT_PATH = REPO_ROOT / "scripts" / "archive" / "run_gqs_sprint.py"
 # Use the interpreter that's running pytest so tests work both in dev (under
 # the project's .venv) and in CI (where setup-python provides the runtime).
 PYTHON_BIN = sys.executable

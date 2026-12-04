@@ -84,19 +84,29 @@ def main():
         json.dump(data, f, indent=4, ensure_ascii=False)
     print(f"  ✓ Saved target shard: {sf}")
 
-    # 3. Synchronize MariaDB
+    # 3. Synchronize MariaDB (credentials loaded from app/config/config.php; archived script)
     php_sync = """
-    $dsn = 'mysql:host=localhost;dbname=physicslab;charset=utf8mb4';
-    $pdo = new PDO($dsn, 'doc', 'DIM^10$ymJ@zz');
+    $cfgPath = __DIR__ . '/app/config/config.php';
+    if (!file_exists($cfgPath)) { exit(0); }
+    $cfg = require $cfgPath;
+    $db = $cfg['database'] ?? [];
+    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $db['host'] ?? 'localhost', $db['dbname'] ?? 'physicslab');
+    $pdo = new PDO($dsn, $db['user'] ?? '', $db['password'] ?? '');
     $stmt = $pdo->prepare('UPDATE formulas SET parent_formula_id = :p, derivation_type = :dt, subcomponents = :sub WHERE id = :id');
     $stmt->execute([
-        ':p' => """ + json.dumps(form.get('parent_formula_id', '')) + """,
-        ':dt' => """ + json.dumps(form.get('derivation_type', '')) + """,
-        ':sub' => """ + json.dumps(json.dumps(form.get('subcomponents', []))) + """,
-        ':id' => '""" + fid + """'
+        ':p' => $argv[1],
+        ':dt' => $argv[2],
+        ':sub' => $argv[3],
+        ':id' => $argv[4]
     ]);
     """
-    subprocess.run(['php', '-r', php_sync], check=False)
+    subprocess.run([
+        'php', '-r', php_sync, '--',
+        form.get('parent_formula_id', '') or '',
+        form.get('derivation_type', '') or '',
+        json.dumps(form.get('subcomponents', [])),
+        fid,
+    ], check=False)
     print("  ✓ Synchronized MariaDB record")
 
     # 4. Rebuild Graph

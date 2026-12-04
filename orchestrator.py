@@ -150,9 +150,10 @@ class PhysicsOrchestrator:
         "Wave": ["function", "equation", "packet", "interference", "diffraction", "propagation"]
     }
 
-    def __init__(self, content_dir="app/config/content", registry_path="global_slug_registry.json"):
+    def __init__(self, content_dir="app/config/content", registry_path="global_slug_registry.json", read_only=False):
         self.content_dir = content_dir
         self.registry_path = registry_path
+        self.read_only = read_only
         self.svg_engine = os.path.join(os.getcwd(), "scripts/tex2svg.js")
         self.svg_cache_path = "global_svg_cache.json"
         self.signatures_cache_path = os.path.join("subfiles", "hub_signatures.json")
@@ -376,20 +377,21 @@ class PhysicsOrchestrator:
             self.HUB_SIGNATURES[hub] = top_words
             print(f"  [Dynamic Signatures] Compiled Hub '{hub}': {top_words}")
 
-        # 7. Write compiled signatures to cache
-        import datetime
-        try:
-            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-            cache_data = {
-                "last_updated": datetime.datetime.now().isoformat(),
-                "corpus_hash": corpus_hash,
-                "signatures": {hub: self.HUB_SIGNATURES[hub] for hub in self.HUB_SIGNATURES}
-            }
-            with open(cache_path, "w") as f:
-                json.dump(cache_data, f, indent=4)
-            print(f"  [Dynamic Signatures] CACHED: TF-IDF signatures to {cache_path} (hash: {corpus_hash[:8]}).")
-        except Exception as e:
-            print(f"  [Dynamic Signatures] CACHE WARNING: Failed to write signatures cache: {str(e)}")
+        # 7. Write compiled signatures to cache (skipped in read-only audit mode)
+        if not self.read_only:
+            import datetime
+            try:
+                os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+                cache_data = {
+                    "last_updated": datetime.datetime.now().isoformat(),
+                    "corpus_hash": corpus_hash,
+                    "signatures": {hub: self.HUB_SIGNATURES[hub] for hub in self.HUB_SIGNATURES}
+                }
+                with open(cache_path, "w") as f:
+                    json.dump(cache_data, f, indent=4)
+                print(f"  [Dynamic Signatures] CACHED: TF-IDF signatures to {cache_path} (hash: {corpus_hash[:8]}).")
+            except Exception as e:
+                print(f"  [Dynamic Signatures] CACHE WARNING: Failed to write signatures cache: {str(e)}")
 
     def _load_content(self):
         """Loads all JSON shards from the content directory."""
@@ -579,11 +581,12 @@ class PhysicsOrchestrator:
             else:
                 self.compiled_entities_regex = None
                 
-            # Automatically save/build cache for subsequent operations
-            try:
-                self.precompile_trie_regex()
-            except Exception as e:
-                print(f"CACHE WARNING: Failed to save precompiled cache: {str(e)}")
+            # Automatically save/build cache for subsequent operations (skipped in read-only audit mode)
+            if not self.read_only:
+                try:
+                    self.precompile_trie_regex()
+                except Exception as e:
+                    print(f"CACHE WARNING: Failed to save precompiled cache: {str(e)}")
 
         # Build Aho-Corasick trie for efficient plain text auto-linking
         valid_trie_titles = [t for t in self.sorted_titles if t not in self.AMBIGUOUS_TERMS]
@@ -1025,10 +1028,12 @@ class PhysicsOrchestrator:
             prefix = hashlib.md5(f_id.encode("utf-8")).hexdigest()[:2]
             sharded_formulas[prefix][f_id] = data
             
-        # Write each shard to disk only if content hash has changed
+        # Write each shard to its nested 256-shard directory only if content hash has changed
         saved_count = 0
         for prefix, shard_data in sharded_formulas.items():
-            shard_path = os.path.join(formulas_dir, f"shard_{prefix}.json")
+            shard_dir = os.path.join(formulas_dir, prefix)
+            os.makedirs(shard_dir, exist_ok=True)
+            shard_path = os.path.join(shard_dir, f"shard_{prefix}.json")
             if self._write_if_changed(shard_path, shard_data):
                 saved_count += 1
         if saved_count > 0:

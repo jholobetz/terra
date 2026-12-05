@@ -57,6 +57,114 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Cosmological FLRW scale factor a(t), \dot{a}, \ddot{a} & Hubble rate H = \dot{a}/a
+        if (/\\(?:dot|ddot)\{a\}|\ba\(t\)|\\frac\{\\dot\{a\}\}\{a\}/.test(latex)) {
+            overrides['a'] = {
+                name: 'Cosmological Scale Factor',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Dimensionless FLRW expansion parameter a(t) relating proper cosmic distances to comoving coordinates.'
+            };
+            if (/\bH\b/.test(latex)) {
+                overrides['H'] = {
+                    name: 'Hubble Parameter',
+                    type: 'variable',
+                    unit: 's⁻¹',
+                    description: 'Cosmic expansion rate H(t) = ȧ/a measuring the fractional rate of growth of the scale factor.'
+                };
+            }
+        }
+
+        // Probability measure P(A|B), P(X = x), P(E \mid H)
+        if (/\bP\s*\(\s*[^()]*?(?:\\mid|\||\\cap|\\cup|,|=|\\le|\\ge|<|>)/.test(latex)) {
+            overrides['P'] = {
+                name: 'Probability Measure',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Probability assigned to an event, proposition, or random-variable outcome on a sample space.'
+            };
+        }
+
+        // Unitary operator U^\dagger U = I or \hat{U}
+        if (/\bU\s*\^\s*\{?\\dagger\}?|\\hat\{U\}/.test(latex)) {
+            overrides['U'] = {
+                name: 'Unitary Operator / Matrix',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: 'Norm-preserving linear transformation satisfying U†U = UU† = I on Hilbert space.'
+            };
+        }
+
+        // Action functional S = \int ... L dt or \delta S = 0
+        if (/\\delta\s*S\s*=|\bS\s*=\s*\\int/.test(latex)) {
+            overrides['S'] = {
+                name: 'Action Functional',
+                type: 'variable',
+                unit: 'J·s',
+                description: 'Time or spacetime integral of the Lagrangian governing extremal trajectories via δS = 0.'
+            };
+        }
+
+        // Density operator \operatorname{Tr}(\rho ...) or \hat{\rho}
+        if (/\\hat\{\\rho\}|(?:\\operatorname\{Tr\}|\\mathrm\{Tr\}|\\Tr)\s*[\(\[\{]?\s*\\rho/.test(latex)) {
+            overrides['\\rho'] = {
+                name: 'Density Matrix / Statistical Operator',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: 'Positive-semidefinite unit-trace operator ρ describing pure or mixed quantum ensembles.'
+            };
+        }
+
+        // Proper time interval d\tau^2 or four-velocity dx^\mu / d\tau
+        if (/d\\tau(?:\^2|\b)/.test(latex)) {
+            overrides['\\tau'] = {
+                name: 'Proper Time',
+                type: 'variable',
+                unit: 's',
+                description: 'Lorentz-invariant time interval measured by an ideal clock moving along a timelike worldline.'
+            };
+        }
+
+        // Contravariant / covariant four-velocity U^\mu or U_\mu
+        if (/\bU\s*[\^_]\s*\{?\s*\\(?:mu|nu|alpha|beta|rho|sigma|0|1|2|3|i|j)/.test(latex)) {
+            overrides['U'] = {
+                name: 'Four-Velocity',
+                type: 'variable',
+                unit: 'm/s',
+                description: 'Relativistic spacetime velocity four-vector U^μ = dx^μ/dτ = γ(c, v) normalized to U^μ U_μ = -c².'
+            };
+        }
+
+        // Contravariant / covariant four-momentum P^\mu or P^0
+        if (/\bP\s*[\^_]\s*\{?\s*(?:\\(?:mu|nu|alpha|beta|rho|sigma)|0)\b/.test(latex)) {
+            overrides['P'] = {
+                name: 'Four-Momentum',
+                type: 'variable',
+                unit: 'kg·m/s',
+                description: 'Relativistic energy-momentum four-vector P^μ = (E/c, p) = m U^μ.'
+            };
+        }
+
+        // Asymptotic Big-O Landau notation O(\epsilon^2), \mathcal{O}(\beta^6)
+        if (/\bO\s*\(/.test(latex)) {
+            overrides['O'] = {
+                name: 'Asymptotic Order (Big-O Notation)',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: 'Landau asymptotic upper-bound notation indicating the scaling order of neglected higher-order terms.'
+            };
+        }
+
+        // Lie derivative \mathcal{L}_X, \mathcal{L}_\xi, \mathcal{L}_{\mathbf{v}}
+        if (/\\mathcal\{L\}\s*_\s*(?:\{\s*(?:\\mathbf\{)?[XvuK]|\\xi|\s*[XvuK])/.test(latex)) {
+            overrides['\\mathcal{L}'] = {
+                name: 'Lie Derivative Operator',
+                type: 'operator',
+                unit: 'operator',
+                description: 'Coordinate-independent directional rate of change of a tensor field along the flow of a vector field.'
+            };
+        }
+
         // Layer 2: Heuristic Token Co-occurrence (Semantic Clustering)
         const tokens = this.extractAllMathTokens(latex).map(t => t.symbol);
         
@@ -302,6 +410,7 @@ const ExplainerTokenizer = {
     detectDomainFromLatex(latex) {
         if (!latex) return null;
         latex = latex.replace(/\\par\b/g, ' ')
+                     .replace(/\\(?:h|v)?phantom\{[^{}]*\}/g, '')
                      .replace(/\\varepsilon(?![a-zA-Z])/g, '\\epsilon')
                      .replace(/\\vartheta(?![a-zA-Z])/g, '\\theta')
                      .replace(/\\varphi(?![a-zA-Z])/g, '\\phi')
@@ -456,6 +565,7 @@ const ExplainerTokenizer = {
         if (!latex) return [];
 
         latex = latex.replace(/\\par\b/g, ' ')
+                     .replace(/\\(?:h|v)?phantom\{[^{}]*\}/g, '')
                      .replace(/\\varepsilon(?![a-zA-Z])/g, '\\epsilon')
                      .replace(/\\vartheta(?![a-zA-Z])/g, '\\theta')
                      .replace(/\\varphi(?![a-zA-Z])/g, '\\phi')
@@ -587,13 +697,165 @@ const ExplainerTokenizer = {
 
         text = text.replace(/\\begin\{[a-zA-Z]+\}/g, ' ').replace(/\\end\{[a-zA-Z]+\}/g, ' ');
 
+        // Strip SI micro-prefixed units (e.g. 2.2 \mu\text{s}, 20 \mu\text{as}, \mu\mathrm{m}) before \text stripping
+        text = text.replace(/\\mu\s*\\(?:text|mathrm|mathsf)\{\s*(?:s|ms|as|m|g|A|V|W|F|H|T|J|N|Pa|Hz|mol|K|eV|bar|Jy)\b[^}]*\}/g, ' ');
+
+        // Strip nuclear isotope mass-number tokens (e.g. ^4He, ^7Li, ^{209}Bi, ^{210}Po, ^{206}Pb, {}^{56}\text{Fe}) before style unwrapping
+        text = text.replace(/(?:\{\})?\^(?:\{[0-9]+\}|[0-9])\s*(?:\\mathrm\{|\\text\{)?[A-Z][a-z]?(?:\})?(?![a-zA-Z])/g, ' ');
+
+        // Strip annotated reaction arrows \xrightarrow{...} and \xleftarrow{...}
+        text = text.replace(/\\x(?:right|left)arrow(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
+
+        // Strip operator words & 2-letter SI unit macros inside \mathrm{...} / \mathsf{...} before unwrapping style wrappers
+        if (/\\(?:operatorname|mathrm|mathsf|text)\{\s*Tr\s*\}/.test(text)) {
+            addToken('\\Tr', 'operator');
+        }
+        text = text.replace(/\\(?:mathrm|mathsf)\{\s*(?:Tr|Re|Im|det|diag|const|erf|erfc|sgn|sinc|sech|csch|arsinh|arcosh|artanh|max|min|sup|inf|lim|log|ln|exp|sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|c\.c\.|h\.c\.)\s*\}/g, ' ');
+        text = text.replace(/\\(?:mathrm|mathsf)\{\s*(?:kg|mg|ug|cm|mm|nm|pm|fm|km|Hz|kHz|MHz|GHz|THz|Pa|kPa|MPa|GPa|eV|meV|keV|MeV|GeV|TeV|PeV|sr|yr|kyr|Myr|Gyr|pc|kpc|Mpc|Gpc|au|AU|mol|cd|lm|lx|Wb|Bq|Gy|Sv|kat|rad|deg|dB|bar|atm|cal|erg|dyn|Jy)\s*\}/g, ' ');
+
+        // Extract calligraphic & blackboard-bold symbols (\mathcal{L}, \mathcal{H}, \mathbb{E}, \mathbb{R}) BEFORE style unwrapping
+        const specialFontRegex = /\\(?:mathcal|mathbb)\{([a-zA-Z])\}/g;
+        const specialMatches = [...text.matchAll(specialFontRegex)];
+        for (const sfMatch of specialMatches) {
+            const fullMatch = sfMatch[0];
+            addToken(fullMatch, fullMatch === '\\mathbb{E}' ? 'operator' : 'variable');
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Strip standalone prose \text{...} / \operatorname{...} and 3+-letter \mathrm{...} words before unwrapping style wrappers
+        // so English annotations like \text{constant} or \text{if } are never shredded into single-letter physics variables
+        text = text.replace(/\\(text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
+        text = text.replace(/\\(mathrm|mathsf)\{[a-zA-Z\s\-\.]{3,}\}/g, ' ');
+
+        // Preserve \mathrm{d}/\mathsf{d} and \mathrm{D}/\mathsf{D} inside derivatives/differentials before general style unwrapping
+        text = text.replace(/\\(?:mathrm|mathsf)\{d\}/g, 'd');
+        text = text.replace(/\\(?:mathrm|mathsf)\{D\}/g, 'D');
+
+        // Unwrap style wrappers (\mathbf{v}_F -> v_F, \vec{r}_0 -> r_0, \hat{a}_k -> a_k) BEFORE subscript extraction
+        // Preserve \dot and \ddot so dotRegex extracts generalized velocities/accelerations cleanly
+        let hasStyles = true;
+        while (hasStyles) {
+            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
+            if (nextText === text) {
+                hasStyles = false;
+            } else {
+                text = nextText;
+            }
+        }
+        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
+
+        // Extract spacetime & gauge-covariant derivatives (\partial_\mu, D_\mu, \nabla_\mu)
+        const spacetimeDerivRegex = /(?:\\partial|\\nabla|\bD)_(?:\{(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda|[0-9])\}|(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda))|(?:\\partial|\\nabla|\bD)\^(?:\{(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda|[0-9])\}|(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda))/g;
+        const spaceMatches = [...text.matchAll(spacetimeDerivRegex)];
+        for (const spaceMatch of spaceMatches) {
+            const fullMatch = spaceMatch[0];
+            addToken(fullMatch.startsWith('D') ? 'D_\\mu' : fullMatch.replace(/[\{\}]/g, ''), fullMatch.startsWith('\\partial') ? 'spacetime_derivative' : 'operator');
+            const idxVar = spaceMatch[1] || spaceMatch[2] || spaceMatch[3] || spaceMatch[4];
+            if (idxVar && idxVar.startsWith('\\')) {
+                addToken(idxVar, 'modifier');
+            }
+        }
+        text = text.replace(spacetimeDerivRegex, ' ');
+
+        const partialRegex = /\\frac\{\\(?:partial|delta)\^?[0-9]*\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9]))?)?\}\{\\(?:partial|delta)\s*([a-zA-Z\\]+)(?:\([^()]+\))?(?:\^[0-9]+)?\}/g;
+        const partMatches = [...text.matchAll(partialRegex)];
+        for (const partMatch of partMatches) {
+            const fullMatch = partMatch[0];
+            const numVar = partMatch[1];
+            const denVar = partMatch[2];
+            addToken(fullMatch, 'operator');
+            if (numVar) {
+                const cleanNum = numVar.replace(/\^(?:\{[^{}]+\}|[a-zA-Z0-9])$/, '').trim();
+                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanNum)) {
+                    addToken(cleanNum, 'variable');
+                }
+            }
+            if (denVar) {
+                const cleanDen = denVar.replace(/\^[0-9]+$/, '').trim();
+                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanDen)) {
+                    addToken(cleanDen, 'variable');
+                }
+            }
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Material / convective & covariant curve derivatives: \frac{D u}{D t}, \frac{D^2 \xi^\mu}{d\tau^2}, D^2 \xi^\mu / ds^2, Dv/Dt
+        const materialDerivRegex = /\\frac\{D(?:\^(?:\{[0-9]+\}|[0-9]+))?\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)?\}\{(?:D|d)\s*([a-zA-Z\\]+)(?:\^(?:\{[0-9]+\}|[0-9]+))?\}|\bD(?:\^2)?\s*([a-zA-Z\\]+(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)\s*\/\s*(?:D|d)(t|s|\\tau)(?:\^2)?\b/g;
+        const matMatches = [...text.matchAll(materialDerivRegex)];
+        for (const matMatch of matMatches) {
+            const fullMatch = matMatch[0];
+            const numVar = matMatch[1] || matMatch[3];
+            const denVar = matMatch[2] || matMatch[4];
+            addToken(fullMatch, 'operator');
+            if (numVar) {
+                const cleanNum = numVar.replace(/\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+)$/, '').trim();
+                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanNum)) {
+                    addToken(cleanNum, 'variable');
+                }
+            }
+            if (denVar && (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(denVar.trim()))) {
+                addToken(denVar.trim(), 'variable');
+            }
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        const totalDerivRegex = /\\frac\{d(?:\^(?:\{[0-9]+\}|[0-9]+))?\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)?\}\{d\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?)(?:\^(?:\{[0-9]+\}|[0-9]+))?\}/g;
+        const totMatches = [...text.matchAll(totalDerivRegex)];
+        for (const totMatch of totMatches) {
+            const fullMatch = totMatch[0];
+            const numVar = totMatch[1];
+            const denVar = totMatch[2];
+            addToken(fullMatch, 'operator');
+            if (numVar) {
+                const cleanNum = numVar.replace(/\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+)$/, '').trim();
+                if (/^(?:\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?$/.test(cleanNum)) {
+                    addToken(cleanNum, 'variable');
+                }
+            }
+            if (denVar) {
+                const cleanDen = denVar.trim();
+                if (/^(?:\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?$/.test(cleanDen)) {
+                    addToken(cleanDen, 'variable');
+                }
+            }
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Infinitesimal differentials: dx, d^3 r, d^4 x, dx^\mu, d\tau, d\Omega, dt', dq_i, d\tau_\nu, d\mu_i
+        const differentialRegex = /\bd(?:\^(?:\{[0-9a-zA-Z]+\}|[0-9a-zA-Z])\s*|\s*)((?:\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?)(?:\^(?:\{\\[a-zA-Z]+\}|\\[a-zA-Z]+|[0-9]+)|'+)?/g;
+        const diffMatches = [...text.matchAll(differentialRegex)];
+        for (const diffMatch of diffMatches) {
+            const fullMatch = diffMatch[0];
+            const baseVar = diffMatch[1];
+            if (/^d(?:et|im|iv|eg|iag)$/.test(fullMatch)) continue;
+            addToken('d', 'differential_operator');
+            if (baseVar && (/^(?:\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?$/.test(baseVar))) {
+                addToken(baseVar, 'variable');
+            }
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        const dotRegex = /\\(dot|ddot)\{([a-zA-Z\\]+)\}|\\(dot|ddot)\s*([a-zA-Z])/g;
+        const dotMatches = [...text.matchAll(dotRegex)];
+        for (const dotMatch of dotMatches) {
+            const fullMatch = dotMatch[0];
+            addToken(fullMatch, 'variable');
+            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Remove officialVariables AFTER derivative & differential extraction so t, \theta, \tau, \omega never hollow out \frac{d\theta}{d\tau} or dt
         if (officialVariables) {
             const sortedOfficialKeys = Object.keys(officialVariables).sort((a, b) => b.length - a.length);
             for (const sym of sortedOfficialKeys) {
                 if (this.latexContainsSymbol(text, sym)) {
                     const isOperator = physDict[sym] && physDict[sym].type === 'operator';
                     addToken(sym, isOperator ? 'operator' : 'variable');
-                    
                     let pattern;
                     const escaped = sym.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
                     if (sym.startsWith('\\')) {
@@ -603,175 +865,62 @@ const ExplainerTokenizer = {
                     } else {
                         pattern = escaped;
                     }
-                    const regex = new RegExp(pattern, 'g');
-                    text = text.replace(regex, ' ');
+                    text = text.replace(new RegExp(pattern, 'g'), ' ');
                 }
             }
         }
 
-        text = text.replace(/_\{([^\}]+)\}/g, (match, content) => {
-            let cleanContent = content;
-            let hasLabelText = true;
-            while (hasLabelText) {
-                const nextContent = cleanContent.replace(/\\(text|mathrm|mathsf|mathrm)\{((?:[^{}]|\{[^{}]*\})*)\}/g, ' ');
-                if (nextContent === cleanContent) {
-                    hasLabelText = false;
-                } else {
-                    cleanContent = nextContent;
-                }
+        // Strip contravariant Lorentz / gauge / tensor indices (e.g. R^\mu_{\nu\rho\sigma}, R^{\alpha\beta\gamma\delta}, A^a_\mu, f^{abc})
+        text = text.replace(/(?<!\be)\^\{([^{}]+)\}/g, (match, content) => {
+            const greekMatches = content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || [];
+            if (greekMatches.length > 0) {
+                greekMatches.forEach(g => addToken(g, 'modifier'));
+                return ' ';
             }
-
-            const greekPattern = /\\[a-zA-Z]+/g;
-            const greekMatches = cleanContent.match(greekPattern) || [];
-
-            const plainText = cleanContent.replace(/\\[a-zA-Z]+/g, '').trim();
-            const isLabelWord = plainText.length >= 3 && !/\d/.test(plainText);
-
-            let activeIndices = [...greekMatches];
-            if (!isLabelWord && plainText.length > 0) {
-                const letters = plainText.match(/[a-zA-Z]/g) || [];
-                activeIndices.push(...letters);
+            if (/^[a-e,\s\\mu\\nu\\alpha\\beta\\rho\\sigma]{2,}$/.test(content.trim())) {
+                return ' ';
             }
-
-            return activeIndices.length > 0 ? ' ' + activeIndices.join(' ') + ' ' : ' ';
+            return match;
         });
-
-        text = text.replace(/_([a-zA-Z0-9])/g, (match, char) => {
-            if (/[a-zA-Z]/.test(char)) {
-                return ' ' + char + ' ';
-            }
+        text = text.replace(/(?<!\be)\^(\\(?:mu|nu|alpha|beta|rho|sigma|lambda|kappa))(?![a-zA-Z])/g, (match, g) => {
+            addToken(g, 'modifier');
             return ' ';
         });
+        text = text.replace(/([A-Za-z])\^([a-e])(?=_(?:\{[^{}]+\}|\\[a-zA-Z]+|[a-zA-Z0-9]))/g, '$1');
 
-        const mathcalRegex = /\\mathcal\{([a-zA-Z])\}/g;
-        let mathcalMatch;
-        while ((mathcalMatch = mathcalRegex.exec(text)) !== null) {
-            const fullMatch = mathcalMatch[0];
+        // Extract subscripted variables (v_F, m_D, p_F, \ell_P, V_{ud}, B_2) BEFORE stripping remaining subscripts
+        const subMatches = [...text.matchAll(/(\\[a-zA-Z]+|[a-zA-Z])_(?:\{([^{}]+)\}|([a-zA-Z0-9]))/g)];
+        for (const sMatch of subMatches) {
+            const fullMatch = sMatch[0];
+            const baseSym = sMatch[1];
+            if (['\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\lim', '\\sup', '\\inf', '\\max', '\\min', '\\partial', '\\nabla'].includes(baseSym)) {
+                continue;
+            }
             addToken(fullMatch, 'variable');
             const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
 
-        // Strip standalone prose \text{...} / \operatorname{...} and 3+-letter \mathrm{...} words before unwrapping style wrappers
-        // so English annotations like \text{constant} or \text{if } are never shredded into single-letter physics variables
-        text = text.replace(/\\(text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
-        text = text.replace(/\\(mathrm|mathsf)\{[a-zA-Z\s\-]{3,}\}/g, ' ');
+        // Strip any remaining subscripts on operators/brackets, keeping only Greek tensor indices as modifiers
+        text = text.replace(/_\{([^\}]+)\}/g, (match, content) => {
+            const greekMatches = content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || [];
+            greekMatches.forEach(g => addToken(g, 'modifier'));
+            return ' ';
+        });
+        text = text.replace(/_([a-zA-Z0-9])/g, ' ');
 
-        // Preserve \dot and \ddot so dotRegex extracts generalized velocities/accelerations cleanly
-        let hasStyles = true;
-        while (hasStyles) {
-            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|underline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
-            if (nextText === text) {
-                hasStyles = false;
-            } else {
-                text = nextText;
-            }
-        }
-        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|underline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
+        // Strip multi-letter English/state labels inside unwrapped expressions (True, False, Outcome, Area, Vol, Max, Min, Ret, Adv, GHZ, out, in)
+        text = text.replace(/\b(?:True|False|Outcome|Area|Vol|Max|Min|Ret|Adv|GHZ)\b/g, ' ');
+        text = text.replace(/(\langle|\|)\s*([^|\\rangle]*?)\s*(\||\\rangle)/g, (m, l, inner, r) => {
+            const cleanedInner = inner.replace(/\b(?:in|out|up|down|vac|phys|eff|init|fin)\b/g, ' ');
+            return `${l} ${cleanedInner} ${r}`;
+        });
 
-        const spacetimeDerivRegex = /\\partial_(?:\\mu|\\nu|\\alpha|\\beta|[a-zA-Z0-9])|\\partial\^(?:\\mu|\\nu|\\alpha|\\beta|[a-zA-Z0-9])/g;
-        const spaceMatches = [...text.matchAll(spacetimeDerivRegex)];
-        for (const spaceMatch of spaceMatches) {
-            const fullMatch = spaceMatch[0];
-            addToken(fullMatch, 'spacetime_derivative');
-            const idxVar = fullMatch.includes('_') ? fullMatch.split('_')[1] : fullMatch.split('^')[1];
-            if (idxVar) {
-                addToken(idxVar, 'variable');
-            }
-        }
-        text = text.replace(spacetimeDerivRegex, ' ');
-
-        const partialRegex = /\\frac\{\\partial\s*([a-zA-Z\\]+(?:_[a-zA-Z0-9]+|\{[^\}]+\})*)?\}\{\\partial\s*([a-zA-Z\\]+)\}/g;
-        let partMatch;
-        while ((partMatch = partialRegex.exec(text)) !== null) {
-            const fullMatch = partMatch[0];
-            const numVar = partMatch[1];
-            const denVar = partMatch[2];
-            
-            addToken(fullMatch, 'operator');
-            
-            if (numVar) {
-                const cleanNum = numVar.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{([^\}]+)\}/g, '$2').trim();
-                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanNum)) {
-                    addToken(cleanNum, 'variable');
-                }
-            }
-            if (denVar) {
-                const cleanDen = denVar.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{([^\}]+)\}/g, '$2').trim();
-                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanDen)) {
-                    addToken(cleanDen, 'variable');
-                }
-            }
-            
-            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
-        }
-
-        const totalDerivRegex = /\\frac\{d\^?[0-9]*\s*([a-zA-Z\\]+(?:_[a-zA-Z0-9]+|\{[^\}]+\})*)?\}\{d\s*([a-zA-Z\\]+)\^?[0-9]*\}/g;
-        let totMatch;
-        while ((totMatch = totalDerivRegex.exec(text)) !== null) {
-            const fullMatch = totMatch[0];
-            const numVar = totMatch[1];
-            const denVar = totMatch[2];
-            
-            addToken(fullMatch, 'operator');
-            
-            if (numVar) {
-                const cleanNum = numVar.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{([^\}]+)\}/g, '$2').trim();
-                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanNum)) {
-                    addToken(cleanNum, 'variable');
-                }
-            }
-            if (denVar) {
-                const cleanDen = denVar.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{([^\}]+)\}/g, '$2').trim();
-                if (/^\\[a-zA-Z]+$|^[a-zA-Z]$/.test(cleanDen)) {
-                    addToken(cleanDen, 'variable');
-                }
-            }
-
-            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
-        }
-
-        const differentialRegex = /\bd(?:\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|vec|hat|bar|tilde|dot|ddot|underline)\{([a-zA-Z])\}|([a-zA-Z]))\b/g;
-        let diffMatch;
-        while ((diffMatch = differentialRegex.exec(text)) !== null) {
-            const fullMatch = diffMatch[0];
-            const baseVar = diffMatch[2] || diffMatch[3];
-            
-            addToken('d', 'differential_operator');
-            
-            if (baseVar) {
-                addToken(baseVar, 'variable');
-            }
-            
-            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
-        }
-
-        const dotRegex = /\\(dot|ddot)\{([a-zA-Z\\]+)\}|\\(dot|ddot)\s*([a-zA-Z])/g;
-        let dotMatch;
-        while ((dotMatch = dotRegex.exec(text)) !== null) {
-            const fullMatch = dotMatch[0];
-            addToken(fullMatch, 'variable');
-            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
-        }
-
-        const subscriptRegex = /([a-zA-Z\\]+)_([a-zA-Z0-9]+|\{[a-zA-Z0-9]+\})/g;
-        let subMatch;
-        while ((subMatch = subscriptRegex.exec(text)) !== null) {
-            const fullMatch = subMatch[0];
-            if (fullMatch.startsWith('\\partial') || fullMatch.startsWith('\\nabla')) continue;
-            addToken(fullMatch, 'variable');
-            const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp(escaped, 'g');
-            text = text.replace(regex, ' ');
+        // Extract standard 2-letter dimensionless numbers (Re, Rm, Pr, Ra, Ma, Nu, Pe, Kn, St, We, Fr, Ek, Ro, Sc, Le, Bi, Fo, Gr, Da)
+        const dimlessMatches = [...text.matchAll(/\b(Re|Rm|Pr|Ra|Ma|Nu|Pe|Kn|St|We|Fr|Ek|Ro|Sc|Le|Bi|Fo|Gr|Da)\b/g)];
+        for (const dm of dimlessMatches) {
+            addToken(dm[1], 'variable');
+            text = text.replace(new RegExp('\\b' + dm[1] + '\\b', 'g'), ' ');
         }
 
         // Only auto-consume unambiguous physical constants here so single letters (R, F, g, e, k, N) remain contextual variables
@@ -833,12 +982,15 @@ const ExplainerTokenizer = {
         while ((match = greekPattern.exec(text)) !== null) {
             const sym = match[0];
             const ignoredCmds = new Set([
-                '\\frac', '\\left', '\\right', '\\cdot', '\\times', '\\div', 
+                '\\frac', '\\dfrac', '\\tfrac', '\\binom', '\\left', '\\right',
+                '\\big', '\\Big', '\\bigg', '\\Bigg', '\\bigl', '\\bigr', '\\Bigl', '\\Bigr', '\\biggl', '\\biggr',
+                '\\cdot', '\\times', '\\div', '\\otimes', '\\oplus', '\\wedge',
                 '\\colon', '\\quad', '\\qquad', '\\dots', '\\cdots', '\\ldots', '\\ddots', '\\vdots',
-                '\\circ', '\\bullet', '\\ast', '\\star',
-                '\\boldsymbol', '\\mathbf', '\\mathsf', '\\mathrm', '\\text', '\\mathcal', 
-                '\\vec', '\\hat', '\\bar', '\\tilde', '\\dot', '\\ddot', '\\underline',
-                '\\class', '\\cssId', '\\style', '\\href', '\\color'
+                '\\circ', '\\bullet', '\\ast', '\\star', '\\prime', '\\dagger',
+                '\\rightarrow', '\\leftarrow', '\\leftrightarrow', '\\xrightarrow', '\\xleftarrow', '\\uparrow', '\\downarrow',
+                '\\boldsymbol', '\\mathbf', '\\mathsf', '\\mathrm', '\\text', '\\textbf', '\\textit', '\\textrm', '\\operatorname', '\\mathcal',
+                '\\vec', '\\hat', '\\bar', '\\tilde', '\\dot', '\\ddot', '\\underline', '\\overline', '\\widehat', '\\widetilde',
+                '\\class', '\\cssId', '\\style', '\\href', '\\color', '\\not', '\\limits', '\\nolimits', '\\displaystyle', '\\textstyle'
             ]);
             if (ignoredCmds.has(sym) || consumedSubtokens.has(sym) || consumedSubtokens.has(sym.replace(/^\\/, ''))) continue;
             

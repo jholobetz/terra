@@ -5,16 +5,17 @@
  * and `detectDomainFromLatex`) across all 256 nested formula shards (15,500+ equations):
  * 1. Hard-fails (exit 1) if 0 formulas load, if any `semantic_variables` key contains
  *    corrupted non-ASCII / control characters, or if tokenizer evaluation throws.
- * 2. Exports multi-domain symbols relying on heuristic domain fallback (not explicitly pinned
- *    in `semantic_variables`) to `lib/data/ambiguous_fallback_candidates.json` for curation
- *    (and fails on `--strict-dictionary`).
+ * 2. Enforces strict zero-ambiguity by default (hard-failing with exit 1 if any multi-domain
+ *    symbol lacks an explicit `semantic_variables` override, a `getDynamicOverrides` rule,
+ *    or a domain-matched dictionary definition; pass `--advisory` to log without failing).
  */
 
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const strictDictionary = process.argv.includes('--strict-dictionary');
+const advisoryMode = process.argv.includes('--advisory');
+const strictDictionary = !advisoryMode;
 const rootDir = path.resolve(__dirname, '../..');
 
 // Mock minimal browser globals for ExplainerDictionary / ExplainerTokenizer / EquationExplainer
@@ -158,12 +159,16 @@ for (const [slug, formula] of Object.entries(formulaRegistry)) {
     }
 
     let domain;
+    let dynOverrides;
     let tokens;
     try {
         domain =
             CATEGORY_TO_DOMAIN[formula.category] ||
             EquationExplainer.detectDomainFromLatex(latex) ||
             'classical_mechanics';
+        EquationExplainer.activeDomain = domain;
+        EquationExplainer.currentLatex = latex;
+        dynOverrides = EquationExplainer.getDynamicOverrides(latex) || {};
         tokens = EquationExplainer.extractAllMathTokens(latex, normalizedSemantic);
     } catch (err) {
         hardErrors.push(`[${slug}] Tokenizer runtime exception: ${err.message}`);
@@ -180,7 +185,7 @@ for (const [slug, formula] of Object.entries(formulaRegistry)) {
             continue;
         }
         const symbol = tok.symbol;
-        if (!symbol || normalizedSemantic[symbol]) continue;
+        if (!symbol || normalizedSemantic[symbol] || dynOverrides[symbol]) continue;
 
         const dictEntry = (EquationExplainer.physicsDictionary || {})[symbol];
         if (dictEntry && Array.isArray(dictEntry.alternatives) && dictEntry.alternatives.length > 0) {
@@ -244,12 +249,12 @@ if (hardErrors.length > 0) {
 
 if (strictDictionary && fallbackCandidates.length > 0) {
     console.log(
-        `\n⚠️ STRICT DICTIONARY MODE: ${fallbackCandidates.length} formulas rely on default domain fallback (see lib/data/ambiguous_fallback_candidates.json).`
+        `\n❌ STRICT ZERO-AMBIGUITY VIOLATION: ${fallbackCandidates.length} formulas rely on unmatched default domain fallback (see lib/data/ambiguous_fallback_candidates.json).`
     );
     process.exit(1);
 }
 
 console.log(
-    `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas (0 corrupted keys, 0 tokenizer crashes; ${fallbackCandidates.length} dictionary-fallback candidates logged).`
+    `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas (0 corrupted keys, 0 tokenizer crashes, ${fallbackCandidates.length} ambiguous fallbacks).`
 );
 process.exit(0);

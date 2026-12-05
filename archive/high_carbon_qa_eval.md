@@ -1,7 +1,7 @@
-# 🔍 High-Carbon QA & Auditor Evaluation (`docs/high_carbon_qa_eval.md`)
+# 🔍 High-Carbon QA & Auditor Evaluation (`archive/high_carbon_qa_eval.md`)
 
-> **Status**: Completed Read-Only Forensic Audit — Ready for Staged Execution (`Stages A–D`)  
-> **Created**: 2026-12-03  
+> **Status**: Completed & Archived — All Stages (`A`, `B`, `C1–C3`, `D`) Remediated & Deployed (`commits 926bf0e61`, `4d436e702`, `7f8baf5a8`)  
+> **Created**: 2026-12-03 | **Completed**: 2026-12-05  
 > **Scope**: 100% Read-Only line-by-line inspection and empirical CLI execution across **36 quality-check scripts, CLI wrappers, web admin views/controllers, `/healthz` probes, and Git hooks** (`0` repository files modified during audit).  
 > **Core Conclusion**: While the core physics engine, formula shards, and automated Pytest/PHP unit suites are strong, **nearly every standalone CLI auditor and admin health dashboard contains false-green blind spots, schema drift, or pre-256-shard assumptions** that mask real defects or mutate state unexpectedly.
 

@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Philosophical Rationale
 
-The **Organic Platinum Standard (OPS 1.0)** was created as a necessary set of programmatic guardrails during the rapid expansion of the **Terra Physics Lab** platform to **1,584 subtopic articles** and **14,671 formulas**. Unconstrained language models inherently suffer from:
+The **Organic Platinum Standard (OPS 1.0)** was created as a necessary set of programmatic guardrails during the initial expansion of the **Terra Physics Lab** platform (`1,584` baseline subtopics and `14,600+` formulas, since expanded past `1,700` subtopics and `15,500+` formulas; see [`README.md`](../README.md)). Unconstrained language models inherently suffer from:
 1. **Conversational "throat-clearing"**: Introductions such as *"In this article, we explore the fascinating realm of..."* or *"The [Topic] refers to..."*.
 2. **Structural fragmentation**: Breaking continuous mathematical explanations into superficial bullet points or shallow checklists.
 3. **Variable decoupling**: Mentioning physical concepts in prose without immediately binding them to standard mathematical symbols.

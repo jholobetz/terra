@@ -42,6 +42,35 @@ class AdminController
     }
 
     /**
+     * Enforces CSRF origin/header verification on state-changing POST admin endpoints
+     * to block cross-site browser requests targeting localhost studio ports.
+     */
+    public function requireSameOriginPost(): bool
+    {
+        if (PHP_SAPI === 'cli') {
+            return true;
+        }
+        $xhr = strtolower(trim((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
+        if ($xhr === 'xmlhttprequest') {
+            return true;
+        }
+        $host = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+        $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+        $source = $origin !== '' ? $origin : $referer;
+        if ($source !== '') {
+            $parsedHost = strtolower((string)(parse_url($source, PHP_URL_HOST) ?? ''));
+            $parsedPort = parse_url($source, PHP_URL_PORT);
+            $sourceHostPort = $parsedPort ? "{$parsedHost}:{$parsedPort}" : $parsedHost;
+            if ($host !== '' && ($sourceHostPort === $host || $parsedHost === $host)) {
+                return true;
+            }
+        }
+        $this->app->json(['success' => false, 'error' => 'Forbidden: Cross-origin POST request rejected.'], 403);
+        return false;
+    }
+
+    /**
      * View action rendering the Unified Platform Assessment & Health Cockpit.
      */
     public function adminAssess()
@@ -124,7 +153,7 @@ class AdminController
      */
     public function apiRunAssess()
     {
-        if (!$this->requireAdminAuthority(true)) {
+        if (!$this->requireAdminAuthority(true) || !$this->requireSameOriginPost()) {
             return;
         }
 
@@ -226,41 +255,11 @@ class AdminController
     }
 
     /**
-     * REST Endpoint: Run the Auto-Linker
-     */
-    public function apiRunAutoLinker()
-    {
-        if (!$this->requireAdminAuthority(true)) {
-            return;
-        }
-
-        $this->app->json([
-            'success' => false,
-            'logs' => 'auto_linker.py has been retired to scripts/archive/. Use scripts/expand_hub.py for transactional cross-linking.'
-        ]);
-    }
-
-    /**
-     * REST Endpoint: Run Consensus Critic on a slug (retired to scripts/archive/)
-     */
-    public function apiRunCritic()
-    {
-        if (!$this->requireAdminAuthority(true)) {
-            return;
-        }
-
-        $this->app->json([
-            'success' => false,
-            'logs' => 'run_critic.py has been retired to scripts/archive/. Use scripts/assess or integrity_shield.py for OPS auditing.'
-        ]);
-    }
-
-    /**
      * REST Endpoint: Register a new subtopic in semantic_references.json
      */
     public function apiRegisterReference()
     {
-        if (!$this->requireAdminAuthority(true)) {
+        if (!$this->requireAdminAuthority(true) || !$this->requireSameOriginPost()) {
             return;
         }
 
@@ -295,7 +294,7 @@ class AdminController
             'keywords' => array_values($keywords)
         ];
 
-        if (file_put_contents($refPath, json_encode($references, JSON_PRETTY_PRINT), LOCK_EX) === false) {
+        if (file_put_contents($refPath, json_encode($references, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) {
             $this->app->json(['success' => false, 'error' => 'Failed to write to database file.'], 500);
             return;
         }
@@ -308,7 +307,7 @@ class AdminController
      */
     public function apiUpdateVerification()
     {
-        if (!$this->requireAdminAuthority(true)) {
+        if (!$this->requireAdminAuthority(true) || !$this->requireSameOriginPost()) {
             return;
         }
 
@@ -368,16 +367,13 @@ class AdminController
         $verification['citations'] = $cleanedCitations;
         $shardData[$slug]['verification'] = $verification;
 
-        if (file_put_contents($baseDir . $shardFile, json_encode($shardData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+        if (file_put_contents($baseDir . $shardFile, json_encode($shardData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) {
             $this->app->json(['success' => false, 'error' => 'Failed to save updated shard back to disk.'], 500);
             return;
         }
 
         $this->service()->clearCache();
-        $subtopicData = $this->service()->fetchAndPrepare('subtopics', $slug);
-        if (!empty($subtopicData)) {
-            $this->service()->syncIndividualSubtopic($slug, $subtopicData);
-        }
+        $this->service()->syncIndividualSubtopic($slug, $shardData[$slug]);
 
         exec("cd " . escapeshellarg(PROJECT_ROOT) . " && PYTHONPATH=. .venv/bin/python3 scripts/maintenance/generate_system_health.py > /dev/null 2>&1");
 
@@ -389,7 +385,7 @@ class AdminController
      */
     public function apiSaveDraft()
     {
-        if (!$this->requireAdminAuthority(true)) {
+        if (!$this->requireAdminAuthority(true) || !$this->requireSameOriginPost()) {
             return;
         }
 

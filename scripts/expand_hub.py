@@ -145,28 +145,31 @@ def is_single_variable_token(latex: str) -> bool:
 
     if re.match(r"^[a-zA-Z]$", stripped):
         return True
-    if re.match(r"^\\[a-zA-Z]+\{[a-zA-Z0-9]+\}$", stripped):
+    if re.match(r"^\\[a-zA-Z]+\{(?:[a-zA-Z0-9]+|\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\}$", stripped):
         return True
     if re.match(r"^\\[a-zA-Z]+$", stripped):
         return True
+    if re.match(r"^(?:\|\s*[^=+|<>]+\s*\\rangle|\\langle\s*[^=+|<>]+\s*\|)$", stripped):
+        return True
 
     single_var_atom = re.compile(
-        r"^(?:\\?[a-zA-Z]|\\(?:mathbf|vec|mathcal|hat|mathbb|mathrm|text)\{[a-zA-Z0-9]+\})+"
-        r"(?:_(?:\{[^=+\s]*\}|[a-zA-Z0-9]+)|(?:\^(?:\{[^=+\s]*\}|-?[a-zA-Z0-9]+)))*$"
+        r"^(?:\\?[a-zA-Z]|\\(?:mathbf|vec|mathcal|hat|bar|tilde|dot|ddot|mathbb|mathrm|text)\{(?:[a-zA-Z0-9]+|\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\})+"
+        r"(?:_(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|\\?[a-zA-Z0-9]+)|(?:\^(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|-?[a-zA-Z0-9]+|\\dagger|\\prime)))*'*\s*$"
     )
     if single_var_atom.match(stripped):
         no_neg_exp = re.sub(r"\^\{-[0-9]+\}", "", stripped)
         if not re.search(r"(=|\+|-|\\times|\\int|\\sum|\\frac|\\partial|\\cdot|\\to|\\approx|\\leq|\\geq)", no_neg_exp):
             return True
 
-    fn_match = re.match(
-        r"^(.+?)\(\s*([a-zA-Z]|\\[a-zA-Z]+)(?:\s*,\s*([a-zA-Z]|\\[a-zA-Z]+))?\s*\)$",
-        stripped,
-    )
+    fn_match = re.match(r"^([^(]+)\(([^()]+)\)$", stripped)
     if fn_match:
         head = fn_match.group(1).strip()
-        if not re.match(r"^(?:\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$", head):
-            if is_single_variable_token(head):
+        raw_args = [a.strip() for a in fn_match.group(2).split(",") if a.strip()]
+        if 1 <= len(raw_args) <= 3 and not re.match(
+            r"^(?:\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$",
+            head,
+        ):
+            if is_single_variable_token(head) and all(is_single_variable_token(arg) for arg in raw_args):
                 return True
 
     if re.match(r"^\{\}\^\{\d+\}\\(?:text|mathrm)\{[A-Za-z]{1,3}\}$", clean):
@@ -1536,6 +1539,11 @@ def main() -> None:
         ledger_path=resolved_ledger,
         strict_cas=args.strict_cas,
     )
+    try:
+        from scripts.maintenance.run_project_assessment import sync_readme_telemetry_block
+        sync_readme_telemetry_block()
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

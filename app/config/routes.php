@@ -70,8 +70,6 @@ $router->group('', function(Router $router) use ($app) {
 		$router->get('/admin/api/assess-telemetry', [ $app->adminController(), 'apiAssessTelemetry' ]);
 		$router->post('/admin/api/run-assess', [ $app->adminController(), 'apiRunAssess' ]);
 		$router->get('/admin/api/assess-diff', [ $app->adminController(), 'apiAssessDiff' ]);
-		$router->post('/admin/api/run-autolinker', [ $app->adminController(), 'apiRunAutoLinker' ]);
-		$router->post('/admin/api/run-critic', [ $app->adminController(), 'apiRunCritic' ]);
 		$router->post('/admin/api/register-reference', [ $app->adminController(), 'apiRegisterReference' ]);
 		$router->post('/admin/api/update-verification', [ $app->adminController(), 'apiUpdateVerification' ]);
 		$router->post('/admin/api/save-draft', [ $app->adminController(), 'apiSaveDraft' ]);

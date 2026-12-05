@@ -8,18 +8,18 @@
 
 ## 1. Executive Baseline & Platform Health
 
-Over successive engineering sprints, the **Terra Physics Lab** platform has attained a mature, publication-grade foundation:
+Over successive engineering sprints, the **Terra Physics Lab** platform has attained a mature, publication-grade foundation (see [`README.md`](../README.md) and `scripts/assess` for live machine-verified counts):
 
 | Metric / Dimension | Benchmark Status | Verification Gate |
 | :--- | :--- | :--- |
-| **Subtopic Coverage** | **1,584 / 1,584 Subtopics (100.0%)** graduated to Organic Platinum Standard (OPS) | `integrity_shield.py` (OPS Lead & Density Audit) |
-| **Formula Catalog** | **14,684 Physical Formulas** across 256 hex shards (`00` to `ff`) | `integrity_shield.py` (Shard Hex Partition Audit) |
-| **Derivation Lineage DAG** | **Lineage Health Index (LHI) of 99.9 / 100** with **0 isolated nodes** (14,119 edges) | `scripts/fixlineage --summary` |
-| **Manifold Closure** | **100.0% equation closure** (0 unmapped prose identities across 8,649 expressions) | `php scripts/audit_prose_equations.php` |
+| **Subtopic Coverage** | **100.0% OPS Compliance** across all 12 domain hubs (`1,700+` Platinum subtopics) | `integrity_shield.py` (OPS Lead, Depth & Topology Audit) |
+| **Formula Catalog** | **15,500+ Physical Formulas** across 256 hex shards (`00` to `ff`) | `integrity_shield.py` (Shard Hex Partition Audit) |
+| **Derivation Lineage DAG** | **Lineage Health Index (LHI) of 99.9 / 100** with **0 isolated nodes** and **0 cycles** | `scripts/fixlineage --summary` & `scripts/build_formula_graph.py` |
+| **Manifold Closure** | **100.0% equation closure** (0 unmapped physical identities in prose) | `php scripts/audit_prose_equations.php` |
 | **Symbolic CAS Engine** | Sandboxed SymPy worker ([`cas_engine.py`](../lib/cas/cas_engine.py)) with async `/physics/api/cas-evaluate` | `pytest tests/test_cas_engine.py` |
-| **Modular ES6 Client** | `equation_explainer.js` decoupled into `simulations`, `curator`, `dictionary` modules | Browser verification & regression suite |
+| **Modular ES6 Client** | `equation_explainer.js` decoupled into `tokenizer`, `simulations`, `curator`, `dictionary` modules | `node scripts/maintenance/audit_ambiguity.js` |
 | **Production Deployment** | **Live on [`https://physicslab.ca`](https://physicslab.ca)** (Debian 13, Apache 2.4, PHP 8.4, MariaDB, Let's Encrypt TLS) | `/healthz` & `scripts/update_prod.sh` |
-| **Regression Net** | **100% passing automated test suite** (241+ Pytest tests + 30 native PHP unit suites covering all 14,684 formulas) | `.venv/bin/python3 -m pytest tests/` & `composer test` |
+| **Regression Net** | **100% passing automated test suite** (Pytest + native PHP unit suites covering all shards, services, and hardening) | `.venv/bin/python3 -m pytest tests/` & `composer test` |
 
 ---
 
@@ -54,8 +54,10 @@ flowchart TD
         P4D["4.4 Apache/MariaDB Provisioning & Git Deploy Pipeline"]
     end
 
-    subgraph Phase5["Phase 5: Next Horizon (Undetermined)"]
-        P5A["5.1 Undetermined at This Time"]
+    subgraph Phase5["Phase 5: Curriculum Completion & Curatorial Polish (Completed)"]
+        P5A["5.1 Hub Gateway Curation (602 Cards)"]
+        P5B["5.2 Substance-First Curriculum Expansion (+120 Subtopics)"]
+        P5C["5.3 Post-Launch & QA Auditor Hardening"]
     end
 
     subgraph Phase6["Phase 6: OPS 2.0 Upgrade"]
@@ -263,7 +265,7 @@ flowchart TD
 
 > **Historical Expansion Ledger**: [`archive/new_expansion_phase_5.md`](../archive/new_expansion_phase_5.md)
 
-Rather than chasing arbitrary topic quotas, **Phase 5** fleshed out Physics Lab into a complete, publication-grade digital physics encyclopedia (`1,584 → 1,659` Platinum subtopics, `+505` canonical formulas to `15,203` total, `0` undefined clicks, `$0.00` external API cost) before Phase 6 (OPS 2.0) and Phase 7 (Multi-Science Expansion):
+Rather than chasing arbitrary topic quotas, **Phase 5** fleshed out Physics Lab into a complete, publication-grade digital physics encyclopedia (`1,584 → 1,704` Platinum subtopics across Foundation + Waves A, B, and C, `15,584` canonical formulas, `0` legacy orphans, `0` undefined clicks, `$0.00` external API cost) before Phase 6 (OPS 2.0) and Phase 7 (Multi-Science Expansion):
 
 * **5.1 Hub Gateway Curation (Completed)**: Surfaced existing hidden Platinum articles on sparse Hub Gateway roadmaps (`thermodynamics-statistical-mechanics` `14 → 36`, `quantum-physics` `27 → 35` before Wave A expansion).
 * **5.2 Substance-First Curriculum Completion (`750–1,000` stripped words, `0` undefined clicks — Completed)**:

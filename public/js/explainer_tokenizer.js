@@ -653,6 +653,11 @@ const ExplainerTokenizer = {
             text = text.replace(regex, ' ');
         }
 
+        // Strip standalone prose \text{...} / \operatorname{...} and 3+-letter \mathrm{...} words before unwrapping style wrappers
+        // so English annotations like \text{constant} or \text{if } are never shredded into single-letter physics variables
+        text = text.replace(/\\(text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
+        text = text.replace(/\\(mathrm|mathsf)\{[a-zA-Z\s\-]{3,}\}/g, ' ');
+
         // Preserve \dot and \ddot so dotRegex extracts generalized velocities/accelerations cleanly
         let hasStyles = true;
         while (hasStyles) {

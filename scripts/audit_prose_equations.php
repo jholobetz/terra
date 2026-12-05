@@ -57,7 +57,7 @@ $topicSlugs = [
     'classical-mechanics', 'electromagnetism', 'relativity', 'quantum-physics',
     'thermodynamics-statistical-mechanics', 'standard-model', 'astrophysics',
     'theoretical-physics', 'philosophy-of-physics', 'mathematical-methods',
-    'condensed-matter', 'fluids-nonlinear'
+    'condensed-matter', 'fluids-nonlinear', 'legacy-orphans'
 ];
 
 $subtopics = [];
@@ -267,3 +267,9 @@ if ($shouldWrite) {
 } else {
     echo "[REPORT UNCHANGED] Manifold delta unchanged; skipped rewrite of: {$reportPath}\n";
 }
+
+if (count($unmappedEquations) > 0) {
+    fwrite(STDERR, "❌ MANIFOLD CLOSURE FAILED: " . count($unmappedEquations) . " unmapped physical equation(s) detected.\n");
+    exit(1);
+}
+exit(0);

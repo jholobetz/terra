@@ -270,13 +270,16 @@ def audit_semantic_prose(content_dir="app/config/content", ref_path="app/config/
             continue
             
         ref = ref_data[slug]
-        ref_prose = ref.get("reference_prose", "")
         keywords = ref.get("keywords", [])
         title = ref.get("title", slug)
 
         shard_file = slug_shard_map.get(slug)
         if not shard_file:
-            print(f"⚠️ Warning: Slug '{slug}' not found in active content shards.")
+            if is_standard_dir:
+                errors.append(f"[{slug}] Registered slug missing from active content shards.")
+                print(f"❌ ERROR: [{slug}] '{title}' - Not found in active content shards")
+            else:
+                print(f"⚠️ Warning: Slug '{slug}' not found in active content shards.")
             continue
 
         if shard_file not in cached_shards:
@@ -285,6 +288,7 @@ def audit_semantic_prose(content_dir="app/config/content", ref_path="app/config/
                 with open(shard_path, "r") as f:
                     cached_shards[shard_file] = json.load(f)
             except Exception as e:
+                errors.append(f"[{slug}] Error reading shard {shard_file}: {e}")
                 print(f"❌ Error reading shard {shard_file}: {e}")
                 continue
 
@@ -296,48 +300,29 @@ def audit_semantic_prose(content_dir="app/config/content", ref_path="app/config/
             print(f"❌ ERROR: [{slug}] '{title}' - Content is empty")
             continue
 
-        # 1. Cosine similarity
-        similarity = get_similarity_score(ref_prose, cms_text)
-        
-        # 2. Keywords check
+        # Deterministic mandatory keyword coverage check (avoids circular self-excerpt TF-IDF grading)
         missing_kws, found_kws = check_keywords(cms_text, keywords)
-        
-        # Decision logic
+
         failed = False
         reasons = []
-
-        # Error triggers
-        if similarity < SIMILARITY_THRESHOLD_ERROR:
-            failed = True
-            reasons.append(f"Critical semantic drift: TF-IDF similarity is {similarity:.3f} (Error threshold: {SIMILARITY_THRESHOLD_ERROR})")
-            
-        # If more than 50% keywords are missing, trigger error
-        if len(keywords) > 0 and (len(missing_kws) / len(keywords)) > 0.5:
+        if not keywords:
+            warnings.append(f"[{slug}] No reference keywords defined.")
+        elif (len(missing_kws) / len(keywords)) > 0.5:
             failed = True
             reasons.append(f"Critical keyword omission: Missing {len(missing_kws)}/{len(keywords)} core keywords: {missing_kws}")
-            
+
         if failed:
             errors.append(f"[{slug}] {', '.join(reasons)}")
             print(f"❌ FAIL: [{slug}] '{title}'")
-            print(f"  Similarity: {similarity:.3f}")
             print(f"  Missing Keywords: {missing_kws}")
             for r in reasons:
                 print(f"  Reason: {r}")
-        else:
-            # Check warning triggers
-            warn_reasons = []
-            if similarity < SIMILARITY_THRESHOLD_WARNING:
-                warn_reasons.append(f"Low semantic similarity: {similarity:.3f} (Warning threshold: {SIMILARITY_THRESHOLD_WARNING})")
-            if missing_kws:
-                warn_reasons.append(f"Missing keywords: {missing_kws}")
-
-            if warn_reasons:
-                warnings.append(f"[{slug}] {', '.join(warn_reasons)}")
-                print(f"⚠️ WARNING: [{slug}] '{title}'")
-                print(f"  Similarity: {similarity:.3f}")
-                print(f"  Missing Keywords: {missing_kws}")
-            else:
-                print(f"✓ [{slug}] '{title}' aligned semantically (Similarity: {similarity:.3f}, Keywords: {len(found_kws)}/{len(keywords)} found)")
+        elif missing_kws:
+            warnings.append(f"[{slug}] Missing keywords: {missing_kws}")
+            if target_slug:
+                print(f"⚠️ WARNING: [{slug}] '{title}' - Missing keywords: {missing_kws}")
+        elif target_slug:
+            print(f"✓ [{slug}] '{title}' aligned semantically (Keywords: {len(found_kws)}/{len(keywords)} found)")
 
     print("================================================================================")
     if errors:

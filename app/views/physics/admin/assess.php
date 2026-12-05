@@ -1,26 +1,30 @@
 <?php
-// Unified Assessment & Health Console View
+// Unified Assessment & Health Console View (Schema v1.0)
 $meta = $latest['meta'] ?? [];
-$system = $latest['system'] ?? [];
-$lineage = $latest['lineage_graph'] ?? [];
-$cas = $latest['cas_engine'] ?? [];
-$ratchets = $latest['ratchets'] ?? [];
-$shards = $latest['shards'] ?? [];
-$cache = $latest['cache'] ?? [];
+$summary = $latest['summary'] ?? [];
+$manifold = $latest['mathematical_manifold'] ?? ($latest['lineage_graph'] ?? []);
+$kweb = $latest['knowledge_web'] ?? [];
+$roadmap = $latest['roadmap_progress'] ?? [];
+$infra = $latest['infrastructure'] ?? [];
 
-$lhiScore = $lineage['lhi_score'] ?? 95.2;
-$isolatedCount = $lineage['isolated_nodes'] ?? 0;
-$totalEdges = $lineage['total_edges'] ?? 44558;
-$totalFormulas = $meta['total_formulas'] ?? 14671;
-$totalProofs = $meta['total_derivations_with_steps'] ?? 102;
-$casLatency = $cas['sample_latency_ms'] ?? 168.0;
-$casBudget = $cas['budget_ceiling_ms'] ?? 500;
-$isCasPassing = $cas['within_budget'] ?? true;
-$hashDriftCount = $shards['drift_detected_count'] ?? 0;
-$staleCacheCount = $cache['stale_count'] ?? 0;
+$lhiScore = (float)($manifold['lhi_score'] ?? 99.9);
+$isolatedCount = (int)($manifold['isolated_nodes'] ?? 0);
+$totalEdges = (int)($manifold['dag_edges'] ?? ($manifold['total_edges'] ?? 15175));
+$totalFormulas = (int)($manifold['total_formulas'] ?? ($meta['total_formulas'] ?? 15584));
+$totalProofs = (int)($manifold['multi_step_proofs'] ?? ($meta['total_derivations_with_steps'] ?? 104));
+$totalSubtopics = (int)($kweb['total_subtopics'] ?? 1704);
+$casLatency = (float)($manifold['cas_latency_ms'] ?? 168.0);
+$casBudget = 500;
+$isCasPassing = (($manifold['cas_status'] ?? 'HEALTHY') === 'HEALTHY') && ($casLatency <= $casBudget);
+$hashDriftCount = (int)($roadmap['shard_drift_count'] ?? 0);
+$staleCacheCount = (int)($infra['disk_cache_stale'] ?? 0);
 
-$ratchetsPassed = $ratchets['ratchets_passed'] ?? true;
-$ratchetViolations = $ratchets['violations'] ?? [];
+$ratchetsPassed = ($summary['strict_invariants'] ?? 'PASSED') === 'PASSED';
+$ratchetViolations = $summary['violations'] ?? [];
+$lhiOk = $lhiScore >= 99.0;
+$formulasOk = $totalFormulas >= 15584;
+$proofsOk = $totalProofs >= 104;
+$subtopicsOk = $totalSubtopics >= 1704;
 ?>
 
 <div class="assess-console-container" style="padding: 10px 0 50px 0;">
@@ -152,24 +156,24 @@ $ratchetViolations = $ratchets['violations'] ?? [];
             </p>
             <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.92rem; display: flex; flex-direction: column; gap: 10px;">
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Lineage Health Floor (LHI &ge; 95.15)</span>
-                    <span style="font-weight: 600; color: #55ff55;">✓ <?= number_format($lhiScore, 2) ?></span>
+                    <span>Lineage Health Floor (LHI &ge; 99.00)</span>
+                    <span id="ratchet-lhi" style="font-weight: 600; color: <?= $lhiOk ? '#55ff55' : '#ff5555' ?>;"><?= $lhiOk ? '✓' : '⚠️' ?> <?= number_format($lhiScore, 2) ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Formula Catalog Floor (&ge; 14,671)</span>
-                    <span style="font-weight: 600; color: #55ff55;">✓ <?= number_format($totalFormulas) ?></span>
+                    <span>Formula Catalog Floor (&ge; 15,584)</span>
+                    <span id="ratchet-formulas" style="font-weight: 600; color: <?= $formulasOk ? '#55ff55' : '#ff5555' ?>;"><?= $formulasOk ? '✓' : '⚠️' ?> <?= number_format($totalFormulas) ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Multi-Step Proofs Floor (&ge; 102)</span>
-                    <span style="font-weight: 600; color: #55ff55;">✓ <?= $totalProofs ?></span>
+                    <span>Multi-Step Proofs Floor (&ge; 104)</span>
+                    <span id="ratchet-proofs" style="font-weight: 600; color: <?= $proofsOk ? '#55ff55' : '#ff5555' ?>;"><?= $proofsOk ? '✓' : '⚠️' ?> <?= $totalProofs ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Subtopics Volume Floor (&ge; 1,584)</span>
-                    <span style="font-weight: 600; color: #55ff55;">✓ 1,584</span>
+                    <span>Subtopics Volume Floor (&ge; 1,704)</span>
+                    <span id="ratchet-subtopics" style="font-weight: 600; color: <?= $subtopicsOk ? '#55ff55' : '#ff5555' ?>;"><?= $subtopicsOk ? '✓' : '⚠️' ?> <?= number_format($totalSubtopics) ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
                     <span>CAS Latency Ceiling (&lt; 500ms)</span>
-                    <span style="font-weight: 600; color: <?= $isCasPassing ? '#55ff55' : '#ff5555' ?>;">
+                    <span id="ratchet-cas" style="font-weight: 600; color: <?= $isCasPassing ? '#55ff55' : '#ff5555' ?>;">
                         <?= $isCasPassing ? '✓' : '⚠️' ?> <?= round($casLatency, 1) ?>ms
                     </span>
                 </li>
@@ -249,8 +253,9 @@ $ratchetViolations = $ratchets['violations'] ?? [];
         </div>
         
         <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px;">
-            <span>Initial Baseline: <?= htmlspecialchars($timeline[0]['timestamp'] ?? '') ?></span>
-            <span style="color: #64ffda; font-weight: 600;">Latest: <?= htmlspecialchars(end($timeline)['timestamp'] ?? '') ?></span>
+            <?php $lastEntry = end($timeline) ?: []; ?>
+            <span>Initial Baseline: <?= htmlspecialchars(substr((string)($timeline[0]['ts'] ?? $timeline[0]['timestamp'] ?? ''), 0, 19)) ?></span>
+            <span style="color: #64ffda; font-weight: 600;">Latest: <?= htmlspecialchars(substr((string)($lastEntry['ts'] ?? $lastEntry['timestamp'] ?? ''), 0, 19)) ?></span>
         </div>
     </section>
     <?php endif; ?>
@@ -327,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const svg = document.getElementById('timeline-svg');
         if (!svg || !data || data.length < 2) return;
 
-        const scores = data.map(d => parseFloat(d.lhi_score) || 95.0);
+        const scores = data.map(d => parseFloat(d.lhi ?? d.lhi_score) || 99.0);
         const min = Math.min(...scores) - 0.2;
         const max = Math.max(...scores) + 0.2;
         const range = (max - min) || 1;
@@ -374,7 +379,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         fetch('/physics/admin/api/run-assess', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             body: JSON.stringify({ action, ...params })
         })
         .then(res => res.json())
@@ -403,50 +411,87 @@ document.addEventListener('DOMContentLoaded', () => {
             globalStatusPill.style.background = passed ? 'rgba(85,255,85,0.1)' : 'rgba(255,85,85,0.1)';
         }
 
+        const manifold = t.mathematical_manifold || t.lineage_graph || {};
+        const kweb = t.knowledge_web || {};
+        const roadmap = t.roadmap_progress || {};
+        const infra = t.infrastructure || {};
+
         // LHI Card
-        const lineage = t.lineage_graph || {};
         const valLhi = document.getElementById('val-lhi');
         const lblLhi = document.getElementById('lbl-lhi');
-        if (valLhi && lineage.lhi_score !== undefined) {
-            valLhi.innerHTML = parseFloat(lineage.lhi_score).toFixed(1) + ' <span style="font-size: 1.1rem; opacity: 0.6;">/ 100</span>';
+        if (valLhi && manifold.lhi_score !== undefined) {
+            valLhi.innerHTML = parseFloat(manifold.lhi_score).toFixed(1) + ' <span style="font-size: 1.1rem; opacity: 0.6;">/ 100</span>';
         }
-        if (lblLhi && lineage.total_edges) {
-            lblLhi.textContent = `${Number(lineage.total_edges).toLocaleString()} edges • ${lineage.isolated_nodes || 0} isolated nodes`;
+        const edgeCount = manifold.dag_edges ?? manifold.total_edges;
+        if (lblLhi && edgeCount !== undefined) {
+            lblLhi.textContent = `${Number(edgeCount).toLocaleString()} edges • ${manifold.isolated_nodes || 0} isolated nodes`;
         }
 
         // Catalog Card
-        const meta = t.meta || {};
         const valFormulas = document.getElementById('val-formulas');
         const lblFormulas = document.getElementById('lbl-formulas');
-        if (valFormulas && meta.total_formulas) {
-            valFormulas.textContent = Number(meta.total_formulas).toLocaleString();
+        const fCount = manifold.total_formulas ?? (t.meta || {}).total_formulas;
+        const pCount = manifold.multi_step_proofs ?? (t.meta || {}).total_derivations_with_steps;
+        if (valFormulas && fCount !== undefined) {
+            valFormulas.textContent = Number(fCount).toLocaleString();
         }
-        if (lblFormulas && meta.total_derivations_with_steps) {
-            lblFormulas.textContent = `${meta.total_derivations_with_steps} verified multi-step proofs (12/12 parity)`;
+        if (lblFormulas && pCount !== undefined) {
+            lblFormulas.textContent = `${pCount} verified multi-step proofs (12/12 parity)`;
         }
 
         // CAS Card
-        const cas = t.cas_engine || {};
         const valCas = document.getElementById('val-cas');
-        if (valCas && cas.sample_latency_ms !== undefined) {
-            const isPassing = cas.within_budget !== false;
-            valCas.innerHTML = Math.round(cas.sample_latency_ms) + '<span style="font-size: 1.1rem;">ms</span>';
+        const casMs = manifold.cas_latency_ms ?? (t.cas_engine || {}).sample_latency_ms;
+        if (valCas && casMs !== undefined && casMs !== null) {
+            const isPassing = (manifold.cas_status || 'HEALTHY') === 'HEALTHY' && casMs <= 500;
+            valCas.innerHTML = Math.round(casMs) + '<span style="font-size: 1.1rem;">ms</span>';
             valCas.style.color = isPassing ? '#55ff55' : '#ff5555';
         }
 
         // Shards Card
-        const shards = t.shards || {};
-        const cache = t.cache || {};
         const valShards = document.getElementById('val-shards');
         const lblShards = document.getElementById('lbl-shards');
-        if (valShards && shards.total_shards) {
-            const drift = shards.drift_detected_count || 0;
-            const stale = cache.stale_count || 0;
-            valShards.textContent = (drift === 0) ? '256 / 256' : `${256 - drift} / 256`;
+        const totalHex = manifold.hex_shards_complete ?? (t.shards || {}).total_shards;
+        if (valShards && totalHex !== undefined) {
+            const drift = roadmap.shard_drift_count || 0;
+            const stale = infra.disk_cache_stale || 0;
+            valShards.textContent = (drift === 0) ? `${totalHex} / 256` : `${256 - drift} / 256`;
             valShards.style.color = (drift === 0 && stale === 0) ? '#55ff55' : '#ffaa00';
             if (lblShards) {
                 lblShards.textContent = `${drift} hash drifts • ${stale} stale cache`;
             }
+        }
+
+        // Update Ratchet Rows dynamically
+        const rLhi = document.getElementById('ratchet-lhi');
+        if (rLhi && manifold.lhi_score !== undefined) {
+            const ok = parseFloat(manifold.lhi_score) >= 99.0;
+            rLhi.textContent = `${ok ? '✓' : '⚠️'} ${parseFloat(manifold.lhi_score).toFixed(2)}`;
+            rLhi.style.color = ok ? '#55ff55' : '#ff5555';
+        }
+        const rFormulas = document.getElementById('ratchet-formulas');
+        if (rFormulas && fCount !== undefined) {
+            const ok = Number(fCount) >= 15584;
+            rFormulas.textContent = `${ok ? '✓' : '⚠️'} ${Number(fCount).toLocaleString()}`;
+            rFormulas.style.color = ok ? '#55ff55' : '#ff5555';
+        }
+        const rProofs = document.getElementById('ratchet-proofs');
+        if (rProofs && pCount !== undefined) {
+            const ok = Number(pCount) >= 104;
+            rProofs.textContent = `${ok ? '✓' : '⚠️'} ${pCount}`;
+            rProofs.style.color = ok ? '#55ff55' : '#ff5555';
+        }
+        const rSub = document.getElementById('ratchet-subtopics');
+        if (rSub && kweb.total_subtopics !== undefined) {
+            const ok = Number(kweb.total_subtopics) >= 1704;
+            rSub.textContent = `${ok ? '✓' : '⚠️'} ${Number(kweb.total_subtopics).toLocaleString()}`;
+            rSub.style.color = ok ? '#55ff55' : '#ff5555';
+        }
+        const rCas = document.getElementById('ratchet-cas');
+        if (rCas && casMs !== undefined && casMs !== null) {
+            const ok = (manifold.cas_status || 'HEALTHY') === 'HEALTHY' && casMs <= 500;
+            rCas.textContent = `${ok ? '✓' : '⚠️'} ${Math.round(casMs)}ms`;
+            rCas.style.color = ok ? '#55ff55' : '#ff5555';
         }
     }
 

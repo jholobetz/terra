@@ -29,9 +29,21 @@ def audit_constants(constants_path="app/config/content/constants.json", ref_path
     print("             🪐 PHYSICS LAB: NIST CODATA CONSTANTS AUDITOR                      ")
     print("================================================================================")
 
+    if not isinstance(constants, dict) or not constants:
+        print("❌ Error: Constants payload is empty or invalid.")
+        return False
+
+    for ref_key in ref_data:
+        if ref_key not in constants:
+            err_msg = f"Reference CODATA constant '{ref_key}' is missing from constants.json"
+            mismatches.append((ref_key, ref_key, err_msg))
+            print(f"❌ MISSING: [{ref_key}] - {err_msg}")
+
     for key, data in constants.items():
         if key not in ref_data:
-            print(f"⚠️ Warning: Constant '{key}' not found in CODATA reference database.")
+            err_msg = f"Constant '{key}' not found in CODATA reference database."
+            mismatches.append((key, data.get("name", key), err_msg))
+            print(f"❌ UNMAPPED: [{key}] - {err_msg}")
             continue
 
         ref = ref_data[key]

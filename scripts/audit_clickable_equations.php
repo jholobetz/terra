@@ -45,14 +45,17 @@ function isSingleVariableToken(string $latex): bool
     // 1. Single Latin letter
     if (preg_match('/^[a-zA-Z]$/', $strippedPrefix)) return true;
 
-    // 2. Single formatted letter macro
-    if (preg_match('/^\\\\[a-zA-Z]+\{[a-zA-Z0-9]+\}$/', $strippedPrefix)) return true;
+    // 2. Single or nested formatted letter macro (e.g. \mathbf{F}, \hat{\mathbf{p}}, \bar{\psi})
+    if (preg_match('/^\\\\[a-zA-Z]+\{(?:[a-zA-Z0-9]+|\\\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\}$/', $strippedPrefix)) return true;
 
     // 3. Single Greek letter / standalone TeX symbol
     if (preg_match('/^\\\\[a-zA-Z]+$/', $strippedPrefix)) return true;
 
-    // 4. Single variable with simple subscript/superscript
-    $singleVarAtom = '/^(?:\\\\?[a-zA-Z]|\\\\(?:mathbf|vec|mathcal|hat|mathbb|mathrm|text)\{[a-zA-Z0-9]+\})+(?:_(?:\{[^=+\s]*\}|[a-zA-Z0-9]+)|(?:\^(?:\{[^=+\s]*\}|-?[a-zA-Z0-9]+)))*$/';
+    // 3b. Pure Dirac ket or bra state vector
+    if (preg_match('/^(?:\|\s*[^=+|<>]+\s*\\\\rangle|\\\\langle\s*[^=+|<>]+\s*\|)$/', $strippedPrefix)) return true;
+
+    // 4. Single variable/operator symbol with simple or macro subscript/superscript
+    $singleVarAtom = '/^(?:\\\\?[a-zA-Z]|\\\\(?:mathbf|vec|mathcal|hat|bar|tilde|dot|ddot|mathbb|mathrm|text)\{(?:[a-zA-Z0-9]+|\\\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\})+(?:_(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|\\\\?[a-zA-Z0-9]+)|(?:\^(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|-?[a-zA-Z0-9]+|\\\\dagger|\\\\prime)))*\'\s*$|^(?:\\\\?[a-zA-Z]|\\\\(?:mathbf|vec|mathcal|hat|bar|tilde|dot|ddot|mathbb|mathrm|text)\{(?:[a-zA-Z0-9]+|\\\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\})+(?:_(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|\\\\?[a-zA-Z0-9]+)|(?:\^(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|-?[a-zA-Z0-9]+|\\\\dagger|\\\\prime)))*$/';
     if (preg_match($singleVarAtom, $strippedPrefix)) {
         $noNegExp = preg_replace('/\^\{-[0-9]+\}/', '', $strippedPrefix);
         if (!preg_match('/(=|\+|-|\\\\times|\\\\int|\\\\sum|\\\\frac|\\\\partial|\\\\cdot|\\\\to|\\\\approx|\\\\leq|\\\\geq)/', $noNegExp)) {
@@ -60,12 +63,22 @@ function isSingleVariableToken(string $latex): bool
         }
     }
 
-    // 5. Simple function notation f(x), u(x, t), \mathrm{Ra}(k)
-    if (preg_match('/^(.+?)\(\s*([a-zA-Z]|\\\\[a-zA-Z]+)(?:\s*,\s*([a-zA-Z]|\\\\[a-zA-Z]+))?\s*\)$/', $strippedPrefix, $m)) {
+    // 5. Function notation f(x), \phi(\mathbf{r}), \Psi(\mathbf{r}, t), \mathrm{Ra}(k)
+    if (preg_match('/^([^(]+)\(([^()]+)\)$/', $strippedPrefix, $m)) {
         $head = trim($m[1]);
-        if (!preg_match('/^(?:\\\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$/', $head)) {
+        $rawArgs = array_values(array_filter(array_map('trim', explode(',', $m[2])), fn($a) => $a !== ''));
+        if (count($rawArgs) >= 1 && count($rawArgs) <= 3 && !preg_match('/^(?:\\\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$/', $head)) {
             if (isSingleVariableToken($head)) {
-                return true;
+                $allArgsOk = true;
+                foreach ($rawArgs as $arg) {
+                    if (!isSingleVariableToken($arg)) {
+                        $allArgsOk = false;
+                        break;
+                    }
+                }
+                if ($allArgsOk) {
+                    return true;
+                }
             }
         }
     }

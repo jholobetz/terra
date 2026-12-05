@@ -57,47 +57,59 @@ class PhysicsController
         try {
             $db = $this->app->db();
             if ($db) {
+                $probeQueries = [
+                    'SELECT 1 FROM formulas LIMIT 1',
+                    'SELECT 1 FROM subtopics LIMIT 1',
+                    'SELECT 1 FROM topics LIMIT 1',
+                ];
                 if (method_exists($db, 'runQuery')) {
-                    $stmt = $db->runQuery('SELECT 1');
-                    $dbOk = ($stmt !== false);
+                    $dbOk = true;
+                    foreach ($probeQueries as $q) {
+                        if ($db->runQuery($q) === false) {
+                            $dbOk = false;
+                            break;
+                        }
+                    }
                 } elseif (method_exists($db, 'query')) {
-                    $stmt = $db->query('SELECT 1');
-                    $dbOk = ($stmt !== false);
+                    $dbOk = true;
+                    foreach ($probeQueries as $q) {
+                        if ($db->query($q) === false) {
+                            $dbOk = false;
+                            break;
+                        }
+                    }
                 }
             }
         } catch (\Throwable $e) {
             $dbOk = false;
         }
 
-        $logDir = PROJECT_ROOT . '/app/log';
-        $cacheDir = PROJECT_ROOT . '/public/cache';
-        if (!is_dir($logDir)) {
-            @mkdir($logDir, 0775, true);
+        $requiredWritableDirs = [
+            PROJECT_ROOT . '/app/log',
+            PROJECT_ROOT . '/public/cache',
+            PROJECT_ROOT . '/public/cache/subtopic',
+            PROJECT_ROOT . '/public/cache/topic',
+            PROJECT_ROOT . '/public/cache/cas',
+        ];
+        $storageOk = true;
+        foreach ($requiredWritableDirs as $dirPath) {
+            if (!is_dir($dirPath)) {
+                @mkdir($dirPath, 0775, true);
+            }
+            if (!is_dir($dirPath) || !is_writable($dirPath)) {
+                $storageOk = false;
+                break;
+            }
         }
-        if (!is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0775, true);
-        }
-        $storageOk = is_dir($logDir) && is_writable($logDir) && is_dir($cacheDir) && is_writable($cacheDir);
 
         $casScript = is_file(PROJECT_ROOT . '/lib/cas/cas_engine.py')
             ? PROJECT_ROOT . '/lib/cas/cas_engine.py'
             : PROJECT_ROOT . '/scripts/lib/cas_engine.py';
         $casScriptOk = is_file($casScript);
 
-        $pythonOk = false;
         $venvPython = PROJECT_ROOT . '/.venv/bin/python3';
-        if (is_file($venvPython) && is_executable($venvPython)) {
-            $pythonOk = true;
-        } else {
-            $pathDirs = explode(PATH_SEPARATOR, (string)(getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'));
-            foreach ($pathDirs as $dir) {
-                $candidate = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'python3';
-                if ($dir !== '' && is_file($candidate) && is_executable($candidate)) {
-                    $pythonOk = true;
-                    break;
-                }
-            }
-        }
+        $sympyPackages = glob(PROJECT_ROOT . '/.venv/lib/python*/site-packages/sympy/__init__.py') ?: [];
+        $pythonOk = is_file($venvPython) && is_executable($venvPython) && !empty($sympyPackages);
         $casOk = $casScriptOk && $pythonOk;
 
         $allHealthy = $dbOk && $storageOk && $casOk;
@@ -1987,7 +1999,7 @@ class PhysicsController
 
         $this->renderWithLayout('physics/home', [
             'title' => 'The Physics Lab',
-            'meta_description' => 'University-level interactive physics encyclopedia, 15,583-formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
+            'meta_description' => 'University-level interactive physics encyclopedia, 15,500+ formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
             'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain hands-on experience with AI-assisted software development using undergraduate-level physics as an interest base.',
             'topics' => $topics
         ]);

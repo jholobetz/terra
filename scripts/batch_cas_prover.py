@@ -240,6 +240,7 @@ def run_batch_prover(
                 # Explicitly revoke any stale cas_validation block on failed/unverified formulas
                 shards_to_update.setdefault(shard_path, {})[fid] = None
 
+        modified_shard_paths: List[str] = []
         for s_path, updates in shards_to_update.items():
             try:
                 with open(s_path, "r", encoding="utf-8") as f:
@@ -273,8 +274,27 @@ def run_batch_prover(
                         json.dump(s_data, f, indent=2, ensure_ascii=False)
                         f.write("\n")
                     os.replace(tmp_s_path, s_path)
+                    modified_shard_paths.append(s_path)
             except Exception as e:
                 print(f"⚠️ Failed to tag shard {s_path}: {e}", file=sys.stderr)
+
+        if modified_shard_paths:
+            hash_reg_path = os.path.join(PROJECT_ROOT, "app", "config", "formulas_hash_registry.json")
+            if os.path.exists(hash_reg_path):
+                try:
+                    with open(hash_reg_path, "r", encoding="utf-8") as f:
+                        hash_reg = json.load(f)
+                    for mod_path in modified_shard_paths:
+                        rel_key = os.path.relpath(mod_path, PROJECT_ROOT)
+                        with open(mod_path, "rb") as fb:
+                            hash_reg[rel_key] = hashlib.sha256(fb.read()).hexdigest()
+                    tmp_reg = hash_reg_path + ".tmp"
+                    with open(tmp_reg, "w", encoding="utf-8") as f:
+                        json.dump(hash_reg, f, indent=4)
+                        f.write("\n")
+                    os.replace(tmp_reg, hash_reg_path)
+                except Exception as e:
+                    print(f"⚠️ Failed to update formulas_hash_registry.json: {e}", file=sys.stderr)
 
     summary = {
         "metadata": {
@@ -383,6 +403,9 @@ def main():
         only_unverified=args.only_unverified,
         per_formula_timeout=args.timeout,
     )
+
+    if "error" in summary:
+        sys.exit(1)
 
     if args.summary or not args.target_id:
         print_summary_scorecard(summary)

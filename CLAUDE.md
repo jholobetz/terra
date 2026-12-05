@@ -8,23 +8,24 @@ This document is the **Supreme Authority** for all architectural, stylistic, and
 
 All Python operations must be executed using the project's local virtual environment (`.venv/`). The system interpreter should never be used for maintenance tasks.
 
-### 🎛️ Unified Session Controller (Recommended)
-Our unified developer CLI manages the entire GQS pipeline lifecycle, offering automatic backlog synchronization, status dashboards, structure-compliant templating, and compilation:
+### 🎛️ Unified Session Controller & Transactional Hub Compiler
+Our developer CLIs manage encyclopedia health dashboards, single-slug OPS audits, and transactional subtopic/formula compilation (with automatic rollback, SVG compilation, search-index sync, and zero-undefined-click verification):
 ```bash
-# Check current database metrics, active drafts, and next priority targets
+# Check current encyclopedia health metrics and OPS scorecard
 .venv/bin/python3 gqs.py status
 
-# Automatically scaffold the next N GQS targets into subfiles/batch_payload.json
-.venv/bin/python3 gqs.py template <N>
-
-# Graduate and compile all drafted targets in subfiles/batch_payload.json
-.venv/bin/python3 gqs.py ingest
-
-# Run a structural and formula validation audit (site-wide or single slug)
+# Run a structural, topological, and formula validation audit (site-wide or single slug)
 .venv/bin/python3 gqs.py audit [slug]
 
-# Replenish the pre-resolved GQS stack depth and sync the active sprint
-.venv/bin/python3 gqs.py refill [N]
+# Inspect domain slugs and low-fanout parent formulas before authoring a manifest
+.venv/bin/python3 scripts/expand_hub.py --context <domain>
+
+# Validate and compile a subtopic/formula manifest (dry-run first, then transactional apply)
+.venv/bin/python3 scripts/expand_hub.py --manifest <path.json> --dry-run
+.venv/bin/python3 scripts/expand_hub.py --manifest <path.json> --apply
+
+# Export existing live subtopics to a round-trip editable LaTeX manifest
+.venv/bin/python3 scripts/expand_hub.py --export-slugs <slug1> [slug2 ...]
 ```
 
 ### 🧮 Direct Equation & Lineage Repair Tooling
@@ -35,7 +36,7 @@ Our unified developer CLI manages the entire GQS pipeline lifecycle, offering au
   # scripts/fixlatex "http://localhost:8000/physics/equation-explainer?id=schrodinger-equation"
   # scripts/fixlatex "\mathbf{F} = m \mathbf{a}" "Newton's Second Law"
   ```
-* **Lineage Health Index (LHI) & Graph Audit (`fixlineage`)**: Audits the mathematical derivation tree (DAG), detects circular loops, and reports LHI metrics across all 14,684 formulas:
+* **Lineage Health Index (LHI) & Graph Audit (`fixlineage`)**: Audits the mathematical derivation tree (DAG), detects circular loops, and reports LHI metrics across the formula manifold:
   ```bash
   # Check overall encyclopedia lineage score and distribution:
   scripts/fixlineage --summary
@@ -55,16 +56,6 @@ Our unified developer CLI manages the entire GQS pipeline lifecycle, offering au
   # Audit all 256 shards across multi-core workers:
   scripts/cascheck --all --summary
   ```
-
-### 🛡️ Guarded Sprint Orchestrator (Token-Saver & Zero-Interruption)
-Consolidates the entire GQS cycle into a single transaction, automating syntax checking, compilation, and post-graduation audits with local git backups and self-healing rollbacks:
-```bash
-# Execute an autonomous, quality-guarded sprint for N stack targets
-.venv/bin/python3 scripts/maintenance/run_gqs_sprint.py --count <N>
-
-# Run static syntax and OPS style checks without compiling (Dry-Run Mode)
-.venv/bin/python3 scripts/maintenance/run_gqs_sprint.py --count <N> --dry-run
-```
 
 ### 🛡️ Validation & Test Suite
 * **Unified Platform Health & Assessment Auditor (`scripts/assess`)**:
@@ -120,12 +111,12 @@ Consolidates the entire GQS cycle into a single transaction, automating syntax c
   # (Optional: add -t / --with-tests to include pytest in the prompt payload)
   ```
 * **Web GUI Assessment Console**: Live interactive telemetry, strict monotonic ratchets, shard partition auditing, and one-click autonomous self-healing available in the browser at [`http://localhost:8000/physics/admin/assess`](http://localhost:8000/physics/admin/assess).
-* **Automated Pytest & PHP Unit Suite**: Runs the full regression net (241+ Pytest tests + 30 native PHP unit suites covering all 14,684 formulas, schemas, invariants, delimiters, PHP services, production hardening, and syntax):
+* **Automated Pytest & PHP Unit Suite**: Runs the full regression net (Pytest + native PHP unit suites covering all formula shards, schemas, invariants, delimiters, PHP services, production hardening, and syntax; see [`README.md`](README.md) and `scripts/assess` for live counts):
   ```bash
   .venv/bin/python3 -m pytest tests/
   composer test
   ```
-* **Sitewide Integrity Shield Audit**: Scans all 13 primary content shards, 256 formula shards, 14,684 formulas, 100% manifold closure, and MathJax renderings:
+* **Sitewide Integrity Shield Audit**: Scans all 13 primary content shards, 256 formula shards, 100% OPS gates, 100% manifold closure, and MathJax renderings:
   ```bash
   .venv/bin/python3 integrity_shield.py
   ```
@@ -213,7 +204,7 @@ The platform maintains a deliberate dual-layer operational model:
    * Static subtopic views are served via the high-performance disk cache (`public/cache/subtopic/{slug}.html`), bypassing database load on repeat visits.
    * **The 256 JSON shards are NOT an operational bottleneck in production.**
 2. **Development & Offline Source of Truth (Git JSON Shards)**:
-   * The **256 hex shards** (`app/config/content/formulas/[00-ff]/shard_[00-ff].json`) and **14 subtopic files** (`app/config/content/*.json`) serve as the **version-controlled source of truth in Git**.
+   * The **256 hex shards** (`app/config/content/formulas/[00-ff]/shard_[00-ff].json`) and **13 subtopic files** (`app/config/content/*.json`) serve as the **version-controlled source of truth in Git**.
    * They enable offline development, Git branching/diffs, preview mode (`?preview=1`), and automated CI test suites (`pytest`, `integrity_shield.py`, `gqs.py`) without requiring a live, running database daemon.
    * Shard file reads on disk are strictly an offline development, preview, or database-unavailable fallback mechanism.
 3. **The Service Synchronization Bridge (`PhysicsService.php`)**:
@@ -253,7 +244,7 @@ The platform maintains a deliberate dual-layer operational model:
 To eliminate counter-productive amnesia, glossing over existing features, or reinventing existing code:
 1. **Pre-Flight Asset Audit**: Before proposing, architecting, or discussing any roadmap phase or feature, all AI assistants and developers MUST inspect existing repository files (`lib/`, `app/logic/`, `public/js/`, `scripts/`) to identify already implemented components.
 2. **Grounding in Code Reality**: Always state what is **already operational** before outlining incremental deltas. Never assume an engine or tool is unbuilt simply because an overall roadmap phase is not yet marked 100%.
-3. **Execution vs. Tooling Distinction**: Distinguish clearly between an **Engine/Tool** (software that exists and runs) and a **Data Sweep/Campaign** (applying that engine across the 14,684 formulas or 1,584 subtopics).
+3. **Execution vs. Tooling Distinction**: Distinguish clearly between an **Engine/Tool** (software that exists and runs) and a **Data Sweep/Campaign** (applying that engine across the full formula and subtopic catalog).
 
 ### B. Live Platform Capability Matrix (Do NOT Reinvent or Re-propose)
 | Capability / System | Implementation Path | Live Status & Capabilities | Verification Command |
@@ -263,9 +254,9 @@ To eliminate counter-productive amnesia, glossing over existing features, or rei
 | **WebGL Raytracing Harness** | [`public/js/lib/webgl_physics_harness.js`](public/js/lib/webgl_physics_harness.js)<br/>[`public/js/simulations/relativistic-black-hole.js`](public/js/simulations/relativistic-black-hole.js) | **Operational (60fps GPU)**. Zero-dependency WebGL2/GLSL raytracer. Null geodesic raymarching in Boyer-Lindquist coordinates for Kerr ($a \le 0.998$) & Schwarzschild black holes, Doppler beaming ($g^4$), gravitational redshift, accretion disk temperature models, and Einstein ring lensing. | `.venv/bin/python3 -m pytest tests/test_webgl_simulations.py` |
 | **Elevated Dynamic Simulations** | [`public/js/simulations/pendulum.js`](public/js/simulations/pendulum.js)<br/>[`public/js/simulations/projectile-motion.js`](public/js/simulations/projectile-motion.js) | **Operational**. RK4 chaotic damped-driven pendulum with real-time Poincaré sections and period-doubling cascades; Newton's orbital cannon with circular, elliptical, and hyperbolic escape trajectories. | Browser at `/physics/simulations` |
 | **Hero Stage Cosmic Arena** | [`public/js/lab_cockpit.js`](public/js/lab_cockpit.js) | **Operational**. 60fps high-DPI canvas engine on `/physics/lab-tools`. 4 physical regimes, Web Audio harmonic frequency synthesis, color-coupled telemetry HUD, and interactive What-If micro-challenges. | Browser at `/physics/lab-tools` |
-| **Cross-Encyclopedia Lab Hydration** | [`app/logic/LabToolsLauncher.php`](app/logic/LabToolsLauncher.php)<br/>[`app/views/physics/subtopic.php`](app/views/physics/subtopic.php) | **Operational**. 1,584/1,584 subtopics mapped to deep-linked interactive instruments, duality workbenches, and simulations with URL state pre-hydration and in-prose cockpit bridge cards. | `.venv/bin/python3 -m pytest tests/test_lab_tools_hydration.py` |
-| **Multi-Step Derivations Engine** | `equation_explainer.php`<br/>[`tests/test_derivation_steps.py`](tests/test_derivation_steps.py) | **Operational (104 verified proofs sitewide)**. Collapsible derivation accordions with MathJax typesetting, sequential step schema, TeX brace balance, and universal Domain Parity ($\ge 8$ proofs across all 12 platform domains). | `.venv/bin/python3 -m pytest tests/test_derivation_steps.py` |
-| **Lineage DAG & LHI** | `scripts/fixlineage`<br/>`formula_derivation_graph.json` | **Operational**. Lineage Health Index of 99.9/100, 0 isolated nodes, 14,119 derivation edges. | `scripts/fixlineage --summary` |
+| **Cross-Encyclopedia Lab Hydration** | [`app/logic/LabToolsLauncher.php`](app/logic/LabToolsLauncher.php)<br/>[`app/views/physics/subtopic.php`](app/views/physics/subtopic.php) | **Operational**. 100% of subtopics mapped to deep-linked interactive instruments, duality workbenches, and simulations with URL state pre-hydration and in-prose cockpit bridge cards. | `.venv/bin/python3 -m pytest tests/test_lab_tools_hydration.py` |
+| **Multi-Step Derivations Engine** | `equation_explainer.php`<br/>[`tests/test_derivation_steps.py`](tests/test_derivation_steps.py) | **Operational (104+ verified proofs sitewide)**. Collapsible derivation accordions with MathJax typesetting, sequential step schema, TeX brace balance, and universal Domain Parity ($\ge 8$ proofs across all 12 platform domains). | `.venv/bin/python3 -m pytest tests/test_derivation_steps.py` |
+| **Lineage DAG & LHI** | `scripts/fixlineage`<br/>`formula_derivation_graph.json` | **Operational**. Lineage Health Index of 99.9/100, 0 isolated nodes, loop-free DAG across all 256 shards. | `scripts/fixlineage --summary` |
 | **Dual-Layer Hash Synchronizer** | `app/config/formulas_hash_registry.json`<br/>`PhysicsService.php` | **Operational**. 256/256 formula shards synchronized with zero hash drift. | `scripts/assess --roadmap --no-tests` |
 | **Production Cutover & Deploy Pipeline** | [`scripts/update_prod.sh`](scripts/update_prod.sh)<br/>[`cli_sync.php`](cli_sync.php) | **Operational (`https://physicslab.ca`)**. Hardened Debian 13 + Apache 2.4 + MariaDB deployment (`/srv/www/terra`), `/healthz` probe, in-process HTML cache warmer, and DB-backed `shard_sync_state`. | `composer test` |
 

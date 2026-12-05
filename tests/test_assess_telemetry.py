@@ -325,3 +325,62 @@ def test_system_health_freshness_guard(tmp_path):
     os.utime(health_file, (3000, 3000))
     assert is_system_health_stale(str(health_file), str(content_dir)) is False
 
+
+def test_telemetry_carries_forward_cached_tests_and_exposes_epistemic_metrics(mock_audit_data):
+    """Verifies quick-mode carry-forward of regression_tests/docs and Section 4.1 epistemic/coupling fields."""
+    partial = dict(mock_audit_data)
+    partial.pop("tests", None)
+    partial.pop("docs", None)
+    partial["roadmap"] = dict(mock_audit_data["roadmap"])
+    partial["roadmap"]["_meta"] = {
+        "strict_si_equations": 4208,
+        "natural_unit_equations": 635,
+        "dimensional_expressions": 4579,
+        "operators_and_tensors": 6162,
+        "stale_cas_count": 0,
+        "lineage_provenance": {
+            "cas_verified_edges": 104,
+            "curated_edges": 1200,
+            "heuristic_edges": 13871,
+            "verified_derivation_pct": 8.6,
+        },
+        "subtopic_bridged_formulas_count": 6214,
+        "subtopic_bridged_formulas_pct": 39.9,
+        "max_card_attachment_fanout": 60,
+        "ai_cliches_found": 0,
+        "hub_gateway_cards": 602,
+        "multi_step_proofs": 104,
+    }
+    prev_baseline = {
+        "infrastructure": {"doc_files": 11, "doc_words": 28450},
+        "regression_tests": {"status": "PASSING", "passed": 285, "failed": 0, "skipped": 1, "duration_s": 12.3},
+    }
+
+    telemetry = build_standard_telemetry(partial, mode="quick", strict_passed=True, violations=[], prev_baseline=prev_baseline)
+    assert telemetry["regression_tests"]["status"] == "CACHED_LAST_RUN"
+    assert telemetry["regression_tests"]["passed"] == 285
+    assert telemetry["infrastructure"]["doc_files"] == 11
+    assert telemetry["infrastructure"]["doc_words"] == 28450
+    assert telemetry["mathematical_manifold"]["strict_si_equations"] == 4208
+    assert telemetry["mathematical_manifold"]["lineage_provenance"]["cas_verified_edges"] == 104
+    assert telemetry["knowledge_web"]["subtopic_bridged_formulas_pct"] == 39.9
+    assert telemetry["roadmap_progress"]["hub_gateway_cards"] == 602
+
+
+def test_readme_telemetry_block_matches_live_corpus():
+    """Ensures README.md's single-source <!-- TELEMETRY:START --> block stays synchronized with live shards."""
+    import re
+    from pathlib import Path
+    from scripts.maintenance.run_project_assessment import render_readme_telemetry_block
+
+    readme_path = Path(__file__).resolve().parent.parent / "README.md"
+    text = readme_path.read_text(encoding="utf-8")
+    m = re.search(r"<!-- TELEMETRY:START -->.*?<!-- TELEMETRY:END -->", text, flags=re.DOTALL)
+    assert m is not None, "README.md must contain <!-- TELEMETRY:START --> ... <!-- TELEMETRY:END --> markers"
+    expected_block = render_readme_telemetry_block()
+    assert m.group(0) == expected_block, (
+        "README.md telemetry block drifted from live shard counts. Run 'bash scripts/assess --heal' to sync."
+    )
+
+
+

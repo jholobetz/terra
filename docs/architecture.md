@@ -8,7 +8,7 @@
 
 ## 1. System Overview & Technology Stack
 
-**Terra Physics Lab** is a high-density, mathematically rigorous digital physics encyclopedia, symbolic computation manifold, and derivation lineage network. It indexes, structures, and cross-references **14,614 physical formulas** and **1,584 subtopic encyclopedia articles** across 12 fundamental physics domains.
+**Terra Physics Lab** is a high-density, mathematically rigorous digital physics encyclopedia, symbolic computation manifold, and derivation lineage network. It indexes, structures, and cross-references physical formulas and subtopic encyclopedia articles across 12 fundamental physics domains (see [`README.md`](../README.md) and [`docs/reports/latest.json`](reports/latest.json) for live catalog telemetry).
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
         end
         subgraph GitTruth["Development & Offline Source of Truth"]
             Shards["256 Hex JSON Shards<br/>shard_00.json ... shard_ff.json<br/>md5($id)[0:2] Deterministic Partition"]
-            SubtopicFiles["14 Subtopic Files<br/>app/config/content/*.json"]
+            SubtopicFiles["13 Subtopic Files<br/>app/config/content/*.json"]
             LatexTrie["formulas_latex_index.json<br/>(Reverse TeX Trie)"]
         end
     end
@@ -49,7 +49,7 @@ flowchart TD
         Lineage_Skill[".agents/skills/lineage-graph-healer"]
         CAS_Skill[".agents/skills/cas-symbolic-prover"]
         DB_Skill[".agents/skills/mariadb-shard-sync"]
-        Shield["integrity_shield.py & Test Suite (241 Pytest + 16 PHP unit tests)"]
+        Shield["integrity_shield.py & Automated Test Suite (Pytest + PHP)"]
     end
 
     UI --> Router
@@ -95,10 +95,10 @@ To achieve both high-performance web delivery in production and robust offline v
 * Relational tables enforce foreign keys, relational lineage indexes, and full-text keyword indexing.
 
 ### B. Development & Offline Source of Truth (Git JSON Shards)
-* The **256 hex shards** (`app/config/content/formulas/[00-ff]/shard_[00-ff].json`) and **14 subtopic files** (`app/config/content/*.json`) serve as the **authoritative, version-controlled source of truth in Git**.
+* The **256 hex shards** (`app/config/content/formulas/[00-ff]/shard_[00-ff].json`) and **13 subtopic files** (`app/config/content/*.json`) serve as the **authoritative, version-controlled source of truth in Git**.
 * **Deterministic $O(1)$ Partitioning**: Formula IDs map to shards via a deterministic MD5 prefix:
   $$\text{Shard Path} = \text{app/config/content/formulas/} + \text{md5}(\text{formula\_id})[0:2] + \text{/shard\_} + \text{md5}(\text{formula\_id})[0:2] + \text{.json}$$
-* With 14,614 formulas evenly distributed across 256 buckets, each shard holds ~57 records (~100 KB per file). This eliminates file-locking bottlenecks, keeps git diffs compact, and prevents memory exhaustion.
+* With the formula catalog evenly distributed across 256 buckets (~60 records / ~105 KB per file), this eliminates file-locking bottlenecks, keeps git diffs compact, and prevents memory exhaustion.
 * Git shards enable offline development, branch merging, preview mode (`?preview=1`), and automated CI test suites (`pytest`, `integrity_shield.py`, `gqs.py`) without requiring an active database daemon.
 
 ### C. The Synchronization Bridge (`PhysicsService.php`)
@@ -183,7 +183,7 @@ When auditing or enriching any entity in the encyclopedia, these skills interact
 1. **Auditor Skill** identifies deficiencies (e.g. thin derivation edges, unmapped prose equations, missing asymptotic limits).
 2. **CAS Prover Skill** verifies mathematical properties symbolically before proposing changes.
 3. **Write Bridge** updates the Git JSON shard and MariaDB atomically.
-4. **Integrity Shield** verifies that all 241+ Pytest and 30 native PHP unit suites pass and manifold closure is preserved.
+4. **Integrity Shield** verifies that all Pytest and native PHP unit suites pass and manifold closure is preserved.
 
 ---
 
@@ -195,4 +195,4 @@ Physics Lab serves as the flagship domain module of **Project Terra**, an overar
 * **Production Environment (`https://physicslab.ca`)**: **Debian 13 (Trixie)** running **Apache 2.4**, **PHP 8** (`php8.4-fpm` with OPcache), **MariaDB** (`terra_app` least-privilege account), and a PEP 668 Python `.venv` (`sympy`, `mpmath`). The repository is cloned into `/srv/www/terra` with Apache's `DocumentRoot` isolated strictly to `/srv/www/terra/public` and updated via [`scripts/update_prod.sh`](../scripts/update_prod.sh) (`git pull --ff-only` + `cli_sync.php --warm-cache`).
 * **Automated Quality Gates**:
   - `integrity_shield.py`: Verifies zero broken links, delimiter purity, 100% manifold closure, and schema validity.
-  - `pytest tests/` & `composer test`: 241+ Pytest tests and 30 native PHP regression suites executed prior to any deployment.
+  - `pytest tests/` & `composer test`: Full Pytest and native PHP regression suites executed prior to any deployment.

@@ -3,7 +3,13 @@ import re
 import os
 import sys
 
-from scripts.maintenance.generate_system_health import is_node_subjective
+from scripts.lib.ops_validator import (
+    check_artifact_violation,
+    check_lead_violation,
+    compute_density_score,
+    count_stripped_words,
+    is_node_subjective,
+)
 from scripts.maintenance.nist_constants_verifier import audit_constants
 from scripts.maintenance.pdg_particle_verifier import audit_particles
 from scripts.maintenance.semantic_prose_verifier import audit_semantic_prose
@@ -198,6 +204,16 @@ class IntegrityShield:
                         self.errors.append(f"CONTROL CHAR VIOLATION: Formula '{f_id}' field '{field}' contains raw ASCII control character.")
                     if re.search(r'(?:^|[ ($,\^_\-])ar\{[a-zA-Z]', val):
                         self.errors.append(f"BROKEN PREFIX VIOLATION: Formula '{f_id}' field '{field}' contains broken 'ar{{' from stripped \\bar.")
+            sem_vars = f_data.get("semantic_variables")
+            if isinstance(sem_vars, dict):
+                for sv_key, sv_val in sem_vars.items():
+                    if isinstance(sv_key, str) and any(ord(c) < 32 or ord(c) > 127 for c in sv_key):
+                        self.errors.append(f"SEMANTIC KEY VIOLATION: Formula '{f_id}' semantic_variables key {sv_key!r} contains non-ASCII or control characters.")
+                    if isinstance(sv_val, dict):
+                        for sub_f in ("name", "unit", "description"):
+                            sval = sv_val.get(sub_f)
+                            if isinstance(sval, str) and any(ord(c) < 32 and c not in "\n\r\t" for c in sval):
+                                self.errors.append(f"CONTROL CHAR VIOLATION: Formula '{f_id}' semantic_variables[{sv_key!r}].{sub_f} contains raw ASCII control character.")
 
     def check_formula_hierarchy(self):
         """Verifies referential integrity of parent_formula_id and subcomponents across all formulas."""
@@ -251,28 +267,59 @@ class IntegrityShield:
                         slug_map[slug] = file
 
     def check_technical_density(self):
-        tech_terms = ["manifold", "operator", "unitary", "tensor", "symmetry", "conservation", "variational", "hamiltonian", "lagrangian", "eigenvalue", "generator"]
+        strict_ops = self.schema is not None
+        link_pattern = re.compile(r'href=[\\"]+/physics/(subtopic|topic)/([^\\"]+)[\\"]+')
         subtopics_to_check = [self.target_slug] if self.target_slug else self.all_subtopics.keys()
         for slug in subtopics_to_check:
             sub = self.all_subtopics.get(slug)
             if not sub or "content" not in sub: continue
             content = sub["content"]
-            content_no_svg = re.sub(r'<svg.*?</svg>', '', content, flags=re.DOTALL)
-            latex_count = len(re.findall(r'\\\(|\\\[', content)) + content.count("<svg")
-            term_score = sum(5 for term in tech_terms if term in content_no_svg.lower())
-            words = len(re.findall(r'\w+', content_no_svg))
-            total_score = (latex_count * 15) + term_score
-            
+            title = sub.get("title", "")
+            words = count_stripped_words(content)
+            total_score = compute_density_score(content)
+
             # Subjective vs Objective weighting
             cat = self.slug_to_cat.get(slug)
             is_subjective = is_node_subjective(slug, sub, category=cat)
             density_target = 30 if is_subjective else 60
-            word_target = 500 if is_subjective else 650
-            
+            word_target = 800 if slug.endswith("-overview") else (500 if is_subjective else 650)
+
             if words < word_target:
-                self.warnings.append(f"Low Depth: [{slug}] word count too low ({words}).")
+                msg = f"Low Depth: [{slug}] word count too low ({words} < {word_target})."
+                self.warnings.append(msg)
+                if strict_ops:
+                    self.errors.append(f"OPS DEPTH VIOLATION: {msg}")
             if total_score < density_target:
-                self.warnings.append(f"Non-Technical: [{slug}] density too low (Score: {total_score}, Target: {density_target}).")
+                msg = f"Non-Technical: [{slug}] density too low (Score: {total_score}, Target: {density_target})."
+                self.warnings.append(msg)
+                if strict_ops:
+                    self.errors.append(f"OPS DENSITY VIOLATION: {msg}")
+
+            has_lead_err, lead_reasons = check_lead_violation(slug, title, content)
+            if has_lead_err:
+                for reason in lead_reasons:
+                    self.errors.append(f"OPS LEAD VIOLATION: {reason}")
+
+            has_art_err, art_reasons = check_artifact_violation(slug, content)
+            if has_art_err:
+                for reason in art_reasons:
+                    self.errors.append(f"OPS ARTIFACT VIOLATION: {reason}")
+
+            if strict_ops:
+                out_targets = {t for _, t in link_pattern.findall(content) if t != slug}
+                if len(out_targets) < 5:
+                    self.errors.append(
+                        f"OPS TOPOLOGY VIOLATION: [{slug}] has only {len(out_targets)} unique outgoing links (minimum 5 required)."
+                    )
+                if cat:
+                    has_bridge = any(
+                        (self.slug_to_cat.get(t) or (t if t in self.topics else None)) not in (None, cat)
+                        for t in out_targets
+                    )
+                    if not has_bridge:
+                        self.errors.append(
+                            f"OPS BRIDGE VIOLATION: [{slug}] lacks a cross-hub link outside '{cat}' (minimum 1 required)."
+                        )
 
     def check_entities(self):
         """Finds entity names in text that are NOT yet linked."""

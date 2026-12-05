@@ -183,7 +183,7 @@ def resolve_all_domains(formulas, formula_to_domain, subtopic_to_domain, categor
         if fid in resolved:
             continue
         for subtopic_id, dom in subtopic_to_domain.items():
-            if fid.startswith(subtopic_id):
+            if fid == subtopic_id or fid.startswith(subtopic_id + "-"):
                 resolved[fid] = dom
                 prefix_matched += 1
                 break
@@ -363,11 +363,40 @@ def main():
                 if isinstance(rf, str) and rf in all_formula_ids:
                     add_link(fid, rf, "related", "Related")
 
-    # Build adjacency index for fast subgraph extraction
+    # Verify strict acyclicity across parent_formula_id derivation links before emitting graph
+    visit_state = {}
+    for start_id in all_formula_ids:
+        if visit_state.get(start_id) == 2:
+            continue
+        trail = []
+        trail_index = {}
+        curr = start_id
+        while curr and curr in formulas:
+            st = visit_state.get(curr, 0)
+            if st == 2:
+                break
+            if curr in trail_index:
+                cycle = trail[trail_index[curr]:] + [curr]
+                print(f"[FATAL] Circular derivation cycle detected in DAG: {' -> '.join(cycle)}")
+                raise SystemExit(1)
+            trail_index[curr] = len(trail)
+            trail.append(curr)
+            visit_state[curr] = 1
+            parent_id = formulas[curr].get("parent_formula_id")
+            if isinstance(parent_id, str) and parent_id in all_formula_ids:
+                curr = parent_id
+            else:
+                curr = None
+        for visited_node in trail:
+            visit_state[visited_node] = 2
+
+    # Build directed adjacency index for fast subgraph extraction (excluding symmetric 'related' links)
     upstream = {}   # node -> list of parents/prereqs
     downstream = {} # node -> list of children/applications
 
     for link in links:
+        if link["type"] == "related":
+            continue
         s = link["source"]
         t = link["target"]
         if t not in upstream:

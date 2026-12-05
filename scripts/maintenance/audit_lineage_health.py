@@ -632,7 +632,7 @@ def main():
     parser.add_argument('query', nargs='?', help="Formula ID, title, LaTeX snippet, or URL to diagnose")
     parser.add_argument('--summary', action='store_true', help="Print summary metrics")
     parser.add_argument('--thin-top', type=int, default=0, help="List top N thin equations")
-    parser.add_argument('--formula', type=str, help="Formula ID, title, LaTeX, or URL to inspect")
+    parser.add_argument('--formula', '--target-id', dest='formula', type=str, help="Formula ID, title, LaTeX, or URL to inspect")
     parser.add_argument('--search', type=str, help="Search formulas by title or keyword")
     parser.add_argument('--url', type=str, help="Inspect formula from equation explainer URL")
     parser.add_argument('--export-json', type=str, help="Export audit results to JSON file")
@@ -666,12 +666,12 @@ def main():
             print(f"  Title: {r['title']}")
             print(f"  Equation: {r['equation']}")
             print(f"  Overall LHI Score: {r['score']} / 100 ({r['status_label']})")
-            print(f"  ├─ Upstream Score:   {r['upstream_score']} / 35 (Parent: {r['parent_id'] or 'None'})")
-            print(f"  ├─ Downstream Score: {r['downstream_score']} / 35 ({r['valid_children_count']} valid, {r['trivial_children_count']} trivial)")
+            print(f"  ├─ Upstream Score:   {r['upstream_score']} / 25 (Parent: {r['parent_id'] or 'None'})")
             print(f"  ├─ Depth Span Score: {r['depth_score']} / 15")
-            print(f"  └─ Quality Score:    {r['quality_score']} / 15")
+            print(f"  ├─ Reciprocity/Type: {r['downstream_score']} / 30 ({r['valid_children_count']} valid, {r['trivial_children_count']} trivial)")
+            print(f"  └─ Quality Score:    {r['quality_score']} / 30")
         elif not fid:
-            pass
+            sys.exit(1)
         return
 
     print_summary(results)

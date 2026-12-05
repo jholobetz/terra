@@ -20,7 +20,7 @@ Physics Lab is **mature enough to present to physics professors and graduate stu
 2. **Real Mathematical & Computational Engines**:
    * **Legendre Transformer** (`/physics/legendre-transformer`): Live **SymPy CAS** backend computing velocity Hessians $W_{ij}$, detecting singular constraints, and deriving Hamiltonians dynamically.
    * **Kerr Black Hole Raytracer** (`/physics/simulations/relativistic-black-hole`): Real WebGL2 null-geodesic integration in Boyer-Lindquist coordinates ($a \le 0.998$) with Doppler beaming ($g^4$) and gravitational redshift.
-   * **Derivation Lineage DAG** (`/physics/universe-graph`): `15,583` canonical formulas and `14,119` derivation edges connecting axioms to phenomenological laws across 12 domains.
+   * **Derivation Lineage DAG** (`/physics/universe-graph`): `15,500+` canonical formulas and `15,000+` derivation edges connecting axioms to phenomenological laws across 12 domains.
    * **Equation Explainer** (`/physics/equation-explainer`): Structural dissection of LaTeX expressions into variables, dimensions, and physical roles.
 3. **Deterministic Ground-Truth Guardrails**:
    * **NIST CODATA 2022** (`24` fundamental constants, single-source-of-truth across `/physics/constants` and `/physics/symbols`).
@@ -36,7 +36,7 @@ Physics Lab is **mature enough to present to physics professors and graduate stu
 2. **Conceptual Synthesis vs. Textbook Rigor**:
    * At `~800` words per subtopic, articles function as **high-density conceptual maps and quick-references**, not substitutes for Sakurai, Jackson, Peskin & Schroeder, or Landau–Lifshitz.
    * Domain specialists will notice:
-     * Only `104 / 15,583` (`~0.7%`) of formulas currently have step-by-step multi-step derivations.
+     * Only `104 / 15,584` (`~0.7%`) of formulas currently have step-by-step multi-step derivations.
      * Occasional unstated **conventions** across linked articles (metric signature $(-,+,+,+)$ vs $(+,-,-,-)$, Fourier $2\pi$ conventions, Gaussian vs SI electrodynamics).
      * Compressed edge-case caveats (regularization schemes, boundary conditions, domains of validity).
 3. **Pedagogical Sandboxes vs. Research Instruments**:
@@ -56,5 +56,5 @@ Physics Lab is **mature enough to present to physics professors and graduate stu
 ### Strongest 3-Minute Demo Path
 1. **`/physics/legendre-transformer`** — Live SymPy CAS velocity Hessian, singular constraint detection, and Hamiltonian derivation.
 2. **`/physics/simulations/relativistic-black-hole`** — 60fps WebGL2 Kerr black hole null-geodesic raytracer.
-3. **`/physics/universe-graph`** — Shortest-path Derivation Route Finder across `15,583` formulas.
+3. **`/physics/universe-graph`** — Shortest-path Derivation Route Finder across `15,500+` formulas.
 4. **`/physics/topic/standard-model`** *(Orbital Menu)* → any flagship subtopic → **`/physics/equation-explainer`**.

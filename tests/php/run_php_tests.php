@@ -1440,6 +1440,18 @@ $runner->run('PostLaunchHardeningTest', 'testPublicApisAndRbacControllersPreserv
         $topic = $svc->fetchAndPrepare('topics', $slug);
         $t->assertTrue(!empty($topic['pillars']), "Topic hub {$slug} must have non-empty pillars");
     }
+
+    // 4. AdminController::requireSameOriginPost blocks cross-origin POSTs on non-CLI SAPI simulation
+    $adminSrc = (string)file_get_contents(PROJECT_ROOT . '/app/controllers/AdminController.php');
+    $t->assertContains('requireSameOriginPost', $adminSrc);
+    $t->assertFalse(str_contains($adminSrc, 'apiRunAutoLinker'), 'Retired apiRunAutoLinker stub must be removed');
+    $t->assertFalse(str_contains($adminSrc, 'apiRunCritic'), 'Retired apiRunCritic stub must be removed');
+
+    // 5. Verify assess.php binds to Schema v1.0 telemetry keys
+    $assessViewSrc = (string)file_get_contents(PROJECT_ROOT . '/app/views/physics/admin/assess.php');
+    $t->assertContains("mathematical_manifold", $assessViewSrc);
+    $t->assertContains("knowledge_web", $assessViewSrc);
+    $t->assertContains("X-Requested-With", $assessViewSrc);
 });
 
 $jsonFlag = in_array('--json', $argv ?? [], true);

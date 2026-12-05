@@ -8,7 +8,7 @@ if [ -z "$STAGED_FILES" ]; then
     exit 0
 fi
 
-# 1. Fast PHP Syntax Linting
+# 1. Fast PHP Syntax Linting & View Asset/CSP Hygiene
 PHP_FILES=$(echo "$STAGED_FILES" | grep -E '\.php$')
 if [ -n "$PHP_FILES" ]; then
     for file in $PHP_FILES; do
@@ -16,6 +16,18 @@ if [ -n "$PHP_FILES" ]; then
             php -l "$file" > /dev/null
             if [ $? -ne 0 ]; then
                 echo "❌ PHP Syntax Error in staged file: $file"
+                exit 1
+            fi
+        fi
+    done
+fi
+
+VIEW_FILES=$(echo "$STAGED_FILES" | grep -E '^app/views/physics/[^/]+\.php$')
+if [ -n "$VIEW_FILES" ]; then
+    for vfile in $VIEW_FILES; do
+        if [ -f "$vfile" ]; then
+            if grep -qE '\bon(click|mouseover|mouseout|change|submit)=' "$vfile"; then
+                echo "❌ CSP Hygiene Violation: Inline JS event handler found in staged view $vfile"
                 exit 1
             fi
         fi
@@ -40,15 +52,13 @@ CONTENT_FILES=$(echo "$STAGED_FILES" | grep -E '^app/config/content/')
 
 if [ -n "$CONTENT_FILES" ]; then
     echo "🛡️ Staged content shards detected. Running targeted integrity check..."
-    
-    # Run targeted Python integrity shield
+
     if [ -x ".venv/bin/python3" ]; then
         PYTHON_BIN=".venv/bin/python3"
     else
         PYTHON_BIN="python3"
     fi
-    
-    # If core structure schemas/indices were modified, run full audit; otherwise run fast shard scan
+
     CORE_CONTENT=$(echo "$CONTENT_FILES" | grep -E '(search_index\.json|categories\.json|entities\.json|references\.json)')
     if [ -n "$CORE_CONTENT" ]; then
         $PYTHON_BIN integrity_shield.py
@@ -56,9 +66,17 @@ if [ -n "$CONTENT_FILES" ]; then
             echo "❌ Commit aborted: Core content failed integrity audit."
             exit 1
         fi
-    else
-        # For formula shards, verify JSON schema validity
-        echo "✓ Staged shard JSON formatting verified."
+    fi
+
+    FORMULA_SHARDS=$(echo "$CONTENT_FILES" | grep -E '^app/config/content/formulas/')
+    if [ -n "$FORMULA_SHARDS" ]; then
+        echo "🧮 Running formula LaTeX & delimiter audit on staged formula shards..."
+        $PYTHON_BIN -m pytest tests/test_formula_latex_integrity.py -q
+        if [ $? -ne 0 ]; then
+            echo "❌ Commit aborted: Staged formula shards failed TeX syntax or delimiter audit."
+            exit 1
+        fi
+        echo "✓ Formula LaTeX & delimiter audit passed."
     fi
 else
     echo "⚡ Fast pre-commit check passed (no content shards modified)."

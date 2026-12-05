@@ -2,7 +2,7 @@
 
 Physics Lab is a university-level digital physics encyclopedia and computational manifold designed to deliver mathematically rigorous, topologically dense academic articles and formula derivations. 
 
-The web frontend is built on a streamlined **FlightPHP** MVC framework, while the underlying data layer is partitioned across a **256-shard deterministic mathematical formula manifold** and **14 thematic subtopic prose shards** on disk, synchronized with a **MariaDB** query engine. Content transitions and mathematical rigor are governed by the **Organic Platinum Standard (OPS)**, automated derivation graph audits (Lineage Health Index), and pre-push integrity shields.
+The web frontend is built on a streamlined **FlightPHP** MVC framework, while the underlying data layer is partitioned across a **256-shard deterministic mathematical formula manifold** and **13 thematic subtopic prose shards** on disk, synchronized with a **MariaDB** query engine. Content transitions and mathematical rigor are governed by the **Organic Platinum Standard (OPS)**, automated derivation graph audits (Lineage Health Index), and pre-push integrity shields.
 
 > [!NOTE]
 > **Project Terra Blueprint & Deployment Model:** Physics Lab is the flagship domain module of **Project Terra**, an overarching scientific laboratory and reference ecosystem. The project is developed locally on macOS (`http://localhost:8000`), tracked via Git, and deployed live at [`https://physicslab.ca`](https://physicslab.ca) on a hardened Debian 13 + Apache 2.4 + MariaDB stack. For details, see [`docs/architecture.md`](docs/architecture.md) and [`docs/roadmap.md`](docs/roadmap.md).
@@ -11,16 +11,18 @@ The web frontend is built on a streamlined **FlightPHP** MVC framework, while th
 
 ## 📊 Quantitative Scale & System Metrics
 
+<!-- TELEMETRY:START -->
 | Metric | Current Status | Description |
 | :--- | :---: | :--- |
-| **Cataloged Formulas** | **14,684** | Fully indexed, with semantic variables, symmetry origins, and limits |
+| **Cataloged Formulas** | **15,584** | Fully indexed, with semantic variables, symmetry origins, and limits |
 | **Formula Data Shards** | **256** (`00`–`ff`) | Deterministic $O(1)$ hex-hashed flat-file JSON shards (`shard_xx.json`) |
-| **Lineage Health Index (LHI)** | **99.9 / 100** | Derivation density score across parent-child mathematical DAG (`0` isolated nodes, `14,119` edges) |
+| **Lineage Health Index (LHI)** | **99.9 / 100** | Derivation density score across parent-child mathematical DAG (`0` isolated nodes, `14,996` edges) |
 | **Multi-Step Proofs** | **104** | Verified step-by-step mathematical derivations across all 12 pillar domains |
-| **Manifold Closure** | **100.0%** | Zero unmapped physical formulas detected in encyclopedia prose |
-| **Subtopic Articles** | **1,584 / 1,584 (100% OPS)** | High-density graduate-level articles across 12 primary domains |
+| **Manifold Closure** | **100.0%** | Zero unmapped physical identities detected in encyclopedia prose |
+| **Subtopic Articles** | **1,704 / 1,704 (100% OPS)** | High-density university-level articles across 12 primary domains |
 | **Production Target** | **[`https://physicslab.ca`](https://physicslab.ca)** | Debian 13, Apache 2.4, PHP 8.4, MariaDB, Let's Encrypt TLS, `/healthz` & Git deploy pipeline |
-| **Automated Test Coverage** | **241+ Pytest + 30 PHP Unit Suites (100.0%)** | Full-stack regression suite covering schemas, math delimiters, PHP services, production hardening, and syntax |
+| **Automated Test Suite** | **Pytest + Native PHP Unit Suites (100% Passing)** | Full-stack regression net covering schemas, math delimiters, PHP services, production hardening, and syntax |
+<!-- TELEMETRY:END -->
 
 ---
 
@@ -72,7 +74,7 @@ The frontend serves the encyclopedia, manages URL routing to subtopics, renders 
 ## 🏛️ 2. Key Architectural Systems
 
 ### 🧮 1. The Mathematical Formula Manifold (256 Hex Shards)
-Rather than maintaining an unwieldy single JSON file, all **14,684 formulas** are distributed across 256 deterministic hex shards located in `app/config/content/formulas/[00-ff]/shard_[00-ff].json`. 
+Rather than maintaining an unwieldy single JSON file, all cataloged formulas are distributed across 256 deterministic hex shards located in `app/config/content/formulas/[00-ff]/shard_[00-ff].json`. 
 - Target shard paths are computed mathematically in $O(1)$ time via `md5($id)[0:2]`.
 - Eliminates file-locking bottlenecks, enables parallel asynchronous batch read/writes, and synchronizes seamlessly with MariaDB tables.
 
@@ -128,7 +130,7 @@ physics-lab/
 │   │   │   │   ├── 00/shard_00.json
 │   │   │   │   └── ...
 │   │   │   ├── astrophysics.json     # Thematic subtopic prose shards
-│   │   │   ├── relativity.json       # ... (14 Total Subtopic Shards)
+│   │   │   ├── relativity.json       # ... (13 Total Subtopic Shards)
 │   │   │   ├── formulas_latex_index.json # High-performance canonical TeX trie
 │   │   │   ├── formula_derivation_graph.json.gz # Lineage DAG
 │   │   │   ├── search_index.json     # Global content index mapping
@@ -143,18 +145,19 @@ physics-lab/
 │
 ├── scripts/                          # Maintenance, Assessment & Deploy Tooling
 │   ├── assess                        # Unified Platform Assessment & Health CLI
+│   ├── expand_hub.py                 # Transactional subtopic & formula hub compiler
 │   ├── update_prod.sh                # Zero-downtime production Git rollout & /healthz verifier
-│   ├── cli_sync.php                  # DB migration, shard sync, cache warmer & sitemap builder
 │   ├── fixlatex                      # CLI tool: URL & formula TeX decorruptor
 │   ├── fixlineage                    # CLI tool: Derivation graph health auditor
-│   └── maintenance/                  # Automation & Pipeline Scripts
-│       ├── auto_linker.py            # Aho-Corasick auto-linking engine
-│       ├── run_gqs_sprint.py         # Transactional sprint orchestrator
+│   ├── cascheck                      # CLI tool: Multi-core SymPy CAS invariance prover
+│   └── maintenance/                  # Automation & Telemetry Scripts
+│       ├── run_project_assessment.py # Assessment engine & telemetry scorecard
+│       ├── generate_system_health.py # OPS health & cluster map builder
 │       ├── lineage_resolver.py       # Derivation graph lineage inference
 │       └── ...
 │
 ├── deploy/                           # Production Apache 2.4 & MariaDB Templates
-├── tests/                            # Automated Test Suite (241+ Pytest + 30 PHP unit suites)
+├── tests/                            # Automated Test Suite (Pytest + Native PHP unit suites)
 ├── docs/                             # Architecture Reports, Runbooks & Governance
 ├── orchestrator.py                   # TF-IDF Context-Affinity Engine
 ├── integrity_shield.py               # Sitewide Quality Assurance & Manifold Gate

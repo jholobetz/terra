@@ -302,30 +302,35 @@ const MathJaxInspector = {
 
         // Strip optional leading unary sign or differential/delta/gradient prefix on a single variable
         const strippedPrefix = clean.replace(/^(?:[-+]|\s*\\(?:pm|mp|Delta|delta|nabla)\s+)/, '').trim();
+        if (!strippedPrefix) return false;
 
-        // 1. Single Latin letter (e.g. m, v, F, E, t, T, r, q, W, C, e, n, s, u, x, y, z)
+        // 1. Single Latin letter (e.g. m, v, F, E, t, T, r, q)
         if (/^[a-zA-Z]$/.test(strippedPrefix)) return true;
 
-        // 2. Single formatted letter macro (e.g. \mathbf{F}, \vec{F}, \mathbf{v}, \mathcal{L}, \hat{H}, \mathrm{Ra})
-        if (/^\\[a-zA-Z]+\{[a-zA-Z0-9]+\}$/.test(strippedPrefix)) return true;
+        // 2. Single or nested formatted letter macro (e.g. \mathbf{F}, \hat{\mathbf{p}}, \vec{\mathbf{r}}, \bar{\psi}, \hat{\mathcal{I}})
+        if (/^\\[a-zA-Z]+\{(?:[a-zA-Z0-9]+|\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\}$/.test(strippedPrefix)) return true;
 
         // 3. Single Greek letter or standalone TeX symbol (e.g. \phi, \psi, \rho, \hbar, \partial, \omega)
         if (/^\\[a-zA-Z]+$/.test(strippedPrefix)) return true;
 
-        // 4. Single variable symbol with simple subscript/superscript (e.g. v_0, x_i, r_1, k^{-1}, \mathrm{Ra}_c, \mathrm{Re}^{-1}, \epsilon^{1/2}, \mathrm{Ra}^{\gamma}, U_{\min})
-        const singleVarAtom = /^(?:\\?[a-zA-Z]|\\(?:mathbf|vec|mathcal|hat|mathbb|mathrm|text)\{[a-zA-Z0-9]+\})+(?:_(?:\{[^=+\s]*\}|[a-zA-Z0-9]+)|(?:\^(?:\{[^=+\s]*\}|-?[a-zA-Z0-9]+)))*$/;
+        // 3b. Pure Dirac ket or bra state vector (e.g. |0\rangle, |\psi\rangle, |i\rangle, \langle\phi|)
+        if (/^(?:\|\s*[^=+|<>]+\s*\\rangle|\\langle\s*[^=+|<>]+\s*\|)$/.test(strippedPrefix)) return true;
+
+        // 4. Single variable/operator symbol with simple or macro subscript/superscript (e.g. v_0, \hat{N}_{\mathbf{k},s}, \mathbf{D}_{\mathrm{in}})
+        const singleVarAtom = /^(?:\\?[a-zA-Z]|\\(?:mathbf|vec|mathcal|hat|bar|tilde|dot|ddot|mathbb|mathrm|text)\{(?:[a-zA-Z0-9]+|\\[a-zA-Z]+(?:\{[a-zA-Z0-9]+\})?)\})+(?:_(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|\\?[a-zA-Z0-9]+)|(?:\^(?:\{(?:[^{}=+\s]|\{[^{}=+\s]*\})*\}|-?[a-zA-Z0-9]+|\\dagger|\\prime)))*'*\s*$/;
         if (singleVarAtom.test(strippedPrefix)) {
             if (!/(=|\+|-|\\times|\\int|\\sum|\\frac|\\partial|\\cdot|\\to|\\approx|\\leq|\\geq)/.test(strippedPrefix.replace(/\^\{-[0-9]+\}/g, ''))) {
                 return true;
             }
         }
 
-        // 5. Simple function notation of a single variable with 1-2 scalar arguments (e.g. T_0(z), W(z), \eta(x, t), h_b(t), \mathrm{Ra}(k), u(x, t), F_L(t), f(\xi))
-        const fnMatch = strippedPrefix.match(/^(.+?)\(\s*([a-zA-Z]|\\[a-zA-Z]+)(?:\s*,\s*([a-zA-Z]|\\[a-zA-Z]+))?\s*\)$/);
+        // 5. Function notation of a single variable with 1-3 single-variable arguments (e.g. \phi(\mathbf{r}), \Psi(\mathbf{r}, t), T_0(z))
+        const fnMatch = strippedPrefix.match(/^([^(]+)\(([^()]+)\)$/);
         if (fnMatch) {
             const head = fnMatch[1].trim();
-            if (!/^(?:\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$/.test(head)) {
-                if (this.isSingleVariableToken(head)) {
+            const rawArgs = fnMatch[2].split(',').map(a => a.trim()).filter(Boolean);
+            if (rawArgs.length >= 1 && rawArgs.length <= 3 && !/^(?:\\?(?:sin|cos|tan|exp|log|ln|sinh|cosh|tanh|sech|arsinh|arcsin|arccos|arctan|det|tr|Tr))$/.test(head)) {
+                if (this.isSingleVariableToken(head) && rawArgs.every(arg => this.isSingleVariableToken(arg))) {
                     return true;
                 }
             }

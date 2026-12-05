@@ -63,7 +63,8 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
     <link rel="stylesheet" href="/css/physics.css?v=<?= @filemtime(PROJECT_ROOT . '/public/css/physics.css') ?: 1 ?>">
     <?php if (!empty($extra_css) && is_array($extra_css)): ?>
         <?php foreach ($extra_css as $cssAsset): ?>
-            <link rel="stylesheet" href="/css/<?= htmlspecialchars($cssAsset) ?>?v=<?= @filemtime(PROJECT_ROOT . '/public/css/' . $cssAsset) ?: 1 ?>">
+            <?php $cleanCssAsset = preg_replace('#^/?css/#', '', ltrim((string)$cssAsset, '/')); ?>
+            <link rel="stylesheet" href="/css/<?= htmlspecialchars($cleanCssAsset, ENT_QUOTES, 'UTF-8') ?>?v=<?= @filemtime(PROJECT_ROOT . '/public/css/' . $cleanCssAsset) ?: 1 ?>">
         <?php endforeach; ?>
     <?php endif; ?><?= $hoistedStyles ?>
 </head>

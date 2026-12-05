@@ -7,21 +7,8 @@
             <p class="ug-tagline">Explore mathematical lineage, upstream axioms, and downstream derivations across all 12 branches of physics.</p>
         </div>
 
-        <!-- Quick Actions & Hop Depth Control -->
+        <!-- Quick Cross-Tool Action -->
         <div class="ug-header-actions">
-            <div class="ug-depth-group" role="group" aria-label="Graph Hop Depth">
-                <span class="ug-depth-label">Depth</span>
-                <button type="button" class="ug-depth-btn" data-depth="1">1</button>
-                <button type="button" class="ug-depth-btn active" data-depth="2">2</button>
-                <button type="button" class="ug-depth-btn" data-depth="3">3</button>
-            </div>
-            <button type="button" id="btn-verified-only" class="ug-action-btn ug-verified-toggle" aria-pressed="false" title="Show only curated and CAS-verified derivations (hide heuristic links)">
-                <span class="ug-verified-dot"></span>
-                <span>Verified Only</span>
-            </button>
-            <button type="button" id="btn-universe-fullscreen" class="ug-action-btn ug-action-primary">
-                ⛶ Full Screen Map
-            </button>
             <a href="/physics/equation-explainer" class="ug-action-btn">
                 🔬 Equation Explainer
             </a>
@@ -179,7 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!canvasContainer || !window.FormulaLineageGraph) return;
 
     const hubBtns = document.querySelectorAll('.hub-btn');
-    const depthBtns = document.querySelectorAll('.ug-depth-btn');
     const copyLatexBtn = document.getElementById('btn-copy-graph-latex');
     let currentFormulaId = 'time-dependent-schrodinger-equation';
     let currentEquationLatex = 'i\\hbar \\frac{\\partial}{\\partial t}\\Psi(\\mathbf{r}, t) = \\hat{H}\\Psi(\\mathbf{r}, t)';
@@ -232,61 +218,30 @@ document.addEventListener('DOMContentLoaded', () => {
         window.history.replaceState({}, '', url);
     }
 
+    const initVerified = new URLSearchParams(window.location.search).get('verified') === '1';
+
     const universeGraph = new window.FormulaLineageGraph('universe-graph-canvas', {
         depth: 2,
+        verifiedOnly: initVerified,
+        zoomSliderLeft: true,
+        inlineWheelZoom: false,
         onNodeClick: (node) => {
             updateActiveCard(node);
             loadAndSyncUrl(node.id);
         },
         onRootLoaded: (node) => {
             updateActiveCard(node);
-        }
-    });
-
-    // Header Depth Switcher (1 | 2 | 3)
-    depthBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const d = parseInt(btn.getAttribute('data-depth'), 10) || 2;
-            depthBtns.forEach(b => b.classList.toggle('active', b === btn));
-            universeGraph.options.depth = d;
-            const innerSelect = canvasContainer.querySelector('#graph-depth-select');
-            if (innerSelect) innerSelect.value = String(d);
-            universeGraph.loadFormula(currentFormulaId);
-        });
-    });
-
-    // Verified Only Toggle (curated + cas_verified edges only)
-    const verifiedBtn = document.getElementById('btn-verified-only');
-    if (verifiedBtn) {
-        const initVerified = new URLSearchParams(window.location.search).get('verified') === '1';
-        if (initVerified) {
-            universeGraph.options.verifiedOnly = true;
-            verifiedBtn.classList.add('is-active');
-            verifiedBtn.setAttribute('aria-pressed', 'true');
-        }
-        verifiedBtn.addEventListener('click', () => {
-            const next = !universeGraph.options.verifiedOnly;
-            universeGraph.options.verifiedOnly = next;
-            verifiedBtn.classList.toggle('is-active', next);
-            verifiedBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+        },
+        onFilterChange: ({ verifiedOnly }) => {
             const url = new URL(window.location);
-            if (next) {
+            if (verifiedOnly) {
                 url.searchParams.set('verified', '1');
             } else {
                 url.searchParams.delete('verified');
             }
             window.history.replaceState({}, '', url);
-            universeGraph.loadFormula(currentFormulaId);
-        });
-    }
-
-    // Fullscreen button
-    const fsBtn = document.getElementById('btn-universe-fullscreen');
-    if (fsBtn) {
-        fsBtn.addEventListener('click', () => {
-            universeGraph.toggleFullscreen(true);
-        });
-    }
+        }
+    });
 
     // Copy Active Formula LaTeX
     if (copyLatexBtn) {

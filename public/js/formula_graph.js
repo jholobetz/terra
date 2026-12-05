@@ -10,12 +10,13 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         this.options = Object.assign({
             depth: 2,
             verifiedOnly: false,
-            zoomSliderLeft: false,
-            inlineWheelZoom: true,
+            zoomSliderLeft: true,
+            inlineWheelZoom: false,
             width: 800,
             height: 400,
             onNodeClick: null,
-            onRootLoaded: null
+            onRootLoaded: null,
+            onFilterChange: null
         }, options);
 
         this.data = null;
@@ -421,6 +422,12 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         const toggleHeuristic = () => {
             this.options.verifiedOnly = !this.options.verifiedOnly;
             this.syncHudState();
+            if (typeof this.options.onFilterChange === 'function') {
+                this.options.onFilterChange({
+                    verifiedOnly: this.options.verifiedOnly,
+                    depth: this.options.depth
+                });
+            }
             if (this.currentFormulaId) {
                 this.loadFormula(this.currentFormulaId);
             }

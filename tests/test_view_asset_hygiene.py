@@ -47,6 +47,9 @@ def test_layout_extra_css_hook_and_controller_wiring():
     controller_php = (ROOT / "app" / "controllers" / "PhysicsController.php").read_text(encoding="utf-8")
     for css_name in ("lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css"):
         assert css_name in controller_php, f"PhysicsController.php must wire '{css_name}' via extra_css"
+        assert f"'/css/{css_name}'" not in controller_php, (
+            f"PhysicsController.php must pass bare filename '{css_name}' (not '/css/{css_name}') to extra_css"
+        )
 
     assert "topic_constellation.js" in controller_php, (
         "PhysicsController::isHubCacheStale() must check topic_constellation.js mtime"

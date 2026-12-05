@@ -117,7 +117,7 @@ foreach ($simulations as $sim) {
                 </div>
 
                 <!-- Equation Preview -->
-                <div id="hero-equation" style="color: #ffd700; font-size: 0.85rem; max-width: 440px; overflow-x: auto;">
+                <div id="hero-equation" data-formula-id="frame-dragging-5aecf094" style="color: #ffd700; font-size: 0.85rem; max-width: 440px; overflow-x: auto;">
                     \[ ds^2 = -\left(1 - \frac{2Mr}{\rho^2}\right)dt^2 - \frac{4Mar\sin^2\theta}{\rho^2}dtd\phi + \dots \]
                 </div>
             </div>

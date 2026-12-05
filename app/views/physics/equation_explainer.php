@@ -8,22 +8,40 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <header class="ee-header">
         <div class="ee-header-left">
             <h1><a href="/physics/equation-explainer" id="ee-home-link" class="ee-title-link">Equation Explainer</a></h1>
-            <p class="ee-tagline">Deconstruct physical identities into constituent variables, inspect step-by-step derivations, and trace the lineage graph.</p>
         </div>
     </header>
 
     <!-- Math Rendering Box (Full-Width Top Panel with Integrated Title & Curation) -->
     <div id="math-preview-card" class="glass-card math-preview-fullwidth" style="<?= (!empty($formula) || !empty($latex)) ? 'display: block;' : 'display: none;' ?> margin-bottom: 25px; padding: 22px 24px;">
-        <!-- Integrated Header: Title, Breadcrumbs, Copy LaTeX, and Curate Button -->
-        <div id="explanation-header-wrapper" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px;">
-            <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1;">
-                <div id="explainer-breadcrumbs" style="display: none; font-size: 0.8rem; font-family: 'Space Grotesk', sans-serif; color: var(--text-muted, #94a3b8); align-items: center; gap: 6px;"></div>
-                <h2 id="formula-title" style="margin: 0; font-size: 1.45rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
-                    Selecting Equation...
-                </h2>
-                <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; max-width: 840px;"></p>
+        <!-- Integrated Header: Title, Breadcrumbs, Full-Width Description, and Curate Button -->
+        <div id="explanation-header-wrapper" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1;">
+                    <div id="explainer-breadcrumbs" style="display: none; font-size: 0.8rem; font-family: 'Space Grotesk', sans-serif; color: var(--text-muted, #94a3b8); align-items: center; gap: 6px;"></div>
+                    <h2 id="formula-title" style="margin: 0; font-size: 1.45rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
+                        Selecting Equation...
+                    </h2>
+                </div>
+                <?php $canCurate = in_array($currentUser->role ?? 'guest', ['admin', 'curator'], true); ?>
+                <button id="btn-open-curator-drawer" style="padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.08); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); cursor: pointer; transition: all 0.2s ease; display: <?= $canCurate ? 'inline-flex' : 'none' ?>; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span id="btn-curator-label">Curate / Suggest Fix</span>
+                </button>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; width: 100%; max-width: none;"></p>
+        </div>
+
+        <div id="math-preview-box" class="ee-math-preview-box">
+            <div class="ee-preview-top-bar">
+                <div id="hero-ancestry-chain" class="ee-ancestry-chain ee-ancestry-upstream" style="display: none;"></div>
+                <a href="#" id="link-hero-copy-latex" class="ee-copy-link" title="Copy equation LaTeX to clipboard">Copy LaTeX</a>
+            </div>
+
+            <div id="math-render-target" style="font-size: 1.8rem; color: #ffd700; transition: color 0.2s; margin: 0 auto; padding: 14px 8px; line-height: 1.4; width: 100%; max-width: 100%; min-width: 0; text-align: center;">
+                <!-- LaTeX rendered here -->
+            </div>
+
+            <div id="hero-ancestry-downstream" class="ee-preview-bottom-bar" style="display: none;">
                 <nav id="explainer-nav-tabs" class="ee-segmented-tabs" aria-label="Explainer Workbench Stages">
                     <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">
                         <span>📖</span>
@@ -39,31 +57,8 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                         <span>CAS</span>
                     </button>
                 </nav>
-                <button type="button" id="btn-hero-copy-latex" class="ee-copy-btn" title="Copy equation LaTeX to clipboard">
-                    Copy LaTeX
-                </button>
-                <?php $canCurate = in_array($currentUser->role ?? 'guest', ['admin', 'curator'], true); ?>
-                <button id="btn-open-curator-drawer" style="padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.08); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); cursor: pointer; transition: all 0.2s ease; display: <?= $canCurate ? 'inline-flex' : 'none' ?>; align-items: center; gap: 6px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                    <span id="btn-curator-label">Curate / Suggest Fix</span>
-                </button>
+                <span id="hero-ancestry-spawns" class="ee-ancestry-chain ee-ancestry-spawns"></span>
             </div>
-        </div>
-
-        <div id="math-preview-box" 
-             style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.5) 0%, rgba(3, 7, 18, 0.8) 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 34px 24px; min-height: 108px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; position: relative; overflow: hidden; max-width: 100%; width: 100%; min-width: 0;">
-            <div id="math-render-target" style="font-size: 1.8rem; color: #ffd700; transition: color 0.2s; margin: 0 auto; line-height: 1.4; width: 100%; max-width: 100%; min-width: 0; text-align: center;">
-                <!-- LaTeX rendered here -->
-            </div>
-        </div>
-
-        <!-- Integrated 1-Line Ancestry & Lineage Strip -->
-        <div id="hero-ancestry-strip" class="ee-ancestry-strip" style="display: none;">
-            <div id="hero-ancestry-chain" class="ee-ancestry-chain"></div>
-            <button type="button" id="btn-ancestry-toggle-map" class="ee-ancestry-cta">
-                <span>🌌 Explore Lineage Map</span>
-                <span>&rarr;</span>
-            </button>
         </div>
     </div>
 
@@ -565,21 +560,22 @@ window.CURRENT_USER = <?= json_encode($currentUser ?? (object)['role' => 'guest'
 <script src="/js/equation_explainer.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/equation_explainer.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
 <script nonce="<?= $nonce ?>">
 document.addEventListener('DOMContentLoaded', () => {
-    const heroCopyBtn = document.getElementById('btn-hero-copy-latex');
-    if (heroCopyBtn) {
-        heroCopyBtn.addEventListener('click', async () => {
+    const heroCopyLink = document.getElementById('link-hero-copy-latex');
+    if (heroCopyLink) {
+        heroCopyLink.addEventListener('click', async (e) => {
+            e.preventDefault();
             const input = document.getElementById('latex-input');
             const tex = (input && input.value.trim()) || (window.INITIAL_FORMULA && window.INITIAL_FORMULA.equation) || window.INITIAL_LATEX || '';
             if (!tex) return;
             try {
                 await navigator.clipboard.writeText(tex);
-                heroCopyBtn.textContent = '✓ Copied';
-                heroCopyBtn.classList.add('is-copied');
+                heroCopyLink.textContent = 'Copied';
+                heroCopyLink.classList.add('is-copied');
                 setTimeout(() => {
-                    heroCopyBtn.textContent = 'Copy LaTeX';
-                    heroCopyBtn.classList.remove('is-copied');
+                    heroCopyLink.textContent = 'Copy LaTeX';
+                    heroCopyLink.classList.remove('is-copied');
                 }, 1400);
-            } catch (e) {}
+            } catch (err) {}
         });
     }
 

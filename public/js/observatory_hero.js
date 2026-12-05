@@ -18,6 +18,7 @@
         kerr: {
             id: 'kerr',
             slug: 'relativistic-black-hole',
+            formulaId: 'frame-dragging-5aecf094',
             title: 'Relativistic Kerr Black Hole Raytracer',
             badge: 'GENERAL RELATIVITY • GPU NULL GEODESICS',
             desc: 'Simulating photons and a relativistic accretion disk around a spinning Kerr singularity (\\(a/M = 0.94\\)). Gravitational redshift and Doppler beaming (\\(I_{\\text{obs}} = g^4 I_{\\text{emit}}\\)) intensely brighten the approaching disk.',
@@ -33,6 +34,7 @@
         chaos: {
             id: 'chaos',
             slug: 'double-pendulum',
+            formulaId: 'lyapunov-exponent-divergence-rate-176735e8',
             title: 'The Butterfly of Chaos: Double Pendulum',
             badge: 'NONLINEAR DYNAMICS • RUNGE-KUTTA 4TH-ORDER',
             desc: 'Two identical pendulums initialized with a microscopic perturbation \\(\\Delta\\theta_0 = 10^{-4}\\) rad. Exponential divergence illustrates deterministic chaos and Lyapunov horizons.',
@@ -48,6 +50,7 @@
         quantum: {
             id: 'quantum',
             slug: 'wavefunction-tunneling',
+            formulaId: 'time-dependent-schrodinger-equation',
             title: 'The Quantum Ghost: Wave Packet Tunneling',
             badge: 'QUANTUM MECHANICS • CRANK-NICOLSON PDE',
             desc: 'A Gaussian wave packet \\(\\psi(x,t)\\) collides with a potential barrier \\(V_0 > E\\). Interference fringes form upon reflection, while an evanescent wave tunnels through to transmit probability.',
@@ -63,6 +66,7 @@
         vortex: {
             id: 'vortex',
             slug: 'vortex-street',
+            formulaId: 'hydrodynamic-stability-identity-1-2331b432-0e706a9a',
             title: 'Kármán Vortex Street: Unsteady Wake',
             badge: 'FLUID DYNAMICS • NAVIER-STOKES SEPARATION',
             desc: 'Fluid flow past a cylindrical barrier transitions past the critical Reynolds number (\\(Re \\approx 250\\)), triggering alternating boundary layer separation and periodic vortex shedding.',
@@ -214,6 +218,11 @@
 
             // Mathematical scaffolding equation + inline math in description
             if (this.eqEl) {
+                if (p.formulaId) {
+                    this.eqEl.setAttribute('data-formula-id', p.formulaId);
+                } else {
+                    this.eqEl.removeAttribute('data-formula-id');
+                }
                 this.eqEl.innerHTML = `\\[ ${p.equation} \\]`;
             }
             const mjNodes = [this.descEl, this.eqEl].filter(Boolean);

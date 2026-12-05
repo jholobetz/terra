@@ -25,14 +25,23 @@ const ExplainerCards = {
     },
 
     renderHeroAncestryStrip(formula) {
-        const strip = document.getElementById('hero-ancestry-strip');
         const chainEl = document.getElementById('hero-ancestry-chain');
+        const downstreamBar = document.getElementById('hero-ancestry-downstream');
+        const spawnsEl = document.getElementById('hero-ancestry-spawns');
         const countBadge = document.getElementById('lineage-tab-count');
         const lineageTabBtn = document.getElementById('btn-tab-lineage');
-        if (!strip || !chainEl) return;
+        if (!chainEl) return;
 
-        if (!formula || !formula.id) {
-            strip.style.display = 'none';
+        const isSynthesized = !formula
+            || !formula.id
+            || formula.status === 'synthesized-ast'
+            || formula.is_synthesized
+            || String(formula.id).startsWith('synthesized-');
+
+        if (isSynthesized) {
+            chainEl.style.display = 'none';
+            if (downstreamBar) downstreamBar.style.display = 'none';
+            if (spawnsEl) spawnsEl.innerHTML = '';
             if (countBadge) countBadge.style.display = 'none';
             if (lineageTabBtn) lineageTabBtn.style.display = 'none';
             return;
@@ -71,24 +80,26 @@ const ExplainerCards = {
             });
         }
 
-        const parts = [];
         if (parentId) {
             const pUrl = `/physics/equation-explainer?id=${encodeURIComponent(parentId)}`;
-            parts.push(
-                `<span><span style="color: #94a3b8;">⬆ Derived from:</span> <a href="${pUrl}" class="ee-ancestry-parent-link" data-parent-id="${escHtml(parentId)}">${escHtml(parentTitle)}</a></span>`
-            );
+            chainEl.innerHTML = `<span><span style="color: #94a3b8;">⬆ Derived from:</span> <a href="${pUrl}" class="ee-ancestry-parent-link" data-parent-id="${escHtml(parentId)}">${escHtml(parentTitle)}</a></span>`;
         } else {
-            parts.push(`<span style="color: #fbbf24; font-weight: 600;">◈ Foundational Identity</span>`);
+            chainEl.innerHTML = `<span style="color: #fbbf24; font-weight: 600;">◈ Foundational Identity</span>`;
+        }
+        chainEl.style.display = 'flex';
+
+        if (spawnsEl) {
+            if (downstreamCount > 0) {
+                spawnsEl.innerHTML = `<span><span style="color: #94a3b8;">⬇ Spawns</span> <strong style="color: #f8fafc;">${downstreamCount}</strong> <span style="color: #94a3b8;">derived ${downstreamCount === 1 ? 'equation' : 'equations'}</span></span>`;
+            } else {
+                spawnsEl.innerHTML = `<span title="Terminal leaf in the derivation graph (no further sub-equations derived from this relation)" style="color: #94a3b8;">◇ Terminal Identity</span>`;
+            }
+            spawnsEl.style.display = 'inline-flex';
         }
 
-        if (downstreamCount > 0) {
-            parts.push(
-                `<span><span style="color: #94a3b8;">⬇ Spawns</span> <strong style="color: #f8fafc;">${downstreamCount}</strong> <span style="color: #94a3b8;">derived ${downstreamCount === 1 ? 'equation' : 'equations'}</span></span>`
-            );
+        if (downstreamBar) {
+            downstreamBar.style.display = 'flex';
         }
-
-        chainEl.innerHTML = parts.join('<span class="ee-ancestry-dot">·</span>');
-        strip.style.display = 'flex';
 
         const parentLink = chainEl.querySelector('.ee-ancestry-parent-link');
         if (parentLink) {
@@ -115,7 +126,13 @@ const ExplainerCards = {
         const canvasContainer = document.getElementById('formula-lineage-graph-canvas');
         if (!card || !details) return;
 
-        if (!formula || !formula.id) {
+        const isSynthesized = !formula
+            || !formula.id
+            || formula.status === 'synthesized-ast'
+            || formula.is_synthesized
+            || String(formula.id).startsWith('synthesized-');
+
+        if (isSynthesized) {
             card.style.display = 'none';
             return;
         }

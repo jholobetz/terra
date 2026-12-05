@@ -113,6 +113,7 @@ def test_explainer_php_view_contains_clean_header_markup():
 
     assert 'id="formula-title"' in html
     assert 'id="formula-description-subtitle"' in html
+    assert 'id="link-hero-copy-latex"' in html
     for removed_id in (
         'id="btn-header-launchpad"',
         'id="btn-header-random"',
@@ -121,6 +122,9 @@ def test_explainer_php_view_contains_clean_header_markup():
         'id="lineage-provenance-badge"',
         'id="record-type-badge"',
         'id="compiler-status"',
+        'id="btn-ancestry-toggle-map"',
+        'id="btn-hero-copy-latex"',
+        'class="ee-tagline"',
     ):
         assert removed_id not in html, f"Removed UI clutter {removed_id} must stay absent from equation_explainer.php"
 

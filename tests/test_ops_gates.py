@@ -228,3 +228,121 @@ def test_math_display_missing_delimiters_blocked(run_gates):
     res = run_gates(payload(content=bad))
     assert res.returncode == 1
     assert "Math display violation" in res.stdout
+
+
+# ---------------------------------------------------------------------------
+# OPS Topological Symmetries (in_degree >= 2, out_degree >= 5, cross-hub >= 1)
+# ---------------------------------------------------------------------------
+
+def test_integrity_shield_enforces_strict_subtopic_incoming_link_floor():
+    from integrity_shield import IntegrityShield
+
+    shield = IntegrityShield.__new__(IntegrityShield)
+    shield.target_slug = None
+    shield.errors = []
+    shield.warnings = []
+    shield.stats = {"links": 0}
+    shield.all_subtopics = {
+        "node-ok": {
+            "content": '<p><a href="/physics/subtopic/node-low">a</a></p>',
+        },
+        "node-helper": {
+            "content": '<p><a href="/physics/subtopic/node-ok">b</a></p>',
+        },
+        "node-helper-2": {
+            "content": (
+                '<p><a href="/physics/subtopic/node-ok">c</a> '
+                '<a href="/physics/subtopic/node-helper">d</a></p>'
+            ),
+        },
+        "node-low": {
+            # Self-links and Hub topic links do NOT count toward strict subtopic in_degree >= 2
+            "content": (
+                '<p><a href="/physics/subtopic/node-low">self</a> '
+                '<a href="/physics/subtopic/node-helper">e</a> '
+                '<a href="/physics/subtopic/node-helper-2">f</a></p>'
+            ),
+        },
+    }
+    shield.topics = {
+        "classical-mechanics": {
+            "content": (
+                '<p><a href="/physics/subtopic/node-low">hub-card</a> '
+                '<a href="/physics/subtopic/node-helper-2">hub-card-2</a></p>'
+            )
+        }
+    }
+    shield.all_slugs = set(shield.all_subtopics.keys()) | set(shield.topics.keys())
+
+    shield.check_links()
+
+    # node-ok (2 subtopic sources) and node-helper (2 subtopic sources) pass;
+    # node-low (1 subtopic source + 1 hub link + 1 self link) and node-helper-2 (1 subtopic source) fail!
+    assert any("OPS INCOMING LINK VIOLATION: [node-low]" in e for e in shield.errors), shield.errors
+    assert any("OPS INCOMING LINK VIOLATION: [node-helper-2]" in e for e in shield.errors), shield.errors
+    assert not any("[node-ok]" in e for e in shield.errors), shield.errors
+    assert not any("[node-helper]" in e for e in shield.errors), shield.errors
+
+    # Targeted single-slug audit skips the sitewide incoming-link gate
+    targeted = IntegrityShield.__new__(IntegrityShield)
+    targeted.target_slug = "node-low"
+    targeted.errors = []
+    targeted.warnings = []
+    targeted.stats = {"links": 0}
+    targeted.all_subtopics = shield.all_subtopics
+    targeted.topics = shield.topics
+    targeted.all_slugs = shield.all_slugs
+    targeted.check_links()
+    assert targeted.errors == [], targeted.errors
+
+
+def test_live_corpus_satisfies_ops_topological_symmetries():
+    import json
+    import re
+    from collections import defaultdict
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    content_dir = repo_root / "app" / "config" / "content"
+    categories = json.loads((content_dir / "categories.json").read_text(encoding="utf-8"))
+    cat_slugs = set(categories.keys())
+
+    subtopics = {}
+    slug_to_cat = {}
+    for cat_slug in sorted(cat_slugs):
+        shard_path = content_dir / f"{cat_slug}.json"
+        if not shard_path.exists():
+            continue
+        data = json.loads(shard_path.read_text(encoding="utf-8"))
+        for slug, sub in data.items():
+            if isinstance(sub, dict) and "content" in sub and slug not in cat_slugs:
+                subtopics[slug] = sub
+                slug_to_cat[slug] = cat_slug
+
+    assert len(subtopics) >= 1704
+
+    link_re = re.compile(r'href=[\\"\']+/physics/(subtopic|topic)/([^\\"\']+)[\\"\']+')
+    inbound_sources = defaultdict(set)
+    low_out = []
+    no_bridge = []
+
+    for src_slug, sub in subtopics.items():
+        src_cat = slug_to_cat[src_slug]
+        out_targets = {dst for _, dst in link_re.findall(sub["content"]) if dst != src_slug}
+        if len(out_targets) < 5:
+            low_out.append((src_slug, len(out_targets)))
+        has_bridge = any(
+            (slug_to_cat.get(dst) or (dst if dst in cat_slugs else None)) not in (None, src_cat)
+            for dst in out_targets
+        )
+        if not has_bridge:
+            no_bridge.append(src_slug)
+        for dst in out_targets:
+            if dst in subtopics:
+                inbound_sources[dst].add(src_slug)
+
+    low_in = [(s, len(inbound_sources[s])) for s in sorted(subtopics) if len(inbound_sources[s]) < 2]
+    assert low_out == [], f"Subtopics with < 5 outgoing links: {low_out[:10]}"
+    assert no_bridge == [], f"Subtopics lacking cross-hub bridge: {no_bridge[:10]}"
+    assert low_in == [], f"Subtopics with < 2 incoming subtopic links: {low_in[:10]}"
+

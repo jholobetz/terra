@@ -50,6 +50,7 @@ class HealthDashboard:
         self.aliases = {}
         self.incoming_links = defaultdict(int)
         self.incoming_sources = defaultdict(set)
+        self.subtopic_incoming_sources = defaultdict(set)
         self.slug_to_cat = {}
         self.link_matrix = defaultdict(lambda: defaultdict(int))
 
@@ -136,6 +137,7 @@ class HealthDashboard:
                     self.incoming_links[target] += 1
                     if target != slug:
                         self.incoming_sources[target].add(slug)
+                        self.subtopic_incoming_sources[target].add(slug)
 
                     target_cat = self.slug_to_cat.get(target)
                     if target_cat:
@@ -184,7 +186,7 @@ class HealthDashboard:
         self.health_data["integrity_summary"]["low_incoming_links_count"] = sum(
             1
             for s in self.all_subtopics
-            if "content" in self.all_subtopics[s] and len(self.incoming_sources[s]) < 2
+            if "content" in self.all_subtopics[s] and len(self.subtopic_incoming_sources[s]) < 2
         )
 
         for cat in self.topics:

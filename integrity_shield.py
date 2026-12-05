@@ -347,27 +347,40 @@ class IntegrityShield:
 
     def check_links(self):
         link_pattern = re.compile(r'href=[\\"]+/physics/(subtopic|topic)/([^\\"]+)[\\"]+')
-        def scan(text, source):
+        subtopic_inbound_sources = {}
+
+        def scan(text, source, is_subtopic_source=False):
             matches = link_pattern.findall(text)
             for _, target in matches:
                 self.stats["links"] += 1
                 if target not in self.all_slugs:
                     self.errors.append(f"Broken Link: [{source}] -> '{target}'")
+                elif is_subtopic_source and target in self.all_subtopics and target != source:
+                    subtopic_inbound_sources.setdefault(target, set()).add(source)
 
         if self.target_slug:
             sub = self.all_subtopics.get(self.target_slug)
             if sub and "content" in sub:
-                scan(sub["content"], self.target_slug)
+                scan(sub["content"], self.target_slug, is_subtopic_source=True)
             topic = self.topics.get(self.target_slug)
             if topic and "content" in topic:
-                scan(topic["content"], self.target_slug)
+                scan(topic["content"], self.target_slug, is_subtopic_source=False)
         else:
             for slug, sub in self.all_subtopics.items():
-                if "content" in sub:
-                    scan(sub["content"], slug)
+                if isinstance(sub, dict) and "content" in sub:
+                    scan(sub["content"], slug, is_subtopic_source=True)
             for slug, topic in self.topics.items():
-                if "content" in topic:
-                    scan(topic["content"], slug)
+                if isinstance(topic, dict) and "content" in topic:
+                    scan(topic["content"], slug, is_subtopic_source=False)
+
+            for slug, sub in sorted(self.all_subtopics.items()):
+                if not isinstance(sub, dict) or "content" not in sub:
+                    continue
+                in_deg = len(subtopic_inbound_sources.get(slug, ()))
+                if in_deg < 2:
+                    self.errors.append(
+                        f"OPS INCOMING LINK VIOLATION: [{slug}] has only {in_deg} incoming subtopic link(s) (minimum 2 required)."
+                    )
 
     def check_latex_formatting(self):
         """Ensures Platinum subtopics do not contain raw LaTeX delimiters."""

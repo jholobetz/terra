@@ -1779,11 +1779,17 @@ const EquationExplainer = {
         }
         const mathjaxSymbol = `$${displaySymbol}$`;
 
-        // Build name link or strong label
-        const displayName = (info.name && /[\\[\]_{}^]/.test(info.name) && !info.name.includes('<')) ? `$${info.name}$` : (info.name || symbol);
+        // Build name link or strong label (preserve prose + inline math via wrapTextMathDelimiters instead of blind outer $...$ wrapping)
+        let displayName = info.name || symbol;
+        if (!info.name || info.name === symbol) {
+            displayName = `$${symbol}$`;
+        } else if (!info.name.includes('<')) {
+            displayName = this.wrapTextMathDelimiters(info.name);
+        }
         let nameHtml = `<span class="var-name-lbl" style="color: var(--accent-default, #64ffda); text-decoration: none; font-size: 0.92rem; font-weight: 600; cursor: pointer; border-bottom: 1px dashed rgba(100,255,218,0.3); transition: border-color 0.2s;">${displayName}</span>`;
 
         let disambigHtml = '';
+        const escAttr = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         const dictEntry = this.physicsDictionary[symbol];
         if (dictEntry && dictEntry.alternatives) {
             const allOptions = [
@@ -1802,10 +1808,10 @@ const EquationExplainer = {
                         <span>Context overrides:</span>
                         ${availableOptions.map(opt => `
                             <button class="alt-disambig-btn" 
-                                    data-name="${opt.name}" 
-                                    data-type="${opt.type}" 
-                                    data-unit="${opt.unit}" 
-                                    data-desc="${opt.description}"
+                                    data-name="${escAttr(opt.name)}" 
+                                    data-type="${escAttr(opt.type)}" 
+                                    data-unit="${escAttr(opt.unit)}" 
+                                    data-desc="${escAttr(opt.description)}"
                                     style="background: rgba(100,255,218,0.05); border: 1px solid rgba(100,255,218,0.15); color: var(--accent-default, #64ffda); padding: 1px 6px; border-radius: 3px; cursor: pointer; font-size: 0.72rem; font-family: inherit; transition: all 0.2s;">
                                 ${opt.name}
                             </button>
@@ -1814,6 +1820,13 @@ const EquationExplainer = {
                 `;
             }
         }
+
+        const rawUnit = info.unit || '';
+        const formattedUnit = (rawUnit && /[\\^_]/.test(rawUnit) && !rawUnit.includes('$') && !rawUnit.includes('\\(') && !rawUnit.includes('<'))
+            ? `$${rawUnit}$`
+            : rawUnit;
+        const rawDesc = info.description || info.desc || '';
+        const formattedDesc = rawDesc.includes('<') ? rawDesc : this.wrapTextMathDelimiters(rawDesc);
 
         row.innerHTML = `
             <div class="symbol-badge ${typeClass}" title="${badgeTypeLabel}" style="cursor: pointer;">${mathjaxSymbol}</div>
@@ -1825,9 +1838,9 @@ const EquationExplainer = {
                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"/></svg>
                         </button>
                     </div>
-                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${info.unit && info.unit !== 'dimensionless' && info.unit !== 'operator' && info.unit !== 'modifier' ? '' : 'display: none;'}">${info.unit || ''}</span>
+                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${rawUnit && rawUnit !== 'dimensionless' && rawUnit !== 'operator' && rawUnit !== 'modifier' ? '' : 'display: none;'}">${formattedUnit}</span>
                 </div>
-                <div class="var-desc-lbl" style="font-size: 0.82rem; color: var(--text-muted, #94a3b8); line-height: 1.4;">${info.description || info.desc || ''}</div>
+                <div class="var-desc-lbl" style="font-size: 0.82rem; color: var(--text-muted, #94a3b8); line-height: 1.4;">${formattedDesc}</div>
                 ${disambigHtml}
             </div>
         `;

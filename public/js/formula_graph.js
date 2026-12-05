@@ -10,6 +10,8 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         this.options = Object.assign({
             depth: 2,
             verifiedOnly: false,
+            zoomSliderLeft: false,
+            inlineWheelZoom: true,
             width: 800,
             height: 400,
             onNodeClick: null,
@@ -71,12 +73,19 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                     right: 14px;
                     z-index: 25;
                     display: flex;
-                    align-items: center;
+                    align-items: flex-start;
                     justify-content: space-between;
                     flex-wrap: wrap;
                     gap: 8px;
                     pointer-events: none;
                     font-family: 'Fira Code', 'Space Grotesk', monospace;
+                }
+                .fg-hud-left-stack {
+                    display: inline-flex;
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 6px;
+                    pointer-events: none;
                 }
                 .fg-hud-telemetry {
                     display: inline-flex;
@@ -90,6 +99,60 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                     color: rgba(148, 163, 184, 0.85);
                     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
                     user-select: none;
+                }
+                .fg-zoom-strip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    padding: 3px 8px;
+                    background: rgba(2, 6, 23, 0.62);
+                    border: 1px solid rgba(100, 255, 218, 0.16);
+                    border-radius: 4px;
+                    backdrop-filter: blur(8px);
+                    -webkit-backdrop-filter: blur(8px);
+                    pointer-events: auto;
+                    user-select: none;
+                }
+                .fg-zoom-slider {
+                    -webkit-appearance: none;
+                    appearance: none;
+                    width: 96px;
+                    height: 4px;
+                    margin: 0 3px;
+                    background: rgba(148, 163, 184, 0.28);
+                    border-radius: 999px;
+                    outline: none;
+                    cursor: pointer;
+                }
+                .fg-zoom-slider::-webkit-slider-thumb {
+                    -webkit-appearance: none;
+                    appearance: none;
+                    width: 11px;
+                    height: 11px;
+                    border-radius: 50%;
+                    background: var(--accent-default, #64ffda);
+                    border: 1.5px solid #020617;
+                    box-shadow: 0 0 8px rgba(100, 255, 218, 0.55);
+                    cursor: pointer;
+                    transition: transform 0.12s ease, box-shadow 0.12s ease;
+                }
+                .fg-zoom-slider::-webkit-slider-thumb:hover {
+                    transform: scale(1.2);
+                    box-shadow: 0 0 12px rgba(100, 255, 218, 0.85);
+                }
+                .fg-zoom-slider::-moz-range-track {
+                    height: 4px;
+                    background: rgba(148, 163, 184, 0.28);
+                    border-radius: 999px;
+                }
+                .fg-zoom-slider::-moz-range-thumb {
+                    width: 11px;
+                    height: 11px;
+                    border-radius: 50%;
+                    background: var(--accent-default, #64ffda);
+                    border: 1.5px solid #020617;
+                    box-shadow: 0 0 8px rgba(100, 255, 218, 0.55);
+                    cursor: pointer;
                 }
                 .fg-hud-rail {
                     display: inline-flex;
@@ -161,20 +224,40 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         this.container.style.minHeight = '360px';
 
         // 1. Minimalist Observatory HUD Overlay
+        const useLeftZoomSlider = Boolean(this.options.zoomSliderLeft);
+        const leftZoomMarkup = useLeftZoomSlider ? `
+                <div id="graph-zoom-strip" class="fg-zoom-strip" role="group" aria-label="Graph Zoom Controls">
+                    <button type="button" id="graph-btn-zoom-out" class="fg-hud-btn" title="Zoom Out">&minus;</button>
+                    <input type="range" id="graph-zoom-slider" class="fg-zoom-slider" min="0" max="1000" step="1" value="505" aria-label="Zoom Level" title="Drag to zoom" />
+                    <button type="button" id="graph-btn-zoom-in" class="fg-hud-btn" title="Zoom In">+</button>
+                    <span class="fg-hud-sep">|</span>
+                    <button type="button" id="graph-btn-reset" class="fg-hud-btn" title="Auto-Fit &amp; Reset View">&#10226; Fit</button>
+                </div>
+        ` : '';
+        const rightZoomMarkup = useLeftZoomSlider ? '' : `
+                <span class="fg-hud-sep">|</span>
+                <button type="button" id="graph-btn-zoom-out" class="fg-hud-btn" title="Zoom Out">&minus;</button>
+                <button type="button" id="graph-btn-reset" class="fg-hud-btn" title="Auto-Fit &amp; Reset View">&#10226; Fit</button>
+                <button type="button" id="graph-btn-zoom-in" class="fg-hud-btn" title="Zoom In">+</button>
+        `;
+
         const header = document.createElement('div');
         header.className = 'fg-hud-bar';
         header.innerHTML = `
-            <div class="fg-hud-telemetry">
-                <span id="graph-node-count-badge">LOADING...</span>
-                <!-- Full-Screen Quick Search Bar (shown in Full-Screen mode) -->
-                <div id="graph-fs-search-wrap" style="display: none; position: relative; min-width: 260px; text-transform: none; letter-spacing: normal;">
-                    <input type="text"
-                           id="graph-fs-search-input"
-                           placeholder="Search &amp; center any formula..."
-                           autocomplete="off"
-                           style="width: 100%; box-sizing: border-box; background: rgba(3, 7, 18, 0.88); border: 1px solid rgba(100, 255, 218, 0.3); border-radius: 4px; padding: 4px 10px; color: #ffffff; font-size: 0.75rem; font-family: 'Space Grotesk', sans-serif; outline: none;" />
-                    <div id="graph-fs-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100; background: rgba(3, 7, 18, 0.98); border: 1px solid rgba(100, 255, 218, 0.4); border-radius: 6px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.85);"></div>
+            <div class="fg-hud-left-stack">
+                <div class="fg-hud-telemetry">
+                    <span id="graph-node-count-badge">LOADING...</span>
+                    <!-- Full-Screen Quick Search Bar (shown in Full-Screen mode) -->
+                    <div id="graph-fs-search-wrap" style="display: none; position: relative; min-width: 260px; text-transform: none; letter-spacing: normal;">
+                        <input type="text"
+                               id="graph-fs-search-input"
+                               placeholder="Search &amp; center any formula..."
+                               autocomplete="off"
+                               style="width: 100%; box-sizing: border-box; background: rgba(3, 7, 18, 0.88); border: 1px solid rgba(100, 255, 218, 0.3); border-radius: 4px; padding: 4px 10px; color: #ffffff; font-size: 0.75rem; font-family: 'Space Grotesk', sans-serif; outline: none;" />
+                        <div id="graph-fs-search-dropdown" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100; background: rgba(3, 7, 18, 0.98); border: 1px solid rgba(100, 255, 218, 0.4); border-radius: 6px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.85);"></div>
+                    </div>
                 </div>
+                ${leftZoomMarkup}
             </div>
             <div class="fg-hud-rail" role="toolbar" aria-label="Lineage HUD Controls">
                 <button type="button" id="graph-hud-verified-btn" class="fg-hud-btn is-active" title="Toggle Verified Only vs All Links">
@@ -187,10 +270,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                 <button type="button" class="fg-hud-btn fg-hud-depth" data-depth="1" title="1 Hop (Direct)">1H</button>
                 <button type="button" class="fg-hud-btn fg-hud-depth is-active" data-depth="2" title="2 Hops (Lineage)">2H</button>
                 <button type="button" class="fg-hud-btn fg-hud-depth" data-depth="3" title="3 Hops (Expanded)">3H</button>
-                <span class="fg-hud-sep">|</span>
-                <button type="button" id="graph-btn-zoom-out" class="fg-hud-btn" title="Zoom Out">&minus;</button>
-                <button type="button" id="graph-btn-reset" class="fg-hud-btn" title="Auto-Fit &amp; Reset View">&#10226; Fit</button>
-                <button type="button" id="graph-btn-zoom-in" class="fg-hud-btn" title="Zoom In">+</button>
+                ${rightZoomMarkup}
                 <span class="fg-hud-sep">|</span>
                 <button type="button" id="graph-btn-fullscreen" class="fg-hud-btn is-active" title="Toggle Full-Screen View (Esc to exit)">
                     <span id="graph-btn-fullscreen-label">Full Screen [ ]</span>
@@ -198,6 +278,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             </div>
         `;
         this.container.appendChild(header);
+        this.zoomSlider = this.container.querySelector('#graph-zoom-slider');
 
         // 2. SVG Canvas
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -278,14 +359,34 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             }
         });
 
-        // Zoom with mouse wheel
+        // Zoom with mouse wheel (inline disabled when inlineWheelZoom === false; active in Full-Screen)
         svg.addEventListener('wheel', (e) => {
+            if (!this.options.inlineWheelZoom && !this.isFullscreen) {
+                return;
+            }
             e.preventDefault();
             const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
             this.zoomBy(zoomFactor, e.clientX, e.clientY);
         }, { passive: false });
 
         // Controls
+        const zoomStrip = this.container.querySelector('#graph-zoom-strip');
+        if (zoomStrip) {
+            ['mousedown', 'pointerdown', 'touchstart'].forEach(evtName => {
+                zoomStrip.addEventListener(evtName, (ev) => ev.stopPropagation());
+            });
+        }
+
+        if (this.zoomSlider) {
+            this.zoomSlider.addEventListener('input', () => {
+                const s = parseFloat(this.zoomSlider.value) || 0;
+                const minK = 0.28;
+                const maxK = 3.5;
+                const targetK = minK * Math.pow(maxK / minK, s / 1000);
+                this.zoomToScale(targetK);
+            });
+        }
+
         const resetBtn = this.container.querySelector('#graph-btn-reset');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => this.resetView());
@@ -380,16 +481,22 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
         }
     }
 
-    zoomBy(factor, clientX = null, clientY = null) {
+    zoomToScale(targetK, clientX = null, clientY = null) {
         const rect = this.svg.getBoundingClientRect();
         const centerX = clientX !== null ? (clientX - rect.left) : (rect.width / 2);
         const centerY = clientY !== null ? (clientY - rect.top) : (rect.height / 2);
-        const newK = Math.max(0.28, Math.min(3.5, this.transform.k * factor));
+        const newK = Math.max(0.28, Math.min(3.5, targetK));
 
-        this.transform.x = centerX - (centerX - this.transform.x) * (newK / this.transform.k);
-        this.transform.y = centerY - (centerY - this.transform.y) * (newK / this.transform.k);
+        if (this.transform.k > 0) {
+            this.transform.x = centerX - (centerX - this.transform.x) * (newK / this.transform.k);
+            this.transform.y = centerY - (centerY - this.transform.y) * (newK / this.transform.k);
+        }
         this.transform.k = newK;
         this.updateTransform();
+    }
+
+    zoomBy(factor, clientX = null, clientY = null) {
+        this.zoomToScale(this.transform.k * factor, clientX, clientY);
     }
 
     toggleFullscreen(forceState = null) {
@@ -639,6 +746,14 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
 
     updateTransform() {
         this.g.setAttribute('transform', `translate(${this.transform.x}, ${this.transform.y}) scale(${this.transform.k})`);
+        if (this.zoomSlider) {
+            const minK = 0.28;
+            const maxK = 3.5;
+            const clampedK = Math.max(minK, Math.min(maxK, this.transform.k || 1));
+            const sliderVal = Math.round(1000 * Math.log(clampedK / minK) / Math.log(maxK / minK));
+            this.zoomSlider.value = String(sliderVal);
+            this.zoomSlider.title = `Zoom: ${Math.round(clampedK * 100)}%`;
+        }
     }
 
     resetView() {

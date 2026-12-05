@@ -160,8 +160,13 @@ def test_explainer_cards_and_graph_surface_provenance():
 
     assert "renderProvenancePill" in cards_code
     assert "lineage_confidence" in cards_code
+    assert "zoomSliderLeft: true" in cards_code
+    assert "inlineWheelZoom: false" in cards_code
+    assert "this.loadFormulaById(node.id, { switchToNarrative: true, scrollToTop: true })" in cards_code
     assert "renderNodeProvenanceBadges" in graph_code
     assert "isHeuristicDerivation" in graph_code
+    assert 'id="graph-zoom-slider"' in graph_code
+    assert "zoomToScale" in graph_code
 
 
 def test_sitewide_shards_tagged_with_cas_validation():

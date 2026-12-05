@@ -1101,7 +1101,7 @@ const EquationExplainer = {
                     }
                     this.compileMathJax(this.currentLatex);
 
-                    if (options.switchToNarrative) {
+                    if (options.switchToNarrative !== false) {
                         this.switchTab('stage-narrative');
                     }
                     

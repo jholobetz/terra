@@ -142,8 +142,10 @@ const ExplainerCards = {
         if (window.FormulaLineageGraph && canvasContainer) {
             if (!this.lineageGraph) {
                 this.lineageGraph = new window.FormulaLineageGraph('formula-lineage-graph-canvas', {
+                    zoomSliderLeft: true,
+                    inlineWheelZoom: false,
                     onNodeClick: (node) => {
-                        this.loadFormulaById(node.id);
+                        this.loadFormulaById(node.id, { switchToNarrative: true, scrollToTop: true });
                     },
                     onRootLoaded: (_rootNode, graphData) => {
                         const countBadge = document.getElementById('lineage-tab-count');

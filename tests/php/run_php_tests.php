@@ -589,6 +589,55 @@ $runner->run('ShardSyncServiceTest', 'testSyncFormulasUsesTransactionalUpsert', 
     $t->assertSame(1, $res2['shards_changed'], 'Least-privilege DB user must still detect and sync drifted shard');
     $t->assertTrue($leastPrivDb->upserts > 0, 'Drifted shard formulas must be upserted despite DDL denial');
     $t->assertSame(1, $leastPrivDb->stateWrites, 'shard_sync_state must be updated for the synced shard');
+
+    // Stage B regression: Malformed shard JSON must increment shards_failed and NEVER execute DELETE FROM formulas
+    $tmpShardRoot = sys_get_temp_dir() . '/terra_malformed_shard_' . uniqid();
+    mkdir($tmpShardRoot . '/00', 0775, true);
+    mkdir($tmpShardRoot . '/01', 0775, true);
+    file_put_contents($tmpShardRoot . '/00/shard_00.json', '{"valid-id": {"title": "Valid", "equation": "a=b"}}');
+    file_put_contents($tmpShardRoot . '/01/shard_01.json', '{CORRUPT_JSON');
+
+    $pruneSpyDb = new class {
+        public bool $deleteExecuted = false;
+        public function runQuery(string $sql, array $params = []) {
+            if (stripos($sql, 'DELETE FROM formulas') !== false) {
+                $this->deleteExecuted = true;
+            }
+            return true;
+        }
+        public function fetchAll(string $sql): array {
+            if (stripos($sql, 'SELECT id FROM formulas') !== false) {
+                return [['id' => 'valid-id'], ['id' => 'formula-in-corrupt-shard']];
+            }
+            return [];
+        }
+        public function beginTransaction(): bool { return true; }
+        public function inTransaction(): bool { return false; }
+        public function commit(): bool { return true; }
+        public function rollBack(): bool { return true; }
+    };
+    try {
+        $app3 = new \flight\Engine();
+        $app3->map('db', static fn() => $pruneSpyDb);
+        $svc3 = new \app\logic\PhysicsService($app3);
+        $syncSvc = new \app\logic\ShardSyncService($app3, $svc3);
+        $res3 = $syncSvc->syncFormulasToDatabase(true, $tmpShardRoot . '/*/shard_*.json');
+        $t->assertSame(1, $res3['shards_failed'], 'Malformed shard JSON must be counted in shards_failed');
+        $t->assertFalse($pruneSpyDb->deleteExecuted, 'DELETE FROM formulas must never run when any shard is malformed');
+    } finally {
+        @unlink($tmpShardRoot . '/00/shard_00.json');
+        @unlink($tmpShardRoot . '/01/shard_01.json');
+        @rmdir($tmpShardRoot . '/00');
+        @rmdir($tmpShardRoot . '/01');
+        @rmdir($tmpShardRoot);
+    }
+
+    // Stage B regression: cli_sync.php and sync_formulas_to_mariadb.php must reject unknown CLI flags with exit 1
+    $cliOut = [];
+    $cliCode = 0;
+    exec('php ' . escapeshellarg(PROJECT_ROOT . '/cli_sync.php') . ' --dry-run 2>&1', $cliOut, $cliCode);
+    $t->assertSame(1, $cliCode, 'cli_sync.php must exit 1 on unknown --dry-run flag');
+    $t->assertContains('Unknown option: --dry-run', implode("\n", $cliOut));
 });
 
 // ============================================================================

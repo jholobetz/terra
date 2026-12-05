@@ -25,40 +25,85 @@ if (class_exists('\Tracy\Debugger')) {
     \Tracy\Debugger::$showBar = false;
 }
 
-// Parse CLI options and flags
-$shortopts = "h";
-$longopts = ["dry-run", "json", "file:", "hint:", "ref:", "ref-file:", "eq:", "help"];
-$options = getopt($shortopts, $longopts);
-
-$isDryRun = isset($options['dry-run']);
-$isJson = isset($options['json']);
-$fileInput = $options['file'] ?? null;
-$cliHint = $options['hint'] ?? ($options['ref'] ?? null);
-$refFileInput = $options['ref-file'] ?? null;
-$eqOverride = $options['eq'] ?? null;
-$showHelp = isset($options['h']) || isset($options['help']);
-
-if (!empty($refFileInput) && file_exists($refFileInput)) {
-    $cliHint = file_get_contents($refFileInput);
-}
-
-// Extract positional arguments (excluding flag strings and their values)
+// Parse CLI options and positional arguments across ALL $argv positions
+// (PHP getopt() halts at the first positional argument, which previously caused
+//  trailing flags like `fixlatex <id> --dry-run` to be silently dropped!)
+$isDryRun = false;
+$isJson = false;
+$fileInput = null;
+$cliHint = null;
+$refFileInput = null;
+$eqOverride = null;
+$showHelp = false;
 $positionals = [];
-$skipNext = false;
+
+$valueFlags = [
+    '--file' => 'fileInput',
+    '-f' => 'fileInput',
+    '--hint' => 'cliHint',
+    '--ref' => 'cliHint',
+    '--ref-file' => 'refFileInput',
+    '--eq' => 'eqOverride',
+];
+
 for ($i = 1; $i < count($argv); $i++) {
     $arg = $argv[$i];
-    if ($skipNext) {
-        $skipNext = false;
+    if ($arg === '--') {
+        for ($j = $i + 1; $j < count($argv); $j++) {
+            $positionals[] = $argv[$j];
+        }
+        break;
+    }
+
+    if ($arg === '--dry-run') {
+        $isDryRun = true;
         continue;
     }
-    if ($arg === '--file' || $arg === '-f' || $arg === '--hint' || $arg === '--ref' || $arg === '--ref-file' || $arg === '--eq') {
-        $skipNext = true;
+    if ($arg === '--json') {
+        $isJson = true;
         continue;
     }
-    if (strpos($arg, '--') === 0 || (strpos($arg, '-') === 0 && strlen($arg) === 2)) {
+    if ($arg === '-h' || $arg === '--help') {
+        $showHelp = true;
         continue;
     }
+
+    $matchedEquals = false;
+    foreach ($valueFlags as $flagPrefix => $varName) {
+        if (str_starts_with($arg, $flagPrefix . '=')) {
+            $$varName = substr($arg, strlen($flagPrefix) + 1);
+            $matchedEquals = true;
+            break;
+        }
+    }
+    if ($matchedEquals) {
+        continue;
+    }
+
+    if (isset($valueFlags[$arg])) {
+        if ($i + 1 >= count($argv)) {
+            fwrite(STDERR, "[ERROR] Missing value for option: {$arg}\n");
+            exit(1);
+        }
+        $varName = $valueFlags[$arg];
+        $$varName = $argv[++$i];
+        continue;
+    }
+
+    if (str_starts_with($arg, '--') || (str_starts_with($arg, '-') && strlen($arg) === 2 && ctype_alpha($arg[1]))) {
+        fwrite(STDERR, "[ERROR] Unknown option: {$arg}\n");
+        exit(1);
+    }
+
     $positionals[] = $arg;
+}
+
+if ($refFileInput !== null) {
+    if (!file_exists($refFileInput)) {
+        fwrite(STDERR, "[ERROR] Specified --ref-file not found: {$refFileInput}\n");
+        exit(1);
+    }
+    $cliHint = file_get_contents($refFileInput);
 }
 
 // Support natural syntax: fixlatex <url> <hint/text>
@@ -145,11 +190,8 @@ function sanitizeProseTeX(string $text): string {
 
     $originalInput = $text;
 
-    // 1. Optimized symbol lookup table & unescaped character corruptions
+    // 1. Unescaped control characters & broken TeX command prefixes (safe across prose and math)
     $text = strtr($text, [
-        'χ_m' => '$\\chi_m$',
-        'μ_0' => '$\\mu_0$',
-        '4π'  => '$4\\pi$',
         'extbf' => '\\mathbf',
         '\\text{\\} \\text{' => '$\\epsilon_0$',
         '\\text{\\} \\text$' => '$\\epsilon_0$',
@@ -177,7 +219,7 @@ function sanitizeProseTeX(string $text): string {
     // Replace literal '\n' before numbered lists or bullet items with actual newlines
     $text = preg_replace('/\\\\n(?=\s*(?:\d+\.|\*|-))/u', "\n", $text);
 
-    // 2. Fix specific legacy corrupted TeX patterns
+    // 2. Fix specific legacy corrupted TeX patterns (fragmented delimiters across equations)
     $text = preg_replace('/[χ\chi]_[m]\s*=\s*-\s*\$\s*\\\\frac\{[^}]+\}\{[^}]+\}\s*\$\s*[⟨<]\s*r\^2\s*[⟩>]/u', '$\\chi_m = -\\frac{\\mu_0 N Z e^2}{6m_e} \\langle r^2 \\rangle$', $text);
     $text = preg_replace('/-\$\s*\\\\frac\{\\\\rho\}\{"\}\s*\$/u', '$-\\frac{\\rho}{\\epsilon_0}$', $text);
     $text = preg_replace('/\\\\frac\{\\\\rho\}\{"\}/u', '\\frac{\\rho}{\\epsilon_0}', $text);
@@ -194,12 +236,6 @@ function sanitizeProseTeX(string $text): string {
     $text = str_replace('solenoidality of velocity field \\nabla \\cdot \\mathbf{u} = 0.', 'solenoidality of velocity field $\\nabla \\cdot \\mathbf{u} = 0$.', $text);
 
     // Fix Poisson/Laplace corruptions
-    $text = preg_replace('/\\\\nabla\s+imes\s+E\s*=\s*0/u', '$\\nabla \\times \\mathbf{E} = 0$', $text);
-    $text = preg_replace('/\\\\nabla\s+\\\\bullet\s+E\s*=\s*\\$?\\\\[fF]rac\{\\\\rho\}\{[^}]+\}\$?/u', '$\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\epsilon_0}$', $text);
-    $text = preg_replace('/E\s*=\s*-\s*\\\\nabla\s+V/u', '$\\mathbf{E} = -\\nabla V$', $text);
-    $text = preg_replace('/\\\\nabla\s+\\\\bullet\s+\(-\s*\\\\nabla\s+V\)\s*=\s*\\$?\\\\[fF]rac\{\\\\rho\}\{[^}]+\}\$?/u', '$\\nabla \\cdot (-\\nabla V) = \\frac{\\rho}{\\epsilon_0}$', $text);
-    $text = preg_replace('/\\\\nabla\^2\s+V\s*=\s*-\s*\\$?\\\\[fF]rac\{\\\\rho\}\{[^}]+\}\$?/u', '$\\nabla^2 V = -\\frac{\\rho}{\\epsilon_0}$', $text);
-    $text = preg_replace('/\\\\nabla\^2\s+V\s*=\s*0/u', '$\\nabla^2 V = 0$', $text);
     $text = str_replace('$\\bullet$', '$\\cdot$', $text);
     $text = preg_replace('/r\s*\$o\s*\\\\text\{\s*infinity,\s*\}\s*\$\s*V\s*\\$\\to\\\$\s*0/u', '$r \\to \\infty$, $V \\to 0$', $text);
 
@@ -211,24 +247,15 @@ function sanitizeProseTeX(string $text): string {
     $text = preg_replace('/\\}\s*V\s*ext\\{/u', '$V$', $text);
     $text = preg_replace('/\\\\nabla\^2\s+V\s+ext\{/u', '$\\nabla^2 V$', $text);
 
-    // 4. General fraction and operator fixes
+    // 4. General fraction and fragmented TeX fixes
     $text = preg_replace('/\\\\[fF]rac\{\s*\\\\partial\s*([a-zA-Z0-9_\-\\\\]+)\s*\$\s*\}\{\s*\$?\\\\partial\s*\$?\s*([a-zA-Z0-9_\-\\\\]+)\s*\}\$?/u', '$\\frac{\\partial $1}{\\partial $2}$', $text);
-
-    // 5. Additional symbol replacements
-    $text = preg_replace('/(?<!\\\\|\{)m_e(?!\})/u', '$m_e$', $text);
-    $text = preg_replace('/[⟨<]\s*r\^2\s*[⟩>]/u', '$\\langle r^2 \\rangle$', $text);
-
-    // 6. Clean up double $$
-    $text = preg_replace('/\$\$+/', '$', $text);
-
-    // 7. Standard TeX fixes
     $text = preg_replace('/\\\\frac\{dp\^\$\s*u\}\{dau\}/i', '\\frac{dp^\\mu}{d\\tau}', $text);
     $text = preg_replace('/F\^\{u\$\\\\rho\$\}/i', 'F^{\\mu\\rho}', $text);
     $text = preg_replace('/F\^\{\$u\$\\\\rho\$\}/i', 'F^{\\mu\\rho}', $text);
     $text = preg_replace('/U_\$\\rho/i', 'U_\\rho', $text);
     $text = preg_replace('/You_\s*\$\s*u\s*\$to\$/i', 'four-velocity $U_\\mu$ to', $text);
 
-    // 8. Fix fragmented sums, vector displacement, and absolute bounds
+    // 5. Fix fragmented sums, vector displacement, and absolute bounds
     $text = str_replace("'V(\$\\mathbf{r}_i\$ - \$\\mathbf{R}_I\$)'", "'\$V(\\mathbf{r}_i - \\mathbf{R}_I)\$'", $text);
     $text = str_replace("'(\\mathbf{r}_i - \\mathbf{R}_I)\$'", "'\$V(\\mathbf{r}_i - \\mathbf{R}_I)\$'", $text);
     $text = str_replace("'(\$\\mathbf{r}_i\$ - \$\\mathbf{R}_I\$)'", "'\$\\mathbf{r}_i - \\mathbf{R}_I\$'", $text);
@@ -246,12 +273,28 @@ function sanitizeProseTeX(string $text): string {
     $res = preg_replace('/\'?\|\$\\\\mathbf\{([a-zA-Z]+)\}_([a-zA-Z0-9]+)\$\s*-\s*\$\\\\mathbf\{([a-zA-Z]+)\}_([a-zA-Z0-9]+)\$\|\s*\$\\\\to\$\s*0\'?/u', '\'$|\\mathbf{$1}_{$2} - \\mathbf{$3}_{$4}| \\to 0$\'', $text);
     if (!empty($res)) $text = $res;
 
-    // 9. Precision Math Delimiter Sanitizer using Token-Protected Placeholders
+    // 6. Mask all intact math blocks BEFORE wrapping bare prose symbols (e.g. m_e, 4π, μ_0, Poisson eqs)
+    // so existing math like `$E = m_e c^2$` or `$$\nabla^2 V = 0$$` is NEVER split or stripped!
     $mathBlocks = [];
     $text = preg_replace_callback('/(\$\$[\s\S]*?\$\$|\$[^\$\n]+?\$|\\\\\[[\s\S]*?\\\\\]|\\\\\([\s\S]*?\\\\\))/u', function($m) use (&$mathBlocks) {
         $mathBlocks[] = $m[0];
         return '___MATHBLOCK_' . (count($mathBlocks) - 1) . '___';
     }, $text);
+
+    // Bare prose Unicode & symbol wrappers (now strictly outside existing math blocks!)
+    $text = strtr($text, [
+        'χ_m' => '$\\chi_m$',
+        'μ_0' => '$\\mu_0$',
+        '4π'  => '$4\\pi$',
+    ]);
+    $text = preg_replace('/\\\\nabla\s+imes\s+E\s*=\s*0/u', '$\\nabla \\times \\mathbf{E} = 0$', $text);
+    $text = preg_replace('/\\\\nabla\s+\\\\bullet\s+E\s*=\s*\\\\[fF]rac\{\\\\rho\}\{[^}]+\}/u', '$\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\epsilon_0}$', $text);
+    $text = preg_replace('/(?<![a-zA-Z0-9$\\\\])E\s*=\s*-\s*\\\\nabla\s+V/u', '$\\mathbf{E} = -\\nabla V$', $text);
+    $text = preg_replace('/\\\\nabla\s+\\\\bullet\s+\(-\s*\\\\nabla\s+V\)\s*=\s*\\\\[fF]rac\{\\\\rho\}\{[^}]+\}/u', '$\\nabla \\cdot (-\\nabla V) = \\frac{\\rho}{\\epsilon_0}$', $text);
+    $text = preg_replace('/\\\\nabla\^2\s+V\s*=\s*-\s*\\\\[fF]rac\{\\\\rho\}\{[^}]+\}/u', '$\\nabla^2 V = -\\frac{\\rho}{\\epsilon_0}$', $text);
+    $text = preg_replace('/\\\\nabla\^2\s+V\s*=\s*0/u', '$\\nabla^2 V = 0$', $text);
+    $text = preg_replace('/(?<![a-zA-Z0-9$\\\\_{])m_e(?![a-zA-Z0-9$}])/u', '$m_e$', $text);
+    $text = preg_replace('/[⟨<]\s*r\^2\s*[⟩>]/u', '$\\langle r^2 \\rangle$', $text);
 
     // Safely apply regex wrappers to narrative prose only
     // Wrap fraction equations: e.g. F_i = -\frac{\partial V}{\partial q_i} or \frac{\partial L}{\partial q_i} = 0
@@ -380,7 +423,7 @@ try {
     } else {
         $dbConfig = $config['database'] ?? [];
         $dsn = 'mysql:host=' . ($dbConfig['host'] ?? '127.0.0.1') . ';dbname=' . ($dbConfig['dbname'] ?? 'physicslab') . ';charset=utf8mb4';
-        $pdo = new PDO($dsn, $dbConfig['user'] ?? 'doc', $dbConfig['password'] ?? '', [
+        $pdo = new PDO($dsn, $dbConfig['user'] ?? '', $dbConfig['password'] ?? '', [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]);
@@ -391,6 +434,9 @@ try {
     }
     $pdo = null;
 }
+
+$aliasesPath = __DIR__ . '/../app/config/content/formula_aliases.json';
+$formulaAliases = file_exists($aliasesPath) ? (json_decode((string)file_get_contents($aliasesPath), true) ?: []) : [];
 
 $results = [];
 
@@ -425,6 +471,15 @@ foreach ($targets as $input) {
         $targetId = trim($input);
     } else {
         $targetLatex = trim($input);
+    }
+
+    // Resolve canonical formula ID via formula_aliases.json (multi-hop safe)
+    if (!empty($targetId) && is_array($formulaAliases)) {
+        $hops = 0;
+        while (isset($formulaAliases[$targetId]) && is_string($formulaAliases[$targetId]) && $hops < 5) {
+            $targetId = $formulaAliases[$targetId];
+            $hops++;
+        }
     }
 
     // 2. Resolve Target Formula(s) from DB or Input
@@ -555,13 +610,11 @@ foreach ($targets as $input) {
     $cleanEq = $originalEq;
     $repairsMade = [];
 
-    // Explicit equation override or cleaning
+    // Explicit equation override or structural TeX decorruption ONLY
+    // (Never overwrite canonical shard `equation` with URL query `?latex=...` lookup parameters!)
     if (!empty($eqOverride)) {
         $cleanEq = $eqOverride;
         $repairsMade[] = "Explicitly overrode LaTeX equation: {$cleanEq}";
-    } else if (!empty($targetLatex) && $cleanEq !== $targetLatex) {
-        $cleanEq = $targetLatex;
-        $repairsMade[] = "Updated LaTeX equation from target input: {$cleanEq}";
     } else if (strpos($cleanEq, 'dp^') !== false && strpos($cleanEq, '\frac') === false) {
         $cleanEq = preg_replace('/dp\^?\\\\?([a-zA-Z]+)\/d\\\\?([a-zA-Z]+)/', '\frac{dp^\1}{d\\\2}', $cleanEq);
         $repairsMade[] = "Converted slash derivative to fraction notation: {$cleanEq}";
@@ -720,3 +773,12 @@ foreach ($targets as $input) {
 if ($isJson) {
     echo json_encode(count($results) === 1 ? $results[0] : $results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
 }
+
+$anyFailure = empty($results);
+foreach ($results as $resItem) {
+    if (empty($resItem['success'])) {
+        $anyFailure = true;
+        break;
+    }
+}
+exit($anyFailure ? 1 : 0);

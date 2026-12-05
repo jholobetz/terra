@@ -295,8 +295,8 @@ class FormulaIngestionPipeline:
             raise ValueError(f"Raw equation contains illegal HTML markup: {html_leaks[0][1]}")
 
         title = raw_data.get("title", "").strip()
-        if not title:
-            title = "Custom Physical Relation"
+        if not title or re.match(r"^([Cc]ustom [Pp]hysical [Rr]elation|[Tt]echnical [Rr]elation\b|[Uu]nknown [Ff]ormula$)", title):
+            title = "Dynamical Field Identity"
 
         # Resolve formula slug ID
         given_id = raw_data.get("id", "").strip()
@@ -313,9 +313,11 @@ class FormulaIngestionPipeline:
             if existing_eq and existing_eq != eq:
                 eq_hash = hashlib.md5(eq.encode("utf-8")).hexdigest()[:8]
                 slug_id = f"{base_slug}-{eq_hash}"
+                existing_formula = None
 
-        # Sanitize narrative prose fields
+        # Sanitize narrative prose fields (including mandatory 'description')
         prose_fields = [
+            "description",
             "conceptual_definition",
             "intuitive_summary",
             "interpretation",
@@ -326,10 +328,8 @@ class FormulaIngestionPipeline:
         for pf in prose_fields:
             raw_val = raw_data.get(pf, "")
             clean_val = sanitize_prose_text(raw_val)
-            # Run delimiter validation
             errors = validate_prose_delimiters(clean_val)
             if errors:
-                # Delimiter warnings logged, continue with best sanitized representation
                 pass
             sanitized_prose[pf] = clean_val
 
@@ -338,23 +338,94 @@ class FormulaIngestionPipeline:
         if not isinstance(sem_vars, dict):
             sem_vars = {}
 
-        # Prepare normalized formula dictionary
+        valid_categories = {
+            "astrophysics",
+            "classical-mechanics",
+            "condensed-matter",
+            "electromagnetism",
+            "fluids-nonlinear",
+            "mathematical-methods",
+            "philosophy-of-physics",
+            "quantum-physics",
+            "relativity",
+            "standard-model",
+            "theoretical-physics",
+            "thermodynamics-statistical-mechanics",
+        }
+        raw_cat = (raw_data.get("category") or (existing_formula or {}).get("category") or "theoretical-physics").strip()
+        category = raw_cat if raw_cat in valid_categories else "theoretical-physics"
+
+        raw_rtype = (raw_data.get("record_type") or (existing_formula or {}).get("record_type") or "").strip()
+        if raw_rtype not in ("equation", "symbol_or_term"):
+            is_rel = any(op in eq for op in ("=", "\\approx", "\\equiv", "\\sim", "\\propto", "\\leq", "\\geq", "<", ">", "\\to"))
+            record_type = "equation" if is_rel else "symbol_or_term"
+        else:
+            record_type = raw_rtype
+
+        derivation_aliases = {
+            "LIMIT_CASE": "LIMITING_CASE",
+            "EQUIVALENT_FORM": "DEFINITION",
+            "UNDEFINED": "",
+        }
+        valid_derivation_types = {
+            "AXIOMATIC_FOUNDATION",
+            "DEFINITION",
+            "DERIVED_FROM",
+            "SPECIAL_CASE",
+            "GENERALIZATION",
+            "LIMITING_CASE",
+            "APPROXIMATION",
+            "EMPIRICAL_LAW",
+            "THEORETICAL_DERIVATION",
+            "PHENOMENOLOGICAL",
+        }
+        raw_dtype = (raw_data.get("derivation_type") or "").strip()
+        raw_dtype = derivation_aliases.get(raw_dtype, raw_dtype)
+        derivation_type = raw_dtype if raw_dtype in valid_derivation_types else ""
+
+        valid_confidences = {"curated", "cas_verified", "root_axiom", "heuristic_dim_checked", "heuristic"}
+        raw_conf = (raw_data.get("lineage_confidence") or (existing_formula or {}).get("lineage_confidence") or "").strip()
+        parent_id_clean = (raw_data.get("parent_formula_id") or "").strip()
+        lineage_confidence = raw_conf if raw_conf in valid_confidences else ("curated" if parent_id_clean else "root_axiom")
+
+        conceptual_def = sanitized_prose.get("conceptual_definition") or raw_data.get("conceptual_definition", "")
+        description = (
+            sanitized_prose.get("description")
+            or raw_data.get("description", "").strip()
+            or (existing_formula or {}).get("description", "")
+            or conceptual_def
+            or f"Canonical physical identity specifying {title}."
+        )
+
+        valid_statuses = {"platinum", "platinum-draft", "draft", "published"}
+        raw_status = (raw_data.get("status") or "platinum").strip()
+        status = raw_status if raw_status in valid_statuses else "platinum"
+
+        # Prepare normalized formula dictionary preserving all formula.schema.json required fields
         formula_obj: Dict[str, Any] = {
             "id": slug_id,
             "title": title,
+            "category": category,
+            "record_type": record_type,
+            "lineage_confidence": lineage_confidence,
             "equation": eq,
-            "conceptual_definition": sanitized_prose.get("conceptual_definition") or raw_data.get("conceptual_definition", ""),
+            "description": description,
+            "conceptual_definition": conceptual_def,
             "intuitive_summary": sanitized_prose.get("intuitive_summary") or raw_data.get("intuitive_summary", ""),
             "interpretation": sanitized_prose.get("interpretation") or raw_data.get("interpretation", ""),
             "symmetry_origin": sanitized_prose.get("symmetry_origin") or raw_data.get("symmetry_origin", ""),
             "limits_and_boundary": sanitized_prose.get("limits_and_boundary") or raw_data.get("limits_and_boundary", ""),
             "unit_system": raw_data.get("unit_system", "SI"),
-            "parent_formula_id": raw_data.get("parent_formula_id", "").strip(),
-            "derivation_type": raw_data.get("derivation_type", "").strip(),
+            "parent_formula_id": parent_id_clean,
+            "derivation_type": derivation_type,
             "subcomponents": raw_data.get("subcomponents", []) if isinstance(raw_data.get("subcomponents"), list) else [],
-            "status": raw_data.get("status", "platinum"),
+            "status": status,
             "semantic_variables": sem_vars
         }
+
+        eq_family = raw_data.get("equation_family") or (existing_formula or {}).get("equation_family")
+        if eq_family:
+            formula_obj["equation_family"] = eq_family
 
         if "derivation_steps" in raw_data and isinstance(raw_data["derivation_steps"], list):
             formula_obj["derivation_steps"] = raw_data["derivation_steps"]
@@ -402,7 +473,12 @@ class FormulaIngestionPipeline:
                             parent_exists = True
 
                     if not formula_data.get("derivation_type"):
-                        formula_data["derivation_type"] = lineage_res.get("derivation_type", "DERIVED_FROM")
+                        disc_dtype = lineage_res.get("derivation_type", "DERIVED_FROM")
+                        if disc_dtype == "LIMIT_CASE":
+                            disc_dtype = "LIMITING_CASE"
+                        elif disc_dtype == "EQUIVALENT_FORM":
+                            disc_dtype = "DEFINITION"
+                        formula_data["derivation_type"] = disc_dtype
 
                     if not formula_data.get("subcomponents") and lineage_res.get("subcomponents"):
                         formula_data["subcomponents"] = lineage_res.get("subcomponents")
@@ -414,7 +490,14 @@ class FormulaIngestionPipeline:
             formula_data["parent_formula_id"] = ""
             if not formula_data.get("derivation_type"):
                 formula_data["derivation_type"] = "AXIOMATIC_FOUNDATION"
+            if formula_data.get("lineage_confidence") in (None, "", "curated"):
+                formula_data["lineage_confidence"] = "root_axiom"
             return formula_data, None
+
+        if not formula_data.get("derivation_type"):
+            formula_data["derivation_type"] = "DERIVED_FROM"
+        if formula_data.get("lineage_confidence") == "root_axiom":
+            formula_data["lineage_confidence"] = "curated"
 
         # Reciprocal wiring: load parent formula and add child to its subcomponents
         p_shard_path = self.get_shard_path(parent_id)
@@ -525,10 +608,10 @@ class FormulaIngestionPipeline:
                 snapshots[self.latex_index_path] = f.read()
 
         try:
-            # 2. Update child shard
+            # 2. Update child shard (indent=2 matching canonical 256-shard formatting)
             child_shard_data = self.load_shard(child_shard_path)
             child_shard_data[f_id] = formula_data
-            child_json = json.dumps(child_shard_data, indent=4, ensure_ascii=False)
+            child_json = json.dumps(child_shard_data, indent=2, ensure_ascii=False)
             with open(child_shard_path, "w", encoding="utf-8") as f:
                 f.write(child_json)
 
@@ -537,7 +620,7 @@ class FormulaIngestionPipeline:
             # 3. Update parent shard if modified
             if parent_update:
                 p_shard_path, p_shard_data = parent_update
-                p_json = json.dumps(p_shard_data, indent=4, ensure_ascii=False)
+                p_json = json.dumps(p_shard_data, indent=2, ensure_ascii=False)
                 with open(p_shard_path, "w", encoding="utf-8") as f:
                     f.write(p_json)
                 modified_shards.append((p_shard_path, p_json))

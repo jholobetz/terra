@@ -205,9 +205,9 @@ if [[ "${MODE}" == "rollback" ]]; then
         fi
     fi
     if git diff --name-only "${PRE_SHA}" "${ROLLBACK_REF}" | grep -qE '^requirements(-prod)?\.txt$'; then
-        if [[ -x "${REPO_ROOT}/.venv/bin/pip" && -f "${REPO_ROOT}/requirements-prod.txt" ]]; then
+        if [[ -x "${REPO_ROOT}/.venv/bin/pip" && -f "${REPO_ROOT}/requirements.txt" ]]; then
             echo "=== Reconciling Python production dependencies ==="
-            "${REPO_ROOT}/.venv/bin/pip" install -q -r "${REPO_ROOT}/requirements-prod.txt"
+            "${REPO_ROOT}/.venv/bin/pip" install -q -r "${REPO_ROOT}/requirements.txt"
         fi
     fi
     APP_ENV=production php "${REPO_ROOT}/cli_sync.php" --warm-cache
@@ -227,8 +227,25 @@ if [[ "${PRE_SHA}" == "${REMOTE_SHA}" ]]; then
     if [[ "${DRY_RUN}" -eq 1 ]]; then
         exit 0
     fi
+    if [[ "${MODE}" == "standard" && -f "${LAST_SHA_FILE}" ]]; then
+        PREV_SHA="$(tr -d '[:space:]' < "${LAST_SHA_FILE}")"
+        if [[ -n "${PREV_SHA}" && "${PREV_SHA}" != "${PRE_SHA}" ]] && git cat-file -e "${PREV_SHA}^{commit}" 2>/dev/null; then
+            RECOVERY_FILES="$(git diff --name-only "${PREV_SHA}..${PRE_SHA}" || true)"
+            if echo "${RECOVERY_FILES}" | grep -Eq '^composer\.(json|lock)$' && command -v composer >/dev/null 2>&1; then
+                echo "-> Reconciling Composer production dependencies after prior partial deploy..."
+                composer install --no-dev --optimize-autoloader --no-interaction
+            fi
+            if echo "${RECOVERY_FILES}" | grep -Eq '^requirements\.txt$' && [[ -x "${REPO_ROOT}/.venv/bin/pip" ]]; then
+                echo "-> Reconciling Python .venv after prior partial deploy..."
+                "${REPO_ROOT}/.venv/bin/pip" install -r "${REPO_ROOT}/requirements.txt"
+            fi
+        fi
+    fi
     APP_ENV=production php "${REPO_ROOT}/cli_sync.php" --warm-cache
     fix_runtime_permissions
+    if [[ "${MODE}" == "standard" ]]; then
+        reload_web_workers
+    fi
     verify_healthz
     exit 0
 fi

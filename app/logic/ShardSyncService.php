@@ -131,17 +131,18 @@ class ShardSyncService
     /**
      * Fast, hash-based transactional upsert of modified JSON formula shards to MariaDB.
      */
-    public function syncFormulasToDatabase(bool $force = false): array
+    public function syncFormulasToDatabase(bool $force = false, ?string $shardsGlob = null): array
     {
         $registryPath = PROJECT_ROOT . '/app/config/formulas_hash_registry.json';
         $hashRegistry = [];
 
-        if (file_exists($registryPath)) {
+        if ($shardsGlob === null && file_exists($registryPath)) {
             $rawRegistry = file_get_contents($registryPath);
             $hashRegistry = json_decode($rawRegistry, true) ?: [];
         }
 
-        $shardFiles = glob(PROJECT_ROOT . '/app/config/content/formulas/*/shard_*.json') ?: [];
+        $effectiveGlob = $shardsGlob ?? (PROJECT_ROOT . '/app/config/content/formulas/*/shard_*.json');
+        $shardFiles = glob($effectiveGlob) ?: [];
         sort($shardFiles);
 
         $shardsUpdated = 0;
@@ -262,7 +263,15 @@ class ShardSyncService
 
         foreach ($shardFiles as $filePath) {
             $relativePath = str_replace(PROJECT_ROOT . '/', '', $filePath);
-            $fileContent = file_get_contents($filePath);
+            $fileContent = @file_get_contents($filePath);
+            if ($fileContent === false) {
+                $shardsFailed++;
+                $errMsg = "{$relativePath}: Unable to read shard file from disk";
+                $failedErrors[] = $errMsg;
+                $this->physicsService->lastDbError = $errMsg;
+                error_log("[ShardSyncService] {$errMsg}");
+                continue;
+            }
             $currentHash = hash('sha256', $fileContent);
 
             $baselineHashes = is_array($dbShardHashes) ? $dbShardHashes : $hashRegistry;
@@ -272,7 +281,12 @@ class ShardSyncService
             }
 
             $data = json_decode($fileContent, true);
-            if (!is_array($data)) {
+            if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
+                $shardsFailed++;
+                $errMsg = "{$relativePath}: Malformed shard JSON (" . json_last_error_msg() . ")";
+                $failedErrors[] = $errMsg;
+                $this->physicsService->lastDbError = $errMsg;
+                error_log("[ShardSyncService] {$errMsg}");
                 continue;
             }
 
@@ -391,35 +405,49 @@ class ShardSyncService
 
         require_once __DIR__ . '/AuthService.php';
         $isProduction = AuthService::resolveAppEnv() === 'production';
-        if ((!$isProduction && ($shardsUpdated > 0 || $newRegistry !== $hashRegistry)) || !file_exists($registryPath)) {
+        if ($shardsGlob === null && ((!$isProduction && ($shardsUpdated > 0 || $newRegistry !== $hashRegistry)) || !file_exists($registryPath))) {
             @file_put_contents($registryPath, json_encode($newRegistry, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
         }
 
-        if ($db && ($shardsUpdated > 0 || $force)) {
+        // Never prune DB rows if any shard failed to read/parse/sync or if the shard set is incomplete
+        $expectedShardCount = ($shardsGlob === null) ? 256 : count($shardFiles);
+        if ($db && $shardsFailed === 0 && count($shardFiles) === $expectedShardCount && $expectedShardCount > 0 && ($shardsUpdated > 0 || $force)) {
             try {
                 $diskFormulaIds = [];
+                $allShardsValid = true;
                 foreach ($shardFiles as $filePath) {
-                    $shardData = json_decode(file_get_contents($filePath), true);
-                    if (is_array($shardData)) {
-                        foreach (array_keys($shardData) as $fId) {
-                            $diskFormulaIds[$fId] = true;
+                    $rawShard = @file_get_contents($filePath);
+                    $shardData = ($rawShard !== false) ? json_decode($rawShard, true) : null;
+                    if (!is_array($shardData) || json_last_error() !== JSON_ERROR_NONE) {
+                        $allShardsValid = false;
+                        $shardsFailed++;
+                        $rel = str_replace(PROJECT_ROOT . '/', '', $filePath);
+                        $errMsg = "{$rel}: Malformed shard JSON detected during orphan check; aborting formula prune";
+                        $failedErrors[] = $errMsg;
+                        $this->physicsService->lastDbError = $errMsg;
+                        error_log("[ShardSyncService] {$errMsg}");
+                        break;
+                    }
+                    foreach (array_keys($shardData) as $fId) {
+                        $diskFormulaIds[$fId] = true;
+                    }
+                }
+                if ($allShardsValid) {
+                    $dbRows = $db->fetchAll("SELECT id FROM formulas");
+                    $orphanedFormulas = [];
+                    foreach ($dbRows as $row) {
+                        $rowId = is_object($row) ? $row->id : ($row['id'] ?? null);
+                        if ($rowId && !isset($diskFormulaIds[$rowId])) {
+                            $orphanedFormulas[] = $rowId;
                         }
                     }
-                }
-                $dbRows = $db->fetchAll("SELECT id FROM formulas");
-                $orphanedFormulas = [];
-                foreach ($dbRows as $row) {
-                    $rowId = is_object($row) ? $row->id : ($row['id'] ?? null);
-                    if ($rowId && !isset($diskFormulaIds[$rowId])) {
-                        $orphanedFormulas[] = $rowId;
+                    if (!empty($orphanedFormulas)) {
+                        $placeholders = implode(',', array_fill(0, count($orphanedFormulas), '?'));
+                        $db->runQuery(
+                            "DELETE FROM formulas WHERE id IN ($placeholders)",
+                            array_values($orphanedFormulas)
+                        );
                     }
-                }
-                if (!empty($orphanedFormulas)) {
-                    $placeholders = implode(',', array_fill(0, count($orphanedFormulas), '?'));
-                    $db->runQuery(
-                        "DELETE FROM formulas WHERE id IN ($placeholders)",
-                        array_values($orphanedFormulas)
-                    );
                 }
             } catch (\Throwable $pruneErr) {
                 // Non-fatal during partial sync
@@ -753,6 +781,35 @@ class ShardSyncService
      */
     public function pruneOrphans(bool $dryRun = true): array
     {
+        $baseDir = PROJECT_ROOT . '/app/config/content/';
+        $subtopicShards = [
+            'astrophysics.json',
+            'classical-mechanics.json',
+            'condensed-matter.json',
+            'electromagnetism.json',
+            'fluids-nonlinear.json',
+            'legacy-orphans.json',
+            'mathematical-methods.json',
+            'philosophy-of-physics.json',
+            'quantum-physics.json',
+            'relativity.json',
+            'standard-model.json',
+            'theoretical-physics.json',
+            'thermodynamics-statistical-mechanics.json'
+        ];
+        foreach ($subtopicShards as $shardFile) {
+            $fullPath = $baseDir . $shardFile;
+            if (file_exists($fullPath)) {
+                $raw = @file_get_contents($fullPath);
+                $decoded = ($raw !== false) ? json_decode($raw, true) : null;
+                if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+                    throw new \RuntimeException(
+                        "Aborting subtopic orphan prune: malformed JSON in app/config/content/{$shardFile} (" . json_last_error_msg() . ")"
+                    );
+                }
+            }
+        }
+
         $this->physicsService->loadAllShards();
         $content = $this->physicsService->getPhysicsContent();
         $diskSlugs = array_keys($content['subtopics']);

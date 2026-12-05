@@ -151,9 +151,9 @@ def discover_lineage(title, equation, conceptual_definition="", interpretation="
         child_candidates.sort(key=lambda x: x[0], reverse=True)
         subcomponents = [c[1] for c in child_candidates[:3]]
 
-    # Determine derivation type
+    # Determine derivation type (strictly matching app/config/formula.schema.json enum)
     if "limit" in title.lower() or "approximation" in title.lower() or "boundary" in title.lower():
-        derivation_type = "LIMIT_CASE"
+        derivation_type = "LIMITING_CASE"
     elif "special" in title.lower() or "case" in title.lower() or "uniform" in title.lower():
         derivation_type = "SPECIAL_CASE"
     elif resolved_parent_id:
@@ -161,11 +161,11 @@ def discover_lineage(title, equation, conceptual_definition="", interpretation="
     else:
         derivation_type = "AXIOMATIC_FOUNDATION"
 
-    # Compute prospective LHI Score
-    upstream_score = 35 if resolved_parent_id or derivation_type == "AXIOMATIC_FOUNDATION" else 0
-    downstream_score = 35 if len(subcomponents) >= 3 else (25 if len(subcomponents) == 2 else (15 if len(subcomponents) == 1 else 0))
-    depth_score = 15 if (resolved_parent_id and len(subcomponents) > 0) else 5
-    quality_score = 15
+    # Compute prospective LHI Score (canonical 25/15/30/30 weights)
+    upstream_score = 25 if resolved_parent_id or derivation_type == "AXIOMATIC_FOUNDATION" else 0
+    downstream_score = 15 if len(subcomponents) >= 3 else (12 if len(subcomponents) == 2 else (8 if len(subcomponents) == 1 else 0))
+    depth_score = 30 if (resolved_parent_id and len(subcomponents) > 0) else 20
+    quality_score = 30
     lhi_score = upstream_score + downstream_score + depth_score + quality_score
 
     parent_title = formulas[resolved_parent_id].get("title") if resolved_parent_id and resolved_parent_id in formulas else None
@@ -187,4 +187,4 @@ if __name__ == "__main__":
         res = discover_lineage(test_title, eq)
         print(json.dumps(res, indent=2))
     else:
-        print("Usage: python3 lineage_resolver.py "<Title>" ["<Equation>"]")
+        print('Usage: python3 lineage_resolver.py "<Title>" ["<Equation>"]')

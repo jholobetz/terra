@@ -145,7 +145,7 @@ def fetch_mariadb_formulas():
     $dbConfig = $config['database'] ?? [];
     $dsn = 'mysql:host=' . ($dbConfig['host'] ?? '127.0.0.1') . ';dbname=' . ($dbConfig['dbname'] ?? 'physicslab') . ';charset=utf8mb4';
     try {{
-        $pdo = new PDO($dsn, $dbConfig['user'] ?? 'doc', $dbConfig['password'] ?? '', [
+        $pdo = new PDO($dsn, $dbConfig['user'] ?? '', $dbConfig['password'] ?? '', [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         ]);
         $stmt = $pdo->query('SELECT id, equation, description, conceptual_definition, intuitive_summary, interpretation, symmetry_origin, limits_and_boundary, category, lineage_confidence, record_type, equation_family FROM formulas');

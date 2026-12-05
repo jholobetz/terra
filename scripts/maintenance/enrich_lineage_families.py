@@ -435,7 +435,7 @@ def save_shards(formulas, file_map, modified_fids):
             if fid in formulas:
                 data[fid] = formulas[fid]
         with open(sf, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=4, ensure_ascii=False)
+            json.dump(data, f, indent=2, ensure_ascii=False)
 
     # Synchronize formulas_hash_registry.json
     hash_reg_path = os.path.join(PROJECT_ROOT, 'app', 'config', 'formulas_hash_registry.json')

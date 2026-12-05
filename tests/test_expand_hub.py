@@ -229,3 +229,50 @@ def test_export_slugs_and_update_existing_optional_pillar_and_incoming(tmp_path)
     assert stats["subtopics"]["mach-number-compressible-flow"]["incoming_links"] >= 2
 
 
+def test_search_index_and_slug_shard_map_100pct_canonical():
+    """Stage B regression: Every entry in search_index.json must conform to {t, p, s, k, w, pl} and match slug_shard_map.json."""
+    import json
+    from scripts.expand_hub import SEARCH_INDEX_PATH, SLUG_SHARD_MAP_PATH
+
+    with open(SEARCH_INDEX_PATH, "r", encoding="utf-8") as f:
+        sidx = json.load(f)
+    with open(SLUG_SHARD_MAP_PATH, "r", encoding="utf-8") as f:
+        smap = json.load(f)
+
+    assert isinstance(sidx, dict) and len(sidx) >= 1704
+    assert set(sidx.keys()) == set(smap.keys())
+
+    required_keys = {"t", "p", "s", "k", "w", "pl"}
+    non_canonical = [
+        slug for slug, entry in sidx.items()
+        if not isinstance(entry, dict) or not required_keys.issubset(entry.keys()) or "snippet" in entry or "title" in entry
+    ]
+    assert non_canonical == [], f"Found non-canonical search_index.json entries: {non_canonical[:10]}"
+    assert sidx["kuramoto-synchronization-oscillators"]["s"] == "fluids-nonlinear.json"
+
+
+def test_incoming_link_math_validated_and_cross_domain_allowed():
+    """Stage B regression: incoming_links sentences validate MathJax and do not warn on cross-domain links."""
+    manifest = _make_valid_manifest()
+    # Cross-domain incoming link from classical-mechanics (action-principle) into fluids-nonlinear
+    manifest["subtopics"]["synthetic-test-instability-slug"]["incoming_links"][0] = {
+        "from_slug": "action-principle",
+        "sentence": (
+            r' Variational conservation bridges to \( \alpha \) in '
+            r'<a href="/physics/subtopic/synthetic-test-instability-slug" class="subtopic-link">Synthetic Test Instability</a>.'
+        ),
+    }
+    errors, warnings, _ = validate_manifest(manifest)
+    assert errors == [], f"Expected valid cross-domain incoming link to pass, got: {errors}"
+    assert not any("is in another domain" in w for w in warnings)
+
+    # Unmapped clickable equation inside incoming_links sentence must be caught pre-flight!
+    manifest["subtopics"]["synthetic-test-instability-slug"]["incoming_links"][0]["sentence"] = (
+        r' Broken math \( \zeta_9 + \xi_9 = 42 \) in '
+        r'<a href="/physics/subtopic/synthetic-test-instability-slug" class="subtopic-link">Synthetic Test Instability</a>.'
+    )
+    errors2, _, _ = validate_manifest(manifest)
+    assert any("UNDEFINED CLICKABLE" in e for e in errors2)
+
+
+

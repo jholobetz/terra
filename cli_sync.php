@@ -2,17 +2,39 @@
 define('FLIGHT_SKIP_START', true);
 
 $args = array_slice($argv ?? [], 1);
+$allowedFlags = [
+    '--warm-cache',
+    '--force-cache',
+    '--force-sync',
+    '--migrate',
+    '--cache-only',
+    '--sitemap',
+    '-h',
+    '--help',
+];
+$printUsage = static function ($stream = STDOUT): void {
+    fwrite($stream, "Usage: php cli_sync.php [options]\n\n");
+    fwrite($stream, "Options:\n");
+    fwrite($stream, "  --warm-cache    Incrementally pre-render missing/stale Topic Hub, Subtopic, and Sitemap caches\n");
+    fwrite($stream, "  --force-cache   Force full rebuild of all Topic Hubs, Subtopics, and Sitemap caches\n");
+    fwrite($stream, "  --force-sync    Force full re-upsert of all 256 formula shards regardless of hash state\n");
+    fwrite($stream, "  --migrate       Run pending numbered database migrations in scripts/migrations/ only\n");
+    fwrite($stream, "  --cache-only    Skip MariaDB synchronization and only warm HTML disk caches\n");
+    fwrite($stream, "  --sitemap       Regenerate public/cache/sitemap.xml using configured app_url\n");
+    fwrite($stream, "  -h, --help      Show this help message\n");
+};
+
 if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
-    echo "Usage: php cli_sync.php [options]\n\n";
-    echo "Options:\n";
-    echo "  --warm-cache    Incrementally pre-render missing/stale Topic Hub, Subtopic, and Sitemap caches\n";
-    echo "  --force-cache   Force full rebuild of all 12 Topic Hubs, 1,584 Subtopics, and Sitemap caches\n";
-    echo "  --force-sync    Force full re-upsert of all 256 formula shards regardless of hash state\n";
-    echo "  --migrate       Run pending numbered database migrations in scripts/migrations/ only\n";
-    echo "  --cache-only    Skip MariaDB synchronization and only warm HTML disk caches\n";
-    echo "  --sitemap       Regenerate public/cache/sitemap.xml using configured app_url\n";
-    echo "  -h, --help      Show this help message\n";
+    $printUsage(STDOUT);
     exit(0);
+}
+
+foreach ($args as $arg) {
+    if (!in_array($arg, $allowedFlags, true)) {
+        fwrite(STDERR, "[ERROR] Unknown option: {$arg}\n\n");
+        $printUsage(STDERR);
+        exit(1);
+    }
 }
 
 $forceCache = in_array('--force-cache', $args, true);

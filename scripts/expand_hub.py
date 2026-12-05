@@ -79,9 +79,17 @@ LATEX_INDEX_PATH = os.path.join(PROJECT_ROOT, "app", "config", "formulas_latex_i
 HASH_REGISTRY_PATH = os.path.join(PROJECT_ROOT, "app", "config", "formulas_hash_registry.json")
 SCHEMA_PATH = os.path.join(PROJECT_ROOT, "app", "config", "formula.schema.json")
 SEARCH_INDEX_PATH = os.path.join(CONTENT_DIR, "search_index.json")
+SLUG_SHARD_MAP_PATH = os.path.join(PROJECT_ROOT, "slug_shard_map.json")
 SLUG_REGISTRY_PATH = os.path.join(PROJECT_ROOT, "global_slug_registry.json")
 SEMANTIC_REFS_PATH = os.path.join(PROJECT_ROOT, "app", "config", "ref_data", "semantic_references.json")
 SVG_CACHE_PATH = os.path.join(PROJECT_ROOT, "svg_cache.json")
+GRAPH_JSON_PATH = os.path.join(PROJECT_ROOT, "app", "config", "formula_derivation_graph.json")
+GRAPH_GZ_PATH = os.path.join(PROJECT_ROOT, "app", "config", "formula_derivation_graph.json.gz")
+
+TECH_TERMS = [
+    "manifold", "operator", "unitary", "tensor", "symmetry", "conservation",
+    "variational", "hamiltonian", "lagrangian", "eigenvalue", "generator",
+]
 
 MAX_RECOMMENDED_BATCH = 20
 MAX_PARENT_CHILDREN = 25
@@ -629,11 +637,20 @@ def validate_manifest(
             all_tex_to_norm.add(eq)
 
     subtopic_math_map: Dict[str, List[str]] = {}
+    incoming_math_map: Dict[str, List[str]] = {}
     for slug, sdata in subtopics.items():
         content = sdata.get("content", "")
         exprs = [m.strip() for m in INLINE_MATH_RE.findall(content)] + [m.strip() for m in DISPLAY_MATH_RE.findall(content)]
         subtopic_math_map[slug] = exprs
         for ex in exprs:
+            all_tex_to_norm.add(ex)
+        inc_exprs: List[str] = []
+        for inc in sdata.get("incoming_links", []):
+            sent = inc.get("sentence", "")
+            inc_exprs.extend([m.strip() for m in INLINE_MATH_RE.findall(sent)])
+            inc_exprs.extend([m.strip() for m in DISPLAY_MATH_RE.findall(sent)])
+        incoming_math_map[slug] = inc_exprs
+        for ex in inc_exprs:
             all_tex_to_norm.add(ex)
         hero_eq = (sdata.get("hero_equation") or "").strip()
         if hero_eq:
@@ -758,8 +775,6 @@ def validate_manifest(
             sent = inc.get("sentence", "")
             if src not in existing_slugs:
                 errors.append(f"[{slug}] incoming_link from unknown slug '{src}'.")
-            elif existing_slugs[src] != domain:
-                warnings.append(f"[{slug}] incoming_link from '{src}' is in another domain ('{existing_slugs[src]}'); expand_hub updates '{domain}.json' only.")
             if f'/physics/subtopic/{slug}"' not in sent:
                 errors.append(f"[{slug}] incoming_link sentence for '{src}' does not link to /physics/subtopic/{slug}.")
 
@@ -770,11 +785,12 @@ def validate_manifest(
             if not cit.get("title") or not cit.get("authors") or not (cit.get("url") or cit.get("doi")):
                 errors.append(f"[{slug}] Citation #{ci+1} missing required title/authors/url.")
 
-        # SVG Hygiene & Zero-Undefined-Click Gate
+        # SVG Hygiene & Zero-Undefined-Click Gate (covers both article content and incoming_links sentences)
         undef_clickable: List[str] = []
         short_violations: List[str] = []
         unbalanced: List[str] = []
-        for ex in dict.fromkeys(subtopic_math_map[slug]):
+        combined_math_tokens = list(subtopic_math_map[slug]) + list(incoming_math_map.get(slug, []))
+        for ex in dict.fromkeys(combined_math_tokens):
             if ex.count("{") != ex.count("}"):
                 unbalanced.append(ex)
             if ex not in allow_short and (BARE_SHORT_ALNUM_RE.match(ex) or BARE_NUMBER_RE.match(ex)):
@@ -954,6 +970,127 @@ def update_expansion_ledger(
     return len(new_items)
 
 
+def build_search_index_entry(
+    slug: str,
+    sub_record: Dict[str, Any],
+    shard_filename: str,
+    extra_keywords: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Builds a canonical search_index.json entry matching orchestrator.py & PhysicsService.php."""
+    content = sub_record.get("content", "")
+    title = sub_record.get("title", "Untitled")
+
+    content_no_svg = re.sub(r"<svg.*?</svg>", "", content, flags=re.DOTALL)
+    words = len(re.findall(r"\w+", content_no_svg))
+    latex_count = len(re.findall(r"\\\(|\\\[", content)) + content.count("<svg")
+    term_score = sum(1 for term in TECH_TERMS if term in content_no_svg.lower())
+    density_score = (latex_count * 15) + (term_score * 5)
+    is_platinum = 1 if (sub_record.get("standard") == "platinum" or (words >= 500 and density_score >= 60)) else 0
+
+    raw_keywords: Set[str] = set()
+    for b in re.findall(r"<strong>(.*?)</strong>", content):
+        clean_b = re.sub(r"<[^>]+>", "", b).strip().lower()
+        if len(clean_b) > 2:
+            raw_keywords.add(clean_b)
+    for term in TECH_TERMS:
+        if term in content.lower():
+            raw_keywords.add(term)
+    for f_id in sub_record.get("formula_ids", []):
+        clean_fid = re.sub(r"<[^>]+>", "", str(f_id)).replace("-", " ").strip().lower()
+        if len(clean_fid) > 2:
+            raw_keywords.add(clean_fid)
+    for kw in (extra_keywords or []):
+        if isinstance(kw, str):
+            clean_kw = re.sub(r"<[^>]+>", "", kw).strip().lower()
+            if len(clean_kw) > 2:
+                raw_keywords.add(clean_kw)
+
+    final_keywords = sorted(
+        kw for kw in raw_keywords if len(kw) > 2 and not kw.startswith("a href")
+    )
+
+    parents = sub_record.get("parents")
+    if not isinstance(parents, list) or not parents:
+        parents = [shard_filename.replace(".json", "")]
+
+    return {
+        "t": title,
+        "p": parents,
+        "s": shard_filename,
+        "k": final_keywords,
+        "w": density_score,
+        "pl": is_platinum,
+    }
+
+
+def sync_search_index_and_shard_map() -> Tuple[int, int]:
+    """Normalizes split-schema entries in search_index.json to canonical {t, p, s, k, w, pl} and syncs slug_shard_map.json."""
+    sem_refs: Dict[str, Any] = {}
+    if os.path.exists(SEMANTIC_REFS_PATH):
+        with open(SEMANTIC_REFS_PATH, "r", encoding="utf-8") as f:
+            sem_refs = json.load(f)
+
+    existing_sidx: Dict[str, Any] = {}
+    if os.path.exists(SEARCH_INDEX_PATH):
+        with open(SEARCH_INDEX_PATH, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+            if isinstance(loaded, dict):
+                existing_sidx = loaded
+
+    all_domain_files = [f"{d}.json" for d in sorted(VALID_DOMAINS)] + ["legacy-orphans.json"]
+    slug_to_shard_record: Dict[str, Tuple[str, Dict[str, Any]]] = {}
+    shard_map: Dict[str, str] = {}
+
+    for shard_file in all_domain_files:
+        spath = os.path.join(CONTENT_DIR, shard_file)
+        if not os.path.exists(spath):
+            continue
+        with open(spath, "r", encoding="utf-8") as f:
+            sdata = json.load(f)
+        if not isinstance(sdata, dict):
+            continue
+        for slug, rec in sdata.items():
+            if isinstance(rec, dict) and "content" in rec:
+                slug_to_shard_record[slug] = (shard_file, rec)
+                shard_map[slug] = shard_file
+
+    upgraded_count = 0
+    new_sidx: Dict[str, Any] = {}
+
+    # Preserve existing key ordering first, then append any missing slugs deterministically
+    ordered_slugs = [s for s in existing_sidx if s in slug_to_shard_record] + [
+        s for s in sorted(slug_to_shard_record) if s not in existing_sidx
+    ]
+
+    required_canonical_keys = {"t", "p", "s", "k", "w", "pl"}
+    for slug in ordered_slugs:
+        shard_file, rec = slug_to_shard_record[slug]
+        cur = existing_sidx.get(slug)
+        if (
+            isinstance(cur, dict)
+            and required_canonical_keys.issubset(cur.keys())
+            and cur.get("s") == shard_file
+            and "title" not in cur
+            and "snippet" not in cur
+        ):
+            new_sidx[slug] = cur
+        else:
+            extra_kw = sem_refs.get(slug, {}).get("keywords", []) if isinstance(sem_refs.get(slug), dict) else []
+            new_sidx[slug] = build_search_index_entry(slug, rec, shard_file, extra_keywords=extra_kw)
+            upgraded_count += 1
+
+    with open(SEARCH_INDEX_PATH, "w", encoding="utf-8") as f:
+        json.dump(new_sidx, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    sorted_shard_map = dict(sorted(shard_map.items()))
+    with open(SLUG_SHARD_MAP_PATH, "w", encoding="utf-8") as f:
+        json.dump(sorted_shard_map, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    return upgraded_count, len(new_sidx)
+
+
 def apply_manifest(
     manifest: Dict[str, Any],
     force_large_batch: bool = False,
@@ -986,16 +1123,39 @@ def apply_manifest(
     hub_manifest_path = os.path.join(HUB_MANIFESTS_DIR, f"{domain}.json")
     topic_manifest_path = os.path.join(TOPICS_DIR, f"{domain}.json")
 
+    # Map existing slugs -> domain so cross-domain incoming_links are backed up and written cleanly
+    existing_slug_to_domain: Dict[str, str] = {}
+    for dom_name in sorted(VALID_DOMAINS):
+        dpath = os.path.join(CONTENT_DIR, f"{dom_name}.json")
+        if os.path.exists(dpath):
+            with open(dpath, "r", encoding="utf-8") as f:
+                for eslug in json.load(f):
+                    existing_slug_to_domain[eslug] = dom_name
+
+    cross_domain_Link_targets: Set[str] = set()
+    for sdata in subtopics.values():
+        for inc in sdata.get("incoming_links", []):
+            src_slug = inc.get("from_slug", "")
+            src_dom = existing_slug_to_domain.get(src_slug)
+            if src_dom and src_dom != domain:
+                cross_domain_Link_targets.add(src_dom)
+
     # Collect every file we will touch for transactional rollback
     touched_files: Set[str] = {
         domain_content_path,
         hub_manifest_path,
         topic_manifest_path,
         LATEX_INDEX_PATH,
+        HASH_REGISTRY_PATH,
         SEARCH_INDEX_PATH,
+        SLUG_SHARD_MAP_PATH,
         SLUG_REGISTRY_PATH,
         SEMANTIC_REFS_PATH,
+        GRAPH_JSON_PATH,
+        GRAPH_GZ_PATH,
     }
+    for xdom in cross_domain_Link_targets:
+        touched_files.add(os.path.join(CONTENT_DIR, f"{xdom}.json"))
     if ledger_path:
         touched_files.add(ledger_path)
     for fobj in formulas:
@@ -1012,13 +1172,17 @@ def apply_manifest(
             backups[path] = None
 
     try:
-        # 1. Render all MathJax SVGs in chunks
+        # 1. Render all MathJax SVGs in chunks (including incoming_links sentences!)
         all_exprs: List[str] = []
         for sdata in subtopics.values():
             c = sdata["content"]
             all_exprs.extend([m.strip() for m in INLINE_MATH_RE.findall(c)])
             all_exprs.extend([m.strip() for m in DISPLAY_MATH_RE.findall(c)])
             all_exprs.append(sdata["hero_equation"].strip())
+            for inc in sdata.get("incoming_links", []):
+                sent = inc.get("sentence", "")
+                all_exprs.extend([m.strip() for m in INLINE_MATH_RE.findall(sent)])
+                all_exprs.extend([m.strip() for m in DISPLAY_MATH_RE.findall(sent)])
         svg_map = render_svgs_chunked(all_exprs)
         print(f"[1/6] Rendered/cached {len(svg_map)} unique MathJax SVGs.")
 
@@ -1079,9 +1243,13 @@ def apply_manifest(
             f.write("\n")
         print(f"[2/6] Wrote {len(formulas)} formulas to {len(shard_cache)} nested shards ({stamped_count} SymPy CAS-stamped) & updated 1-to-1 latex index.")
 
-        # 3. Compile subtopics + weave incoming links into domain shard
+        # 3. Compile subtopics + weave incoming links across domain & cross-domain shards
         with open(domain_content_path, "r", encoding="utf-8") as f:
             domain_data = json.load(f)
+
+        cross_domain_shards: Dict[str, Dict[str, Any]] = {}
+        modified_cross_domains: Set[str] = set()
+        modified_incoming_slugs: Set[str] = set()
 
         for slug, sdata in subtopics.items():
             compiled_html = INLINE_MATH_RE.sub(lambda m: svg_map[m.group(1).strip()], sdata["content"])
@@ -1113,20 +1281,43 @@ def apply_manifest(
                 },
             }
 
-            # Weave incoming links idempotently
+            # Weave incoming links idempotently (with MathJax compiled to SVG, across same or cross-domain shards)
             for inc in sdata.get("incoming_links", []):
                 src_slug = inc["from_slug"]
-                sentence = inc["sentence"]
+                raw_sentence = inc["sentence"]
+                compiled_sentence = INLINE_MATH_RE.sub(lambda m: svg_map[m.group(1).strip()], raw_sentence)
+                compiled_sentence = DISPLAY_MATH_RE.sub(lambda m: svg_map[m.group(1).strip()], compiled_sentence)
+
                 if src_slug in domain_data:
                     src_html = domain_data[src_slug]["content"]
                     if f'/physics/subtopic/{slug}"' not in src_html:
                         close_idx = src_html.rfind("</p>")
                         if close_idx != -1:
-                            domain_data[src_slug]["content"] = src_html[:close_idx] + sentence + src_html[close_idx:]
+                            domain_data[src_slug]["content"] = src_html[:close_idx] + compiled_sentence + src_html[close_idx:]
+                            modified_incoming_slugs.add(src_slug)
+                else:
+                    src_dom = existing_slug_to_domain.get(src_slug)
+                    if src_dom and src_dom != domain:
+                        if src_dom not in cross_domain_shards:
+                            with open(os.path.join(CONTENT_DIR, f"{src_dom}.json"), "r", encoding="utf-8") as xf:
+                                cross_domain_shards[src_dom] = json.load(xf)
+                        xshard = cross_domain_shards[src_dom]
+                        if src_slug in xshard:
+                            src_html = xshard[src_slug]["content"]
+                            if f'/physics/subtopic/{slug}"' not in src_html:
+                                close_idx = src_html.rfind("</p>")
+                                if close_idx != -1:
+                                    xshard[src_slug]["content"] = src_html[:close_idx] + compiled_sentence + src_html[close_idx:]
+                                    modified_cross_domains.add(src_dom)
+                                    modified_incoming_slugs.add(src_slug)
 
         with open(domain_content_path, "w", encoding="utf-8") as f:
             json.dump(domain_data, f, indent=2, ensure_ascii=False)
-        print(f"[3/6] Compiled {len(subtopics)} subtopics & wove incoming links into {domain}.json.")
+        for xdom in sorted(modified_cross_domains):
+            with open(os.path.join(CONTENT_DIR, f"{xdom}.json"), "w", encoding="utf-8") as xf:
+                json.dump(cross_domain_shards[xdom], xf, indent=2, ensure_ascii=False)
+        xnote = f" (+{len(modified_cross_domains)} cross-domain shard(s))" if modified_cross_domains else ""
+        print(f"[3/6] Compiled {len(subtopics)} subtopics & wove incoming links into {domain}.json{xnote}.")
 
         # 4. Sync Pillars (if specified), Slug Registry, Semantic References, and Search Index
         if manifest.get("pillar") or manifest.get("append_to_pillar"):
@@ -1182,25 +1373,30 @@ def apply_manifest(
 
         with open(SEARCH_INDEX_PATH, "r", encoding="utf-8") as f:
             sidx = json.load(f)
-        if isinstance(sidx, list):
-            sidx_map = {item["slug"]: item for item in sidx if isinstance(item, dict) and "slug" in item}
+        shard_filename = f"{domain}.json"
+        if isinstance(sidx, dict):
             for slug, sdata in subtopics.items():
-                sidx_map[slug] = {
-                    "slug": slug,
-                    "title": sdata["title"],
-                    "category": domain,
-                    "snippet": domain_data[slug]["snippet"],
-                }
-            sidx = list(sidx_map.values())
-        elif isinstance(sidx, dict):
-            for slug, sdata in subtopics.items():
-                sidx[slug] = {
-                    "title": sdata["title"],
-                    "category": domain,
-                    "snippet": domain_data[slug]["snippet"],
-                }
+                sidx[slug] = build_search_index_entry(
+                    slug=slug,
+                    sub_record=domain_data[slug],
+                    shard_filename=shard_filename,
+                    extra_keywords=sdata.get("keywords", []),
+                )
         with open(SEARCH_INDEX_PATH, "w", encoding="utf-8") as f:
             json.dump(sidx, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+
+        smap: Dict[str, str] = {}
+        if os.path.exists(SLUG_SHARD_MAP_PATH):
+            with open(SLUG_SHARD_MAP_PATH, "r", encoding="utf-8") as f:
+                loaded_smap = json.load(f)
+                if isinstance(loaded_smap, dict):
+                    smap = loaded_smap
+        for slug in subtopics:
+            smap[slug] = shard_filename
+        with open(SLUG_SHARD_MAP_PATH, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(smap.items())), f, indent=2, ensure_ascii=False)
+            f.write("\n")
         if ledger_path:
             added_rows = update_expansion_ledger(
                 ledger_path=ledger_path,
@@ -1218,7 +1414,7 @@ def apply_manifest(
         subprocess.run(["bash", os.path.join(PROJECT_ROOT, "scripts", "assess"), "--heal"], cwd=PROJECT_ROOT, check=True)
 
         cache_targets = [os.path.join(PROJECT_ROOT, "public", "cache", "topic", f"{domain}.html")]
-        for slug in subtopics:
+        for slug in set(subtopics.keys()) | modified_incoming_slugs:
             cache_targets.append(os.path.join(PROJECT_ROOT, "public", "cache", "subtopic", f"{slug}.html"))
         for ct in cache_targets:
             if os.path.exists(ct):
@@ -1261,6 +1457,7 @@ def main() -> None:
     mode.add_argument("--apply", action="store_true", help="Validate and atomically apply the expansion batch")
     mode.add_argument("--export-slugs", default=None, help="Comma-separated existing slugs to export into a clean editable LaTeX manifest")
     mode.add_argument("--context", default=None, help="Print existing domain slugs and low-fanout parent formula IDs for authoring")
+    mode.add_argument("--sync-search-index", action="store_true", help="Normalize search_index.json to canonical {t,p,s,k,w,pl} schema and sync slug_shard_map.json")
     parser.add_argument("--out", default=None, help="Output JSON path for --export-slugs")
     parser.add_argument("--force-large-batch", action="store_true", help=f"Allow batches larger than {MAX_RECOMMENDED_BATCH} subtopics")
     parser.add_argument("--update-existing", action="store_true", help="Allow updating already-existing subtopics/formulas (idempotent re-apply)")
@@ -1269,6 +1466,11 @@ def main() -> None:
     parser.add_argument("--no-ledger", action="store_true", help="Skip updating any expansion ledger even if 'ledger_path' is set in manifest")
     parser.add_argument("--strict-cas", action="store_true", help="Promote clean scalar SymPy CAS INHOMOGENEOUS mismatches from [WARN] to hard [FAIL]")
     args = parser.parse_args()
+
+    if args.sync_search_index:
+        upgraded, total = sync_search_index_and_shard_map()
+        print(f"Synchronized search_index.json and slug_shard_map.json ({upgraded} entries normalized across {total} total subtopics).")
+        sys.exit(0)
 
     if args.context:
         print_domain_context(args.context.strip())

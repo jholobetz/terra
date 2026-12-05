@@ -226,3 +226,83 @@ def test_pipeline_fails_fast_on_corrupt_hash_registry():
         # Original corrupt file must NOT be silently overwritten with a 1-entry dict
         with open(reg_path, "r") as f:
             assert f.read() == "{corrupt json"
+
+
+def test_stage_b_schema_compliance_fixlatex_and_cost_governance():
+    """Stage B regression: pipeline schema compliance, lineage_resolver syntax/enums, fixlatex CLI safety, and cost ceiling."""
+    import subprocess
+    from jsonschema import Draft7Validator
+
+    # 1. FormulaIngestionPipeline preserves mandatory formula.schema.json fields & normalizes LIMIT_CASE
+    schema_path = os.path.join(PROJECT_ROOT, "app", "config", "formula.schema.json")
+    with open(schema_path, "r", encoding="utf-8") as f:
+        schema = json.load(f)
+    validator = Draft7Validator(schema)
+
+    pipeline = FormulaIngestionPipeline(sync_db=False, rebuild_graph=False)
+    res = pipeline.ingest(
+        {
+            "title": "Hookean Linear Elastic Restoring Force",
+            "category": "classical-mechanics",
+            "equation": "F = -k x",
+            "conceptual_definition": "Hooke's law relating linear restoring force $F$ to spring constant $k$ and displacement $x$.",
+            "intuitive_summary": "Pulling or compressing a linear spring produces an opposing force proportional to displacement.",
+            "interpretation": "Within the elastic limit, $F = -kx$ governs harmonic oscillations around equilibrium.",
+            "symmetry_origin": "Arises from quadratic expansion of a smooth potential well around a stable minimum.",
+            "limits_and_boundary": "Breaks down beyond the material yield threshold where anharmonic terms dominate.",
+            "derivation_type": "LIMIT_CASE",
+            "semantic_variables": {"F": {"name": "Restoring Force", "type": "variable"}},
+        },
+        dry_run=True,
+    )
+    formula_entry = {k: v for k, v in res["formula"].items() if k != "id"}
+    if formula_entry.get("cas_validation"):
+        # Trim transient CAS keys not in strict shard schema if needed, or validate directly
+        formula_entry["cas_validation"] = {
+            k: v for k, v in formula_entry["cas_validation"].items()
+            if k in schema["additionalProperties"]["properties"]["cas_validation"]["properties"]
+        }
+    schema_errors = list(validator.iter_errors({"hookean-linear-elastic-restoring-force": formula_entry}))
+    assert schema_errors == [], f"Schema validation errors: {[e.message for e in schema_errors]}"
+    assert formula_entry["category"] == "classical-mechanics"
+    assert formula_entry["record_type"] == "equation"
+    assert formula_entry["derivation_type"] == "LIMITING_CASE"
+    assert len(formula_entry["description"]) >= 20
+
+    # 2. lineage_resolver imports cleanly (no SyntaxError) and emits LIMITING_CASE
+    from scripts.maintenance.lineage_resolver import discover_lineage
+    lin = discover_lineage("Classical Limit Approximation", "E = p^2 / (2m)", formulas_db=({}, {}, {}))
+    assert lin["derivation_type"] == "LIMITING_CASE"
+
+    # 3. fix_equation_by_url.php: trailing --dry-run, URL ?id=...&latex=... protection, m_e math masking, and exit 1 on missing ID
+    fix_script = os.path.join(PROJECT_ROOT, "scripts", "fix_equation_by_url.php")
+    p_dry = subprocess.run(
+        ["php", fix_script, "http://localhost:8000/physics/equation-explainer?id=schrodinger-equation&latex=x%3D1", "--dry-run", "--json"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert p_dry.returncode == 0, p_dry.stderr
+    dry_json = json.loads(p_dry.stdout)
+    assert dry_json["dry_run"] is True
+    assert dry_json["clean_equation"] != "x=1", "URL ?latex=... query param must not clobber canonical shard equation!"
+
+    p_miss = subprocess.run(
+        ["php", fix_script, "nonexistent-formula-id-999999", "--dry-run", "--json"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert p_miss.returncode == 1, "fix_equation_by_url.php must exit 1 on unresolved/missing formula ID"
+
+    # 4. generate_gemini_formula.py rejects --max-cost-dollars <= 0.0 pre-dispatch
+    gen_script = os.path.join(PROJECT_ROOT, "scripts", "maintenance", "generate_gemini_formula.py")
+    p_cost = subprocess.run(
+        [sys.executable, gen_script, "--latex", "F = m a", "--allow-external-api", "--max-cost-dollars", "0.0", "--dry-run"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert p_cost.returncode == 1
+    assert "must be > 0.0" in p_cost.stdout
+

@@ -126,7 +126,7 @@
 3. Streamline `gqs.py` to `status` + `audit [slug]` (with proper non-zero exit codes), fix `orchestrator.py:1031` to write nested `formulas/[xx]/shard_[xx].json`, and prevent read-only `PhysicsOrchestrator` loads from mutating disk caches.
 4. Archive completed sprint trackers (`docs/carbon_eval.md`, `docs/new_ideas_phase_5.md`, `docs/new_expansion_phase_5.md`) into `archive/` and update `archive/README.md`.
 
-### Stage B — Repair Active Write Funnels, Sync Safety & Index Integrity
+### Stage B — Repair Active Write Funnels, Sync Safety & Index Integrity — ✅ COMPLETED
 1. **`ShardSyncService.php`, `cli_sync.php`, `sync_formulas_to_mariadb.php` & `update_prod.sh`**: Abort formula sync on malformed shard JSON instead of deleting DB rows; reject unknown CLI flags in `cli_sync.php`; exit `1` on `shards_failed > 0`; ensure `update_prod.sh` reloads PHP-FPM/OPcache on partial-failure recovery.
 2. **`fix_equation_by_url.php` (`fixlatex`)**: Parse `--dry-run`, `--hint`, and `--ref-file` across all `$argv` positions; prevent `?id=...&latex=...` from overwriting canonical shard equations; mask `$mathBlocks` prior to symbol regexes; exit non-zero on failure.
 3. **`expand_hub.py` & `search_index.json`**: Normalize all `120` Phase 5 entries in `app/config/content/search_index.json` to canonical `{"t", "p", "s", "k", "w", "pl"}` + sync `slug_shard_map.json`; compile `\( ... \)` inside `incoming_links` sentences to `<svg>`; write cross-domain `incoming_links` across domain shards; include `formulas_hash_registry.json` and graph files in rollback snapshots.

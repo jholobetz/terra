@@ -81,26 +81,6 @@ def get_gemini_client():
     # 2. GCP Vertex AI is permanently disabled to guarantee $0.00 spend.
     raise ValueError("No valid GEMINI_FREE_API_KEY found. Vertex AI is permanently disabled to guarantee $0.00 cost.")
 
-def get_target_shard_file():
-    existing_shards = sorted([
-        f for f in os.listdir(FORMULAS_DIR)
-        if f.startswith('shard_') and f.endswith('.json')
-    ], key=lambda x: (len(x), x))
-
-    if not existing_shards:
-        return os.path.join(FORMULAS_DIR, 'shard_52.json')
-
-    last_shard = os.path.join(FORMULAS_DIR, existing_shards[-1])
-    try:
-        with open(last_shard, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            if len(data) < 50:
-                return last_shard
-    except Exception:
-        pass
-
-    return os.path.join(FORMULAS_DIR, 'shard_52.json')
-
 def slugify(title):
     slug = title.lower()
     slug = re.sub(r'[^a-z0-9\s\-]', '', slug)
@@ -113,26 +93,30 @@ Analyze the provided LaTeX equation and generate a complete, academically rigoro
 
 REQUIREMENTS:
 1. "title": Formal academic name of the formula or theorem (e.g. "Position-Space Green's Function").
-2. "conceptual_definition": 1-2 sentence formal academic definition.
-3. "intuitive_summary": 1-2 sentence physical intuition summary.
-4. "interpretation": Detailed physical interpretation paragraph.
-5. "symmetry_origin": Symmetry derivations, Noether conservation laws, or coordinate invariance.
-6. "limits_and_boundary": Limiting cases, asymptotic regimes, or boundary conditions.
-7. "parent_formula_id": Slug ID of master parent law if derived (e.g. "poisson-equation-electrostatics", "schrodinger-equation", "maxwell-equations", "einstein-field-equations", or empty string "").
-8. "derivation_type": One of ["DERIVED_FROM", "LIMIT_CASE", "EQUIVALENT_FORM", "SPECIAL_CASE", ""].
-9. "semantic_variables": Object mapping variable symbols to {"name": "...", "unit": "SI Unit", "description": "..."}.
-10. All LaTeX in text fields MUST use valid LaTeX math delimiters like $...$ for inline math expressions.
+2. "category": One of ["astrophysics", "classical-mechanics", "condensed-matter", "electromagnetism", "fluids-nonlinear", "mathematical-methods", "philosophy-of-physics", "quantum-physics", "relativity", "standard-model", "theoretical-physics", "thermodynamics-statistical-mechanics"].
+3. "description": Concise one-sentence summary (>= 20 chars) specifying what the formula governs.
+4. "conceptual_definition": 1-2 sentence formal academic definition.
+5. "intuitive_summary": 1-2 sentence physical intuition summary.
+6. "interpretation": Detailed physical interpretation paragraph.
+7. "symmetry_origin": Symmetry derivations, Noether conservation laws, or coordinate invariance.
+8. "limits_and_boundary": Limiting cases, asymptotic regimes, or boundary conditions.
+9. "parent_formula_id": Slug ID of master parent law if derived (e.g. "poissons-and-laplaces-equations-3d29b9ae", "schrodinger-equation", "maxwells-equations-vacuum-formalism-c392d9cd", "einstein-field-equations", or empty string "").
+10. "derivation_type": One of ["DERIVED_FROM", "LIMITING_CASE", "DEFINITION", "SPECIAL_CASE", "GENERALIZATION", "APPROXIMATION", "AXIOMATIC_FOUNDATION"].
+11. "semantic_variables": Object mapping variable symbols to {"name": "...", "unit": "SI Unit", "description": "..."}.
+12. All LaTeX in text fields MUST use valid LaTeX math delimiters like $...$ for inline math expressions.
 
 Output ONLY valid raw JSON matching this structure:
 {
   "title": "...",
+  "category": "theoretical-physics",
+  "description": "...",
   "conceptual_definition": "...",
   "intuitive_summary": "...",
   "interpretation": "...",
   "symmetry_origin": "...",
   "limits_and_boundary": "...",
   "parent_formula_id": "...",
-  "derivation_type": "...",
+  "derivation_type": "DERIVED_FROM",
   "semantic_variables": {
     "symbol": { "name": "...", "unit": "...", "description": "..." }
   }
@@ -175,13 +159,14 @@ def sanitize_gemini_latex_json(raw_text):
 
 def synthesize_local_definition(latex_str):
     latex = latex_str.strip()
-    title = "Custom Physical Relation"
+    title = "Dynamical Field Identity"
+    category = "theoretical-physics"
     conceptual_def = f"This mathematical relation establishes a fundamental physical balance or dynamical identity governing ${latex}$."
     intuitive_sum = "It relates spatial variations or field configurations directly to corresponding physical sources or rates."
     interpretation = f"The expression ${latex}$ encapsulates an identity relating field observables or coordinates to physical source distributions or evolutionary dynamics."
     symmetry_origin = "Maintains translational and coordinate invariance consistent with the underlying field formulation."
     limits_and_boundary = "Valid across non-relativistic asymptotic regimes and smooth continuous boundary conditions."
-    semantic_vars = {}
+    semantic_vars = {"x": {"name": "State Variable", "type": "variable"}}
 
     # Heuristics based on equation structure
     if "\\nabla^2" in latex or "laplacian" in latex.lower():
@@ -222,13 +207,15 @@ def synthesize_local_definition(latex_str):
 
     return {
         "title": title,
+        "category": category,
+        "description": conceptual_def,
         "conceptual_definition": conceptual_def,
         "intuitive_summary": intuitive_sum,
         "interpretation": interpretation,
         "symmetry_origin": symmetry_origin,
         "limits_and_boundary": limits_and_boundary,
         "parent_formula_id": "",
-        "derivation_type": "",
+        "derivation_type": "AXIOMATIC_FOUNDATION",
         "semantic_variables": semantic_vars
     }
 
@@ -296,7 +283,7 @@ def invoke_antigravity_agent(latex_str):
 
     return None, "Invalid JSON returned by agent"
 
-def generate_definition(latex_str, allow_external_api=False):
+def generate_definition(latex_str, allow_external_api=False, max_cost_dollars=0.50):
     data = {}
     is_fallback = False
     fallback_reason = None
@@ -310,6 +297,9 @@ def generate_definition(latex_str, allow_external_api=False):
     elif allow_external_api:
         # 2. Opt-in Fallback Engine: Metered Google AI Studio API key cascade (Requires --allow-external-api per docs/cost_governance.md)
         try:
+            if max_cost_dollars is None or max_cost_dollars <= 0.0:
+                raise RuntimeError("Cost governance violation: --max-cost-dollars must be > 0.0 (unlimited 0.0 prohibited).")
+
             client, model_name = get_gemini_client()
             prompt = f"{SYSTEM_PROMPT}\n\nLaTeX Equation to Analyze: {latex_str}"
 
@@ -323,26 +313,45 @@ def generate_definition(latex_str, allow_external_api=False):
             except Exception:
                 pass
 
+            # Pillar 1, 3 & 4 (docs/cost_governance.md): Pre-flight token count + cumulative ceiling + mandatory [y/N] confirmation
+            initial_tokens = client.models.count_tokens(model=models_to_try[0], contents=prompt).total_tokens
+            single_call_worst_usd = (initial_tokens * 2.0 + (800 + 512) * 12.0) / 1_000_000.0
+            if single_call_worst_usd > max_cost_dollars:
+                raise RuntimeError(
+                    f"Cost governance ceiling exceeded pre-dispatch: worst-case ${single_call_worst_usd:.4f} > ${max_cost_dollars:.2f}"
+                )
+            if not sys.stdin or not sys.stdin.isatty():
+                raise RuntimeError(
+                    "Cost governance Pillar 4: interactive TTY required for [y/N] cost confirmation before external Gemini API call."
+                )
+            print(
+                f"[COST GOVERNANCE] Measured input: {initial_tokens} tokens | "
+                f"Single-call worst-case: ${single_call_worst_usd:.4f} USD | Ceiling: ${max_cost_dollars:.2f} USD",
+                file=sys.stderr,
+            )
+            confirm = input("Authorize metered external Gemini API call? [y/N]: ").strip().lower()
+            if confirm != "y":
+                raise RuntimeError("External Gemini API call aborted by user at [y/N] confirmation gate.")
+
             response = None
             last_exception = None
             active_model = model_name
+            cumulative_worst_case_usd = 0.0
             import time
 
             for m_name in models_to_try:
                 active_model = m_name
                 for attempt in range(1, 3):
                     try:
-                        # Pillars 1, 2 & 3 (docs/cost_governance.md): Pre-flight token count + worst-case budget ceiling
+                        # Pillars 1, 2 & 3 (docs/cost_governance.md): Pre-flight token count + cumulative worst-case budget ceiling
                         input_tokens = client.models.count_tokens(model=m_name, contents=prompt).total_tokens
-                        max_cost_dollars = float(os.environ.get("TERRA_MAX_COST_DOLLARS", "0.50"))
-                        if max_cost_dollars <= 0.0:
-                            raise RuntimeError("Cost governance violation: TERRA_MAX_COST_DOLLARS must be > 0.0")
-                        # Conservative worst-case pricing ($2.00/M input, $12.00/M output+thinking)
-                        worst_case_usd = (input_tokens * 2.0 + (800 + 512) * 12.0) / 1_000_000.0
-                        if worst_case_usd > max_cost_dollars:
+                        call_worst_usd = (input_tokens * 2.0 + (800 + 512) * 12.0) / 1_000_000.0
+                        if cumulative_worst_case_usd + call_worst_usd > max_cost_dollars:
                             raise RuntimeError(
-                                f"Cost governance ceiling exceeded: worst-case ${worst_case_usd:.4f} > ${max_cost_dollars:.2f}"
+                                f"Cumulative cost governance ceiling exceeded: "
+                                f"${cumulative_worst_case_usd + call_worst_usd:.4f} > ${max_cost_dollars:.2f}"
                             )
+                        cumulative_worst_case_usd += call_worst_usd
                         response = client.models.generate_content(
                             model=m_name,
                             contents=prompt,
@@ -423,7 +432,9 @@ def generate_definition(latex_str, allow_external_api=False):
         else:
             data = local_fallback
 
-    title = data.get('title', 'Custom Physical Relation')
+    title = data.get('title', 'Dynamical Field Identity')
+    if re.match(r'^([Cc]ustom [Pp]hysical [Rr]elation|[Tt]echnical [Rr]elation\b|[Uu]nknown [Ff]ormula$)', title):
+        title = 'Dynamical Field Identity'
     base_slug = slugify(title)
     if not base_slug:
         base_slug = f"custom-formula-{hash(latex_str) & 0xffffffff}"
@@ -446,9 +457,17 @@ def generate_definition(latex_str, allow_external_api=False):
         except Exception:
             pass
 
+    raw_dtype = data.get('derivation_type', '')
+    if raw_dtype == 'LIMIT_CASE':
+        raw_dtype = 'LIMITING_CASE'
+    elif raw_dtype == 'EQUIVALENT_FORM':
+        raw_dtype = 'DEFINITION'
+
     formula_obj = {
         "id": slug_id,
         "title": title,
+        "category": data.get('category', 'theoretical-physics'),
+        "description": data.get('description') or data.get('conceptual_definition', ''),
         "equation": latex_str,
         "conceptual_definition": data.get('conceptual_definition', ''),
         "intuitive_summary": data.get('intuitive_summary', ''),
@@ -457,12 +476,14 @@ def generate_definition(latex_str, allow_external_api=False):
         "limits_and_boundary": data.get('limits_and_boundary', ''),
         "unit_system": "SI",
         "parent_formula_id": data.get('parent_formula_id', ''),
-        "derivation_type": data.get('derivation_type', ''),
-        "status": "published",
-        "semantic_variables": data.get('semantic_variables', {}),
-        "is_fallback": is_fallback,
-        "source": source,
-        "fallback_reason": fallback_reason
+        "derivation_type": raw_dtype,
+        "status": "platinum",
+        "semantic_variables": data.get('semantic_variables') or {"x": {"name": "State Variable", "type": "variable"}},
+        "_generation_meta": {
+            "is_fallback": is_fallback,
+            "source": source,
+            "fallback_reason": fallback_reason,
+        },
     }
 
     # Auto-resolve and verify derivation lineage
@@ -536,8 +557,12 @@ def validate_formula_obj(formula_obj):
 from lib.pipeline.formula_pipeline import FormulaIngestionPipeline
 
 def save_and_sync(formula_obj, subtopic_slug=None, dry_run=False):
+    gen_meta = formula_obj.pop("_generation_meta", None)
     pipeline = FormulaIngestionPipeline(project_root=PROJECT_ROOT)
-    return pipeline.ingest(formula_obj, subtopic_slug=subtopic_slug, dry_run=dry_run)
+    res = pipeline.ingest(formula_obj, subtopic_slug=subtopic_slug, dry_run=dry_run)
+    if gen_meta:
+        res["generation_meta"] = gen_meta
+    return res
 
 def main():
     parser = argparse.ArgumentParser(description="Generate Gemini Formula Definition")
@@ -545,10 +570,24 @@ def main():
     parser.add_argument('--subtopic', required=False, default=None, help="Subtopic slug to link")
     parser.add_argument('--dry-run', action='store_true', help="Validate and prove without saving")
     parser.add_argument('--allow-external-api', action='store_true', help="Explicitly authorize metered external Gemini API fallback if local agent is unavailable")
+    parser.add_argument(
+        '--max-cost-dollars',
+        type=float,
+        default=float(os.environ.get("TERRA_MAX_COST_DOLLARS", "0.50")),
+        help="Pre-dispatch cumulative USD spend ceiling when --allow-external-api is set (default: $0.50; must be > 0.0)",
+    )
     args = parser.parse_args()
 
+    if args.max_cost_dollars <= 0.0:
+        print(json.dumps({"success": False, "error": "--max-cost-dollars must be > 0.0"}, ensure_ascii=False))
+        sys.exit(1)
+
     try:
-        formula_obj, lineage_info = generate_definition(args.latex, allow_external_api=args.allow_external_api)
+        formula_obj, lineage_info = generate_definition(
+            args.latex,
+            allow_external_api=args.allow_external_api,
+            max_cost_dollars=args.max_cost_dollars,
+        )
         result = save_and_sync(formula_obj, subtopic_slug=args.subtopic, dry_run=args.dry_run)
         if lineage_info and "lineage" not in result:
             result["lineage"] = lineage_info

@@ -440,5 +440,143 @@ def test_compositional_subscripts_and_shard_mislabel_repairs():
     assert "COMPOSITIONAL_AND_SHARDS_OK" in proc.stdout
 
 
+def test_render_variable_row_dom_presentation_hygiene():
+    """
+    Un-stubbed DOM presentation regression gate for Equation Explainer's Base Variables & Constants:
+    1. Exact left-to-right reading order and 0 duplicate f(x)+f rows on local U(1) gauge transformation
+       (`\\psi(x)`, `x`, `\\psi'(x)`, `e`, `i`, `\\alpha(x)`) and FLRW (`a^2(t)` / `S_k^2(\\chi)`).
+    2. Clean MathJax unit bracing and multiplication formatting (`m^(-3/2)`, `m^3*kg^-1*s^-2`, nested parens, mixed prose).
+    3. Zero unbalanced `$` or `\\(...\\)` delimiters across multi-line `$...$` and stray-`$` descriptions.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+
+    function makeEl(tag) {
+        const attrs = {};
+        const children = [];
+        let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(),
+            className: '',
+            style: {},
+            children,
+            parentNode: null,
+            get innerHTML() {
+                return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML;
+            },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { c.parentNode = el; children.push(c); return c; },
+            replaceChild(n, o) { const i = children.indexOf(o); if (i !== -1) { n.parentNode = el; children[i] = n; } return o; },
+            cloneNode() { const c = makeEl(tag); c.className = el.className; c.innerHTML = _innerHTML; return c; },
+            addEventListener() {},
+            querySelector() { return null; },
+            querySelectorAll() { return []; }
+        };
+        return el;
+    }
+
+    const sandbox = { console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, URL, URLSearchParams };
+    sandbox.window = sandbox;
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
+    sandbox.window.history = { pushState() {} };
+    sandbox.document = {
+        readyState: 'loading', referrer: '', addEventListener: () => {},
+        createElement: makeEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => []
+    };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+
+    vm.createContext(sandbox);
+    for (const f of [
+        'public/js/math_prose_formatter.js',
+        'public/js/explainer_dictionary.js',
+        'public/js/explainer_tokenizer.js',
+        'public/js/equation_explainer.js'
+    ]) {
+        vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    EE.triggerTypeset = () => {};
+
+    const shardEd = JSON.parse(fs.readFileSync('app/config/content/formulas/ed/shard_ed.json', 'utf8'));
+
+    // 1. Local U(1) gauge transformation: exact left-to-right order + 0 duplicate \psi or \alpha rows
+    const gauge = shardEd['local-gauge-transformation-phase-2b3b2266'];
+    EE.symbolsList = makeEl('div');
+    EE.operatorsList = makeEl('div');
+    EE.modifiersList = makeEl('div');
+    EE.operatorsSection = makeEl('div');
+    EE.modifiersSection = makeEl('div');
+    EE.formulaDomain = EE.mapCategoryToDomain(gauge.category);
+    EE.isUmbrellaCategory = true;
+    EE.proseVariableHints = EE.extractProseVariableHints(gauge.interpretation || '');
+    EE.renderElementsBreakdown(gauge.equation, gauge.semantic_variables);
+
+    const gaugeSyms = EE.symbolsList.children.map(r => r.getAttribute('data-symbol'));
+    const expectedOrder = ['\\psi(x)', 'x', "\\psi'(x)", 'e', 'i', '\\alpha(x)'];
+    if (JSON.stringify(gaugeSyms) !== JSON.stringify(expectedOrder)) {
+        throw new Error('Expected exact left-to-right order ' + JSON.stringify(expectedOrder) + ', got ' + JSON.stringify(gaugeSyms));
+    }
+    for (const r of EE.symbolsList.children) {
+        const html = r.innerHTML;
+        if (/\^\(|\^-[0-9]/.test(html)) throw new Error('Unbraced caret unit leaked in row HTML: ' + html);
+        if ((html.replace(/\$\$/g, '').match(/\$/g) || []).length % 2 !== 0) {
+            throw new Error('Unbalanced $ leaked in row HTML: ' + html);
+        }
+    }
+
+    // 2. FLRW metric: a^2(t) and S_k^2(\chi) match a(t) and S_k(\chi) without emitting duplicate bare a or S_k
+    const flrw = shardEd['cosmological-rule-3facc689'];
+    EE.symbolsList = makeEl('div');
+    EE.operatorsList = makeEl('div');
+    EE.modifiersList = makeEl('div');
+    EE.renderElementsBreakdown(flrw.equation, flrw.semantic_variables);
+    const flrwSyms = EE.symbolsList.children.map(r => r.getAttribute('data-symbol'));
+    if (!flrwSyms.includes('a(t)') || flrwSyms.includes('a')) {
+        throw new Error('Expected a(t) without duplicate bare a on FLRW, got: ' + JSON.stringify(flrwSyms));
+    }
+    if (!flrwSyms.includes('S_k(\\chi)') || flrwSyms.includes('S_k')) {
+        throw new Error('Expected S_k(\\chi) without duplicate bare S_k on FLRW, got: ' + JSON.stringify(flrwSyms));
+    }
+
+    // 3. Unit formatter & multi-line/orphan-$ sanitizer assertions
+    if (EE.formatUnitForDisplay('m^(-3/2)') !== '\\(m^{-3/2}\\)') {
+        throw new Error('Unexpected m^(-3/2) unit format: ' + EE.formatUnitForDisplay('m^(-3/2)'));
+    }
+    if (EE.formatUnitForDisplay('m^3*kg^-1*s^-2') !== '\\(m^{3} \\cdot kg^{-1} \\cdot s^{-2}\\)') {
+        throw new Error('Unexpected m^3*kg^-1*s^-2 unit format: ' + EE.formatUnitForDisplay('m^3*kg^-1*s^-2'));
+    }
+    if (EE.formatUnitForDisplay('m^{-3/2} (QM) or GeV^{3/2} (QFT)') !== '\\(m^{-3/2}\\) (QM) or \\(GeV^{3/2}\\) (QFT)') {
+        throw new Error('Unexpected mixed QM/QFT unit format: ' + EE.formatUnitForDisplay('m^{-3/2} (QM) or GeV^{3/2} (QFT)'));
+    }
+    const multiLineDesc = EE.wrapTextMathDelimiters('Phase factor $\\alpha(x)\n+ \\beta(x)$ and stray $2\\pi f.');
+    if (multiLineDesc.includes('$')) {
+        throw new Error('Expected 0 raw $ after multi-line + stray-$ sanitization, got: ' + multiLineDesc);
+    }
+    console.log('DOM_PRESENTATION_OK');
+    """
+
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Node DOM presentation test failed: {proc.stderr}\n{proc.stdout}"
+    assert "DOM_PRESENTATION_OK" in proc.stdout
+
+
+
 
 

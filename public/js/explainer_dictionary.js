@@ -1107,6 +1107,8 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Weak Hypercharge / Spherical Harmonic', type: 'variable', unit: 'dimensionless', desc: 'Generator Y of U(1)_Y weak hypercharge or spherical harmonic Y_l^m(θ, φ).', domain: 'quantum_mechanics' },
                 { name: 'Helium Mass Fraction / Daughter Nucleus', type: 'variable', unit: 'dimensionless', desc: 'Astrophysical helium mass fraction Y or daughter nuclide in nuclear transmutation.', domain: 'astrophysics' },
+                { name: 'Coupled Random Variable / Observable', type: 'variable', unit: 'varies', desc: 'Secondary random variable or macroscopic thermodynamic observable Y in joint ensembles.', domain: 'thermodynamics' },
+                { name: 'Target Explanandum / Proposition', type: 'variable', unit: 'dimensionless', desc: 'Target proposition, phenomenon, or theoretical statement Y in formal explanation chains.', domain: 'philosophy_of_physics' },
                 { name: 'Spherical Harmonic / Bessel Function', type: 'variable', unit: 'dimensionless', desc: 'Angular eigenfunction Y_l^m(θ, φ) or Neumann function Y_n(x).', domain: 'mathematics' }
             ]
         },
@@ -1223,7 +1225,9 @@ const ExplainerDictionary = {
                 { name: 'Radiation Frequency / Stoichiometric Coefficient', type: 'variable', unit: 'Hz or dimensionless', desc: 'Thermal radiation mode frequency (hν) or stoichiometric reaction number.', domain: 'thermodynamics' },
                 { name: 'Photon Frequency', type: 'variable', unit: 'Hz', desc: 'Monochromatic radiation frequency entering radiative transfer and Doppler shifts.', domain: 'astrophysics' },
                 { name: 'Photon Frequency / Spacetime Index', type: 'variable', unit: 'Hz or modifier', desc: 'Signal frequency in gravitational redshift Δν/ν or Lorentz tensor index.', domain: 'relativity' },
-                { name: 'Filling Factor / Critical Exponent', type: 'variable', unit: 'dimensionless', desc: 'Landau-level filling fraction ν = nh/(eB) or correlation-length critical exponent.', domain: 'condensed_matter' }
+                { name: 'Electromagnetic Wave Frequency', type: 'variable', unit: 'Hz', desc: 'Oscillation frequency ν = ω/(2π) of an electromagnetic field or optical gain transition.', domain: 'electromagnetism' },
+                { name: 'Filling Factor / Critical Exponent', type: 'variable', unit: 'dimensionless', desc: 'Landau-level filling fraction ν = nh/(eB) or correlation-length critical exponent.', domain: 'condensed_matter' },
+                { name: 'Frequency / Degree-of-Freedom Parameter', type: 'variable', unit: 'varies', desc: 'Continuous frequency parameter, Bessel order, or statistical degrees-of-freedom index ν.', domain: 'mathematics' }
             ]
         },
         '\\xi': { name: 'Dimensionless Variable / Partition Function', type: 'variable', unit: 'dimensionless', desc: 'General scaled displacement, or grand canonical partition function.' },

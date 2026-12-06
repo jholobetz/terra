@@ -1180,8 +1180,10 @@ const ExplainerTokenizer = {
 
         // Priority 1: Match against officialVariables from formula database (boundary-aware so single letters never match inside \Phi, \cdot, \text{...})
         const matchedCompoundTextKeys = [];
+        const matchedFunctionReplacements = [];
         if (officialVariables && typeof officialVariables === 'object') {
-            const strippedForSingleCharCheck = latex
+            let remainingOfficialLatex = latex;
+            const makeSingleCharCheckStr = (src) => src
                 .replace(/\\(?:text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
                 .replace(/\\(?:mathrm|mathsf)\{[a-zA-Z\s\-\.]{2,}\}/g, ' ')
                 .replace(/\b(?:True|False|Outcome|Area|Vol|Max|Min|Ret|Adv|GHZ)\b/g, ' ')
@@ -1191,19 +1193,44 @@ const ExplainerTokenizer = {
             sortedOfficialKeys.forEach(key => {
                 if (!key || consumedSubtokens.has(key) || consumedSubtokens.has(key.replace(/^\\/, ''))) return;
                 let present = false;
-                if (/^[a-zA-Z]$/.test(key)) {
-                    present = strippedForSingleCharCheck.includes(key);
-                } else if (/^\\[a-zA-Z]+$/.test(key)) {
-                    const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                    present = new RegExp(escaped + '(?![a-zA-Z])').test(latex);
-                } else {
-                    const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                    present = new RegExp(escaped).test(latex);
+                let matchedFnRegex = null;
+                let matchedFnArgs = null;
+
+                const fnKeyMatch = key.match(/^(.+?)\s*\(([^()]+)\)$/);
+                if (fnKeyMatch && !/^(?:\\(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|ln|log|exp|lim|min|max|sup|inf))$/.test(fnKeyMatch[1].trim())) {
+                    const rawHead = fnKeyMatch[1].trim();
+                    const rawArgs = fnKeyMatch[2].trim();
+                    const escHead = rawHead.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                    const escArgs = rawArgs.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/\s+/g, '\\s*');
+                    const leftBound = /^[a-zA-Z]/.test(rawHead) ? '(?<![a-zA-Z\\\\])' : '';
+                    matchedFnRegex = new RegExp(
+                        leftBound + escHead + '(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9\\\\*+\\-]+))?\\s*(?:\\\\left)?\\(\\s*' + escArgs + '\\s*(?:\\\\right)?\\)'
+                    );
+                    matchedFnArgs = rawArgs;
+                    present = matchedFnRegex.test(remainingOfficialLatex);
                 }
+
+                if (!present) {
+                    if (/^[a-zA-Z]$/.test(key)) {
+                        present = makeSingleCharCheckStr(remainingOfficialLatex).includes(key);
+                    } else if (/^\\[a-zA-Z]+$/.test(key)) {
+                        const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                        present = new RegExp(escaped + '(?![a-zA-Z])').test(remainingOfficialLatex);
+                    } else {
+                        const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                        present = new RegExp(escaped).test(remainingOfficialLatex);
+                    }
+                }
+
                 if (present) {
                     const offObj = officialVariables[key];
                     const type = (offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || key.startsWith('\\hat') || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable');
                     addToken(key, type);
+                    if (matchedFnRegex) {
+                        const globalFnRegex = new RegExp(matchedFnRegex.source, 'g');
+                        remainingOfficialLatex = remainingOfficialLatex.replace(globalFnRegex, ` (${matchedFnArgs}) `);
+                        matchedFunctionReplacements.push({ regex: globalFnRegex, args: matchedFnArgs });
+                    }
                     if (/\\(?:text|mathrm|mathsf|textbf|textrm)\{/.test(key)) {
                         matchedCompoundTextKeys.push(key);
                     }
@@ -1211,7 +1238,7 @@ const ExplainerTokenizer = {
                     const styleOnlyMatch = key.match(/^\\(?:mathbf|boldsymbol|vec|hat)\{([a-zA-Z]|\\[a-zA-Z]+)\}$/);
                     if (styleOnlyMatch) {
                         const innerSym = styleOnlyMatch[1];
-                        const withoutStyled = latex.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), ' ');
+                        const withoutStyled = remainingOfficialLatex.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), ' ');
                         if (!this.latexContainsSymbol(withoutStyled, innerSym)) {
                             const cleanInner = innerSym.replace(/^\\/, '');
                             consumedSubtokens.add(cleanInner);
@@ -1260,6 +1287,9 @@ const ExplainerTokenizer = {
         }
 
         let text = latex.trim();
+        for (const fnRep of matchedFunctionReplacements) {
+            text = text.replace(fnRep.regex, ` (${fnRep.args}) `);
+        }
         for (const tKey of matchedCompoundTextKeys) {
             const esc = tKey.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             text = text.replace(new RegExp(esc, 'g'), ' ');
@@ -1649,15 +1679,13 @@ const ExplainerTokenizer = {
             }
         }
 
-        const getCleanSearchString = (str) => {
-            let clean = str;
-            clean = clean.replace(/\\(text|mathrm|mathsf)\{([^\}]+)\}/g, match => ' '.repeat(match.length));
-            const structuralRegex = /\\(frac|left|right|sqrt|cdot|times|div|iff|implies|impliedby|forall|exists|nexists|in|notin|ni|subset|subseteq|supset|supseteq|cap|cup|setminus|emptyset|vdash|dashv|models|vDash|Vdash|nVdash|nvdash|Rightarrow|Leftarrow|Leftrightarrow|rightarrow|leftarrow|leftrightarrow|to|mapsto|land|lor|neg|lnot|top|bot|approx|equiv|sim|simeq|cong|propto|asymp|doteq|ge|le|geq|leq|ne|neq|ll|gg|pm|mp|colon|quad|qquad|dots|cdots|ldots|circ|bullet|ast|star|boldsymbol|mathbf|mathsf|mathrm|text|mathcal|vec|hat|bar|tilde|dot|ddot|underline|class|cssId|style|href|color)\b/g;
-            clean = clean.replace(structuralRegex, match => ' '.repeat(match.length));
-            clean = clean.replace(/_\{[a-zA-Z]{3,\}\}/g, match => ' '.repeat(match.length));
-            clean = clean.replace(/_[a-zA-Z]{3,}/g, match => ' '.repeat(match.length));
-            return clean;
-        };
+        // Build equal-length masked search strings so non-backslash tokens (e.g. i, x, e, Re) never match inside \psi, \alpha, \frac, or \text{...}
+        const latexMaskedProse = latex
+            .replace(/\\(?:text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, match => ' '.repeat(match.length))
+            .replace(/\\(?:mathrm|mathsf)\{[a-zA-Z\s\-\.]{3,}\}/g, match => ' '.repeat(match.length))
+            .replace(/_\{[a-zA-Z]{3,}\}/g, match => ' '.repeat(match.length))
+            .replace(/_[a-zA-Z]{3,}/g, match => ' '.repeat(match.length));
+        const plainNonCmdSearch = latexMaskedProse.replace(/\\[a-zA-Z]+/g, match => ' '.repeat(match.length));
 
         const cleanStylesForSorting = (str) => {
             let res = str;
@@ -1674,34 +1702,85 @@ const ExplainerTokenizer = {
             return res;
         };
 
-        const cleanSearch = getCleanSearchString(latex);
         const cleanLatex = cleanStylesForSorting(latex);
 
-        found.sort((a, b) => {
-            let indexA = -1;
-            if (a.type === 'modifier') {
-                const escaped = a.symbol.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                const regex = new RegExp('([_^]\\{?\\s*|\\\\text\\{\\s*)' + escaped);
-                const match = latex.match(regex);
-                indexA = match ? match.index : latex.indexOf(a.symbol);
-            } else {
-                const hasStructuralA = /\\(frac|mathbf|mathrm|text|vec|hat|bar|tilde|dot|ddot|underline)/.test(a.symbol);
-                indexA = hasStructuralA ? cleanLatex.indexOf(a.symbol) : cleanSearch.indexOf(a.symbol);
+        const getTokenFirstIndex = (tok) => {
+            const sym = tok.symbol;
+            const escaped = sym.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+            if (tok.type === 'modifier') {
+                const trail = /[a-zA-Z]$/.test(sym) ? '(?![a-zA-Z])' : '';
+                const modMatch = latex.match(new RegExp('([_^]\\{?\\s*|\\\\text\\{\\s*)' + escaped + trail));
+                if (modMatch) return modMatch.index;
+                const plainModIdx = sym.startsWith('\\') ? latex.indexOf(sym) : plainNonCmdSearch.indexOf(sym);
+                return plainModIdx !== -1 ? plainModIdx : 999999;
             }
-            
-            let indexB = -1;
-            if (b.type === 'modifier') {
-                const escaped = b.symbol.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                const regex = new RegExp('([_^]\\{?\\s*|\\\\text\\{\\s*)' + escaped);
-                const match = latex.match(regex);
-                indexB = match ? match.index : latex.indexOf(b.symbol);
-            } else {
-                const hasStructuralB = /\\(frac|mathbf|mathrm|text|vec|hat|bar|tilde|dot|ddot|underline)/.test(b.symbol);
-                indexB = hasStructuralB ? cleanLatex.indexOf(b.symbol) : cleanSearch.indexOf(b.symbol);
+
+            // Function-form symbols (e.g. \psi(x), \psi'(x), a(t), S_k(\chi), \boldsymbol{\Omega}_{\pm}(\mathbf{q}))
+            const fnSymMatch = sym.match(/^(.+?)\s*\(([^()]+)\)$/);
+            if (fnSymMatch) {
+                const rawHead = fnSymMatch[1].trim();
+                const rawArgs = fnSymMatch[2].trim();
+                const escHead = rawHead.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const escArgs = rawArgs.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/\s+/g, '\\s*');
+                const leftBound = /^[a-zA-Z]/.test(rawHead) ? '(?<![a-zA-Z\\\\])' : '';
+                const fnMatch = latexMaskedProse.match(
+                    new RegExp(leftBound + escHead + '(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9\\\\*+\\-]+))?\\s*(?:\\\\left)?\\(\\s*' + escArgs + '\\s*(?:\\\\right)?\\)')
+                );
+                if (fnMatch) return fnMatch.index;
             }
-            
-            return indexA - indexB;
-        });
+
+            // Pure non-backslash identifiers (single letters like i, x, e or 2-letter dimensionless groups like Re, Ma)
+            if (/^[a-zA-Z0-9']+$/.test(sym)) {
+                const wordMatch = plainNonCmdSearch.match(new RegExp('(?<![a-zA-Z])' + escaped + '(?![a-zA-Z])'));
+                if (wordMatch) return wordMatch.index;
+                const fallbackIdx = plainNonCmdSearch.indexOf(sym);
+                return fallbackIdx !== -1 ? fallbackIdx : 999999;
+            }
+
+            // Non-backslash subscripted/superscripted tokens (e.g. k_B, r_s, v_F, V_{ud})
+            if (!sym.includes('\\')) {
+                const directMatch = plainNonCmdSearch.match(new RegExp('(?<![a-zA-Z])' + escaped + '(?![a-zA-Z])'));
+                if (directMatch) return directMatch.index;
+                const subParts = sym.match(/^([a-zA-Z])_\{?([a-zA-Z0-9]+)\}?$/);
+                if (subParts) {
+                    const braceTolerant = latexMaskedProse.match(
+                        new RegExp('(?<![a-zA-Z\\\\])' + subParts[1] + '(?:\\})?_\\{?' + subParts[2] + '\\}?(?![a-zA-Z])')
+                    );
+                    if (braceTolerant) return braceTolerant.index;
+                }
+                const cleanIdx = cleanLatex.indexOf(sym);
+                return cleanIdx !== -1 ? cleanIdx : 999999;
+            }
+
+            // Backslash commands, Greek symbols, derivatives, and tensors (\psi, \alpha, \to, \hbar, \frac{dx}{dt}, g_{\mu\nu})
+            const cmdTrail = /[a-zA-Z]$/.test(sym) ? '(?![a-zA-Z])' : '';
+            const directCmdMatch = latex.match(new RegExp(escaped + cmdTrail));
+            if (directCmdMatch) return directCmdMatch.index;
+
+            // Brace-tolerant lookup for normalized constants/subscripts (e.g. \epsilon_0 matching \epsilon_{0})
+            const cmdSubParts = sym.match(/^(\\[a-zA-Z]+)_\{?([a-zA-Z0-9\\]+)\}?$/);
+            if (cmdSubParts) {
+                const escBase = cmdSubParts[1].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const escSub = cmdSubParts[2].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const btMatch = latex.match(new RegExp(escBase + '(?:\\})?_\\{?\\s*' + escSub + '\\s*\\}?'));
+                if (btMatch) return btMatch.index;
+            }
+
+            // Canonicalized tensor heads (e.g. g_{\alpha\beta} -> g_{\mu\nu}, \Gamma^\mu_{\alpha\beta} -> \Gamma^\lambda_{\mu\nu})
+            const tensorHeadMatch = sym.match(/^(\\[a-zA-Z]+|[A-Za-z])([_^])/);
+            if (tensorHeadMatch) {
+                const escTHead = tensorHeadMatch[1].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const escTOp = tensorHeadMatch[2].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                const tMatch = latex.match(new RegExp((/^[A-Za-z]$/.test(tensorHeadMatch[1]) ? '(?<![a-zA-Z\\\\])' : '') + escTHead + escTOp));
+                if (tMatch) return tMatch.index;
+            }
+
+            const cleanIdx = cleanLatex.indexOf(sym);
+            return cleanIdx !== -1 ? cleanIdx : 999999;
+        };
+
+        found.sort((a, b) => getTokenFirstIndex(a) - getTokenFirstIndex(b));
 
         return found;
     },
@@ -1846,6 +1925,7 @@ const ExplainerTokenizer = {
         tempText = tempText.replace(/\\\([\s\S]*?\\\)/g, protect);
         tempText = tempText.replace(/\$\$[\s\S]*?\$\$/g, protect);
         tempText = tempText.replace(/\$([^\$\n]+?)\$/g, protect);
+        tempText = tempText.replace(/\$([^\$]+?)\$/g, (m, inner) => protect(`$${inner.replace(/\s*\n\s*/g, ' ')}$`));
 
         tempText = tempText.replace(/([A-Za-z\u0370-\u03FF]+)\s*=\s*(\\[a-zA-Z]+(?:\{[^{}]*\}|\([^)]*\)|\[[^\]]*\]|[a-zA-Z0-9_\^\/\*\+\-])+)/g, (match, lhs, rhs) => {
             if (match.includes('\uE000')) return match;
@@ -1935,6 +2015,9 @@ const ExplainerTokenizer = {
             p = p.replace(/</g, '&lt;').replace(/>/g, '&gt;');
             tempText = tempText.replace(`\uE000MATH_${i}\uE000`, () => p);
         }
+
+        // Strip any residual unmatched single '$' so MathJax never suffers cross-element delimiter corruption
+        tempText = tempText.replace(/(?<!\$)\$(?!\$)/g, '');
 
         return tempText;
     },

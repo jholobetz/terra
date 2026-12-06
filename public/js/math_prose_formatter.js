@@ -65,6 +65,7 @@
         tempText = tempText.replace(/\\\([\s\S]*?\\\)/g, protect);
         tempText = tempText.replace(/\$\$[\s\S]*?\$\$/g, protect);
         tempText = tempText.replace(/\$([^\$\n]+?)\$/g, protect);
+        tempText = tempText.replace(/\$([^\$]+?)\$/g, (m, inner) => protect(`$${inner.replace(/\s*\n\s*/g, ' ')}$`));
 
         // 2. Fix un-delimited equation patterns like "Γ = \frac..." or "var = \frac..."
         tempText = tempText.replace(/([A-Za-z\u0370-\u03FF]+)\s*=\s*(\\[a-zA-Z]+(?:\{[^{}]*\}|\([^)]*\)|\[[^\]]*\]|[a-zA-Z0-9_\^\/\*\+\-])+)/g, (match, lhs, rhs) => {
@@ -147,6 +148,9 @@
             p = p.replace(/</g, '&lt;').replace(/>/g, '&gt;');
             tempText = tempText.replace(`\uE000MATH_${i}\uE000`, () => p);
         }
+
+        // 9. Strip any residual unmatched single '$' so MathJax never suffers cross-element delimiter corruption
+        tempText = tempText.replace(/(?<!\$)\$(?!\$)/g, '');
 
         return tempText;
     }

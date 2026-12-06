@@ -1417,14 +1417,6 @@ const EquationExplainer = {
                     }
                 }
                 this.officialVariables[cleanKey] = val;
-                // Also register bare function head (e.g. \rho(\nu, T) -> \rho, B_{\nu}(T) -> B_\nu) if not separately defined
-                const fnHeadMatch = cleanKey.match(/^([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)\s*\([^()]+\)$/);
-                if (fnHeadMatch) {
-                    const bareHead = fnHeadMatch[1].replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
-                    if (!officialVariables[bareHead] && !this.officialVariables[bareHead]) {
-                        this.officialVariables[bareHead] = val;
-                    }
-                }
             }
         }
         
@@ -1468,19 +1460,53 @@ const EquationExplainer = {
         const dynamicOverrides = this.getDynamicOverrides(latex);
         const proseHints = this.proseVariableHints || {};
         const officialAliasMap = {};
-        if (typeof this.normalizeTokenAlias === 'function') {
-            for (const [oKey, oVal] of Object.entries(this.officialVariables)) {
+        for (const [oKey, oVal] of Object.entries(this.officialVariables)) {
+            if (typeof this.normalizeTokenAlias === 'function') {
                 const alias = this.normalizeTokenAlias(oKey);
                 if (alias && !officialAliasMap[alias]) {
                     officialAliasMap[alias] = oVal;
                 }
             }
+            // Map bare function head (e.g. \rho(\nu, T) -> \rho, B_{\nu}(T) -> B_\nu) as a lookup fallback without polluting extractAllMathTokens
+            const fnHeadMatch = oKey.match(/^([a-zA-Z\\]+'*?(?:_(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)\s*\([^()]+\)$/);
+            if (fnHeadMatch) {
+                const bareHead = fnHeadMatch[1].replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+                if (!this.officialVariables[bareHead] && !officialAliasMap[bareHead]) {
+                    officialAliasMap[bareHead] = oVal;
+                }
+                if (typeof this.normalizeTokenAlias === 'function') {
+                    const normBareHead = this.normalizeTokenAlias(bareHead);
+                    if (normBareHead && !this.officialVariables[normBareHead] && !officialAliasMap[normBareHead]) {
+                        officialAliasMap[normBareHead] = oVal;
+                    }
+                }
+            }
         }
+        // Track function-form tokens (e.g. \psi(x), a(t), S_k(\chi)) so duplicate bare heads (\psi, a, S_k) are never double-rendered
+        const activeFunctionHeads = new Set();
+        tokens.forEach(t => {
+            if (t.type === 'operator' || t.type === 'modifier') return;
+            const m = t.symbol.match(/^(.+?)\s*\(([^()]+)\)$/);
+            if (m) {
+                const rawHead = m[1].trim().replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+                activeFunctionHeads.add(rawHead);
+                if (typeof this.normalizeTokenAlias === 'function') {
+                    const normHead = this.normalizeTokenAlias(rawHead);
+                    if (normHead) activeFunctionHeads.add(normHead);
+                }
+            }
+        });
         let hasModifiers = false;
         let hasOperators = false;
 
         tokens.forEach(tok => {
             const symbol = tok.symbol;
+            if (tok.type !== 'modifier' && !symbol.includes('(')) {
+                const cleanBare = symbol.replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+                if (activeFunctionHeads.has(symbol) || activeFunctionHeads.has(cleanBare)) {
+                    return;
+                }
+            }
             let info = null;
             
             if (tok.type === 'modifier') {
@@ -1889,19 +1915,23 @@ const EquationExplainer = {
             badgeTypeLabel = 'Modifier';
         }
 
-        // Wrap badge symbol in MathJax delimiters so it renders as a mathematical character
+        // Wrap badge symbol in \(...\) MathJax delimiters so it renders cleanly without '$' cross-pairing
         let displaySymbol = symbol;
         if (symbol === '\\sqrt') {
             displaySymbol = '\\sqrt{\\phantom{x}}';
         }
-        const mathjaxSymbol = `$${displaySymbol}$`;
+        const mathjaxSymbol = `\\(${displaySymbol}\\)`;
+
+        const hasHtmlTag = (s) => /<\/?[a-zA-Z][^>]*>/.test(s);
 
         // Build name link or strong label (preserve prose + inline math via wrapTextMathDelimiters instead of blind outer $...$ wrapping)
         let displayName = info.name || symbol;
         if (!info.name || info.name === symbol) {
-            displayName = `$${symbol}$`;
-        } else if (!info.name.includes('<')) {
+            displayName = `\\(${symbol}\\)`;
+        } else if (!hasHtmlTag(info.name)) {
             displayName = this.wrapTextMathDelimiters(info.name);
+        } else {
+            displayName = info.name.replace(/(?<!\$)\$(?!\$)/g, '');
         }
         let nameHtml = `<span class="var-name-lbl" style="color: var(--accent-default, #64ffda); text-decoration: none; font-size: 0.92rem; font-weight: 600; cursor: pointer; border-bottom: 1px dashed rgba(100,255,218,0.3); transition: border-color 0.2s;">${displayName}</span>`;
 
@@ -1940,11 +1970,11 @@ const EquationExplainer = {
         }
 
         const rawUnit = info.unit || '';
-        const formattedUnit = (rawUnit && /[\\^_]/.test(rawUnit) && !rawUnit.includes('$') && !rawUnit.includes('\\(') && !rawUnit.includes('<'))
-            ? `$${rawUnit}$`
-            : rawUnit;
+        const formattedUnit = this.formatUnitForDisplay(rawUnit);
         const rawDesc = info.description || info.desc || '';
-        const formattedDesc = rawDesc.includes('<') ? rawDesc : this.wrapTextMathDelimiters(rawDesc);
+        const formattedDesc = hasHtmlTag(rawDesc)
+            ? rawDesc.replace(/(?<!\$)\$(?!\$)/g, '')
+            : this.wrapTextMathDelimiters(rawDesc);
 
         row.innerHTML = `
             <div class="symbol-badge ${typeClass}" title="${badgeTypeLabel}" style="cursor: pointer;">${mathjaxSymbol}</div>
@@ -1983,6 +2013,75 @@ const EquationExplainer = {
             }
         }
         return row;
+    },
+
+    formatUnitForDisplay(rawUnit) {
+        if (!rawUnit || typeof rawUnit !== 'string') return '';
+        if (/<\/?[a-zA-Z][^>]*>/.test(rawUnit)) {
+            return rawUnit.replace(/(?<!\$)\$(?!\$)/g, '');
+        }
+
+        const mulBetweenUnits = /(?<=[a-zA-Z0-9\}\)\]\u00B2\u00B3\u00B9\u2070-\u209F])\s*\*\s*(?=[a-zA-Z0-9\\\(\[])/g;
+
+        const normalizeExponents = (str) => {
+            return str
+                // Parenthesized exponents/subscripts (including nested parens like ^((p-1)/2) or ^(3*(n+1)/n))
+                .replace(/\^\(((?:[^()]|\([^()]*\))+)\)/g, (_, inner) => `^{${inner.replace(mulBetweenUnits, ' \\cdot ')}}`)
+                .replace(/_\(((?:[^()]|\([^()]*\))+)\)/g, '_{$1}')
+                // Unbraced numeric, fractional, signed, or single-symbol exponents: s^-1 -> s^{-1}, 10^-26 -> 10^{-26}, m^3 -> m^{3}
+                .replace(/\^(?!\{)([+\-]?[0-9]+(?:\.[0-9]+)?(?:\/[0-9]+)?|[+\-][a-zA-Z0-9]+|[a-zA-Z])(?![a-zA-Z0-9])/g, '^{$1}')
+                // Unbraced simple subscripts: k_B -> k_{B}
+                .replace(/(?<!\\)_(?!\{)([a-zA-Z0-9]+)\b/g, '_{$1}');
+        };
+
+        let unit = rawUnit.trim();
+
+        // Already MathJax-delimited unit string: normalize exponents/asterisks inside math blocks and convert $...$ -> \(...\)
+        if (unit.includes('$') || unit.includes('\\(') || unit.includes('\\[')) {
+            unit = unit
+                .replace(/\$([^$]+)\$/g, (_, inner) => `\\(${normalizeExponents(inner).replace(mulBetweenUnits, ' \\cdot ')}\\)`)
+                .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => `\\(${normalizeExponents(inner).replace(mulBetweenUnits, ' \\cdot ')}\\)`);
+            unit = unit.replace(mulBetweenUnits, ' · ');
+            return unit.replace(/(?<!\$)\$(?!\$)/g, '');
+        }
+
+        // Clean redundant \text{dimensionless} wrappers in mixed strings like "V or \text{dimensionless}"
+        unit = unit.replace(/\\(?:text|mathrm)\{\s*(dimensionless|varies|none|unitless)\s*\}/gi, '$1');
+
+        const strippedCommands = unit.replace(/\\(?:text|mathrm|mathsf)\{[^}]*\}/g, '').replace(/\\[a-zA-Z]+/g, '');
+        const hasProseWords = /\b(or|and|of|in|on|at|for|per|to|with|depends|varies|context|dimensionless|unitless|units?|arbitrary|same|as|QM|QFT|SI|CGS|natural)\b/i.test(strippedCommands);
+
+        // Plain unit string with no LaTeX scripts/commands (e.g. "kg*m/s", "J/(mol*K)", "[Unit of A] * [Unit of B]", "N*m")
+        if (!/[\\^_]/.test(unit)) {
+            return unit.replace(mulBetweenUnits, '·');
+        }
+
+        // Mixed prose + math unit string (e.g. "m^{-3/2} (QM) or GeV^{3/2} (QFT)", "J^2 or GeV^2", "(Energy)^((d-2)/2)")
+        if (hasProseWords) {
+            let mixed = normalizeExponents(unit);
+            mixed = mixed.replace(mulBetweenUnits, ' · ');
+            // Wrap contiguous math/unit fragments containing \, ^, or _ (including parenthesized bases like (Energy)^{(d-2)/2}) in \(...\)
+            mixed = mixed.replace(/(?:\([A-Za-z0-9]+\)|\\[a-zA-Z]+(?:\{[^{}]*\})?|[A-Za-z0-9]+)(?:(?:\s*\\cdot\s*|[\/])?(?:\\[a-zA-Z]+(?:\{[^{}]*\})?|[A-Za-z0-9]+|[\^_]\{(?:[^{}]|\{[^{}]*\})+\}))+/g, (frag) => {
+                if (!/[\\^_]/.test(frag)) return frag;
+                return `\\(${frag}\\)`;
+            });
+            // Catch standalone Greek/LaTeX commands like \phi or \hbar not attached to ^/_
+            mixed = mixed.replace(/(?<!\\\()(\\[a-zA-Z]+(?:\{[^{}]*\})?)(?![^{]*\\\))/g, (m, _cmd, offset, full) => {
+                const before = full.slice(0, offset);
+                const openCount = (before.match(/\\\(/g) || []).length;
+                const closeCount = (before.match(/\\\)/g) || []).length;
+                return openCount > closeCount ? m : `\\(${m}\\)`;
+            });
+            return mixed.replace(/(?<!\$)\$(?!\$)/g, '');
+        }
+
+        // Pure symbolic unit expression (e.g. "m^(-3/2)", "m^3*kg^-1*s^-2", "m^2 s^-1", "[mass]*[length]/[time]^2")
+        let pureMath = normalizeExponents(unit);
+        // Preserve visual separation between space-separated unit factors (e.g. "m^{2} s^{-1}" -> "m^{2}\; s^{-1}") before expanding '*' -> ' \cdot '
+        pureMath = pureMath.replace(/(?<=[a-zA-Z0-9\}\)\]])\s+(?!(?:\\cdot|\\times)\b)(?=[a-zA-Z0-9\\\(\[])/g, '\\; ');
+        pureMath = pureMath.replace(/\s+(?=\\(?:cdot|times)\b)|(?<=\\(?:cdot|times))\s+/g, ' ');
+        pureMath = pureMath.replace(mulBetweenUnits, ' \\cdot ');
+        return `\\(${pureMath}\\)`;
     },
 
     toggleVarEditForm(row, symbol, info) {

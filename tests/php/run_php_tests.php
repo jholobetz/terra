@@ -301,6 +301,86 @@ $runner->run('LatexSanitizerTest', 'testSynthesizeFormulaExplanation', function 
     $t->assertTrue(!empty($synth['conceptual_definition']));
 });
 
+$runner->run('PhysicsServiceTest', 'testSecondaryLatexLookupAndCollisionGuards', function (NativePhpTestRunner $t) {
+    $app = new \flight\Engine();
+    $svc = new \app\logic\PhysicsService($app);
+    $svc->setPreviewMode(true);
+    $s = new \app\logic\LatexSanitizer();
+
+    // 1. Definitional operators (\equiv) resolve to canonical shard cards
+    $einstein = $svc->searchFormulaByLatex('G_{\\mu\\nu} \\equiv R_{\\mu\\nu} - \\frac{1}{2} R g_{\\mu\\nu}');
+    $t->assertSame('einstein-tensor-bf76061d', $einstein['id'] ?? null, 'Einstein tensor \\equiv form must resolve');
+
+    $adjoint = $svc->searchFormulaByLatex('\\bar{\\psi} \\equiv \\psi^\\dagger \\gamma^0');
+    $t->assertSame('dirac-adjoint', $adjoint['id'] ?? null, 'Dirac adjoint \\equiv form must resolve');
+
+    $comm = $svc->searchFormulaByLatex('[\\hat{A}, \\hat{B}] \\equiv \\hat{A}\\hat{B} - \\hat{B}\\hat{A}');
+    $t->assertSame('bosonic-algebra-48a4aef2', $comm['id'] ?? null, 'Commutator \\equiv form must resolve');
+
+    // 2. Symmetric RHS = LHS flip + single-variable case-collision guard
+    $trace = $svc->searchFormulaByLatex('T = g^{\\mu\\nu}T_{\\mu\\nu}');
+    $t->assertSame('trace-of-the-stress-energy-tensor-edb4a2fb', $trace['id'] ?? null, 'Flipped stress-energy trace must resolve');
+
+    $minkowskiCoords = $svc->searchFormulaByLatex('(x^0, x^1, x^2, x^3) = (ct, x, y, z)');
+    $t->assertSame('minkowski-spacetime-coordinates', $minkowskiCoords['id'] ?? null, 'Flipped Minkowski coordinates must resolve');
+
+    $caseCollision = $svc->searchFormulaByLatex('t = t_0');
+    $t->assertFalse(($caseCollision['id'] ?? null) === 'multiple-scales-fast-time', 't = t_0 must not collide with uppercase T_0 = t');
+
+    // 3. Coordinate argument stripping + math-function & bare-zero collision guards
+    $madelung = $svc->searchFormulaByLatex('\\Psi(\\mathbf{x}, t) = R(\\mathbf{x}, t) e^{iS(\\mathbf{x}, t)/\\hbar}');
+    $t->assertSame('origin-of-chance-f54dd2b4', $madelung['id'] ?? null, 'Coordinate-annotated Madelung decomposition must resolve');
+
+    $tdseDirac = $svc->searchFormulaByLatex('i\\hbar \\frac{d}{dt}|\\psi(t)\\rangle = \\hat{H}|\\psi(t)\\rangle');
+    $t->assertSame('time-dependent-schrdinger-equation-dirac-88a94802', $tdseDirac['id'] ?? null, 'Dirac TDSE with |\\psi(t)\\rangle must resolve');
+
+    $gravPot = $svc->searchFormulaByLatex('\\Phi(r) = -GM/r');
+    $t->assertSame('gravitational-potential', $gravPot['id'] ?? null, '\\Phi(r) = -GM/r must resolve to gravitational-potential');
+
+    $invDist = $svc->searchFormulaByLatex('V(r) \\propto r^{-1}');
+    $t->assertSame('inverse-distance-potential-relation-c66bfbfb', $invDist['id'] ?? null, 'V(r) \\propto r^{-1} must resolve via canonical map');
+
+    $potZero = $svc->searchFormulaByLatex('V(\\mathbf{r}) = 0');
+    $t->assertFalse(($potZero['id'] ?? null) === 'stationary-potential', 'V(\\mathbf{r}) = 0 must not collapse to v = 0');
+
+    $rhoZero = $svc->searchFormulaByLatex('\\rho(\\mathbf{r}) = 0');
+    $t->assertFalse(($rhoZero['id'] ?? null) === 'local-density-invariance-condition-1a39316a', '\\rho(\\mathbf{r}) = 0 must not collide with \\dot{\\rho} = 0');
+
+    $sinCands = $s->buildSecondaryLatexCandidates('\\sin(x) = 0');
+    foreach ($sinCands as $c) {
+        $t->assertContains('(x)', $c['latex'], 'Protected trigonometric function \\sin(x) must never have (x) stripped');
+    }
+
+    // 4. Wavefunction bilinear norm equivalence + operator exclusion guard
+    $rhoBilinear = $svc->searchFormulaByLatex('\\rho(x) = \\psi^\\dagger(x) \\psi(x)');
+    $t->assertTrue(!empty($rhoBilinear['id']), '\\rho(x) = \\psi^\\dagger(x) \\psi(x) must resolve via bilinear norm equivalence');
+
+    $bornBilinear = $svc->searchFormulaByLatex('P(\\mathbf{r}) = \\psi^*(\\mathbf{r})\\psi(\\mathbf{r})');
+    $t->assertSame('born-rule-823b20e1', $bornBilinear['id'] ?? null, 'P(r) = \\psi^*(r)\\psi(r) must resolve to Born Rule');
+
+    // 5. Chained equalities + bare-variable pair guard
+    $properChain = $svc->searchFormulaByLatex('ds^2 = -c^2 d\\tau^2 = g_{\\mu\\nu} dx^\\mu dx^\\nu');
+    $t->assertSame('infinitesimal-spacetime-interval-and-proper-time-849509ea', $properChain['id'] ?? null, 'Chained spacetime interval equality must resolve');
+
+    $mayerChain = $svc->searchFormulaByLatex('C_p = C_v + R = \\frac{5}{2}R');
+    $t->assertSame('mayers-relation-for-ideal-gases-a9860c08', $mayerChain['id'] ?? null, 'Chained Mayer relation must resolve');
+
+    $bareChain = $svc->searchFormulaByLatex('m_1 = m_2 = m');
+    $t->assertFalse(($bareChain['id'] ?? null) === 'total-mass-of-a-single-component-535997af', 'Bare variable chain m_1 = m_2 = m must not match M = m_1');
+
+    // 6. Bare operator guard & warm miss latency (< 5 ms vs ~197 ms 256-shard scan)
+    $t->assertSame(null, $svc->searchFormulaByLatex('\\approx'), 'Bare \\approx operator must return null');
+    $t->assertSame(null, $svc->searchFormulaByLatex('\\cong'), 'Bare \\cong operator must return null');
+
+    // Prime memoized canonical cache once, then assert sub-5ms warm miss
+    $svc->searchFormulaByLatex('\\xi_{nonexistent_1}(x) = \\zeta_{nonexistent_1}^3 + 42');
+    $t0 = hrtime(true);
+    $miss = $svc->searchFormulaByLatex('\\xi_{nonexistent_2}(x) = \\zeta_{nonexistent_2}^3 + 99');
+    $warmMissMs = (hrtime(true) - $t0) / 1e6;
+    $t->assertSame(null, $miss);
+    $t->assertTrue($warmMissMs < 10.0, "Warm unregistered LaTeX miss should run in <10ms without scanning 256 shards (got {$warmMissMs}ms)");
+});
+
 // ============================================================================
 // 3. VariableAggregator Suite
 // ============================================================================

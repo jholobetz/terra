@@ -18,6 +18,8 @@ class PhysicsService
     private ?array $notationCache = null;
     private ?bool $isPreviewMode = null;
     private ?array $formulaAliases = null;
+    private ?array $latexIndexCache = null;
+    private ?array $canonicalLatexCache = null;
     public ?string $lastDbError = null;
     public bool $lastDbSaved = false;
 
@@ -36,6 +38,8 @@ class PhysicsService
         $this->physicsContent = null;
         $this->baseContentLoaded = false;
         $this->notationCache = null;
+        $this->latexIndexCache = null;
+        $this->canonicalLatexCache = null;
     }
 
     /**
@@ -1081,6 +1085,8 @@ class PhysicsService
                     $index[$normalizedKey] = $fId;
                     return $index;
                 }, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $this->latexIndexCache = null;
+                $this->canonicalLatexCache = null;
             }
         }
 
@@ -1525,61 +1531,194 @@ class PhysicsService
     }
 
     /**
+     * Loads and memoizes formulas_latex_index.json in memory for O(1) lookups.
+     */
+    private function getLatexIndex(): array
+    {
+        if ($this->latexIndexCache !== null) {
+            return $this->latexIndexCache;
+        }
+        $indexFile = PROJECT_ROOT . '/app/config/formulas_latex_index.json';
+        if (file_exists($indexFile)) {
+            $decoded = json_decode((string)file_get_contents($indexFile), true);
+            $this->latexIndexCache = is_array($decoded) ? $decoded : [];
+        } else {
+            $this->latexIndexCache = [];
+        }
+        return $this->latexIndexCache;
+    }
+
+    /**
+     * Builds and memoizes the AST canonicalizeLatex() -> formulaId map once from the
+     * compressed derivation graph (avoiding 256-shard disk reads on unregistered queries).
+     */
+    private function getCanonicalLatexIndex(): array
+    {
+        if ($this->canonicalLatexCache !== null) {
+            return $this->canonicalLatexCache;
+        }
+
+        $map = [];
+        $gzPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json.gz';
+        $jsonPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json';
+        $nodes = null;
+
+        if (file_exists($gzPath) && function_exists('gzdecode')) {
+            $rawGz = @file_get_contents($gzPath);
+            $decodedGz = ($rawGz !== false) ? @gzdecode($rawGz) : false;
+            if ($decodedGz !== false) {
+                $graph = json_decode($decodedGz, true);
+                if (is_array($graph['nodes'] ?? null)) {
+                    $nodes = $graph['nodes'];
+                }
+            }
+        }
+        if ($nodes === null && file_exists($jsonPath)) {
+            $graph = json_decode((string)file_get_contents($jsonPath), true);
+            if (is_array($graph['nodes'] ?? null)) {
+                $nodes = $graph['nodes'];
+            }
+        }
+
+        if (is_array($nodes)) {
+            foreach ($nodes as $fId => $node) {
+                $eq = (string)($node['equation'] ?? '');
+                if ($eq === '') {
+                    continue;
+                }
+                if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
+                    $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+                }
+                $canon = $this->canonicalizeLatex($eq);
+                if ($canon !== '' && !isset($map[$canon])) {
+                    $map[$canon] = (string)$fId;
+                }
+            }
+        } else {
+            $baseDir = PROJECT_ROOT . '/app/config/content/formulas/';
+            $files = array_merge(glob($baseDir . 'shard_*.json') ?: [], glob($baseDir . '*/shard_*.json') ?: []);
+            foreach ($files as $file) {
+                $content = json_decode((string)file_get_contents($file), true) ?: [];
+                foreach ($content as $fId => $formula) {
+                    $eq = (string)($formula['equation'] ?? '');
+                    if ($eq === '') {
+                        continue;
+                    }
+                    if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
+                        $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+                    }
+                    $canon = $this->canonicalizeLatex($eq);
+                    if ($canon !== '' && !isset($map[$canon])) {
+                        $map[$canon] = (string)$fId;
+                    }
+                }
+            }
+        }
+
+        $this->canonicalLatexCache = $map;
+        return $this->canonicalLatexCache;
+    }
+
+    /**
      * Searches for a formula entry by matching its LaTeX equation.
      */
     public function searchFormulaByLatex(string $latex): ?array
     {
         $targetLatex = $this->normalizeLatex($latex);
-        if (empty($targetLatex)) return null;
+        if (empty($targetLatex)) {
+            return null;
+        }
 
-        // Use fast pre-compiled index lookup if available
-        $indexFile = PROJECT_ROOT . '/app/config/formulas_latex_index.json';
-        if (file_exists($indexFile)) {
-            $index = json_decode(file_get_contents($indexFile), true) ?: [];
+        $loadHydrated = function (string $fId, bool $requireEquationType = false): ?array {
+            $formula = $this->loadFormula($fId);
+            if (!$formula) {
+                return null;
+            }
+            if ($requireEquationType && ($formula['record_type'] ?? 'equation') !== 'equation') {
+                return null;
+            }
+            $formula['id'] = $fId;
+            return $formula;
+        };
+
+        // Pass 1: Fast pre-compiled primary index lookup (exact & underscore-flattened)
+        $index = $this->getLatexIndex();
+        if (!empty($index)) {
             if (isset($index[$targetLatex])) {
-                $fId = $index[$targetLatex];
-                $formula = $this->loadFormula($fId);
-                if ($formula) {
-                    $formula['id'] = $fId;
-                    return $formula;
+                $hit = $loadHydrated((string)$index[$targetLatex]);
+                if ($hit !== null) {
+                    return $hit;
                 }
             }
             $strippedUnderscore = str_replace('_', '', $targetLatex);
             if ($strippedUnderscore !== $targetLatex && isset($index[$strippedUnderscore])) {
-                $fId = $index[$strippedUnderscore];
-                $formula = $this->loadFormula($fId);
-                if ($formula) {
-                    $formula['id'] = $fId;
-                    return $formula;
+                $hit = $loadHydrated((string)$index[$strippedUnderscore]);
+                if ($hit !== null) {
+                    return $hit;
                 }
             }
         }
 
-        // Secondary Fallback: Match by AST Canonical Signature
-        $baseDir = PROJECT_ROOT . '/app/config/content/formulas/';
-        $files = array_merge(glob($baseDir . 'shard_*.json') ?: [], glob($baseDir . '*/shard_*.json') ?: []);
-
+        // Pass 2: Exact AST Canonical Signature fallback (memoized from derivation graph)
+        $canonicalMap = null;
         $targetCanonical = $this->canonicalizeLatex($latex);
-        if (!empty($targetCanonical)) {
-            foreach ($files as $file) {
-                $content = json_decode(file_get_contents($file), true) ?: [];
-                foreach ($content as $fId => $formula) {
-                    $eq = $formula['equation'] ?? '';
-                    $cleanEq = $eq;
-                    if (strpos($eq, '<svg') === 0) {
-                        if (preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
-                            $cleanEq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+        if ($targetCanonical !== '' && $targetCanonical !== '=') {
+            $canonicalMap = $this->getCanonicalLatexIndex();
+            if (isset($canonicalMap[$targetCanonical])) {
+                $hit = $loadHydrated((string)$canonicalMap[$targetCanonical]);
+                if ($hit !== null) {
+                    return $hit;
+                }
+            }
+        }
+
+        // Pass 3: Collision-guarded secondary AST normalization passes (Layer 2)
+        // Handles trailing prose punctuation/annotations, symmetric RHS=LHS flips,
+        // \equiv / := / compound \approx mappings, field coordinate argument stripping,
+        // wavefunction bilinear norms (\psi^\dagger\psi <-> |\psi|^2), and chained equalities.
+        $candidates = $this->sanitizer->buildSecondaryLatexCandidates($latex);
+        foreach ($candidates as $cand) {
+            $candLatex = $cand['latex'];
+            $allowFlip = $cand['allow_flip'];
+            $reqEq = $cand['require_equation_type'];
+
+            $candNorm = $this->normalizeLatex($candLatex);
+            $eqPos = strpos($candNorm, '=');
+            $isTwoSidedEq = ($eqPos !== false && $eqPos > 0 && $eqPos < strlen($candNorm) - 1 && substr_count($candNorm, '=') === 1);
+
+            if ($isTwoSidedEq && !empty($index)) {
+                if (isset($index[$candNorm])) {
+                    $hit = $loadHydrated((string)$index[$candNorm], $reqEq);
+                    if ($hit !== null) {
+                        return $hit;
+                    }
+                }
+                if ($allowFlip) {
+                    [$nL, $nR] = explode('=', $candNorm, 2);
+                    $flipped = $nR . '=' . $nL;
+                    if (isset($index[$flipped])) {
+                        $hit = $loadHydrated((string)$index[$flipped], $reqEq);
+                        if ($hit !== null && $this->sanitizer->isSafeFlippedMatch($candLatex, (string)($hit['equation'] ?? ''))) {
+                            return $hit;
                         }
                     }
-                    
-                    if ($this->canonicalizeLatex($cleanEq) === $targetCanonical) {
-                        $formula['id'] = $fId;
-                        return $formula;
+                }
+            }
+
+            $candCanon = $this->canonicalizeLatex($candLatex);
+            if ($candCanon !== '' && $candCanon !== '=' && strlen($candCanon) >= 4) {
+                if ($canonicalMap === null) {
+                    $canonicalMap = $this->getCanonicalLatexIndex();
+                }
+                if (isset($canonicalMap[$candCanon])) {
+                    $hit = $loadHydrated((string)$canonicalMap[$candCanon], $reqEq);
+                    if ($hit !== null) {
+                        return $hit;
                     }
                 }
             }
         }
-        
+
         return null;
     }
 

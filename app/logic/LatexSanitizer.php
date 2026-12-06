@@ -314,6 +314,226 @@ class LatexSanitizer
         return $this->normalizeAlgebraicStructure($normalized);
     }
 
+    /**
+     * Generates ordered, collision-guarded secondary LaTeX lookup candidates for
+     * PhysicsService::searchFormulaByLatex() when exact primary normalization misses.
+     *
+     * Primary index keys in formulas_latex_index.json remain completely untouched.
+     *
+     * @return array<int, array{latex: string, allow_flip: bool, require_equation_type: bool}>
+     */
+    public function buildSecondaryLatexCandidates(string $latex): array
+    {
+        $clean = $this->stripOuterAndTrailingAnnotations($latex);
+        if ($clean === '') {
+            return [];
+        }
+
+        $candidates = [];
+        $seen = [];
+        $push = static function (string $expr, bool $allowFlip = true, bool $requireEqType = false) use (&$candidates, &$seen): void {
+            $expr = trim($expr);
+            if ($expr === '') {
+                return;
+            }
+            $key = $expr . '|' . ($allowFlip ? '1' : '0') . '|' . ($requireEqType ? '1' : '0');
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $candidates[] = [
+                    'latex' => $expr,
+                    'allow_flip' => $allowFlip,
+                    'require_equation_type' => $requireEqType,
+                ];
+            }
+        };
+
+        // Pass A: Cleaned trailing prose punctuation/notes + symmetric RHS = LHS equality flip
+        $push($clean, true, false);
+
+        // Pass B: Exact definitional operators (\equiv, :=, \triangleq, \doteq) -> =
+        $defMapped = $this->mapExactDefinitionalOperators($clean);
+        if ($defMapped !== $clean) {
+            $push($defMapped, true, false);
+        }
+
+        // Pass C: Non-zero, non-numeric asymptotic/approximate relations (\approx, \simeq) -> =
+        $approxMapped = $this->mapCompoundApproximateOperators($defMapped);
+        if ($approxMapped !== $defMapped) {
+            $push($approxMapped, true, false);
+        }
+
+        $base = $approxMapped;
+
+        // Pass D: Guarded spacetime/phase-space coordinate argument stripping (e.g. \psi(x) -> \psi)
+        $coordStripped = $this->stripCoordinateArguments($base);
+        if ($coordStripped !== $base && !$this->isSingleBareSymbolZero($coordStripped)) {
+            $push($coordStripped, true, false);
+        }
+
+        // Pass E: Field/wavefunction bilinear norm equivalence (\psi^\dagger \psi, \psi^* \psi -> |\psi|^2)
+        foreach ([$base, $coordStripped] as $src) {
+            $bilinear = $this->mapWavefunctionBilinearNorms($src);
+            if ($bilinear !== $src && !$this->isSingleBareSymbolZero($bilinear)) {
+                $push($bilinear, true, false);
+            }
+        }
+
+        // Pass F: Compound chained equalities (A = B = C)
+        $chainSource = ($coordStripped !== $base && !$this->isSingleBareSymbolZero($coordStripped))
+            ? $coordStripped
+            : $base;
+        if (substr_count($chainSource, '=') >= 2) {
+            $parts = array_values(array_filter(
+                array_map('trim', explode('=', $chainSource)),
+                static fn(string $p): bool => $p !== ''
+            ));
+            $partCount = count($parts);
+            if ($partCount >= 3 && $partCount <= 4) {
+                $pairs = [
+                    [$parts[0], $parts[1]],
+                    [$parts[0], $parts[$partCount - 1]],
+                    [$parts[1], $parts[2]],
+                ];
+                foreach ($pairs as [$lhs, $rhs]) {
+                    if (!$this->isCompoundMathSide($lhs) && !$this->isCompoundMathSide($rhs)) {
+                        continue;
+                    }
+                    $subEq = $lhs . ' = ' . $rhs;
+                    if ($this->isSingleBareSymbolZero($subEq)) {
+                        continue;
+                    }
+                    $push($subEq, true, true);
+                }
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * Checks whether a single-variable equality flip (e.g. t = t_0 -> T_0 = t) preserves
+     * root ASCII symbol case, preventing lowercase/uppercase cross-domain collisions while
+     * allowing genuine flips (n = m <-> m = n, m_g = m_i <-> m_i = m_g, H = E <-> E = H).
+     */
+    public function isSafeFlippedMatch(string $candidateLatex, string $matchedEquation): bool
+    {
+        if (substr_count($candidateLatex, '=') !== 1 || substr_count($matchedEquation, '=') !== 1) {
+            return true;
+        }
+        [$cL, $cR] = array_map('trim', explode('=', $candidateLatex, 2));
+        if ($this->isCompoundMathSide($cL) || $this->isCompoundMathSide($cR)) {
+            return true;
+        }
+        $extractAsciiRoots = static function (string $expr): array {
+            $stripped = preg_replace('/\\\\[a-zA-Z]+/', ' ', $expr) ?? $expr;
+            $stripped = preg_replace('/_\{[^{}]*\}|_[a-zA-Z0-9]+|\^\{[^{}]*\}|\^[a-zA-Z0-9]+/', ' ', $stripped) ?? $stripped;
+            if (preg_match_all('/[a-zA-Z]/', $stripped, $m)) {
+                $roots = array_unique($m[0]);
+                sort($roots);
+                return $roots;
+            }
+            return [];
+        };
+        $candRoots = $extractAsciiRoots($candidateLatex);
+        $matchRoots = $extractAsciiRoots($matchedEquation);
+        if (empty($candRoots) || empty($matchRoots)) {
+            return true;
+        }
+        return $candRoots === $matchRoots;
+    }
+
+    private function stripOuterAndTrailingAnnotations(string $latex): string
+    {
+        $s = trim($latex);
+        $s = preg_replace('/^\\\\\(|\\\\\)$|^\\\\\[|\\\\\]$|^\$\$|\$\$$|^\$|\$$/', '', $s) ?? $s;
+        $s = trim($s);
+        $s = rtrim($s, " \t\n\r,.;:");
+        $s = preg_replace('/(?:\\\\quad|\\\\qquad|\s+)*\(\s*\\\\(?:text|mathrm)\{[^{}]*\}\s*\)\s*$/', '', $s) ?? $s;
+        return trim($s);
+    }
+
+    private function mapExactDefinitionalOperators(string $s): string
+    {
+        $s = preg_replace(
+            '/\\\\(?:equiv|triangleq|doteq|stackrel\{\\\\text\{def\}\}\{=\}|overset\{\\\\text\{def\}\}\{=\})(?![a-zA-Z])/',
+            '=',
+            $s
+        ) ?? $s;
+        return str_replace([':=', '=:'], '=', $s);
+    }
+
+    private function mapCompoundApproximateOperators(string $s): string
+    {
+        if (!preg_match('/\\\\(?:approx|simeq)(?![a-zA-Z])/', $s)) {
+            return $s;
+        }
+        $replaced = preg_replace('/\\\\(?:approx|simeq)(?![a-zA-Z])/', '=', $s) ?? $s;
+        if (substr_count($replaced, '=') !== 1) {
+            return $s;
+        }
+        [$lhs, $rhs] = array_map('trim', explode('=', $replaced, 2));
+        if ($lhs === '' || $rhs === '' || $lhs === '0' || $rhs === '0' || is_numeric($lhs) || is_numeric($rhs)) {
+            return $s;
+        }
+        return $replaced;
+    }
+
+    private function stripCoordinateArguments(string $s): string
+    {
+        $coordAtom = '(?:\\\\(?:mathbf|vec|boldsymbol)\{[rxkpq]\}|[xyztkrspq]|\\\\tau|\\\\omega|\\\\eta)(?:[\'012]|_[a-zA-Z0-9]+|\\^[a-zA-Z\\\\]+)?';
+        $coordList = $coordAtom . '(?:\s*,\s*' . $coordAtom . ')*';
+        $protectedOps = '(?<!\\\\sin)(?<!\\\\cos)(?<!\\\\tan)(?<!\\\\cot)(?<!\\\\sec)(?<!\\\\csc)'
+            . '(?<!\\\\sinh)(?<!\\\\cosh)(?<!\\\\tanh)(?<!\\\\exp)(?<!\\\\ln)(?<!\\\\log)(?<!\\\\det)'
+            . '(?<!\\\\dim)(?<!\\\\ker)(?<!\\\\lim)(?<!\\\\delta)(?<!\\\\Delta)(?<!\\\\Theta)(?<!\\\\Gamma)(?<!\\\\zeta)'
+            . '(?<!\bsin)(?<!\bcos)(?<!\btan)(?<!\bexp)(?<!\bln)(?<!\blog)(?<!\bdet)(?<!\bTr)(?<!\btr)(?<!\bO)';
+        $pattern = '/' . $protectedOps . '((?:\\\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9\\\\]+)|\\^(?:\{[^{}]+\}|[a-zA-Z0-9\\\\*+]+)|\')*)\(\s*' . $coordList . '\s*\)/';
+
+        $prev = null;
+        $curr = $s;
+        while ($prev !== $curr) {
+            $prev = $curr;
+            $curr = preg_replace($pattern, '$1', $curr) ?? $curr;
+        }
+        return $curr;
+    }
+
+    private function mapWavefunctionBilinearNorms(string $s): string
+    {
+        // Restrict X^\dagger X / X^* X -> |X|^2 to state/field symbols (excluding unitary/identity operators U, S, I, M)
+        return preg_replace_callback(
+            '/(\\\\[a-zA-Z]+|[a-zA-Z])\s*\^\s*(?:\{\s*(?:\\*|\\\\dagger|\\\\ast)\s*\}|\\*|\\\\dagger|\\\\ast)\s*\1(?![a-zA-Z0-9_])/',
+            static function (array $m): string {
+                $sym = $m[1];
+                if (in_array($sym, ['U', 'S', 'I', 'M', 'A', 'B', 'H', 'T', 'V', '\\hat{U}', '\\hat{I}'], true)) {
+                    return $m[0];
+                }
+                return '|' . $sym . '|^2';
+            },
+            $s
+        ) ?? $s;
+    }
+
+    private function isSingleBareSymbolZero(string $s): bool
+    {
+        return (bool)preg_match(
+            '/^(?:\\\\(?:mathbf|vec|hat|boldsymbol)\{[a-zA-Z\\\\]+\}|\\\\[a-zA-Z]+|[a-zA-Z])\s*=\s*(?:0|\\\\mathbf\{0\}|\\\\vec\{0\})$/',
+            trim($s)
+        );
+    }
+
+    private function isCompoundMathSide(string $side): bool
+    {
+        $compact = preg_replace('/\s+/', '', $side) ?? $side;
+        if ($compact === '') {
+            return false;
+        }
+        // Collapse style wrappers (\hat{U} -> U, \mathbf{F}_{new} -> F_{new})
+        $compact = preg_replace('/\\\\(?:mathbf|vec|hat|bar|tilde|dot|ddot|mathcal|mathrm|boldsymbol)\{([^{}]+)\}/', '$1', $compact) ?? $compact;
+        // Collapse a single identifier with optional subscript/prime into one token 'X'
+        $tokenized = preg_replace('/(?:\\\\[a-zA-Z]+|[a-zA-Z0-9]+)(?:_(?:\{[^{}]*\}|[a-zA-Z0-9+\-]))?\'*/', 'X', $compact) ?? $compact;
+        return $tokenized !== 'X';
+    }
+
     private function sortTermFactors(string $term, array $multiSymbols): string
     {
         $temp = $term;

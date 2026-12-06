@@ -54,8 +54,12 @@ FORBIDDEN_WEST_EQUATION_PATTERNS = [
         "west_ds2_interval",
         re.compile(
             r"(?:d?s\^2\s*=\s*(?:\\eta_\{\\mu\\nu\}\s*dx\^\\mu\s*dx\^\\nu\s*=\s*|x\^\\mu\s*x_\\mu\s*=\s*)?)"
-            r"(?:\(\s*c\s*dt\s*\)\^2|c\^2\s*d?t\^2)\s*-\s*(?:\(\s*dx|dx\^2|d\\mathbf\{x\}|\\mathbf\{x\}\^2|dr\^2|a(?:\(t\))?\^2)"
+            r"(?:\(\s*c\s*dt\s*\)\^2|c\^2\s*d?t\^2)\s*-\s*(?:\(\s*dx|dx\^2|d\\mathbf\{x\}|\\mathbf\{x\}\^2|d\\mathbf\{r\}|dr\^2|a(?:\(t\))?\^2)"
         ),
+    ),
+    (
+        "west_proper_time_sqrt_positive_ds2",
+        re.compile(r"d\\tau\s*=\s*(?:\\frac\{\\sqrt\{\s*ds\^2\s*\}\}\{c\}|\\sqrt\{\s*ds\^2\s*\}\s*/\s*c)"),
     ),
     (
         "west_schwarzschild",
@@ -207,3 +211,83 @@ def test_subtopics_have_coherent_east_coast_prose_and_gateway_heroes():
     assert r"(i\gamma^\mu \partial_\mu - m) \psi = 0" in gateway_records["dirac-equation"]["hero_math"]
     assert gateway_records["dirac-equation"]["formula_ids"][0] == "spin-algebra-8c46e14a"
     assert gateway_records["minkowski-spacetime"]["formula_ids"][0] == "line-element-minkowski"
+
+
+def test_formula_card_prose_adheres_to_east_coast_charter():
+    """
+    Ensures formula shard prose fields (description, conceptual_definition, intuitive_summary,
+    interpretation, symmetry_origin, limits_and_boundary) do not silently use West-Coast (+,-,-,-)
+    line elements, metric diagonals, mass-shells, four-velocity norms, or (+m^2) Klein-Gordon operators
+    unless the card is an allowlisted historical reference or explicitly contrasts signature conventions.
+    """
+    skip_ids = (
+        EXPLICIT_WEST_REF_IDS
+        | SIGNATURE_INVARIANT_PROPER_TAU_IDS
+        | {
+            "parity-transformation-matrix",
+            "mandelstam-variable",
+            "action-for-scalar-field",
+            "light-cone-link-5dc16664",
+            "the-3rd-mode-bebe8580",
+        }
+    )
+    sign_discussion_re = re.compile(
+        r"\(\s*\+\s*,\s*-\s*,\s*-\s*,\s*-\s*\)|\(\s*-\s*,\s*\+\s*,\s*\+\s*,\s*\+\s*\)"
+        r"|west[\s-]coast|east[\s-]coast|mostly[\s-]minus|mostly[\s-]plus|signature\s+convention",
+        re.IGNORECASE,
+    )
+    prose_checks = [
+        (
+            "west_prose_ds2",
+            re.compile(
+                r"ds\^2\s*=\s*\+?\s*(?:\(c\s*dt\)\^2|c\^2\s*dt\^2|dt\^2)\s*-\s*"
+                r"(?:d\\mathbf\{x\}\^2|d\\vec\{x\}\^2|dx\^2|\(dx\)\^2|d\\mathbf\{r\}\^2|dr\^2)"
+            ),
+        ),
+        (
+            "west_prose_eta_diag",
+            re.compile(
+                r"\\eta_\{?\\mu\s*\\nu\}?\s*=\s*(?:\\operatorname\{diag\}|\\mathrm\{diag\}|\\text\{diag\}|diag)"
+                r"\s*\(\s*\+?1\s*,\s*-1\s*,\s*-1\s*,\s*-1\s*\)"
+            ),
+        ),
+        (
+            "west_prose_mass_shell",
+            re.compile(
+                r"\b(?:[pP]\^(?:\{\\mu\}|\\mu)\s*[pP]_(?:\{\\mu\}|\\mu)|[pP]_(?:\{\\mu\}|\\mu)\s*[pP]\^(?:\{\\mu\}|\\mu))"
+                r"\s*=\s*\+?\s*m(?:_0)?\^2(?:\s*c\^2|\s*c\^4)?(?!\s*-)"
+            ),
+        ),
+        (
+            "west_prose_four_velocity",
+            re.compile(
+                r"\b(?:[uU]\^(?:\{\\mu\}|\\mu)\s*[uU]_(?:\{\\mu\}|\\mu)|[uU]_(?:\{\\mu\}|\\mu)\s*[uU]\^(?:\{\\mu\}|\\mu))"
+                r"\s*=\s*\+?\s*(?:c\^2|1)\b"
+            ),
+        ),
+        (
+            "west_prose_klein_gordon",
+            re.compile(r"\(\s*\\(?:Box|square)\s*\+\s*m\^2(?:\s*c\^2\s*/\s*\\hbar\^2)?\s*\)\s*\\?(?:phi|psi|varphi|Phi)"),
+        ),
+    ]
+
+    violations = []
+    prose_fields = ("description", "conceptual_definition", "intuitive_summary", "interpretation", "symmetry_origin", "limits_and_boundary")
+    for _sp, shard_data in get_cached_shard_dicts():
+        for fid, fm in shard_data.items():
+            if fid in skip_ids:
+                continue
+            blob = json.dumps(fm, ensure_ascii=False)
+            if sign_discussion_re.search(blob):
+                continue
+            for pf in prose_fields:
+                txt = fm.get(pf) or ""
+                if not isinstance(txt, str) or not txt:
+                    continue
+                for rname, rx in prose_checks:
+                    m = rx.search(txt)
+                    if m:
+                        violations.append(f"{fid}.{pf} [{rname}]: {m.group(0)}")
+
+    assert not violations, f"Found {len(violations)} silent West-Coast prose violations:\n  " + "\n  ".join(violations[:25])
+

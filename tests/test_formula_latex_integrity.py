@@ -71,18 +71,38 @@ def test_no_corrupted_titles():
 
 
 def test_no_mangled_tex_macros():
-    corrupted_pattern = re.compile(r"\\sqrt\$\{|\$g_\{\$\\mu\$ u\}|\\to'|'\+\$\S+'")
+    corrupted_pattern = re.compile(
+        r"\\sqrt\$\{|\$g_\{\$\\mu\$ u\}|\\to'|'\+\$\S+'"
+        r"|(?<!\\)\\\\[a-zA-Z]+"
+        r"|(?<!\\b)oldsymbol\{"
+        r"|xmlns="
+        r"|\$math\$"
+        r"|(?<!\\)<(?:hat|hbar|psi|phi)\b"
+        r"|strongem/em/strong"
+        r"|[\u2061-\u2064]"
+    )
+    math_nu_corrupt_re = re.compile(
+        r"[_^]\{\s+u\s*\}|[_^]\{[^{}]*\\(?:mu|alpha|beta|gamma|delta|rho|sigma|lambda)\s+u\b"
+    )
     corrupted = []
+    check_fields = ["equation", "description"] + NARRATIVE_FIELDS
     for f in ALL_FORMULAS:
         fid = f.get("_id")
-        for field in NARRATIVE_FIELDS:
+        for field in check_fields:
             text = f.get(field, "")
             if not text or not isinstance(text, str):
                 continue
             match = corrupted_pattern.search(text)
             if match:
                 corrupted.append((fid, field, match.group(0)))
-    assert len(corrupted) == 0, f"Found {len(corrupted)} corrupted TeX macro instances: {corrupted[:10]}"
+                continue
+            math_blocks = [text] if field == "equation" else re.findall(r"(?<!\$)\$([^\$]+)\$(?!\$)", text)
+            for mb in math_blocks:
+                nm = math_nu_corrupt_re.search(mb)
+                if nm:
+                    corrupted.append((fid, field, nm.group(0)))
+                    break
+    assert len(corrupted) == 0, f"Found {len(corrupted)} corrupted TeX macro instances: {corrupted[:15]}"
 
 
 def test_no_html_markup_in_formula_equations():

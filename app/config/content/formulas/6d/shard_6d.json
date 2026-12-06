@@ -563,35 +563,11 @@
     "symmetry_origin": "General Covariance. The scalar value resulting from the contraction $g_{\\mu\\nu} V^\\mu V^\\nu$ is invariant under arbitrary differentiable coordinate transformations (diffeomorphisms). This invariance is a cornerstone of General Relativity, ensuring that physical laws are independent of the chosen coordinate system.",
     "limits_and_boundary": "In the limit of a flat spacetime (Minkowski space), the metric tensor $g_{\\mu\\nu}$ approaches the Minkowski metric $\\eta_{\\mu\\nu}$. The formula then simplifies to $V_\\mu V^\\mu = \\eta_{\\mu\\nu} V^\\mu V^\\nu$, which is the standard Lorentz-invariant scalar product in Special Relativity. For a four-velocity vector $u^\\mu$, the value of $g_{\\mu\\nu} u^\\mu u^\\nu$ is a constant, typically normalized to $-c^2$ or $-1$ depending on the metric signature and unit system.",
     "semantic_variables": {
-      "V^\\\\mu": {
-        "name": "Contravariant Four-Vector",
-        "type": "variable",
-        "unit": "Context-dependent (e.g., m/s for four-velocity)",
-        "description": "The components of a four-vector in a contravariant basis, which transforms covariantly under a change of coordinates."
-      },
-      "V_\\\\mu": {
-        "name": "Covariant Four-Vector",
-        "type": "variable",
-        "unit": "Context-dependent (e.g., kg⋅m/s for four-momentum)",
-        "description": "The components of a four-vector in a covariant basis (a covector or one-form), which transforms contravariantly under a change of coordinates. It is obtained by lowering the index of its contravariant counterpart, $V_\\mu = g_{\\mu\\nu} V^\\nu$."
-      },
-      "g_{\\\\mu\\\\nu}": {
-        "name": "Metric Tensor",
-        "type": "variable",
-        "unit": "Dimensionless",
-        "description": "A rank-2 symmetric tensor that defines the geometry of spacetime, including distances, angles, and the inner product of vectors."
-      },
-      "\\\\mu": {
-        "name": "Spacetime Index",
-        "type": "operator",
-        "unit": "Index",
-        "description": "A summation index that runs over the dimensions of spacetime, typically from 0 to 3. Its repeated appearance in both a subscript and superscript position implies Einstein summation."
-      },
-      "\\\\nu": {
-        "name": "Spacetime Index",
-        "type": "operator",
-        "unit": "Index",
-        "description": "A summation index that runs over the dimensions of spacetime, typically from 0 to 3. It is summed over in conjunction with the metric tensor."
+      "V^\\mu": {
+        "name": "Potential / Volume (V^\\mu)",
+        "type": "scalar",
+        "unit": "J",
+        "description": "Potential energy function or spatial volume element. Specifically represented here by $V^\\mu$."
       },
       "V_\\mu": {
         "name": "Potential / Volume (V_\\mu)",
@@ -599,17 +575,23 @@
         "unit": "J",
         "description": "Potential energy function or spatial volume element. Specifically represented here by $V_\\mu$."
       },
-      "V^\\mu": {
-        "name": "Potential / Volume (V^\\mu)",
-        "type": "scalar",
-        "unit": "J",
-        "description": "Potential energy function or spatial volume element. Specifically represented here by $V^\\mu$."
-      },
       "g_{\\mu\\nu}": {
         "name": "Metric Tensor / Coupling Constant (g_{\\mu\\nu})",
         "type": "tensor",
         "unit": "1",
         "description": "Spacetime metric tensor component or interaction coupling strength. Specifically represented here by $g_{\\mu\\nu}$."
+      },
+      "\\mu": {
+        "name": "Spacetime Index",
+        "type": "operator",
+        "unit": "Index",
+        "description": "A summation index that runs over the dimensions of spacetime, typically from 0 to 3. Its repeated appearance in both a subscript and superscript position implies Einstein summation."
+      },
+      "\\nu": {
+        "name": "Spacetime Index",
+        "type": "operator",
+        "unit": "Index",
+        "description": "A summation index that runs over the dimensions of spacetime, typically from 0 to 3. It is summed over in conjunction with the metric tensor."
       },
       "V^\\nu": {
         "name": "Potential / Volume (V^\\nu)",
@@ -2380,10 +2362,10 @@
   "lorentz-invariance-of-tensor-components-a81b48b5": {
     "title": "Lorentz Invariance of Specific Tensor Components",
     "description": "This equation defines the condition for a rank-2 contravariant tensor to be Lorentz-invariant, meaning its components have the same numerical values in all inertial reference frames connected by a Lorentz transformation.",
-    "conceptual_definition": "In special relativity, a general rank-2 contravariant tensor $T^{\\mu\\nu}$ transforms between inertial frames according to the rule $T'^{\\mu\\nu} = \\Lambda^\\mu_{\\rho} \\Lambda^\\nu_{\\sigma} T^{\\rho\\sigma}$. The equation $T'^{\\mu\\nu} = T^{\\mu\\nu}$ describes the special case where the components of the tensor are numerically identical in all inertial frames. Such a tensor is called a Lorentz-invariant tensor. The most prominent example is the Minkowski metric tensor $\\\\beta^{\\mu\\nu}$ (in Cartesian coordinates), whose invariance reflects the constant structure of spacetime.",
-    "interpretation": "This equation expresses the numerical equality between the components of a tensor $T^{\\mu\\nu}$ in an original inertial frame $S$ and its transformed components $T'^{\\mu\\nu}$ in a new frame $S'$. This is not a general transformation law but a condition that defines a special class of tensors. For this equality to hold, the tensor $T^{\\mu\\nu}$ must satisfy the condition $T^{\\mu\\nu} = \\Lambda^\\mu_{\\rho} \\Lambda^\\nu_{\\sigma} T^{\\rho\\sigma}$ for all Lorentz transformations $\\Lambda$. The Minkowski metric $\\\\beta^{\\mu\\nu}$ and the Kronecker delta $\\delta^\\mu_\\nu$ (when treated as a mixed tensor) are key examples of objects whose components are invariant in this manner in Cartesian coordinate systems.",
+    "conceptual_definition": "In special relativity, a general rank-2 contravariant tensor $T^{\\mu\\nu}$ transforms between inertial frames according to the rule $T'^{\\mu\\nu} = \\Lambda^\\mu_{\\rho} \\Lambda^\\nu_{\\sigma} T^{\\rho\\sigma}$. The equation $T'^{\\mu\\nu} = T^{\\mu\\nu}$ describes the special case where the components of the tensor are numerically identical in all inertial frames. Such a tensor is called a Lorentz-invariant tensor. The most prominent example is the Minkowski metric tensor $\\beta^{\\mu\\nu}$ (in Cartesian coordinates), whose invariance reflects the constant structure of spacetime.",
+    "interpretation": "This equation expresses the numerical equality between the components of a tensor $T^{\\mu\\nu}$ in an original inertial frame $S$ and its transformed components $T'^{\\mu\\nu}$ in a new frame $S'$. This is not a general transformation law but a condition that defines a special class of tensors. For this equality to hold, the tensor $T^{\\mu\\nu}$ must satisfy the condition $T^{\\mu\\nu} = \\Lambda^\\mu_{\\rho} \\Lambda^\\nu_{\\sigma} T^{\\rho\\sigma}$ for all Lorentz transformations $\\Lambda$. The Minkowski metric $\\beta^{\\mu\\nu}$ and the Kronecker delta $\\delta^\\mu_\\nu$ (when treated as a mixed tensor) are key examples of objects whose components are invariant in this manner in Cartesian coordinate systems.",
     "limits_and_boundary": "This equation is a definitional property and holds true for any valid Lorentz transformation between inertial frames, regardless of the relative velocity $v < c$. It is a statement about the nature of the tensor $T^{\\mu\\nu}$ itself. The concept is foundational to special relativity and does not have a classical limit (e.g., $c \\to \\infty$) in the traditional sense, as it defines the very structure of relativistic spacetime. Its validity is restricted to inertial frames in flat Minkowski spacetime.",
-    "symmetry_origin": "This invariance is a direct consequence of the principle of relativity, which states that the fundamental laws of physics are identical for all observers in uniform motion. It reflects the underlying Poincaré symmetry (Lorentz transformations and translations) of Minkowski spacetime. Tensors satisfying this property, like the metric tensor $\\\\beta^{\\mu\\nu}$, define the invariant geometric structure of spacetime.",
+    "symmetry_origin": "This invariance is a direct consequence of the principle of relativity, which states that the fundamental laws of physics are identical for all observers in uniform motion. It reflects the underlying Poincaré symmetry (Lorentz transformations and translations) of Minkowski spacetime. Tensors satisfying this property, like the metric tensor $\\beta^{\\mu\\nu}$, define the invariant geometric structure of spacetime.",
     "unit_system": "SI",
     "derivation_type": "SPECIAL_CASE",
     "equation_family": "relativistic-field-theory",

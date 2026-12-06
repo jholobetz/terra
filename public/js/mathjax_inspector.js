@@ -251,7 +251,7 @@ const MathJaxInspector = {
                 if (container.classList && (container.classList.contains('var-math-token') || container.closest('.var-math-token'))) {
                     return;
                 }
-                if (container.closest('.var-desc-lbl, .var-unit-lbl, .symbol-badge, .symbol-row, .edit-var-form, .no-inspect, .lineage-formula-link')) {
+                if (container.closest('.var-desc-lbl, .var-unit-lbl, .symbol-badge, .symbol-row, .edit-var-form, .no-inspect, .lineage-formula-link, .launchpad-example-card')) {
                     return;
                 }
                 const formulaContainer = container.closest('[data-formula-id]');

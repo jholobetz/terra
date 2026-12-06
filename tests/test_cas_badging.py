@@ -283,3 +283,84 @@ def test_physics_service_persists_cas_validation_and_avoids_shard_fallback():
     assert "OK" in proc.stdout
 
 
+def test_variable_disambiguation_prose_and_algebraic_pairings():
+    """
+    Behavioral Node test verifying the 4-layer variable disambiguation lock:
+    1. Invariant algebraic pairings (`k_B T`, `h\\nu`, `B_\\nu`, `e^{...}`) lock T, \\nu, h, k_B, e, and B_\\nu.
+    2. `extractProseVariableHints` extracts variable meanings directly from Explanation prose when `semantic_variables` omits them.
+    3. `isAuthoritativelyLocked` suppresses noisy `Context overrides:` buttons on locked variables.
+    """
+    import subprocess
+
+    node_script = r"""
+    const dict = require('./public/js/explainer_dictionary.js');
+    const tok = require('./public/js/explainer_tokenizer.js');
+    const ee = require('./public/js/equation_explainer.js');
+    Object.assign(ee, dict, tok);
+
+    // 1. Algebraic pairings on Planck spectral radiance
+    const latex = "B_\\nu(\\nu, T) = \\frac{2h\\nu^3}{c^2} \\frac{1}{e^{h\\nu / k_B T} - 1}";
+    const dyn = ee.getDynamicOverrides(latex);
+    if (!dyn['T'] || dyn['T'].unit !== 'K') throw new Error('Expected k_B T to lock T to Temperature (K)');
+    if (!dyn['\\nu'] || dyn['\\nu'].unit !== 'Hz') throw new Error('Expected h\\nu to lock \\nu to Frequency (Hz)');
+    if (!dyn['B_\\nu'] || !dyn['B_\\nu'].name.includes('Spectral Radiance')) throw new Error('Expected B_\\nu to lock to Spectral Radiance');
+    if (!dyn['e'] || !dyn['e'].name.includes('Euler')) throw new Error('Expected e^{...} to lock e to Euler');
+
+    // 2. Prose extraction from Explanation text
+    const hints = ee.extractProseVariableHints({
+        conceptual_definition: "Describes radiation in thermal equilibrium with a blackbody at temperature $T$.",
+        interpretation: "Here, $\\nu$ is the radiation frequency, $p$ denotes the isotropic fluid pressure, and $\\eta_{\\nu}$ is the monochromatic emissivity."
+    });
+    if (!hints['T'] || !hints['T'].name.toLowerCase().includes('temperature')) {
+        throw new Error('Expected prose hint for T -> Temperature, got: ' + JSON.stringify(hints['T']));
+    }
+    if (!hints['\\nu'] || !hints['\\nu'].name.toLowerCase().includes('frequency')) {
+        throw new Error('Expected prose hint for \\nu -> Frequency, got: ' + JSON.stringify(hints['\\nu']));
+    }
+    if (!hints['p'] || !hints['p'].name.toLowerCase().includes('pressure')) {
+        throw new Error('Expected prose hint for p -> Pressure, got: ' + JSON.stringify(hints['p']));
+    }
+    if (!hints['\\eta_\\nu'] || hints['\\eta_\\nu'].name !== 'Monochromatic Emissivity') {
+        throw new Error('Expected definitional prose hint for \\eta_\\nu, got: ' + JSON.stringify(hints['\\eta_\\nu']));
+    }
+
+    // 3. Title-case helper preserves math while capitalizing lowercase shard names
+    if (ee.formatVariableName('thermodynamic temperature', 'T') !== 'Thermodynamic Temperature') {
+        throw new Error('Unexpected formatVariableName result for thermodynamic temperature');
+    }
+    if (ee.formatVariableName('Cartesian $x$-Coordinate', 'x') !== 'Cartesian $x$-Coordinate') {
+        throw new Error('formatVariableName must preserve inline $x$ math');
+    }
+
+    // 4. Legacy global localStorage keys (`physics_explainer_custom_T`) must be purged and never override other formulas
+    const store = { 'physics_explainer_custom_T': JSON.stringify({ name: 'Kinetic Energy / Tension / Period', unit: 'J' }) };
+    global.localStorage = {
+        get length() { return Object.keys(store).length; },
+        key: (i) => Object.keys(store)[i] || null,
+        getItem: (k) => store[k] || null,
+        setItem: (k, v) => { store[k] = v; },
+        removeItem: (k) => { delete store[k]; },
+    };
+    ee.currentId = 'plancks-law';
+    ee.loadUserCustomizations();
+    if ('physics_explainer_custom_T' in store) {
+        throw new Error('Expected legacy global physics_explainer_custom_T key to be purged from localStorage');
+    }
+    if (ee.userCustomizations['T'] || ee.userCustomizations[ee.getCustomizationScopeKey('T')]) {
+        throw new Error('Legacy unscoped T override must not leak into plancks-law');
+    }
+    console.log('DISAMBIG_OK');
+    """
+
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Node disambiguation test failed: {proc.stderr}\n{proc.stdout}"
+    assert "DISAMBIG_OK" in proc.stdout
+
+
+

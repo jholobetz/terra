@@ -57,6 +57,16 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Complex phase exponential e^{\pm i ...} or \exp(\pm i ...) locks i to Imaginary Unit across all domains
+        if (/(?<![a-zA-Z\\])e\s*\^\s*\{\s*[+\-]?\s*i(?![a-zA-Z])|\\exp\s*[\(\[\{]\s*[+\-]?\s*i(?![a-zA-Z])/.test(latex)) {
+            overrides['i'] = {
+                name: 'Imaginary Unit',
+                type: 'constant',
+                unit: 'dimensionless',
+                description: 'The fundamental imaginary unit satisfying i² = -1 governing complex phase oscillations.'
+            };
+        }
+
         // Cosmological FLRW scale factor a(t), \dot{a}, \ddot{a} & Hubble rate H = \dot{a}/a
         if (/\\(?:dot|ddot)\{a\}|\ba\(t\)|\\frac\{\\dot\{a\}\}\{a\}/.test(latex)) {
             overrides['a'] = {
@@ -165,6 +175,70 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Boltzmann thermal energy pairing k_B T (locks T to Thermodynamic Temperature in all domains)
+        if (/k_(?:B|\{\s*(?:\\mathrm\{B\}|\\text\{B\}|B)\s*\})\s*T(?![a-zA-Z])/.test(latex)) {
+            overrides['T'] = {
+                name: 'Thermodynamic Temperature',
+                type: 'variable',
+                unit: 'K',
+                description: 'Absolute temperature of the system in thermal equilibrium, scaling thermal energy k_B T.'
+            };
+            overrides['k_B'] = {
+                name: 'Boltzmann Constant',
+                type: 'constant',
+                unit: 'J/K',
+                description: 'Fundamental physical constant (1.380649 × 10⁻²³ J/K) relating absolute temperature to thermal energy.'
+            };
+        }
+
+        // Planck photon quantum pairing h\nu (locks \nu to Radiation / Photon Frequency, never viscosity or stoichiometry)
+        if (/(?<![a-zA-Z\\])h\s*\\nu(?![a-zA-Z])/.test(latex)) {
+            overrides['\\nu'] = {
+                name: 'Radiation / Photon Frequency',
+                type: 'variable',
+                unit: 'Hz',
+                description: 'Electromagnetic wave or photon oscillation frequency entering the quantum energy hν.'
+            };
+            overrides['h'] = {
+                name: 'Planck Constant',
+                type: 'constant',
+                unit: 'J·s',
+                description: 'Fundamental quantum of action (6.62607015 × 10⁻³⁴ J·s) relating photon energy to frequency.'
+            };
+        }
+
+        // Reduced Planck angular quantum pairing \hbar\omega
+        if (/\\hbar\s*\\omega(?![a-zA-Z])/.test(latex)) {
+            overrides['\\omega'] = {
+                name: 'Angular Frequency',
+                type: 'variable',
+                unit: 'rad/s',
+                description: 'Angular oscillation or mode frequency entering the quantum energy ℏω.'
+            };
+        }
+
+        // Canonical Boltzmann weight e^{-\beta ...} or \partial \beta
+        if (/e\s*\^\s*\{\s*-\s*\\beta(?![a-zA-Z])|\\partial\s*\\beta(?![a-zA-Z])/.test(latex)) {
+            overrides['\\beta'] = {
+                name: 'Inverse Thermal Energy (1 / k_B T)',
+                type: 'variable',
+                unit: 'J⁻¹',
+                description: 'Thermodynamic coldness parameter β = 1/(k_B T) weighting canonical Boltzmann factors.'
+            };
+        }
+
+        // Planck spectral radiance B_\nu(\nu, T) / B_{\nu}(T) when paired with h or k_B
+        if (/\bB_(?:\\nu|\{\\nu\})(?:\s*\(|\s*=)/.test(latex) && (/(?<![a-zA-Z\\])h(?![a-zA-Z])/.test(latex) || /k_/.test(latex))) {
+            const spectralRadianceDef = {
+                name: 'Spectral Radiance',
+                type: 'variable',
+                unit: 'W·sr⁻¹·m⁻²·Hz⁻¹',
+                description: 'Electromagnetic radiant power emitted per unit projected area, per unit solid angle, per unit frequency interval.'
+            };
+            overrides['B_\\nu'] = spectralRadianceDef;
+            overrides['B_{\\nu}'] = spectralRadianceDef;
+        }
+
         // Layer 2: Heuristic Token Co-occurrence (Semantic Clustering)
         const tokens = this.extractAllMathTokens(latex).map(t => t.symbol);
         
@@ -244,6 +318,146 @@ const ExplainerTokenizer = {
         }
 
         return overrides;
+    },
+
+    /**
+     * Extracts variable disambiguation hints directly from a loaded formula's Explanation prose
+     * (`interpretation`, `conceptual_definition`, `description`, `limits_and_boundary`),
+     * matching explicit OPS prose-symbol couplings such as "temperature $T$" or "$T$ is the thermodynamic temperature".
+     */
+    extractProseVariableHints(formula) {
+        const hints = {};
+        if (!formula || typeof formula !== 'object') return hints;
+
+        const proseBlocks = [
+            formula.interpretation,
+            formula.conceptual_definition,
+            formula.description,
+            formula.limits_and_boundary
+        ].filter(s => typeof s === 'string' && s.trim().length > 0);
+
+        if (proseBlocks.length === 0) return hints;
+        const corpus = proseBlocks.join(' ');
+
+        const normalizeSym = (raw) => {
+            if (!raw) return '';
+            let s = raw.trim()
+                .replace(/^[,.;:\s]+|[,.;:\s]+$/g, '')
+                .replace(/\([a-zA-Z0-9\\,\s]+\)$/, '')
+                .trim();
+            if (/^([a-zA-Z]|\\[a-zA-Z]+)_\{([a-zA-Z0-9\\]+)\}$/.test(s)) {
+                s = s.replace(/^([a-zA-Z]|\\[a-zA-Z]+)_\{([a-zA-Z0-9\\]+)\}$/, '$1_$2');
+            }
+            return s;
+        };
+
+        const stopWords = new Set([
+            'the', 'and', 'for', 'with', 'from', 'into', 'over', 'under', 'that', 'this', 'these', 'those',
+            'where', 'when', 'while', 'here', 'given', 'defined', 'denotes', 'represents', 'equals',
+            'equation', 'formula', 'expression', 'relation', 'identity', 'term', 'factor', 'value',
+            'quantity', 'variable', 'parameter', 'symbol', 'limit', 'approaches', 'constant', 'unit'
+        ]);
+
+        const symPhrases = {};
+        const recordPhrase = (rawSym, rawPhrase, isDefinitional = false) => {
+            const sym = normalizeSym(rawSym);
+            if (!sym || sym.length > 20 || /[=<>]/.test(sym)) return;
+            const cleanPhrase = (rawPhrase || '').replace(/\s+/g, ' ').trim();
+            if (!cleanPhrase || cleanPhrase.length < 3) return;
+            const words = cleanPhrase.toLowerCase().match(/[a-z]{3,}/g) || [];
+            const meaningful = words.filter(w => !stopWords.has(w));
+            if (meaningful.length === 0) return;
+            if (!symPhrases[sym]) symPhrases[sym] = [];
+            symPhrases[sym].push({ phrase: cleanPhrase, words: meaningful, isDefinitional });
+        };
+
+        // Pattern A: "$T$ is [the] thermodynamic temperature" / "$\nu$ denotes the radiation frequency"
+        const defRegex = /(?:\$|\\\()\s*([^\$()\n]{1,22}?)\s*(?:\$|\\\))\s*,?\s*(?:is|denotes|represents|measures|signifies|gives)\s+(?:the\s+|an?\s+)?([a-zA-Z][a-zA-Z0-9\s\-']{2,55}?)(?=[,.;:(\n]|$|\s+(?:in|of|for|at|with|per|where|and|which|that)\b)/gi;
+        let m;
+        while ((m = defRegex.exec(corpus)) !== null) {
+            recordPhrase(m[1], m[2], true);
+        }
+
+        // Pattern B: "at temperature $T$" / "radiation frequency $\nu$" / "metric tensor ($g_{\mu\nu}$)"
+        const preRegex = /\b([a-zA-Z][a-zA-Z\-']{2,}(?:\s+[a-zA-Z][a-zA-Z\-']{2,}){0,2})\s+\(?\s*(?:\$|\\\()\s*([^\$()\n]{1,22}?)\s*(?:\$|\\\))\s*\)?/g;
+        while ((m = preRegex.exec(corpus)) !== null) {
+            recordPhrase(m[2], m[1], false);
+        }
+
+        const physDict = this.physicsDictionary || {};
+        const toTitleCase = (str) => str.replace(/\b([a-z])([a-z']*)\b/gi, (full, c1, rest, offset) => {
+            const lower = full.toLowerCase();
+            if (offset > 0 && ['of', 'in', 'on', 'at', 'to', 'for', 'per', 'and', 'or', 'the', 'a', 'an'].includes(lower)) {
+                return lower;
+            }
+            return c1.toUpperCase() + rest;
+        });
+
+        for (const [sym, entries] of Object.entries(symPhrases)) {
+            const dictEntry = physDict[sym];
+            const allWords = entries.flatMap(e => e.words);
+
+            if (dictEntry) {
+                const candidates = [
+                    {
+                        name: dictEntry.name,
+                        type: dictEntry.type || 'variable',
+                        unit: dictEntry.unit || 'dimensionless',
+                        description: dictEntry.desc || dictEntry.description || ''
+                    },
+                    ...(Array.isArray(dictEntry.alternatives) ? dictEntry.alternatives.map(alt => ({
+                        name: alt.name,
+                        type: alt.type || dictEntry.type || 'variable',
+                        unit: alt.unit || dictEntry.unit || 'dimensionless',
+                        description: alt.desc || alt.description || ''
+                    })) : [])
+                ];
+
+                let bestCand = null;
+                let bestScore = 0;
+                for (const cand of candidates) {
+                    const nameLower = (cand.name || '').toLowerCase();
+                    const descLower = (cand.description || '').toLowerCase();
+                    let score = 0;
+                    for (const w of allWords) {
+                        const stem = w.length >= 5 ? w.slice(0, -1) : w;
+                        if (nameLower.includes(w) || (stem.length >= 4 && nameLower.includes(stem))) {
+                            score += 4;
+                        } else if (descLower.includes(w)) {
+                            score += 1;
+                        }
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestCand = cand;
+                    }
+                }
+
+                // Require at least one direct keyword hit on a candidate name (score >= 4)
+                if (bestCand && bestScore >= 4) {
+                    hints[sym] = {
+                        name: bestCand.name,
+                        type: bestCand.type,
+                        unit: bestCand.unit,
+                        description: bestCand.description,
+                        source: 'prose'
+                    };
+                }
+            } else {
+                const defEntry = entries.find(e => e.isDefinitional && e.phrase.length <= 42);
+                if (defEntry) {
+                    hints[sym] = {
+                        name: toTitleCase(defEntry.phrase),
+                        type: 'variable',
+                        unit: 'dimensionless',
+                        description: `Defined in the formula explanation as the ${defEntry.phrase.toLowerCase()}.`,
+                        source: 'prose'
+                    };
+                }
+            }
+        }
+
+        return hints;
     },
 
     isSingleSymbol(latex) {
@@ -727,6 +941,8 @@ const ExplainerTokenizer = {
         // so English annotations like \text{constant} or \text{if } are never shredded into single-letter physics variables
         text = text.replace(/\\(text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
         text = text.replace(/\\(mathrm|mathsf)\{[a-zA-Z\s\-\.]{3,}\}/g, ' ');
+        // Collapse any subscripts/superscripts hollowed out by prose stripping (e.g. S_{\mathrm{future}} -> S_{ } -> S)
+        text = text.replace(/[_^]\{\s*\}/g, '');
 
         // Preserve \mathrm{d}/\mathsf{d} and \mathrm{D}/\mathsf{D} inside derivatives/differentials before general style unwrapping
         text = text.replace(/\\(?:mathrm|mathsf)\{d\}/g, 'd');
@@ -744,6 +960,11 @@ const ExplainerTokenizer = {
             }
         }
         text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
+        // Collapse any remaining empty subscript/superscript braces and strip tensor [ ] / ( ) symmetrization brackets inside index groups
+        text = text.replace(/([_^])\{([^{}]*)\}/g, (m, op, inner) => {
+            const cleaned = inner.replace(/[\[\]\(\)]/g, '').trim();
+            return cleaned ? `${op}{${cleaned}}` : '';
+        });
 
         // Extract spacetime & gauge-covariant derivatives (\partial_\mu, D_\mu, \nabla_\mu)
         const spacetimeDerivRegex = /(?:\\partial|\\nabla|\bD)_(?:\{(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda|[0-9])\}|(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda))|(?:\\partial|\\nabla|\bD)\^(?:\{(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda|[0-9])\}|(\\mu|\\nu|\\alpha|\\beta|\\rho|\\sigma|\\lambda))/g;
@@ -893,6 +1114,14 @@ const ExplainerTokenizer = {
         for (const sMatch of subMatches) {
             const fullMatch = sMatch[0];
             const baseSym = sMatch[1];
+            const subBody = (sMatch[2] || sMatch[3] || '').trim();
+            if (!subBody || /[\s\[\]\(\)=+\-*\/,]/.test(subBody)) {
+                continue;
+            }
+            // Let multi-index Greek tensor subscripts (e.g. F_{\nu\lambda}, A_{\mu}) pass to the Greek index modifier extractor below
+            if (/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)\b/.test(subBody)) {
+                continue;
+            }
             if (['\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\lim', '\\sup', '\\inf', '\\max', '\\min', '\\partial', '\\nabla'].includes(baseSym)) {
                 continue;
             }

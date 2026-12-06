@@ -26,11 +26,64 @@ const EquationExplainer = {
             if (window.ExplainerCurator) Object.assign(this, window.ExplainerCurator);
         }
         this.activeDomain = '';
+        this.formulaDomain = '';
+        this.isUmbrellaCategory = false;
+        this.userSelectedDomain = false;
+        this.proseVariableHints = {};
         this.cacheElements();
         this.loadReferrerContext();
         this.loadUserCustomizations();
         this.bindEvents();
         this.loadInitialState();
+    },
+
+    mapCategoryToDomain(category) {
+        if (!category) return '';
+        const DOMAIN_MAP = {
+            'classical-mechanics': 'classical_mechanics',
+            'thermodynamics-statistical-mechanics': 'thermodynamics',
+            'electromagnetism': 'electromagnetism',
+            'quantum-physics': 'quantum_mechanics',
+            'quantum_mechanics': 'quantum_mechanics',
+            'particle-physics': 'quantum_mechanics',
+            'standard-model': 'quantum_mechanics',
+            'relativity': 'relativity',
+            'general-relativity': 'relativity',
+            'special-relativity': 'relativity',
+            'astrophysics': 'astrophysics',
+            'fluids-nonlinear': 'fluid_dynamics',
+            'fluid-dynamics': 'fluid_dynamics',
+            'condensed-matter': 'condensed_matter',
+            'mathematical-methods': 'mathematics',
+            'philosophy-of-physics': 'philosophy_of_physics',
+            'theoretical-physics': 'classical_mechanics',
+            'optics': 'optics'
+        };
+        return DOMAIN_MAP[category] || category;
+    },
+
+    formatVariableName(rawName, fallbackSymbol) {
+        if (!rawName || typeof rawName !== 'string') return fallbackSymbol;
+        const trimmed = rawName.trim();
+        if (!trimmed || trimmed === fallbackSymbol) return fallbackSymbol;
+        // Leave strings containing HTML or starting with LaTeX backslash untouched
+        if (trimmed.includes('<') || trimmed.startsWith('\\')) return trimmed;
+        // Title-case purely lowercase / mixed prose labels while preserving inline math ($...$) and uppercase acronyms
+        if (/^[a-z]/.test(trimmed) || /\s+[a-z]{3,}/.test(trimmed)) {
+            const minorWords = new Set(['of', 'in', 'on', 'at', 'to', 'for', 'per', 'by', 'and', 'or', 'the', 'a', 'an', 'with']);
+            const parts = trimmed.split(/(\$[^$]+\$|\\\([\s\S]*?\\\))/g);
+            return parts.map((seg, segIdx) => {
+                if (seg.startsWith('$') || seg.startsWith('\\(')) return seg;
+                return seg.replace(/\b([a-zA-Z])([a-zA-Z0-9'-]*)\b/g, (word, first, rest, offset) => {
+                    // Keep existing mixed/uppercase tokens (e.g. SI, FLRW, CKM, Lorentz, Planck) intact
+                    if (/[A-Z]/.test(word)) return word;
+                    const lower = word.toLowerCase();
+                    if ((segIdx > 0 || offset > 0) && minorWords.has(lower)) return lower;
+                    return first.toUpperCase() + rest;
+                });
+            }).join('');
+        }
+        return trimmed;
     },
 
     loadReferrerContext() {
@@ -39,17 +92,7 @@ const EquationExplainer = {
         // 1. Resolve Active Domain
         const domainParam = urlParams.get('domain') || window.INITIAL_DOMAIN;
         if (domainParam) {
-            const DOMAIN_MAP = {
-                'classical-mechanics': 'classical_mechanics',
-                'thermodynamics-statistical-mechanics': 'thermodynamics',
-                'electromagnetism': 'electromagnetism',
-                'quantum-physics': 'quantum_mechanics',
-                'quantum_mechanics': 'quantum_mechanics',
-                'particle-physics': 'quantum_mechanics',
-                'standard-model': 'quantum_mechanics',
-                'optics': 'optics'
-            };
-            this.activeDomain = DOMAIN_MAP[domainParam] || domainParam;
+            this.activeDomain = this.mapCategoryToDomain(domainParam);
             if (this.activeDomainSelect && this.activeDomain) {
                 this.activeDomainSelect.value = this.activeDomain;
             }
@@ -101,16 +144,7 @@ const EquationExplainer = {
                     const entry = index[subtopicSlug];
                     if (entry && entry.s) {
                         const shard = entry.s.replace('.json', '');
-                        const DOMAIN_MAP = {
-                            'classical-mechanics': 'classical_mechanics',
-                            'thermodynamics-statistical-mechanics': 'thermodynamics',
-                            'electromagnetism': 'electromagnetism',
-                            'quantum-physics': 'quantum_mechanics',
-                            'particle-physics': 'quantum_mechanics',
-                            'standard-model': 'quantum_mechanics',
-                            'optics': 'optics'
-                        };
-                        this.activeDomain = DOMAIN_MAP[shard] || '';
+                        this.activeDomain = this.mapCategoryToDomain(shard);
                         if (this.activeDomain) {
                             console.log(`Detected active domain: ${this.activeDomain} from referrer subtopic ${subtopicSlug}`);
                             if (this.activeDomainSelect) {
@@ -127,16 +161,7 @@ const EquationExplainer = {
             // Legacy context param fallback
             const contextParam = urlParams.get('context');
             if (contextParam) {
-                const DOMAIN_MAP = {
-                    'classical-mechanics': 'classical_mechanics',
-                    'thermodynamics-statistical-mechanics': 'thermodynamics',
-                    'electromagnetism': 'electromagnetism',
-                    'quantum-physics': 'quantum_mechanics',
-                    'particle-physics': 'quantum_mechanics',
-                    'standard-model': 'quantum_mechanics',
-                    'optics': 'optics'
-                };
-                this.activeDomain = DOMAIN_MAP[contextParam] || contextParam;
+                this.activeDomain = this.mapCategoryToDomain(contextParam);
                 if (this.activeDomainSelect && this.activeDomain) {
                     this.activeDomainSelect.value = this.activeDomain;
                 }
@@ -415,19 +440,30 @@ const EquationExplainer = {
         this.triggerTypeset([this.symbolsList]);
     },
 
+    getCustomizationScopeKey(symbol) {
+        const eqKey = (this.currentId || (this.currentLatex || '').replace(/\s+/g, '') || 'custom').slice(0, 80);
+        return `${eqKey}::${symbol}`;
+    },
+
     loadUserCustomizations() {
+        this.userCustomizations = {};
         try {
-            // Load custom definitions from local storage
+            const legacyKeysToPurge = [];
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
+                if (!key) continue;
+                // Purge legacy unscoped global keys (e.g. physics_explainer_custom_T) that polluted all formulas
                 if (key.startsWith('physics_explainer_custom_')) {
-                    const symbol = key.replace('physics_explainer_custom_', '');
+                    legacyKeysToPurge.push(key);
+                } else if (key.startsWith('physics_explainer_scoped_')) {
+                    const scopeKey = key.replace('physics_explainer_scoped_', '');
                     const value = JSON.parse(localStorage.getItem(key));
                     if (value) {
-                        this.userCustomizations[symbol] = value;
+                        this.userCustomizations[scopeKey] = value;
                     }
                 }
             }
+            legacyKeysToPurge.forEach(k => localStorage.removeItem(k));
         } catch (err) {
             console.warn('Could not load user customizations:', err);
         }
@@ -510,6 +546,7 @@ const EquationExplainer = {
         if (this.activeDomainSelect) {
             this.activeDomainSelect.addEventListener('change', (e) => {
                 this.activeDomain = e.target.value;
+                this.userSelectedDomain = Boolean(e.target.value);
                 if (this.latexInput && this.latexInput.value.trim()) {
                     this.renderElementsBreakdown(this.latexInput.value.trim(), this.officialVariables || {});
                 }
@@ -773,6 +810,13 @@ const EquationExplainer = {
         }
         this.currentLatex = latex;
         this.currentId = null; // Typing custom formula clears registered ID
+        this.formulaDomain = '';
+        this.isUmbrellaCategory = false;
+        this.proseVariableHints = {};
+        if (!this.userSelectedDomain) {
+            this.activeDomain = '';
+            if (this.activeDomainSelect) this.activeDomainSelect.value = '';
+        }
 
         if (latex === '') {
             this.mathRenderTarget.innerHTML = '<span style="font-family: \'Space Grotesk\', sans-serif; font-size: 1.1rem; opacity: 0.5;">Enter an equation to compile...</span>';
@@ -1094,6 +1138,11 @@ const EquationExplainer = {
             .then(res => res.json())
             .then(data => {
                 if (data.success && data.formula) {
+                    // Clear any referrer subtopic variables when navigating to a new formula
+                    if (typeof window !== 'undefined') {
+                        window.SUBTOPIC_VARIABLES = {};
+                        window.SUBTOPIC_SLUG = '';
+                    }
                     this.currentId = data.formula.id;
                     this.currentLatex = data.formula.latex_source || this.getCleanLatexFromEq(data.formula.equation);
                     if (this.latexInput) {
@@ -1137,6 +1186,19 @@ const EquationExplainer = {
             || formula.is_synthesized
             || !formula.id
             || String(formula.id).startsWith('synthesized-');
+
+        const umbrellaCategories = new Set(['theoretical-physics', 'philosophy-of-physics', 'mathematical-methods']);
+        this.isUmbrellaCategory = Boolean(!isSynthesized && formula.category && umbrellaCategories.has(formula.category));
+        this.formulaDomain = (!isSynthesized && formula.category) ? this.mapCategoryToDomain(formula.category) : '';
+        this.proseVariableHints = (!isSynthesized && typeof this.extractProseVariableHints === 'function')
+            ? this.extractProseVariableHints(formula)
+            : {};
+        if (!this.userSelectedDomain && this.activeDomainSelect) {
+            const resolvedDom = this.activeDomain || (this.isUmbrellaCategory
+                ? (this.detectDomainFromLatex(this.currentLatex) || this.formulaDomain)
+                : (this.formulaDomain || this.detectDomainFromLatex(this.currentLatex))) || '';
+            this.activeDomainSelect.value = resolvedDom;
+        }
 
         // Display status
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'block';
@@ -1254,6 +1316,9 @@ const EquationExplainer = {
     renderCustomExplanation(latex) {
         this.currentFormula = null;
         this.currentSubtopics = [];
+        this.formulaDomain = '';
+        this.isUmbrellaCategory = false;
+        this.proseVariableHints = {};
 
         // Show workbench & hide launchpad placeholder
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'block';
@@ -1352,6 +1417,14 @@ const EquationExplainer = {
                     }
                 }
                 this.officialVariables[cleanKey] = val;
+                // Also register bare function head (e.g. \rho(\nu, T) -> \rho, B_{\nu}(T) -> B_\nu) if not separately defined
+                const fnHeadMatch = cleanKey.match(/^([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)\s*\([^()]+\)$/);
+                if (fnHeadMatch) {
+                    const bareHead = fnHeadMatch[1].replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+                    if (!officialVariables[bareHead] && !this.officialVariables[bareHead]) {
+                        this.officialVariables[bareHead] = val;
+                    }
+                }
             }
         }
         
@@ -1373,7 +1446,11 @@ const EquationExplainer = {
             }
         }
         
-        const effectiveDomain = this.activeDomain || this.detectDomainFromLatex(latex) || 'classical_mechanics';
+        const effectiveDomain = this.activeDomain
+            || (this.isUmbrellaCategory
+                ? (this.detectDomainFromLatex(latex) || this.formulaDomain)
+                : (this.formulaDomain || this.detectDomainFromLatex(latex)))
+            || 'classical_mechanics';
 
         const tokens = this.extractAllMathTokens(latex, this.officialVariables);
         
@@ -1389,6 +1466,7 @@ const EquationExplainer = {
         }
 
         const dynamicOverrides = this.getDynamicOverrides(latex);
+        const proseHints = this.proseVariableHints || {};
         let hasModifiers = false;
         let hasOperators = false;
 
@@ -1492,18 +1570,8 @@ const EquationExplainer = {
                     unit: 'operator',
                     source: 'heuristic'
                 };
-            } else if (this.userCustomizations[symbol]) {
-                info = { ...this.userCustomizations[symbol], type: tok.type, source: 'user' };
-            } else if (window.SUBTOPIC_VARIABLES && window.SUBTOPIC_VARIABLES[symbol]) {
-                const local = window.SUBTOPIC_VARIABLES[symbol];
-                info = {
-                    name: local.name || symbol,
-                    type: local.type || tok.type,
-                    description: local.description || 'Contextual subtopic reference.',
-                    unit: local.unit || 'dimensionless',
-                    ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
-                    source: 'subtopic_context'
-                };
+            } else if (this.userCustomizations[this.getCustomizationScopeKey(symbol)]) {
+                info = { ...this.userCustomizations[this.getCustomizationScopeKey(symbol)], type: tok.type, source: 'user' };
             } else if (this.officialVariables[symbol]) {
                 const official = this.officialVariables[symbol];
                 if (typeof official === 'string') {
@@ -1525,7 +1593,7 @@ const EquationExplainer = {
                     const isOperator = /operator/i.test(official) || symbol.startsWith('\\partial') || symbol.startsWith('\\nabla') || symbol.startsWith('\\hat');
                     const isConstant = /constant/i.test(official);
                     info = {
-                        name: name,
+                        name: this.formatVariableName(name, symbol),
                         type: isOperator ? 'operator' : (isConstant ? 'constant' : (tok.type || 'variable')),
                         description: desc,
                         unit: unit,
@@ -1534,7 +1602,7 @@ const EquationExplainer = {
                     };
                 } else {
                     info = {
-                        name: official.name || symbol,
+                        name: this.formatVariableName(official.name || symbol, symbol),
                         type: official.type || tok.type,
                         description: official.description || 'Sharded variable reference.',
                         unit: official.unit || 'dimensionless',
@@ -1589,8 +1657,20 @@ const EquationExplainer = {
                     unit: 'time derivative',
                     source: 'heuristic'
                 };
+            } else if (proseHints[symbol]) {
+                info = { ...proseHints[symbol], source: 'prose' };
             } else if (dynamicOverrides[symbol]) {
                 info = { ...dynamicOverrides[symbol], source: 'dynamic' };
+            } else if (window.SUBTOPIC_VARIABLES && window.SUBTOPIC_VARIABLES[symbol]) {
+                const local = window.SUBTOPIC_VARIABLES[symbol];
+                info = {
+                    name: this.formatVariableName(local.name || symbol, symbol),
+                    type: local.type || tok.type,
+                    description: local.description || 'Contextual subtopic reference.',
+                    unit: local.unit || 'dimensionless',
+                    ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
+                    source: 'subtopic_context'
+                };
             } else {
                 // Try unambiguous constants.json entries (keep ambiguous single letters R, F, g, e, k, N domain-scoped)
                 const ambiguousConstantSymbols = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
@@ -1724,7 +1804,7 @@ const EquationExplainer = {
             });
         }
 
-        // Alternate disambiguation options
+        // Alternate disambiguation options (session-scoped to active custom expression; never pollute localStorage globally)
         const altBtns = targetRow.querySelectorAll('.alt-disambig-btn');
         altBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -1741,14 +1821,7 @@ const EquationExplainer = {
                     description: newDesc
                 };
 
-                this.userCustomizations[symbol] = updatedInfo;
-                try {
-                    localStorage.setItem('physics_explainer_custom_' + symbol, JSON.stringify(updatedInfo));
-                } catch (err) {
-                    console.warn('Could not write custom variable definitions to localStorage:', err);
-                }
-
-                const updatedRow = this.renderVariableRow(symbol, { ...updatedInfo, source: 'user' }, targetRow);
+                const updatedRow = this.renderVariableRow(symbol, { ...updatedInfo, source: 'dictionary_override' }, targetRow);
                 EquationExplainer.triggerTypeset([updatedRow]);
             });
         });
@@ -1790,8 +1863,9 @@ const EquationExplainer = {
 
         let disambigHtml = '';
         const escAttr = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const isAuthoritativelyLocked = info && ['database', 'subtopic_context', 'prose', 'dynamic', 'constants', 'user'].includes(info.source);
         const dictEntry = this.physicsDictionary[symbol];
-        if (dictEntry && dictEntry.alternatives) {
+        if (!isAuthoritativelyLocked && dictEntry && dictEntry.alternatives) {
             const allOptions = [
                 { name: dictEntry.name, type: dictEntry.type || 'variable', unit: dictEntry.unit || 'dimensionless', description: dictEntry.desc || dictEntry.description || '' },
                 ...dictEntry.alternatives.map(alt => ({
@@ -1869,6 +1943,8 @@ const EquationExplainer = {
 
     toggleVarEditForm(row, symbol, info) {
         const wrapper = row.querySelector('.symbol-content-wrapper');
+        const scopeKey = this.getCustomizationScopeKey(symbol);
+        const hasScopedCustom = Boolean(this.userCustomizations[scopeKey]);
         
         wrapper.innerHTML = `
             <div class="edit-var-form" style="display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 4px 0; box-sizing: border-box;">
@@ -1878,6 +1954,7 @@ const EquationExplainer = {
                 </div>
                 <textarea class="edit-var-desc" rows="2" placeholder="Describe what this component represents..." style="width: 100%; padding: 6px 8px; background: #030712; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: #fff; font-size: 0.82rem; font-family: inherit; line-height: 1.3; resize: vertical; outline: none; box-sizing: border-box;">${info.description || info.desc || ''}</textarea>
                 <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    ${hasScopedCustom ? '<button class="reset-var-btn" style="background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; padding: 3px 10px; border-radius: 4px; font-size: 0.76rem; cursor: pointer; margin-right: auto;">Reset Default</button>' : ''}
                     <button class="save-var-btn" style="background: var(--accent-default, #64ffda); border: none; color: #030712; padding: 3px 10px; border-radius: 4px; font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s;">Save</button>
                     <button class="cancel-var-btn" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 3px 10px; border-radius: 4px; font-size: 0.76rem; cursor: pointer; transition: background 0.2s;">Cancel</button>
                 </div>
@@ -1886,6 +1963,18 @@ const EquationExplainer = {
 
         const saveBtn = wrapper.querySelector('.save-var-btn');
         const cancelBtn = wrapper.querySelector('.cancel-var-btn');
+        const resetBtn = wrapper.querySelector('.reset-var-btn');
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                delete this.userCustomizations[scopeKey];
+                try {
+                    localStorage.removeItem('physics_explainer_scoped_' + scopeKey);
+                } catch (err) {}
+                this.renderElementsBreakdown(this.currentLatex, this.officialVariables || {});
+            });
+        }
 
         saveBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1900,9 +1989,9 @@ const EquationExplainer = {
                 type: info.type
             };
 
-            this.userCustomizations[symbol] = updatedInfo;
+            this.userCustomizations[scopeKey] = updatedInfo;
             try {
-                localStorage.setItem('physics_explainer_custom_' + symbol, JSON.stringify(updatedInfo));
+                localStorage.setItem('physics_explainer_scoped_' + scopeKey, JSON.stringify(updatedInfo));
             } catch (err) {
                 console.warn('Could not write custom variable definitions to localStorage:', err);
             }

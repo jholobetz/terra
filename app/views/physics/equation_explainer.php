@@ -145,7 +145,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                         <span class="launchpad-card-domain">Thermodynamics &amp; Quantum</span>
                     </span>
                     <span class="launchpad-card-title">Planck's Blackbody Radiation Law</span>
-                    <span class="launchpad-card-math">\(B_\nu(\nu, T) = \frac{2h\nu^3}{c^2} \frac{1}{e^{h\nu / k_B T} - 1}\)</span>
+                    <span class="launchpad-card-math">\(\rho(\nu, T) = \frac{8\pi h\nu^3}{c^3} \frac{1}{e^{h\nu / (k_B T)} - 1}\)</span>
                 </button>
             </div>
         </div>
@@ -199,11 +199,14 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                             <option value="">Auto-Detect Domain</option>
                             <option value="classical_mechanics">Classical Mechanics</option>
                             <option value="relativity">Relativity &amp; Cosmology</option>
-                            <option value="thermodynamics">Thermodynamics</option>
+                            <option value="astrophysics">Astrophysics &amp; Stellar Physics</option>
+                            <option value="thermodynamics">Thermodynamics &amp; Statistical Mechanics</option>
                             <option value="electromagnetism">Electromagnetism</option>
                             <option value="quantum_mechanics">Quantum &amp; Particle Physics</option>
+                            <option value="condensed_matter">Condensed Matter &amp; Solid State</option>
                             <option value="fluid_dynamics">Fluid Dynamics &amp; Continuum</option>
                             <option value="optics">Optics &amp; Wave Physics</option>
+                            <option value="mathematics">Mathematical Methods</option>
                             <option value="philosophy_of_physics">Philosophy &amp; Mathematical Foundations</option>
                         </select>
                     </div>

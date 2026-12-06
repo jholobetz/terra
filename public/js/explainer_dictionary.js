@@ -769,9 +769,10 @@ const ExplainerDictionary = {
     // Comprehensive physics dictionary mapping standard variables, constants, and operators
     physicsDictionary: {
         // Core Operators & Differentials
-        '\\partial': { name: 'Partial Derivative', type: 'operator', unit: 'operator', desc: 'Represents differentiation with respect to a single variable in multi-variable calculus.' },
-        '\\nabla': { name: 'Del / Gradient Operator', type: 'operator', unit: 'operator', desc: 'The vector differential operator representing gradient, divergence, or curl.' },
-        '\\Delta': { name: 'Laplacian / Change Operator', type: 'operator', unit: 'operator', desc: 'Denotes either a difference/change in a variable, or the second-order spatial derivative operator.' },
+        '\\partial': { name: 'Partial Derivative Operator', type: 'operator', unit: 'operator', desc: 'Represents differentiation with respect to a single variable while holding independent coordinates fixed.' },
+        '\\nabla': { name: 'Vector Differential Operator', type: 'operator', unit: 'm⁻¹', desc: 'Spatial vector differential operator acting via gradient (∇φ), divergence (∇·F), or curl (∇×F).' },
+        '\\nabla^2': { name: 'Laplacian Operator', type: 'operator', unit: 'm⁻²', desc: 'Second-order isotropic spatial differential operator ∇² = ∇·∇ measuring local field curvature.' },
+        '\\Delta': { name: 'Finite Difference Operator', type: 'operator', unit: 'operator', desc: 'Denotes a discrete increment, interval difference, or root-mean-square dispersion ΔX.' },
         '\\int': { name: 'Integral Operator', type: 'operator', unit: 'operator', desc: 'Represents continuous summation or the area under a curve.' },
         '\\oint': { name: 'Closed Loop Integral', type: 'operator', unit: 'operator', desc: 'Represents line or surface integration over a closed boundary.' },
         '\\sum': { name: 'Summation Operator', type: 'operator', unit: 'operator', desc: 'Represents discrete addition of a sequence of terms.' },
@@ -798,10 +799,13 @@ const ExplainerDictionary = {
         '\\setminus': { name: 'Set Difference', type: 'operator', unit: 'logic', desc: 'Removes all elements of one set from another set.' },
         '\\emptyset': { name: 'Empty Set', type: 'constant', unit: 'dimensionless', desc: 'The unique set containing no elements, denoted by ∅.' },
         '\\varnothing': { name: 'Empty Set', type: 'constant', unit: 'dimensionless', desc: 'The unique set containing no elements, denoted by ∅.' },
-        '\\vdash': { name: 'Syntactic Entailment / Provability', type: 'operator', unit: 'logic', desc: 'Denotes that a formula is provable from a theory or set of axioms within a formal deductive system.' },
-        '\\dashv': { name: 'Dual Turnstile', type: 'operator', unit: 'logic', desc: 'Relational logic turnstile representing reverse entailment or adjoint derivation.' },
-        '\\models': { name: 'Semantic Entailment / Satisfaction', type: 'operator', unit: 'logic', desc: 'Denotes that every interpretation or model satisfying the premise also satisfies the conclusion.' },
-        '\\vDash': { name: 'Double Turnstile / Model Satisfaction', type: 'operator', unit: 'logic', desc: 'Denotes semantic entailment where a model satisfies a formal proposition.' },
+        '\\vdash': { name: 'Syntactic Turnstile (Provability)', type: 'operator', unit: 'operator', desc: 'Denotes that a proposition is syntactically derivable from a formal axiom set.' },
+        '\\Vdash': { name: 'Forcing Turnstile (Truthmaking)', type: 'operator', unit: 'operator', desc: 'Denotes modal forcing, ontological truthmaking, or strong satisfaction.' },
+        '\\nvdash': { name: 'Syntactic Non-Provability', type: 'operator', unit: 'operator', desc: 'Asserts that a statement cannot be derived syntactically from the given premises.' },
+        '\\nVdash': { name: 'Non-Forcing Relation', type: 'operator', unit: 'operator', desc: 'Asserts failure of forcing or strong semantic satisfaction.' },
+        '\\dashv': { name: 'Dual Turnstile', type: 'operator', unit: 'operator', desc: 'Relational logic turnstile representing reverse entailment or adjoint derivation.' },
+        '\\models': { name: 'Semantic Entailment Relation', type: 'operator', unit: 'operator', desc: 'Denotes that every interpretation or model satisfying the premise also satisfies the conclusion.' },
+        '\\vDash': { name: 'Model Satisfaction Turnstile', type: 'operator', unit: 'operator', desc: 'Denotes semantic entailment where a model satisfies a formal proposition.' },
         '\\iff': { name: 'Material Biconditional (If and Only If)', type: 'operator', unit: 'logic', desc: 'Logical equivalence asserting that both propositions share the exact same truth value.' },
         '\\implies': { name: 'Material Implication', type: 'operator', unit: 'logic', desc: 'Logical conditional asserting that the truth of the antecedent entails the truth of the consequent.' },
         '\\Rightarrow': { name: 'Implication Arrow', type: 'operator', unit: 'logic', desc: 'Symbolic implication connecting antecedent and consequent.' },
@@ -811,12 +815,12 @@ const ExplainerDictionary = {
         '\\lor': { name: 'Logical Disjunction (OR)', type: 'operator', unit: 'logic', desc: 'Logical operation that evaluates to true if at least one operand is true.' },
         '\\neg': { name: 'Logical Negation (NOT)', type: 'operator', unit: 'logic', desc: 'Inverts the truth value of a proposition.' },
         '\\lnot': { name: 'Logical Negation (NOT)', type: 'operator', unit: 'logic', desc: 'Inverts the truth value of a proposition.' },
-        '\\equiv': { name: 'Equivalence Relation / Definition', type: 'operator', unit: 'operator', desc: 'Asserts identical mathematical equivalence, congruency, or definitional equality.' },
+        '\\equiv': { name: 'Definitional Equivalence Relation', type: 'operator', unit: 'operator', desc: 'Asserts identical mathematical equivalence, congruency, or definitional equality.' },
         '\\approx': { name: 'Approximation Relation', type: 'operator', unit: 'operator', desc: 'Denotes that two physical or mathematical quantities are approximately equal within acceptable tolerance.' },
         '\\propto': { name: 'Proportionality Relation', type: 'operator', unit: 'operator', desc: 'Denotes that two quantities vary in direct proportion to one another.' },
-        '\\sim': { name: 'Asymptotic / Order of Magnitude Relation', type: 'operator', unit: 'operator', desc: 'Indicates asymptotic similarity, order-of-magnitude equivalence, or equivalence relation.' },
+        '\\sim': { name: 'Asymptotic Scaling Relation', type: 'operator', unit: 'operator', desc: 'Indicates asymptotic similarity, order-of-magnitude equivalence, or equivalence relation.' },
         '\\simeq': { name: 'Asymptotically Equal', type: 'operator', unit: 'operator', desc: 'Denotes asymptotic equality or isomorphism between mathematical objects.' },
-        '\\cong': { name: 'Congruence / Isomorphism', type: 'operator', unit: 'operator', desc: 'Asserts geometric congruence or algebraic isomorphism.' },
+        '\\cong': { name: 'Algebraic Isomorphism Relation', type: 'operator', unit: 'operator', desc: 'Asserts geometric congruence or algebraic isomorphism.' },
         '\\le': { name: 'Less Than or Equal', type: 'operator', unit: 'operator', desc: 'Inequality relation asserting that the left operand is less than or equal to the right operand.' },
         '\\ge': { name: 'Greater Than or Equal', type: 'operator', unit: 'operator', desc: 'Inequality relation asserting that the left operand is greater than or equal to the right operand.' },
         '\\leq': { name: 'Less Than or Equal', type: 'operator', unit: 'operator', desc: 'Inequality relation asserting that the left operand is less than or equal to the right operand.' },
@@ -829,12 +833,12 @@ const ExplainerDictionary = {
         '\\gtrsim': { name: 'Greater Than or Order Of', type: 'operator', unit: 'operator', desc: 'Approximate inequality denoting that the left quantity is greater than or of the same order of magnitude as the right.' },
         '\\pm': { name: 'Plus-Minus Operator', type: 'operator', unit: 'operator', desc: 'Indicates a dual solution or statistical uncertainty interval.' },
         '\\mp': { name: 'Minus-Plus Operator', type: 'operator', unit: 'operator', desc: 'Complementary dual solution symbol paired with plus-minus.' },
-        '\\to': { name: 'Mapping / Limit Arrow', type: 'operator', unit: 'operator', desc: 'Denotes function mapping, state transition, or limiting convergence.' },
+        '\\to': { name: 'Transition or Limit Arrow', type: 'operator', unit: 'operator', desc: 'Denotes function mapping, state transition, or limiting convergence.' },
         '\\mapsto': { name: 'Maps To Element Relation', type: 'operator', unit: 'operator', desc: 'Denotes rule-based assignment from an element to its image.' },
         '\\Box': { name: "d'Alembertian Wave Operator", type: 'operator', unit: 'm⁻²', desc: 'Lorentz-invariant four-dimensional spacetime wave operator □ = ∂_μ ∂^μ = -(1/c²)∂_t² + ∇².' },
         '\\square': { name: "d'Alembertian Wave Operator", type: 'operator', unit: 'm⁻²', desc: 'Lorentz-invariant four-dimensional spacetime wave operator □ = ∂_μ ∂^μ = -(1/c²)∂_t² + ∇².' },
         '\\Tr': { name: 'Trace Operator', type: 'operator', unit: 'operator', desc: 'The sum of the diagonal elements of a linear operator or density matrix.' },
-        '\\det': { name: 'Determinant', type: 'operator', unit: 'operator', desc: 'A scalar value representing the scaling factor of the transformation described by a matrix.' },
+        '\\det': { name: 'Matrix Determinant', type: 'operator', unit: 'operator', desc: 'A scalar value representing the scaling factor of the transformation described by a matrix.' },
         '\\ln': { name: 'Natural Logarithm', type: 'operator', unit: 'operator', desc: 'Logarithm to the natural base e (≈ 2.71828), inverse of the exponential function.' },
         '\\log': { name: 'Logarithm Operator', type: 'operator', unit: 'operator', desc: 'Logarithmic function mapping multiplicative scaling into additive intervals.' },
         '\\exp': { name: 'Exponential Function', type: 'operator', unit: 'operator', desc: 'Raises Euler\'s number e to the power of the argument: exp(x) = e^x.' },
@@ -878,7 +882,7 @@ const ExplainerDictionary = {
         'T^{\\mu\\nu}': { name: 'Contravariant Stress-Energy Tensor', type: 'variable', unit: 'J/m³', desc: 'Contravariant density and flux of four-momentum acting as the source of spacetime curvature.' },
         'F_{\\mu\\nu}': { name: 'Electromagnetic Field Strength Tensor', type: 'variable', unit: 'T or V/m', desc: 'Antisymmetric rank-2 Faraday tensor unifying electric and magnetic fields: F_μν = ∂_μ A_ν - ∂_ν A_μ.' },
         'F^{\\mu\\nu}': { name: 'Contravariant Faraday Tensor', type: 'variable', unit: 'T or V/m', desc: 'Contravariant electromagnetic field tensor entering the Maxwell Lagrangian density -¼ F_μν F^μν.' },
-        '\\gamma^\\mu': { name: 'Dirac Gamma Matrices', type: 'operator', unit: 'dimensionless', desc: '4×4 Clifford-algebra matrices satisfying {γ^μ, γ^ν} = 2η^μν I₄ in relativistic spinor mechanics.' },
+        '\\gamma^\\mu': { name: 'Dirac Gamma Matrices', type: 'operator', unit: 'dimensionless', desc: '4×4 Clifford-algebra matrices satisfying {γ^μ, γ^ν} = -2η^μν I₄ under the (-, +, +, +) metric convention.' },
         '\\Gamma^\\lambda_{\\mu\\nu}': { name: 'Christoffel Connection Symbols', type: 'variable', unit: 'm⁻¹', desc: 'Levi-Civita affine connection coefficients encoding parallel transport and gravitational tidal acceleration.' },
 
         // Lowercase Roman Letters
@@ -897,7 +901,7 @@ const ExplainerDictionary = {
                 { name: 'Parameter / Lie Algebra Index', type: 'variable', unit: 'dimensionless', desc: 'Expansion parameter, interval endpoint, or Lie algebra generator index.', domain: 'mathematics' },
                 { name: 'Scale Parameter / Constant', type: 'variable', unit: 'dimensionless', desc: 'Structural or cosmological scale parameter in a physical model.', domain: 'philosophy_of_physics' },
                 { name: 'Scale Factor / Activity / Van der Waals Parameter', type: 'variable', unit: 'varies', desc: 'Intermolecular attraction parameter a, thermodynamic activity, or cosmic scale factor.', domain: 'thermodynamics' },
-                { name: 'Annihilation Operator / Characteristic Scale', type: 'operator', unit: 'dimensionless', desc: 'Bosonic ladder operator â annihilating a quantum excitation, or characteristic quantum length scale.', domain: 'quantum_mechanics' }
+                { name: 'Characteristic Quantum Scale', type: 'variable', unit: 'm', desc: 'Characteristic quantum length scale, scattering length, or potential-well width.', domain: 'quantum_mechanics' }
             ]
         },
         'b': { name: 'Impact Parameter / Constant', type: 'variable', unit: 'm', desc: 'Perpendicular distance between the path of a projectile and the center of a potential field.' },
@@ -1130,21 +1134,21 @@ const ExplainerDictionary = {
             ]
         },
         'H': {
-            name: 'Hamiltonian',
-            type: 'operator',
+            name: 'Hamiltonian Function',
+            type: 'variable',
             unit: 'J',
             desc: 'The operator or function representing the total energy of a physical system.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Enthalpy / Boltzmann H-Functional', type: 'variable', unit: 'J', desc: 'Thermodynamic enthalpy H = U + PV or Boltzmann kinetic H-functional.', domain: 'thermodynamics' },
-                { name: 'Hamiltonian', type: 'operator', unit: 'J', desc: 'The Hermitian operator generating unitary time evolution and representing total energy.', domain: 'quantum_mechanics' },
-                { name: 'Lattice / Many-Body Hamiltonian', type: 'operator', unit: 'J', desc: 'Many-body or spin Hamiltonian governing collective excitations.', domain: 'condensed_matter' },
+                { name: 'Enthalpy or Boltzmann H-Functional', type: 'variable', unit: 'J', desc: 'Thermodynamic enthalpy H = U + PV or Boltzmann kinetic H-functional.', domain: 'thermodynamics' },
+                { name: 'System Hamiltonian', type: 'variable', unit: 'J', desc: 'The Hermitian operator generating unitary time evolution and representing total energy.', domain: 'quantum_mechanics' },
+                { name: 'Many-Body Lattice Hamiltonian', type: 'variable', unit: 'J', desc: 'Many-body or spin Hamiltonian governing collective excitations.', domain: 'condensed_matter' },
                 { name: 'Auxiliary Magnetic Field Strength', type: 'variable', unit: 'A/m', desc: 'The auxiliary magnetic field vector H = B/μ₀ - M in magnetized media.', domain: 'electromagnetism' },
-                { name: 'Hubble Parameter / Scale Height', type: 'variable', unit: 's⁻¹ (or km·s⁻¹·Mpc⁻¹) or m', desc: 'Cosmological expansion rate H(z) = ȧ/a or hydrostatic pressure scale height.', domain: 'astrophysics' },
-                { name: 'Hubble Expansion Rate / Hamiltonian', type: 'variable', unit: 's⁻¹ or J', desc: 'FLRW expansion rate H = ȧ/a or ADM gravitational Hamiltonian.', domain: 'relativity' },
-                { name: 'Hydraulic Head / Layer Depth', type: 'variable', unit: 'm', desc: 'Total Bernoulli hydraulic head or undisturbed fluid layer depth.', domain: 'fluid_dynamics' },
-                { name: 'Theoretical Hypothesis / Hamiltonian', type: 'variable', unit: 'theoretical_structure or J', desc: 'Scientific hypothesis H under Bayesian evaluation or system Hamiltonian.', domain: 'philosophy_of_physics' },
-                { name: 'Hamiltonian Function / Hilbert Space', type: 'variable', unit: 'varies', desc: 'Smooth symplectic Hamiltonian function H on phase space or Hilbert space.', domain: 'mathematics' }
+                { name: 'Hubble Parameter or Scale Height', type: 'variable', unit: 's⁻¹ (or km·s⁻¹·Mpc⁻¹) or m', desc: 'Cosmological expansion rate H(z) = ȧ/a or hydrostatic pressure scale height.', domain: 'astrophysics' },
+                { name: 'Hubble Expansion Rate or Hamiltonian', type: 'variable', unit: 's⁻¹ or J', desc: 'FLRW expansion rate H = ȧ/a or ADM gravitational Hamiltonian.', domain: 'relativity' },
+                { name: 'Hydraulic Head or Layer Depth', type: 'variable', unit: 'm', desc: 'Total Bernoulli hydraulic head or undisturbed fluid layer depth.', domain: 'fluid_dynamics' },
+                { name: 'Theoretical Hypothesis or Hamiltonian', type: 'variable', unit: 'theoretical_structure or J', desc: 'Scientific hypothesis H under Bayesian evaluation or system Hamiltonian.', domain: 'philosophy_of_physics' },
+                { name: 'Hamiltonian Function or Hilbert Space', type: 'variable', unit: 'varies', desc: 'Smooth symplectic Hamiltonian function H on phase space or Hilbert space.', domain: 'mathematics' }
             ]
         },
         '\\mathcal{H}': {
@@ -1173,7 +1177,7 @@ const ExplainerDictionary = {
                 { name: 'Characteristic Flow Length Scale', type: 'variable', unit: 'm', desc: 'Integral length scale or obstacle dimension entering Reynolds and Mach numbers.', domain: 'fluid_dynamics' },
                 { name: 'Sample Length / Lorenz Number', type: 'variable', unit: 'm or W·Ω/K²', desc: 'Mesoscopic conductor length or Wiedemann-Franz Lorenz ratio.', domain: 'condensed_matter' },
                 { name: 'Lagrangian Function / Formal Language', type: 'variable', unit: 'J or formal_language', desc: 'Action integrand L(x, ẋ, t) or formal syntactic language of a theory.', domain: 'philosophy_of_physics' },
-                { name: 'Linear Differential Operator / Arc Length', type: 'operator', unit: 'varies', desc: 'Sturm-Liouville/differential operator or curve arc length.', domain: 'mathematics' }
+                { name: 'Linear Differential Operator', type: 'operator', unit: 'operator', desc: 'Sturm-Liouville differential operator or curve arc-length functional.', domain: 'mathematics' }
             ]
         },
         '\\mathcal{L}': {
@@ -1189,7 +1193,7 @@ const ExplainerDictionary = {
                 { name: 'Cosmological / Field Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Scalar-field or dark-matter Lagrangian density in cosmological dynamics.', domain: 'astrophysics' },
                 { name: 'Landau-Ginzburg / Effective Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Effective continuum Lagrangian density for collective condensed-matter fields.', domain: 'condensed_matter' },
                 { name: 'Lagrangian Density / Likelihood Function', type: 'variable', unit: 'J/m³ or dimensionless', desc: 'Field-theoretic Lagrangian density or statistical likelihood function.', domain: 'philosophy_of_physics' },
-                { name: 'Laplace Transform / Likelihood / Lie Operator', type: 'operator', unit: 'varies', desc: 'Laplace integral transform, log-likelihood functional, or differential operator.', domain: 'mathematics' }
+                { name: 'Laplace Transform Operator', type: 'operator', unit: 'operator', desc: 'Laplace integral transform, log-likelihood functional, or differential operator.', domain: 'mathematics' }
             ]
         },
         'M': { name: 'Total Mass / Magnetization', type: 'variable', unit: 'kg or A/m', desc: 'The total inertial mass of a system, or net magnetic dipole moment density.' },
@@ -1203,7 +1207,7 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Observation Space / Observables Set', type: 'variable', unit: 'empirical_space', desc: 'The set of all possible empirical observation sentences or observable events.', domain: 'philosophy_of_physics' },
                 { name: 'Observable Operator', type: 'operator', unit: 'varies', desc: 'Hermitian operator representing a measurable physical quantity on Hilbert space.', domain: 'quantum_mechanics' },
-                { name: 'Asymptotic Order / Orthogonal Group', type: 'operator', unit: 'dimensionless', desc: 'Big-O asymptotic order notation or orthogonal transformation group O(n).', domain: 'mathematics' },
+                { name: 'Asymptotic Order Notation', type: 'operator', unit: 'operator', desc: 'Big-O asymptotic order notation or orthogonal transformation group O(n).', domain: 'mathematics' },
                 { name: 'Order-Parameter / Scaling Operator', type: 'variable', unit: 'varies', desc: 'Renormalization-group scaling operator or asymptotic expansion order.', domain: 'condensed_matter' }
             ]
         },
@@ -1295,7 +1299,7 @@ const ExplainerDictionary = {
                 { name: 'Fluid Temperature / Oscillation Period', type: 'variable', unit: 'K or s', desc: 'Local thermodynamic fluid temperature or wave period.', domain: 'fluid_dynamics' },
                 { name: 'SU(3) Gauge Generator / Time-Ordering', type: 'variable', unit: 'dimensionless', desc: 'Lie algebra generator T^a of a non-Abelian gauge group or kinetic operator.', domain: 'quantum_mechanics' },
                 { name: 'Maxwell / Electromagnetic Stress-Energy Tensor', type: 'variable', unit: 'J/m³ or Pa', desc: 'Electromagnetic stress-energy tensor T^μν or wave period / transmission coefficient.', domain: 'electromagnetism' },
-                { name: 'Linear Operator / Tensor', type: 'operator', unit: 'varies', desc: 'Linear transformation, distribution T_d, or multilinear tensor.', domain: 'mathematics' }
+                { name: 'Linear Transformation Operator', type: 'operator', unit: 'operator', desc: 'Linear transformation, distribution T_d, or multilinear tensor.', domain: 'mathematics' }
             ]
         },
         'U': {
@@ -1309,8 +1313,8 @@ const ExplainerDictionary = {
                 { name: 'Electrostatic / Electromagnetic Energy', type: 'variable', unit: 'J', desc: 'Stored electrostatic potential energy or field energy.', domain: 'electromagnetism' },
                 { name: 'Four-Velocity / Gravitational Potential', type: 'variable', unit: 'm/s or m²/s²', desc: 'Relativistic four-velocity U^μ = dx^μ/dτ or Newtonian potential.', domain: 'relativity' },
                 { name: 'Internal / Gravitational Potential Energy', type: 'variable', unit: 'J', desc: 'Total gravitational binding energy or thermodynamic internal energy.', domain: 'astrophysics' },
-                { name: 'Unitary Evolution / Gauge Transformation', type: 'operator', unit: 'dimensionless', desc: 'Unitary Hilbert-space operator U(t) or unitary Lie group U(N).', domain: 'quantum_mechanics' },
-                { name: 'Unitary Evolution Operator', type: 'operator', unit: 'dimensionless', desc: 'Unitary state-evolution operator preserving inner products and total probability.', domain: 'philosophy_of_physics' },
+                { name: 'Unitary Transformation Matrix', type: 'variable', unit: 'dimensionless', desc: 'Unitary Hilbert-space operator U(t) or unitary Lie group U(N).', domain: 'quantum_mechanics' },
+                { name: 'Unitary Transformation Matrix', type: 'variable', unit: 'dimensionless', desc: 'Unitary state-evolution operator preserving inner products and total probability.', domain: 'philosophy_of_physics' },
                 { name: 'On-Site Hubbard Interaction / Lattice Energy', type: 'variable', unit: 'J (or eV)', desc: 'Local Coulomb repulsion energy U in Hubbard/Anderson lattice models.', domain: 'condensed_matter' },
                 { name: 'Free-Stream / Characteristic Flow Velocity', type: 'variable', unit: 'm/s', desc: 'Mean advective or free-stream background velocity scale.', domain: 'fluid_dynamics' }
             ]
@@ -1429,21 +1433,21 @@ const ExplainerDictionary = {
             ]
         },
         '\\delta': {
-            name: 'Small Increment / Variation',
+            name: 'Small Increment or Variation',
             type: 'variable',
             unit: 'dimensionless',
             desc: 'An infinitesimal variation, functional increment, or Kronecker delta.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Dirac Delta Distribution / Phase Shift', type: 'operator', unit: 'varies', desc: 'Generalized point-source distribution δ(x) or scattering phase shift.', domain: 'quantum_mechanics' },
-                { name: 'Variational Operator / Infinitesimal Variation', type: 'operator', unit: 'dimensionless', desc: 'First variation operator δ in extremal geodesic principles (δτ = 0, δS = 0).', domain: 'relativity' },
-                { name: 'Dirac Delta / Phase Difference / Skin Depth', type: 'variable', unit: 'varies', desc: 'Point-charge Dirac delta δ³(r), polarization phase offset δ, or electromagnetic skin depth.', domain: 'electromagnetism' },
-                { name: 'Density Contrast / Infinitesimal Perturbation', type: 'variable', unit: 'dimensionless', desc: 'Cosmological fractional perturbation (e.g. δρ/ρ, δT/T) or astrometric offset.', domain: 'astrophysics' },
-                { name: 'Inexact Differential / Dirac Delta', type: 'operator', unit: 'varies', desc: 'Path-dependent inexact differential (δQ, δW) or microcanonical energy delta function.', domain: 'thermodynamics' },
-                { name: 'Dirac / Kronecker Delta Distribution', type: 'operator', unit: 'dimensionless', desc: 'Sifting distribution ∫ δ(x - x₀) φ(x) dx = φ(x₀) or functional variation.', domain: 'mathematics' },
-                { name: 'Dirac Delta / Perturbation Variation', type: 'operator', unit: 'varies', desc: 'Localized Dirac distribution or infinitesimal field perturbation.', domain: 'philosophy_of_physics' },
+                { name: 'Dirac Delta or Phase Shift', type: 'variable', unit: 'dimensionless', desc: 'Generalized point-source distribution δ(x) or scattering phase shift.', domain: 'quantum_mechanics' },
+                { name: 'Variational Increment', type: 'variable', unit: 'dimensionless', desc: 'First variation δ in extremal geodesic principles (δτ = 0, δS = 0).', domain: 'relativity' },
+                { name: 'Dirac Delta or Skin Depth', type: 'variable', unit: 'varies', desc: 'Point-charge Dirac delta δ³(r), polarization phase offset δ, or electromagnetic skin depth.', domain: 'electromagnetism' },
+                { name: 'Density Contrast Perturbation', type: 'variable', unit: 'dimensionless', desc: 'Cosmological fractional perturbation (e.g. δρ/ρ, δT/T) or astrometric offset.', domain: 'astrophysics' },
+                { name: 'Inexact Differential Increment', type: 'variable', unit: 'varies', desc: 'Path-dependent inexact differential (δQ, δW) or microcanonical energy delta function.', domain: 'thermodynamics' },
+                { name: 'Dirac or Kronecker Delta', type: 'variable', unit: 'dimensionless', desc: 'Sifting distribution ∫ δ(x - x₀) φ(x) dx = φ(x₀) or functional variation.', domain: 'mathematics' },
+                { name: 'Infinitesimal Perturbation Variation', type: 'variable', unit: 'varies', desc: 'Localized Dirac distribution or infinitesimal field perturbation.', domain: 'philosophy_of_physics' },
                 { name: 'Boundary Layer Thickness', type: 'variable', unit: 'm', desc: 'Prandtl viscous or thermal boundary-layer thickness.', domain: 'fluid_dynamics' },
-                { name: 'Critical Exponent / Variational Shift', type: 'variable', unit: 'dimensionless', desc: 'Critical isotherm exponent δ or small lattice displacement.', domain: 'condensed_matter' }
+                { name: 'Critical Exponent or Shift', type: 'variable', unit: 'dimensionless', desc: 'Critical isotherm exponent δ or small lattice displacement.', domain: 'condensed_matter' }
             ]
         },
         '\\epsilon': { name: 'Permittivity / Emissivity', type: 'variable', unit: 'F/m or dimensionless', desc: 'The measure of a medium\'s resistance to an electric field.' },
@@ -1501,7 +1505,7 @@ const ExplainerDictionary = {
                 { name: 'Proper Mass-Energy Density', type: 'variable', unit: 'kg/m³ or J/m³', desc: 'Comoving energy/mass density ρ = T_μν U^μ U^ν / c².', domain: 'relativity' },
                 { name: 'Electric Charge Density / Resistivity', type: 'variable', unit: 'C/m³ or Ω·m', desc: 'Volume electric charge density ρ (∇·E = ρ/ε₀) or electrical resistivity.', domain: 'electromagnetism' },
                 { name: 'Statistical Density Matrix / Number Density', type: 'variable', unit: 'dimensionless or m⁻³', desc: 'Ensemble phase-space/quantum density ρ or particle density.', domain: 'thermodynamics' },
-                { name: 'Density Operator / Charge Density', type: 'operator', unit: 'dimensionless or C/m³', desc: 'Quantum state density operator ρ (Tr ρ = 1) or covariant charge density.', domain: 'quantum_mechanics' },
+                { name: 'Probability or Charge Density', type: 'variable', unit: 'm⁻³ or C/m³', desc: 'Quantum state density ρ or covariant charge density.', domain: 'quantum_mechanics' },
                 { name: 'Electrical Resistivity / Electronic Density', type: 'variable', unit: 'Ω·m or m⁻³', desc: 'Bulk electrical resistivity or spatial charge/carrier density.', domain: 'condensed_matter' },
                 { name: 'Radial Coordinate / Tensor Index / Spectral Radius', type: 'variable', unit: 'varies', desc: 'Spherical/cylindrical radial coordinate, covariant tensor index ρ, or matrix spectral radius.', domain: 'mathematics' },
                 { name: 'Energy Density / Density State', type: 'variable', unit: 'kg/m³ or dimensionless', desc: 'Cosmological mass-energy density or quantum density state ρ.', domain: 'philosophy_of_physics' }
@@ -1521,7 +1525,7 @@ const ExplainerDictionary = {
                 { name: 'Relaxation Time', type: 'variable', unit: 's', desc: 'Mean collision or thermal equilibration relaxation time.', domain: 'thermodynamics' },
                 { name: 'Drude / Scattering Relaxation Time', type: 'variable', unit: 's', desc: 'Mean free scattering time between carrier collisions.', domain: 'condensed_matter' },
                 { name: 'Volume Element / RC Time Constant', type: 'variable', unit: 'm³ or s', desc: 'Infinitesimal integration volume dτ or circuit relaxation constant τ = RC.', domain: 'electromagnetism' },
-                { name: 'Pauli Isospin Matrix / Mean Lifetime', type: 'operator', unit: 'dimensionless or s', desc: 'SU(2) isospin generator τ^a or unstable state lifetime.', domain: 'quantum_mechanics' }
+                { name: 'Mean State Lifetime', type: 'variable', unit: 's', desc: 'Mean exponential decay lifetime τ = ℏ/Γ or SU(2) isospin generator.', domain: 'quantum_mechanics' }
             ]
         },
         '\\upsilon': { name: 'Upsilon Meson', type: 'variable', unit: 'dimensionless', desc: 'A bottom-antibottom quark state.' },
@@ -1565,24 +1569,24 @@ const ExplainerDictionary = {
                 { name: 'Euler Gamma Function', type: 'variable', unit: 'dimensionless', desc: 'Analytic continuation Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt of the factorial.', domain: 'mathematics' }
             ]
         },
-        '\\Delta': { name: 'Laplacian / Change Operator', type: 'operator', unit: 'operator', desc: 'Represents spatial second derivatives, or finite difference increment.' },
+        '\\Delta': { name: 'Finite Difference Operator', type: 'operator', unit: 'operator', desc: 'Denotes a discrete increment, interval difference, or root-mean-square dispersion ΔX.' },
         '\\Theta': { name: 'Step Function / Temperature Scale', type: 'variable', unit: 'dimensionless or K', desc: 'Heaviside unit step function, or bulk temperature parameter.' },
         '\\Lambda': { name: 'Cosmological Constant / Baryon', type: 'constant', unit: 'm⁻² or GeV', desc: 'Energy density of space causing cosmic acceleration, or hyperon state.' },
         '\\Xi': { name: 'Cascade Baryon / Dimensionless coordinate', type: 'variable', unit: 'dimensionless', desc: 'Baryon state with strangeness -2, or generic axis coordinate.' },
-        '\\Pi': { name: 'Product Operator / Pion Group', type: 'operator', unit: 'operator', desc: 'Discrete multiplication product, or pion triplet states.' },
-        '\\Sigma': { name: 'Summation Operator / Baryon', type: 'operator', unit: 'operator', desc: 'Discrete summation operator, or strange baryon group.' },
+        '\\Pi': { name: 'Canonical Momentum Density', type: 'variable', unit: 'kg/(m²·s)', desc: 'Conjugate field momentum density Π = ∂L/∂φ̇, momentum flux tensor, or polarization self-energy.' },
+        '\\Sigma': { name: 'Hypersurface or Surface Density', type: 'variable', unit: 'm² or kg/m²', desc: 'Spacelike Cauchy hypersurface Σ, projected surface mass density, or self-energy.' },
         '\\Phi': { name: 'Magnetic Flux / Potential Function', type: 'variable', unit: 'Wb or V', desc: 'Total magnetic field lines through a surface, or general field potential.' },
         '\\Psi': { name: 'Quantum Wavefunction', type: 'variable', unit: 'dimensionless', desc: 'The complex probability amplitude vector representing a quantum state.' },
         '\\Omega': { name: 'Solid Angle / Resistance / Omega Baryon', type: 'variable', unit: 'sr or Ω', desc: '3D spatial projection angle, electrical impedance unit, or strangeness -3 hyperon.' },
 
         // Calligraphic, Script & Blackboard-Bold Symbols
         '\\ell': { name: 'Characteristic Length / Azimuthal Quantum Number', type: 'variable', unit: 'm or dimensionless', desc: 'Characteristic spatial scale (e.g., mixing length, mean free path, Planck length) or orbital angular momentum quantum number ℓ.' },
-        '\\mathcal{D}': { name: 'Path-Integral Functional Measure', type: 'operator', unit: 'measure', desc: 'Feynman functional integration measure D[φ] summing over all field or trajectory configurations.' },
-        '\\mathcal{O}': { name: 'Local Operator / Asymptotic Order', type: 'operator', unit: 'varies', desc: 'Quantum field observable operator O(x) or Landau Big-O asymptotic scaling bound.' },
+        '\\mathcal{D}': { name: 'Path-Integral Functional Measure', type: 'operator', unit: 'operator', desc: 'Feynman functional integration measure D[φ] summing over all field or trajectory configurations.' },
+        '\\mathcal{O}': { name: 'Asymptotic Order or Local Observable', type: 'operator', unit: 'operator', desc: 'Quantum field observable operator O(x) or Landau Big-O asymptotic scaling bound.' },
         '\\mathcal{E}': { name: 'Electromotive Force (EMF) / Energy', type: 'variable', unit: 'V or J', desc: 'Induced electromotive voltage ∮ E·dl around a circuit loop, or calligraphic system energy.' },
         '\\mathcal{M}': { name: 'Invariant Scattering Amplitude / Manifold', type: 'variable', unit: 'varies', desc: 'Lorentz-invariant Feynman matrix element M governing scattering cross sections, spacetime manifold, or binary chirp mass.' },
         '\\mathcal{Z}': { name: 'Generating Partition Functional', type: 'variable', unit: 'dimensionless', desc: 'Path-integral or grand-canonical partition functional Z[J] generating correlation functions.' },
-        '\\mathcal{F}': { name: 'Fourier Transform / Free-Energy Functional', type: 'operator', unit: 'varies', desc: 'Continuous Fourier integral operator F or Ginzburg-Landau free-energy functional.' },
+        '\\mathcal{F}': { name: 'Fourier Transform or Helmholtz Functional', type: 'variable', unit: 'J', desc: 'Free-energy functional F, radiation flux, or continuous Fourier transform.' },
         '\\mathcal{N}': { name: 'Normalization Constant /Gaussian Distribution', type: 'variable', unit: 'varies', desc: 'State normalization factor, normal probability density N(μ, σ²), or extended supersymmetry generator count.' },
         '\\mathcal{A}': { name: 'Amplitude / Gauge Connection / Algebra', type: 'variable', unit: 'varies', desc: 'Transition amplitude, non-Abelian gauge potential, or observable C*-algebra.' },
         '\\mathcal{B}': { name: 'Magnetic Field / Basis Set', type: 'variable', unit: 'varies', desc: 'Calligraphic magnetic field density, Bell-state basis, or branching ratio.' },
@@ -1591,11 +1595,11 @@ const ExplainerDictionary = {
         '\\mathcal{I}': { name: 'Fisher Information / Radiative Intensity', type: 'variable', unit: 'varies', desc: 'Fisher information metric I(θ) bounding estimator variance, or phase-space invariant.' },
         '\\mathcal{J}': { name: 'Jacobian / Exchange Action / Current', type: 'variable', unit: 'varies', desc: 'Coordinate transformation Jacobian determinant or generalized source current.' },
         '\\mathcal{K}': { name: 'Integral Kernel / Kinetic Functional', type: 'variable', unit: 'varies', desc: 'Propagator/integral kernel K(x, y) or Gaussian curvature.' },
-        '\\mathcal{P}': { name: 'Projection / Parity / Principal Value', type: 'operator', unit: 'varies', desc: 'Projection superoperator, Cauchy principal value P, or power spectral density.' },
+        '\\mathcal{P}': { name: 'Projection or Principal-Value Operator', type: 'operator', unit: 'operator', desc: 'Projection superoperator, Cauchy principal value P, or parity transformation.' },
         '\\mathcal{R}': { name: 'Rayleigh Dissipation / Curvature Perturbation', type: 'variable', unit: 'varies', desc: 'Rayleigh viscous dissipation function R = ½ ∑ b_ij q̇_i q̇_j or comoving curvature perturbation.' },
         '\\mathcal{S}': { name: 'Action / Scattering S-Matrix', type: 'variable', unit: 'J·s or dimensionless', desc: 'Calligraphic action functional or unitary scattering operator.' },
-        '\\mathcal{T}': { name: 'Time-Ordering Operator / Transmission', type: 'operator', unit: 'dimensionless', desc: 'Dyson chronological time-ordering operator T ordering field operators by time argument.' },
-        '\\mathcal{U}': { name: 'Evolution Superoperator / Potential', type: 'operator', unit: 'varies', desc: 'Quantum channel / time-evolution operator U(t, t₀) or effective potential.' },
+        '\\mathcal{T}': { name: 'Chronological Time-Ordering Operator', type: 'operator', unit: 'operator', desc: 'Dyson chronological time-ordering operator T ordering field operators by time argument.' },
+        '\\mathcal{U}': { name: 'Quantum Evolution Superoperator', type: 'operator', unit: 'operator', desc: 'Quantum channel or unitary time-evolution superoperator U(t, t₀).' },
         '\\mathcal{V}': { name: 'Spatial Volume / Visibility', type: 'variable', unit: 'm³ or dimensionless', desc: 'Integration three-volume V or interferometric fringe visibility.' },
         '\\mathbb{E}': { name: 'Expectation Value Operator', type: 'operator', unit: 'operator', desc: 'Statistical expected value E[X] = ∫ x p(x) dx over a probability measure.' },
         '\\mathbb{P}': { name: 'Probability Measure', type: 'operator', unit: 'dimensionless', desc: 'Kolmogorov probability measure P(A) on an event space.' },
@@ -1607,17 +1611,32 @@ const ExplainerDictionary = {
         '\\mathbb{L}': { name: 'Lorentz / Minkowski Space or Bundle', type: 'variable', unit: 'varies', desc: 'Lorentzian vector space, Lagrangian submanifold, or line bundle.' },
         '\\mathcal{Q}': { name: 'Generalized Charge / Heat / Quadrupole', type: 'variable', unit: 'varies', desc: 'Conserved Noether/topological charge, generalized coordinate set, or quadrupole tensor.' },
         '\\varPhi': { name: 'Scalar Field / Potential / Flux', type: 'variable', unit: 'varies', desc: 'Slanted uppercase Phi denoting a quantum scalar field, potential, or magnetic flux.' },
-        '\\perp': { name: 'Perpendicular / Transverse Relation', type: 'operator', unit: 'geometry', desc: 'Indicates orthogonality or projection perpendicular to a reference axis or field.' },
-        '\\parallel': { name: 'Parallel / Longitudinal Relation', type: 'operator', unit: 'geometry', desc: 'Indicates alignment or projection parallel to a reference axis or field.' },
+        '\\perp': { name: 'Orthogonality Relation', type: 'operator', unit: 'operator', desc: 'Indicates orthogonality or projection perpendicular to a reference axis or field.' },
+        '\\parallel': { name: 'Parallel Alignment Relation', type: 'operator', unit: 'operator', desc: 'Indicates alignment or projection parallel to a reference axis or field.' },
         '\\odot': { name: 'Solar Reference Unit', type: 'modifier', unit: 'solar', desc: 'Astronomical solar reference symbol (☉) indexing mass M_☉, luminosity L_☉, or radius R_☉ relative to the Sun.' },
         '\\bigoplus': { name: 'Direct Sum Operator', type: 'operator', unit: 'operator', desc: 'Decomposes a Hilbert space or representation into an orthogonal direct sum of subspaces.' },
         '\\otimes': { name: 'Tensor Product Operator', type: 'operator', unit: 'operator', desc: 'Combines vector or Hilbert spaces into a composite tensor-product space.' },
         '\\lfloor': { name: 'Floor Function Bracket', type: 'operator', unit: 'operator', desc: 'Greatest-integer floor delimiter ⌊x⌋.' },
         '\\rfloor': { name: 'Floor Function Bracket', type: 'operator', unit: 'operator', desc: 'Greatest-integer floor delimiter ⌊x⌋.' },
+        '\\lceil': { name: 'Ceiling Function Bracket', type: 'operator', unit: 'operator', desc: 'Least-integer ceiling function ⌈x⌉ returning the smallest integer ≥ x.' },
+        '\\rceil': { name: 'Ceiling Function Bracket', type: 'operator', unit: 'operator', desc: 'Least-integer ceiling function ⌈x⌉ returning the smallest integer ≥ x.' },
+        '\\iint': { name: 'Double Surface Integral', type: 'operator', unit: 'operator', desc: 'Integrates a multivariable field over a two-dimensional area or surface domain.' },
+        '\\iiint': { name: 'Triple Volume Integral', type: 'operator', unit: 'operator', desc: 'Integrates a scalar or vector density over a three-dimensional spatial volume.' },
+        '\\operatorname{diag}': { name: 'Diagonal Matrix Constructor', type: 'operator', unit: 'operator', desc: 'Constructs a diagonal matrix from its listed eigenvalues or diagonal entries.' },
+        '\\operatorname{sgn}': { name: 'Signum (Sign) Function', type: 'operator', unit: 'operator', desc: 'Piecewise sign function returning +1 for positive, -1 for negative, and 0 at zero.' },
+        '\\operatorname{sinc}': { name: 'Normalized Sinc Function', type: 'operator', unit: 'operator', desc: 'Diffraction and spectral envelope function sinc(x) = sin(x)/x.' },
+        '\\operatorname{erf}': { name: 'Gaussian Error Function', type: 'operator', unit: 'operator', desc: 'Cumulative Gaussian probability integral erf(x) = (2/√π) ∫₀ˣ e^{-t²} dt.' },
+        '\\operatorname{erfc}': { name: 'Complementary Error Function', type: 'operator', unit: 'operator', desc: 'Tail Gaussian integral erfc(x) = 1 - erf(x).' },
+        '\\operatorname{Var}': { name: 'Statistical Variance Operator', type: 'operator', unit: 'operator', desc: 'Second central moment Var(X) = ⟨(X - ⟨X⟩)²⟩ measuring dispersion.' },
+        '\\operatorname{Cov}': { name: 'Statistical Covariance Operator', type: 'operator', unit: 'operator', desc: 'Joint second central moment Cov(X, Y) = ⟨(X - ⟨X⟩)(Y - ⟨Y⟩)⟩.' },
+        '\\operatorname{Res}': { name: 'Complex Residue Operator', type: 'operator', unit: 'operator', desc: 'Extracts the Laurent-series (z - z₀)^{-1} coefficient at an isolated pole.' },
+        '\\arsinh': { name: 'Inverse Hyperbolic Sine', type: 'operator', unit: 'operator', desc: 'Area hyperbolic sine arsinh(x) = ln(x + √(x² + 1)).' },
+        '\\arcosh': { name: 'Inverse Hyperbolic Cosine', type: 'operator', unit: 'operator', desc: 'Area hyperbolic cosine arcosh(x) = ln(x + √(x² - 1)).' },
+        '\\artanh': { name: 'Inverse Hyperbolic Tangent', type: 'operator', unit: 'operator', desc: 'Area hyperbolic tangent artanh(x) = ½ ln((1+x)/(1-x)), mapping velocity β to rapidity.' },
         '\\arg': { name: 'Complex Argument (Phase Angle)', type: 'operator', unit: 'rad', desc: 'Principal phase angle arg(z) of a complex number or phasor.' },
         '\\gt': { name: 'Strictly Greater Than', type: 'operator', unit: 'operator', desc: 'Inequality relation asserting the left quantity exceeds the right.' },
         '\\lt': { name: 'Strictly Less Than', type: 'operator', unit: 'operator', desc: 'Inequality relation asserting the left quantity is smaller than the right.' },
-        '\\longleftrightarrow': { name: 'Bidirectional Equivalence / Duality Arrow', type: 'operator', unit: 'operator', desc: 'Denotes mutual correspondence, asymptotic matching, or duality between two regimes.' },
+        '\\longleftrightarrow': { name: 'Bidirectional Duality Arrow', type: 'operator', unit: 'operator', desc: 'Denotes mutual correspondence, asymptotic matching, or duality between two regimes.' },
 
         // Dimensionless Fluid, Transport & Continuum Similarity Numbers
         'Re': { name: 'Reynolds Number', type: 'variable', unit: 'dimensionless', desc: 'Ratio Re = ρuL/μ = uL/ν of inertial advection forces to viscous shear forces in fluid flow.' },

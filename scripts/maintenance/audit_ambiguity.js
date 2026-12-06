@@ -71,8 +71,34 @@ function auditModifierRow(latex, sym, info, tok) {
     return violations;
 }
 
+function auditOperatorRow(latex, sym, info) {
+    const violations = [];
+    if (!info || info.type !== 'operator') return violations;
+    const name = String(info.name || '').trim();
+    const plainForSlash = name
+        .replace(/\\\([\s\S]*?\\\)/g, 'X')
+        .replace(/\$[^$]*\$/g, 'X')
+        .replace(/\([^()]*\)/g, '')
+        .trim();
+    const plainForWords = name.replace(/\\\([\s\S]*?\\\)/g, 'X').replace(/\$[^$]*\$/g, 'X').trim();
+    const hasWordSlash = /[A-Za-z\s]\/[A-Za-z\s]/.test(plainForSlash) && !/[0-9]\/[0-9]/.test(plainForSlash);
+
+    if (info.source === 'fallback' || name === 'Differential / Fractional Operator') {
+        violations.push({ rule: 'raw_operator_fallback', sym, name });
+    }
+    if (hasWordSlash) {
+        violations.push({ rule: 'slash_hedged_operator_label', sym, name });
+    }
+    if (!name || name === sym || name === `\\(${sym}\\)`) {
+        violations.push({ rule: 'raw_symbol_echo_operator', sym, name });
+    } else if (plainForWords.split(/\s+/).filter(Boolean).length <= 1) {
+        violations.push({ rule: 'single_word_vague_operator_label', sym, name });
+    }
+    return violations;
+}
+
 if (require.main !== module) {
-    module.exports = { auditModifierRow };
+    module.exports = { auditModifierRow, auditOperatorRow };
 } else {
     const advisoryMode = process.argv.includes('--advisory');
     const strictDictionary = !advisoryMode;
@@ -248,10 +274,17 @@ if (require.main !== module) {
     const hardErrors = [];
     const fallbackCandidates = [];
     const modifierViolations = [];
+    const operatorViolations = [];
     let totalModifierRowsAudited = 0;
+    let totalOperatorRowsAudited = 0;
     let modifierButtonLeaks = 0;
     let operatorButtonLeaks = 0;
     let duplicateOverrideButtons = 0;
+    const PURE_OPERATOR_GUARD_SYMS = new Set([
+        '\\Box', '\\square', '\\nabla^2', 'D_\\mu', 'D^\\mu', '\\partial_\\mu', '\\partial^\\mu',
+        '\\nabla^\\mu', '\\partial', '\\int', '\\oint', '\\iint', '\\iiint',
+        '\\sum', '\\prod', '\\lim', '\\Tr', '\\det', '\\ln', '\\log', '\\exp'
+    ]);
 
     for (const [slug, formula] of Object.entries(formulaRegistry)) {
         if (!formula || typeof formula !== 'object') continue;
@@ -307,6 +340,7 @@ if (require.main !== module) {
 
         const ambiguousSymbols = [];
         const formulaModIssues = [];
+        const formulaOpIssues = [];
         const modTokMap = {};
         let hasModifierCandidate = false;
 
@@ -373,6 +407,12 @@ if (require.main !== module) {
                     if (rowIssues.length > 0) {
                         formulaModIssues.push(...rowIssues);
                     }
+                } else if (info && info.type === 'operator') {
+                    totalOperatorRowsAudited++;
+                    const opIssues = auditOperatorRow(latex, sym, info);
+                    if (opIssues.length > 0) {
+                        formulaOpIssues.push(...opIssues);
+                    }
                 }
                 return origRenderVariableRow(sym, info);
             };
@@ -403,8 +443,36 @@ if (require.main !== module) {
                         sym: rowEl.getAttribute('data-symbol'),
                     });
                 }
+                const opUnitMatch = rowEl.innerHTML.match(/<span class="var-unit-lbl"[^>]*style="([^"]*)"[^>]*>([\s\S]*?)<\/span>/);
+                if (
+                    opUnitMatch &&
+                    !opUnitMatch[1].includes('display: none') &&
+                    /^(?:logic|geometry|measure|varies|operator|modifier|dimensionless|context[\s\-]dependent)$/i.test(opUnitMatch[2].trim())
+                ) {
+                    formulaOpIssues.push({
+                        rule: 'operator_meta_unit_pill_leak',
+                        sym: rowEl.getAttribute('data-symbol'),
+                        unit: opUnitMatch[2].trim(),
+                    });
+                }
             }
             for (const rowEl of EquationExplainer.symbolsList.children) {
+                const bSym = rowEl.getAttribute('data-symbol');
+                const bName = ((rowEl.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim();
+                if (bName === bSym || bName === `\\(${bSym}\\)`) {
+                    formulaOpIssues.push({
+                        rule: 'raw_symbol_echo_base_variable',
+                        sym: bSym,
+                        name: bName,
+                    });
+                }
+                if (PURE_OPERATOR_GUARD_SYMS.has(bSym) || (bSym === '\\nabla' && !/Temperature Gradient|Adiabatic Gradient/i.test(bName))) {
+                    formulaOpIssues.push({
+                        rule: 'pure_operator_leaked_to_base',
+                        sym: bSym,
+                        name: bName,
+                    });
+                }
                 const btns = [...rowEl.innerHTML.matchAll(/class="alt-disambig-btn"[^>]*>([\s\S]*?)<\/button>/g)].map(
                     m => m[1].trim().toLowerCase()
                 );
@@ -412,12 +480,12 @@ if (require.main !== module) {
                     duplicateOverrideButtons++;
                     formulaModIssues.push({
                         rule: 'duplicate_override_button_label',
-                        sym: rowEl.getAttribute('data-symbol'),
+                        sym: bSym,
                     });
                 }
             }
 
-            // Also audit 0ms Instant (unmatched / zero semantic_variables) mode so live-edited URLs never regress!
+            // Also audit 0ms Instant (unmatched / zero semantic_variables) mode across ALL 3 sections so live-edited URLs never regress!
             EquationExplainer.symbolsList = makeEl('div');
             EquationExplainer.operatorsList = makeEl('div');
             EquationExplainer.modifiersList = makeEl('div');
@@ -437,11 +505,41 @@ if (require.main !== module) {
                     for (const iss of instIssues) {
                         formulaModIssues.push({ ...iss, mode: 'instant' });
                     }
+                } else if (info && info.type === 'operator') {
+                    const instOpIssues = auditOperatorRow(latex, sym, info);
+                    for (const iss of instOpIssues) {
+                        formulaOpIssues.push({ ...iss, mode: 'instant' });
+                    }
                 }
                 return origRenderVariableRow(sym, info);
             };
             EquationExplainer.renderElementsBreakdown(latex, {});
             EquationExplainer.renderVariableRow = origRenderVariableRow;
+            for (const instOpEl of EquationExplainer.operatorsList.children) {
+                const iu = instOpEl.innerHTML.match(/<span class="var-unit-lbl"[^>]*style="([^"]*)"[^>]*>([\s\S]*?)<\/span>/);
+                if (
+                    iu &&
+                    !iu[1].includes('display: none') &&
+                    /^(?:logic|geometry|measure|varies|operator|modifier|dimensionless|context[\s\-]dependent)$/i.test(iu[2].trim())
+                ) {
+                    formulaOpIssues.push({
+                        rule: 'operator_meta_unit_pill_leak',
+                        sym: instOpEl.getAttribute('data-symbol'),
+                        unit: iu[2].trim(),
+                        mode: 'instant',
+                    });
+                }
+            }
+            for (const instBaseEl of EquationExplainer.symbolsList.children) {
+                const ibSym = instBaseEl.getAttribute('data-symbol');
+                const ibName = ((instBaseEl.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim();
+                if (ibName === ibSym || ibName === `\\(${ibSym}\\)`) {
+                    formulaOpIssues.push({ rule: 'raw_symbol_echo_base_variable', sym: ibSym, name: ibName, mode: 'instant' });
+                }
+                if (PURE_OPERATOR_GUARD_SYMS.has(ibSym) || ibSym === '\\nabla') {
+                    formulaOpIssues.push({ rule: 'pure_operator_leaked_to_base', sym: ibSym, name: ibName, mode: 'instant' });
+                }
+            }
         } catch (err) {
             EquationExplainer.renderVariableRow = origRenderVariableRow;
             hardErrors.push(`[${slug}] renderElementsBreakdown exception: ${err.message}`);
@@ -455,6 +553,14 @@ if (require.main !== module) {
                 violations: formulaModIssues,
             });
         }
+        if (formulaOpIssues.length > 0) {
+            operatorViolations.push({
+                slug,
+                category: formula.category || 'unclassified',
+                latex,
+                violations: formulaOpIssues,
+            });
+        }
     }
 
     // Export audit report idempotently
@@ -465,15 +571,18 @@ if (require.main !== module) {
     const reportPath = path.join(dataDir, 'ambiguous_fallback_candidates.json');
     const payload = {
         total_audited: totalFormulas,
+        total_operator_rows_audited: totalOperatorRowsAudited,
         total_modifier_rows_audited: totalModifierRowsAudited,
         hard_errors_count: hardErrors.length,
         fallback_candidates_count: fallbackCandidates.length,
         modifier_violations_count: modifierViolations.length,
+        operator_violations_count: operatorViolations.length,
         modifier_button_leaks_count: modifierButtonLeaks,
         operator_button_leaks_count: operatorButtonLeaks,
         duplicate_override_buttons_count: duplicateOverrideButtons,
         sample_candidates: fallbackCandidates.slice(0, 50),
         sample_modifier_violations: modifierViolations.slice(0, 50),
+        sample_operator_violations: operatorViolations.slice(0, 50),
     };
     let shouldWrite = true;
     if (fs.existsSync(reportPath)) {
@@ -513,8 +622,18 @@ if (require.main !== module) {
         process.exit(1);
     }
 
+    if (strictDictionary && operatorViolations.length > 0) {
+        console.log(
+            `\n❌ STRICT OPERATOR / 3-SECTION ZERO-AMBIGUITY VIOLATION: ${operatorViolations.length} formulas contain ambiguous, fallback, echo, or misrouted operators (see lib/data/ambiguous_fallback_candidates.json).`
+        );
+        for (const ov of operatorViolations.slice(0, 10)) {
+            console.log(`  - [${ov.slug}] ${JSON.stringify(ov.violations)} in: ${ov.latex.slice(0, 80)}`);
+        }
+        process.exit(1);
+    }
+
     console.log(
-        `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas & ${totalModifierRowsAudited} modifier rows (0 corrupted keys, 0 crashes, ${fallbackCandidates.length} ambiguous base variables, ${modifierViolations.length} modifier violations).`
+        `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas, ${totalOperatorRowsAudited} operator rows & ${totalModifierRowsAudited} modifier rows (0 corrupted keys, 0 crashes, ${fallbackCandidates.length} ambiguous base variables, ${modifierViolations.length} modifier violations, ${operatorViolations.length} operator violations).`
     );
     process.exit(0);
 }

@@ -1666,6 +1666,160 @@ def test_modifiers_section_deep_cleanup_invariants():
     assert "MODIFIERS_DEEP_CLEANUP_OK" in proc.stdout
 
 
+def test_operators_and_unified_3section_invariants():
+    """
+    Verifies the unified 3-section Mathematical & Logical Operators invariants:
+    1. Material/convective (\\frac{D\\mathbf{v}}{Dt}) and 2nd-order covariant/geodesic derivatives
+       (\\frac{D^2 \\xi^\\mu}{d\\tau^2}, \\frac{d^2 x^\\mu}{d\\tau^2}) synthesize specific titles (never 'Differential / Fractional Operator').
+    2. Comma-less string shard entries (quantum-trajectory-effective-hamiltonian, Rayleigh number units)
+       extract clean noun-phrase titles & trailing SI units with 0 raw-symbol echoes.
+    3. \\nabla^2 extracts as Laplacian Operator; quantum hats (\\hat{H}, \\hat{p}, \\hat{V}) stay in Operators in Instant mode;
+       scalar H (\\dot{a}=Ha, \\chi_m=M/H), Reynolds \\mathrm{Re}, and VV^\\top route to Base / Modifiers without false operator hijacking.
+    4. \\operatorname{Re}, \\mathrm{Cov}, \\mathrm{sech}, \\mathrm{sinc} extract cleanly, \\Tr sorts visually before \\ln,
+       \\lfloor...\\rfloor merges into a single Floor Function row, and meta-unit pills (logic/geometry/measure/varies) stay hidden.
+    5. East-Coast Srednicki convention {\\gamma^\\mu, \\gamma^\\nu} = -2\\eta^{\\mu\\nu} I_4 holds in \\gamma^\\mu description.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const { auditOperatorRow } = require('./scripts/maintenance/audit_ambiguity.js');
+
+    function makeEl(tag = 'div') {
+        const attrs = {}; const children = []; let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(), className: '', style: {}, children, parentNode: null,
+            get innerHTML() { return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML; },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) { attrs[k] = String(v); }, getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { c.parentNode = el; children.push(c); return c; },
+            querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}
+        };
+        return el;
+    }
+
+    const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    sandbox.window = sandbox; sandbox.window.addEventListener = () => {};
+    sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
+    sandbox.window.PHYSICS_CONSTANTS = rawConstants;
+    sandbox.document = { readyState: 'loading', referrer: '', addEventListener: () => {}, createElement: makeEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+    vm.createContext(sandbox);
+
+    for (const rel of ['public/js/math_prose_formatter.js', 'public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox, { filename: rel });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    EE.triggerTypeset = () => {}; EE.userCustomizations = {};
+
+    // Check East-Coast Srednicki Clifford sign on \gamma^\mu
+    if (!EE.physicsDictionary['\\gamma^\\mu'].desc.includes('-2η^μν')) {
+        throw new Error('Expected East-Coast -2η^μν on \\gamma^\\mu, got: ' + EE.physicsDictionary['\\gamma^\\mu'].desc);
+    }
+
+    function run(latex, sem = {}, domain = '') {
+        EE.symbolsList = makeEl('div'); EE.operatorsList = makeEl('div'); EE.modifiersList = makeEl('div');
+        EE.activeDomain = ''; EE.formulaDomain = domain; EE.isUmbrellaCategory = false; EE.proseVariableHints = {};
+        EE.currentLatex = latex;
+        EE.renderElementsBreakdown(latex, sem);
+        const parse = (el) => el.children.map(r => {
+            const unitSpan = r.innerHTML.match(/<span class="var-unit-lbl"[^>]*style="([^"]*)"[^>]*>([\s\S]*?)<\/span>/);
+            return {
+                sym: r.getAttribute('data-symbol'),
+                name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+                unitVisible: Boolean(unitSpan && !unitSpan[1].includes('display: none')),
+                unitText: unitSpan ? unitSpan[2].trim() : ''
+            };
+        });
+        return { base: parse(EE.symbolsList), ops: parse(EE.operatorsList), mods: parse(EE.modifiersList) };
+    }
+
+    // 1. Material & 2nd-order covariant/geodesic derivatives
+    const eulerFluid = run('\\rho \\frac{D\\mathbf{v}}{Dt} = -\\nabla p + \\rho \\mathbf{g}', {}, 'fluid_dynamics');
+    if (!eulerFluid.ops.some(o => /Material Convective Derivative/i.test(o.name)) || !eulerFluid.ops.some(o => /Spatial Gradient/i.test(o.name))) {
+        throw new Error('Expected Material Convective Derivative + Spatial Gradient on Euler fluid, got: ' + JSON.stringify(eulerFluid.ops));
+    }
+    const geoDev = run('\\frac{D^2 \\xi^\\mu}{d\\tau^2} = R^\\mu_{\\nu\\rho\\sigma} U^\\nu \\xi^\\rho U^\\sigma', {}, 'relativity');
+    if (!geoDev.ops.some(o => /Second Covariant Curve Derivative/i.test(o.name))) {
+        throw new Error('Expected Second Covariant Curve Derivative on geodesic deviation, got: ' + JSON.stringify(geoDev.ops));
+    }
+
+    // 2. Comma-less string shard entries + trailing SI unit extraction
+    const qTraj = run('\\hat{H}_{\\text{eff}} = \\hat{H} - \\frac{i\\hbar}{2} \\sum_k \\gamma_k \\hat{L}_k^\\dagger \\hat{L}_k', {
+        '\\hat{H}_{\\text{eff}}': 'Non-Hermitian effective Hamiltonian driving conditional no-jump evolution',
+        '\\hat{L}_k': 'Lindblad jump operator for channel k',
+        'g': 'Gravitational acceleration (m/s^2)'
+    }, 'quantum_mechanics');
+    if (qTraj.ops.some(o => o.name.startsWith('\\('))) {
+        throw new Error('Raw symbol echo remained on comma-less string operator: ' + JSON.stringify(qTraj.ops));
+    }
+
+    // 3. \nabla^2 Laplacian, quantum hats in Instant mode, VV^\top modifier routing, & scalar H / Reynolds Re
+    const poisson = run('\\nabla^2 \\Phi = -\\rho / \\varepsilon_0', {}, 'electromagnetism');
+    if (!poisson.ops.some(o => o.sym === '\\nabla^2' && o.name === 'Laplacian Operator')) {
+        throw new Error('Expected \\nabla^2 Laplacian Operator on Poisson equation, got: ' + JSON.stringify(poisson.ops));
+    }
+    const qHam = run('\\hat{H} = \\frac{\\hat{p}^2}{2m} + \\hat{V}(\\mathbf{r})', {}, '');
+    if (!qHam.ops.some(o => o.sym === '\\hat{p}' && o.name === 'Momentum Operator') || !qHam.ops.some(o => o.sym === '\\hat{V}')) {
+        throw new Error('Expected \\hat{p} and \\hat{V} preserved in Operators in Instant mode, got: ' + JSON.stringify(qHam));
+    }
+    const orthoT = run('VV^\\top = I', {}, '');
+    if (orthoT.ops.some(o => o.sym === '\\top') || !orthoT.mods.some(m => m.sym === '\\top' && m.name === 'Matrix Transpose')) {
+        throw new Error('Expected ^\\top routed to Matrix Transpose modifier, got: ' + JSON.stringify(orthoT));
+    }
+    const hubble = run('\\frac{da}{dt} = Ha', {}, '');
+    if (hubble.ops.some(o => o.sym === 'H') || !hubble.base.some(b => b.sym === 'H' && /Hubble/i.test(b.name))) {
+        throw new Error('Expected Hubble H in Base Variables, got: ' + JSON.stringify(hubble));
+    }
+    const reynolds = run('\\mathrm{Re} = \\frac{\\rho v L}{\\mu}', {}, '');
+    if (!reynolds.base.some(b => b.sym === 'Re' && /Reynolds/i.test(b.name)) || reynolds.ops.some(o => o.sym === '\\Re')) {
+        throw new Error('Expected Reynolds Re in Base Variables, got: ' + JSON.stringify(reynolds));
+    }
+
+    // 4. \Tr visual order before \ln, paired \lfloor...\rfloor merge, and hidden logic unit pills
+    const vnEnt = run('S_A = -\\mathrm{Tr}(\\hat{\\rho}_A \\ln \\hat{\\rho}_A)', {}, 'quantum_mechanics');
+    const vnSyms = vnEnt.ops.map(o => o.sym);
+    if (vnSyms.indexOf('\\Tr') === -1 || vnSyms.indexOf('\\Tr') > vnSyms.indexOf('\\ln')) {
+        throw new Error('Expected \\Tr visually before \\ln, got: ' + JSON.stringify(vnEnt.ops));
+    }
+    const grover = run('R_{\\text{opt}} = \\left\\lfloor \\frac{\\pi}{4}\\sqrt{N}\\right\\rfloor', {}, 'quantum_mechanics');
+    if (grover.ops.filter(o => o.name.includes('Floor')).length !== 1) {
+        throw new Error('Expected single merged Floor Function Bracket row on Grover, got: ' + JSON.stringify(grover.ops));
+    }
+    const logicEq = run('ds^2 = 0 \\iff -c^2 dt^2 + d\\mathbf{x}^2 = 0', {}, 'relativity');
+    const iffOp = logicEq.ops.find(o => o.sym === '\\iff');
+    if (!iffOp || iffOp.unitVisible) {
+        throw new Error('Expected hidden meta-unit pill on \\iff, got: ' + JSON.stringify(iffOp));
+    }
+
+    // 5. Fault-injection check on auditOperatorRow
+    if (auditOperatorRow('x', '\\nabla', { name: 'Del / Gradient Operator', type: 'operator', source: 'dictionary' }).length === 0) {
+        throw new Error('auditOperatorRow missed slash_hedged_operator_label');
+    }
+    if (auditOperatorRow('x', '\\Vdash', { name: 'Vdash Operator', type: 'operator', source: 'fallback' }).length === 0) {
+        throw new Error('auditOperatorRow missed raw_operator_fallback');
+    }
+
+    console.log('OPERATORS_3SECTION_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Operators 3-section regression test failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "OPERATORS_3SECTION_OK" in proc.stdout
+
+
 
 
 

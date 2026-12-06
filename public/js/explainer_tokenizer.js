@@ -533,6 +533,32 @@ const ExplainerTokenizer = {
             });
         }
 
+        // Quantum operator signatures for bare H, a, \delta, \mathcal{F}, plus Hubble / Shannon / Hankel / Magnetic H disambiguation
+        if (/\bH\s*\||\langle[^|]+\|\s*H\s*\||\[\s*H\s*,/.test(latex)) {
+            overrides['H'] = { name: 'Hamiltonian Operator', type: 'operator', unit: 'J', description: 'Hermitian total-energy operator generating unitary quantum time evolution.' };
+        } else if (/\b3\s*H\b|\\frac\{\s*(?:\\mathrm\{d\}|d)a\s*\}\{\s*(?:\\mathrm\{d\}|d)t\s*\}\s*=\s*H|\ba\s*H\^2/.test(latex)) {
+            overrides['H'] = { name: 'Hubble Expansion Parameter', type: 'variable', unit: 's⁻¹', description: 'Cosmological expansion rate H(t) = ȧ/a governing dilution and Hubble flow.' };
+        } else if (/H\s*(?:\([^()]*\))?\s*=\s*-\s*\\sum[^=]*\\(?:log|ln)/.test(latex)) {
+            overrides['H'] = { name: 'Shannon Information Entropy', type: 'variable', unit: 'bits (or nats)', description: 'Information-theoretic entropy H = -∑ p_i log p_i quantifying uncertainty.' };
+        } else if (/\bM\s*\/\s*H\b|\bB\s*=\s*\\mu_0\s*\(\s*H\s*\+\s*M/.test(latex)) {
+            overrides['H'] = { name: 'Auxiliary Magnetic Field Strength', type: 'variable', unit: 'A/m', description: 'Macroscopic magnetizing field H = B/μ₀ - M inside magnetic media.' };
+        } else if (/\bH_\{?\\nu\}?\^\{\([12]\)\}/.test(latex)) {
+            overrides['H'] = { name: 'Hankel Cylindrical Function', type: 'variable', unit: 'dimensionless', description: 'Complex cylindrical Bessel wave solution H_ν^{(1,2)}(x) = J_ν(x) ± i Y_ν(x).' };
+        }
+        if (/(?<![a-zA-Z\\])a(?:_\{[^{}]+\}|_[a-zA-Z0-9])?\s*\^\s*\{?\\dagger\}?/.test(latex)) {
+            overrides['a'] = { name: 'Bosonic Annihilation Operator', type: 'operator', unit: 'dimensionless', description: 'Ladder operator destroying one quantum excitation in the mode.' };
+        }
+        if (/\\delta\s*(?:\^\{?[0-9dD]+\}?)?\s*\(/.test(latex)) {
+            overrides['\\delta'] = { name: 'Dirac Delta Distribution', type: 'operator', unit: 'operator', description: 'Generalized point-localization distribution satisfying ∫ δ(x - x₀) f(x) dx = f(x₀).' };
+        } else if (/\\delta\s*(?:S|\\mathcal\{S\}|L|\\mathcal\{L\}|\\tau|I|F|E|\\Psi|\\phi|g_\{\\mu\\nu\}|x|q|\\mathbf\{r\})(?![a-zA-Z])/.test(latex)) {
+            overrides['\\delta'] = { name: 'Variational Operator', type: 'operator', unit: 'operator', description: 'First-order functional or coordinate variation δ used in stationary-action and virtual-work principles.' };
+        } else if (/\\delta\s*[QW](?![a-zA-Z])/.test(latex)) {
+            overrides['\\delta'] = { name: 'Inexact Differential Operator', type: 'operator', unit: 'operator', description: 'Path-dependent infinitesimal transfer (such as heat δQ or work δW).' };
+        }
+        if (/\\mathcal\{F\}\s*[\{\(\[]/.test(latex) && /\\omega|\\xi|e\^\{\s*[+\-]?\s*i/.test(latex)) {
+            overrides['\\mathcal{F}'] = { name: 'Fourier Transform Operator', type: 'operator', unit: 'operator', description: 'Integral transform mapping a time or spatial signal into its spectral frequency representation.' };
+        }
+
         // Quantum / Many-Body Operator Hamiltonian signature (\hat{H} with \hat{p} or |\psi\rangle)
         if (/\\hat\{H\}/.test(latex)) {
             overrides['H'] = {
@@ -1800,7 +1826,7 @@ const ExplainerTokenizer = {
             'int', 'ext', 'ret', 'adv', 'eff', 'tot', 'total', 'cl', 'eq', 'min', 'max',
             'obs', 'emit', 'rad', 'ad', 'crit', 'rel', 'in', 'out', 'sys', 'surr', 'avg', 'rms', 'CM', 'cm'
         ]);
-        const superscriptModRegex = /(?:(\\(?:mathbf|boldsymbol|vec|hat|bar|tilde|dot|ddot|mathcal|mathbb)\{[^{}]+\}(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|\\[a-zA-Z]+(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|[a-zA-Z0-9\}\)](?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?)\s*)?(?:\^\{([^\}]+)\}|\^([a-zA-Z0-9+\-\*\\/]+|\*|\+|0|\-|\\dagger|\\circ|\\prime))/g;
+        const superscriptModRegex = /(?:(\\(?:mathbf|boldsymbol|vec|hat|bar|tilde|dot|ddot|mathcal|mathbb)\{[^{}]+\}(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|\\[a-zA-Z]+(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|[a-zA-Z0-9\}\)](?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?)\s*)?(?:\^\{([^\}]+)\}|\^([a-zA-Z0-9+\-\*\\/]+|\*|\+|0|\-|\\dagger|\\circ|\\prime|\\top))/g;
         let superModMatch;
         while ((superModMatch = superscriptModRegex.exec(modScanLatex)) !== null) {
             const baseCtx = (superModMatch[1] || '').trim();
@@ -1811,7 +1837,7 @@ const ExplainerTokenizer = {
             const isPostfixOpOrMarker =
                 content === '\'' ||
                 content === '\\prime' ||
-                /^(T|\top|\dagger|\circ|\*|\ast|\+|-|0|\(0\)|\(1\)|\(2\))$/.test(content) ||
+                /^(T|\\top|\\dagger|\\circ|\*|\\ast|\+|-|0|\(0\)|\(1\)|\(2\))$/.test(content) ||
                 SUPERSCRIPT_WORD_MODIFIERS.has(content);
             const isContravariantIndex =
                 content === 'i' ||
@@ -1825,8 +1851,8 @@ const ExplainerTokenizer = {
                 greekInSup.forEach(g => addModifier(g, 'sup', baseCtx));
             } else if (isPostfixOpOrMarker || isContravariantIndex) {
                 addModifier(content, 'sup', baseCtx);
-            } else if (/\\(dagger|circ|prime)\b/.test(content)) {
-                const cmdMatch = content.match(/\\(dagger|circ|prime)/);
+            } else if (/\\(dagger|circ|prime|top)\b/.test(content)) {
+                const cmdMatch = content.match(/\\(dagger|circ|prime|top)/);
                 if (cmdMatch) {
                     addModifier('\\' + cmdMatch[1], 'sup', baseCtx);
                 }
@@ -1938,9 +1964,36 @@ const ExplainerTokenizer = {
         // Strip annotated reaction arrows \xrightarrow{...} and \xleftarrow{...}
         text = text.replace(/\\x(?:right|left)arrow(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
 
-        // Strip operator words & 2-letter SI unit macros inside \mathrm{...} / \mathsf{...} before unwrapping style wrappers
+        // Extract operator words inside \operatorname{...} / \mathrm{...} / \mathsf{...} / \text{...} before stripping
         if (/\\(?:operatorname|mathrm|mathsf|text)\{\s*Tr\s*\}/.test(text)) {
             addToken('\\Tr', 'operator');
+        }
+        const namedFnMap = {
+            'Im': '\\Im', 'det': '\\det', 'diag': '\\operatorname{diag}',
+            'erf': '\\operatorname{erf}', 'erfc': '\\operatorname{erfc}',
+            'sgn': '\\operatorname{sgn}', 'sinc': '\\operatorname{sinc}',
+            'sech': '\\sech', 'csch': '\\csch', 'coth': '\\coth',
+            'arsinh': '\\arsinh', 'arcosh': '\\arcosh', 'artanh': '\\artanh',
+            'Var': '\\operatorname{Var}', 'Cov': '\\operatorname{Cov}',
+            'Res': '\\operatorname{Res}', 'arg': '\\arg',
+            'sup': '\\sup', 'inf': '\\inf', 'max': '\\max', 'min': '\\min',
+            'lim': '\\lim', 'ln': '\\ln', 'log': '\\log', 'exp': '\\exp',
+            'sin': '\\sin', 'cos': '\\cos', 'tan': '\\tan', 'cot': '\\cot',
+            'sec': '\\sec', 'csc': '\\csc', 'sinh': '\\sinh', 'cosh': '\\cosh', 'tanh': '\\tanh'
+        };
+        for (const mFn of text.matchAll(/\\(operatorname|mathrm|mathsf)\{\s*([A-Za-z]+)\s*\}/g)) {
+            const wrapper = mFn[1];
+            const fnWord = mFn[2];
+            if (fnWord === 'Re') {
+                const afterSlice = text.slice(mFn.index + mFn[0].length).trim();
+                if (wrapper === 'operatorname' || /^(?:[\[\(\{]|\\left|\\?[a-zA-Z])/.test(afterSlice)) {
+                    addToken('\\Re', 'operator');
+                } else {
+                    addToken('Re', 'variable');
+                }
+            } else if (namedFnMap[fnWord]) {
+                addToken(namedFnMap[fnWord], 'operator');
+            }
         }
         text = text.replace(/\\(?:mathrm|mathsf)\{\s*(?:Tr|Re|Im|det|diag|const|erf|erfc|sgn|sinc|sech|csch|arsinh|arcosh|artanh|max|min|sup|inf|lim|log|ln|exp|sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|c\.c\.|h\.c\.)\s*\}/g, ' ');
         text = text.replace(/\\(?:mathrm|mathsf)\{\s*(?:kg|mg|ug|cm|mm|nm|pm|fm|km|Hz|kHz|MHz|GHz|THz|Pa|kPa|MPa|GPa|eV|meV|keV|MeV|GeV|TeV|PeV|sr|yr|kyr|Myr|Gyr|pc|kpc|Mpc|Gpc|au|AU|mol|cd|lm|lx|Wb|Bq|Gy|Sv|kat|rad|deg|dB|bar|atm|cal|erg|dyn|Jy)\s*\}/g, ' ');
@@ -1966,6 +2019,34 @@ const ExplainerTokenizer = {
             addToken(canonUv, 'variable');
             const escaped = rawUv.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Extract Laplacian \nabla^2 before style/exponent stripping so \nabla^2 is recognized as Laplacian Operator
+        if (/\\nabla\s*\^\s*\{?2\}?(?![0-9])/.test(text)) {
+            addToken('\\nabla^2', 'operator');
+            text = text.replace(/\\nabla\s*\^\s*\{?2\}?(?![0-9])/g, ' ');
+        }
+
+        // Extract Quantum Hat Operators (\hat{H}, \hat{p}, \hat{x}, \hat{A}, \hat{L}_k, \hat{\mathbf{S}}, \hat{\rho}_A) before style unwrapping
+        const qHatRegex = /\\hat\{\s*(\\(?:mathbf|boldsymbol|vec)\{\s*(?:[a-zA-Z]|\\[a-zA-Z]+)\s*\}|[a-zA-Z]|\\[a-zA-Z]+)\s*\}(?:_(?:\{([^{}]+)\}|([a-zA-Z0-9]|\\[a-zA-Z]+)))?/g;
+        const qHatMatches = [...text.matchAll(qHatRegex)];
+        for (const qhm of qHatMatches) {
+            const rawHat = qhm[0];
+            const innerCore = qhm[1].trim();
+            const bareInner = innerCore.replace(/^\\(?:mathbf|boldsymbol|vec)\{\s*([^{}]+?)\s*\}$/, '$1').trim();
+            if (/^\\(?:mathbf|boldsymbol|vec)\{/.test(innerCore) && /^(?:[rnijkxyz]|\\theta|\\phi|\\rho|e)$/.test(bareInner)) {
+                continue;
+            }
+            if (/^(?:e|i|j|k|n|r)$/.test(bareInner) && !/\\hbar|\||\\psi|\\Psi|\\langle|\[\s*\\hat/.test(latex)) {
+                continue;
+            }
+            const subPart = (qhm[2] || qhm[3] || '').trim().replace(/^\\(?:text|mathrm|mathsf)\{([^{}]+)\}$/, '$1');
+            const canonHat = subPart
+                ? ((subPart.length === 1 || subPart.startsWith('\\')) ? ('\\hat{' + innerCore + '}_' + subPart) : ('\\hat{' + innerCore + '}_{' + subPart + '}'))
+                : ('\\hat{' + innerCore + '}');
+            addToken(canonHat, 'operator');
+            const escHat = rawHat.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escHat, 'g'), ' ');
         }
 
         // Preserve canonical physics subscript qualifiers written inside \text{...} / \mathrm{...} (e.g. L_{\text{Edd}}, M_{\text{BH}})
@@ -2299,7 +2380,7 @@ const ExplainerTokenizer = {
             '\\iff', '\\implies', '\\impliedby', '\\Rightarrow', '\\Leftarrow', '\\Leftrightarrow',
             '\\land', '\\lor', '\\neg', '\\lnot', '\\top', '\\bot',
             '\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\partial', '\\nabla', '\\Delta',
-            '\\sqrt', '\\Tr', '\\det', '\\ln', '\\log', '\\exp', '\\sin', '\\cos', '\\tan', '\\lim',
+            '\\sqrt', '\\Tr', '\\det', '\\ln', '\\log', '\\exp', '\\sin', '\\cos', '\\tan', '\\cot', '\\sec', '\\csc', '\\arcsin', '\\arccos', '\\arctan', '\\sinh', '\\cosh', '\\tanh', '\\coth', '\\sech', '\\csch', '\\arsinh', '\\arcosh', '\\artanh', '\\Re', '\\Im', '\\lim', '\\min', '\\max', '\\sup', '\\inf',
             '\\approx', '\\equiv', '\\sim', '\\simeq', '\\cong', '\\propto', '\\asymp', '\\doteq',
             '\\le', '\\ge', '\\leq', '\\geq', '\\ne', '\\neq', '\\ll', '\\gg', '\\pm', '\\mp', '\\to', '\\mapsto'
         ];
@@ -2311,6 +2392,16 @@ const ExplainerTokenizer = {
                 consumedSubtokens.add(op.replace(/^\\/, ''));
             }
         });
+        if (this.latexContainsSymbol(text, '\\lfloor') || this.latexContainsSymbol(text, '\\rfloor')) {
+            addToken('\\lfloor', 'operator');
+            consumedSubtokens.add('\\lfloor'); consumedSubtokens.add('\\rfloor');
+            consumedSubtokens.add('lfloor'); consumedSubtokens.add('rfloor');
+        }
+        if (this.latexContainsSymbol(text, '\\lceil') || this.latexContainsSymbol(text, '\\rceil')) {
+            addToken('\\lceil', 'operator');
+            consumedSubtokens.add('\\lceil'); consumedSubtokens.add('\\rceil');
+            consumedSubtokens.add('lceil'); consumedSubtokens.add('rceil');
+        }
 
         const greekPattern = /\\[a-zA-Z]+/g;
         let match;
@@ -2321,7 +2412,7 @@ const ExplainerTokenizer = {
                 '\\big', '\\Big', '\\bigg', '\\Bigg', '\\bigl', '\\bigr', '\\Bigl', '\\Bigr', '\\biggl', '\\biggr',
                 '\\cdot', '\\times', '\\div', '\\otimes', '\\oplus', '\\wedge',
                 '\\colon', '\\quad', '\\qquad', '\\dots', '\\cdots', '\\ldots', '\\ddots', '\\vdots',
-                '\\circ', '\\bullet', '\\ast', '\\star', '\\prime', '\\dagger',
+                '\\circ', '\\bullet', '\\ast', '\\star', '\\prime', '\\dagger', '\\top',
                 '\\rightarrow', '\\leftarrow', '\\leftrightarrow', '\\xrightarrow', '\\xleftarrow', '\\uparrow', '\\downarrow',
                 '\\boldsymbol', '\\mathbf', '\\mathsf', '\\mathrm', '\\text', '\\textbf', '\\textit', '\\textrm', '\\operatorname', '\\mathcal',
                 '\\vec', '\\hat', '\\bar', '\\tilde', '\\dot', '\\ddot', '\\underline', '\\overline', '\\widehat', '\\widetilde', '\\mathring',
@@ -2427,6 +2518,16 @@ const ExplainerTokenizer = {
             const cmdTrail = /[a-zA-Z]$/.test(sym) ? '(?![a-zA-Z])' : '';
             const directCmdMatch = latex.match(new RegExp(escaped + cmdTrail));
             if (directCmdMatch) return directCmdMatch.index;
+            if (sym === '\\Tr') {
+                const trM = latex.match(/\\(?:operatorname|mathrm|mathsf|text)\{\s*Tr\s*\}|\\Tr\b/);
+                if (trM) return trM.index;
+            }
+            const opNameM = sym.match(/^\\(?:operatorname\{([A-Za-z]+)\}|(Re|Im|det|sech|csch|coth|arsinh|arcosh|artanh))$/);
+            if (opNameM) {
+                const fnW = opNameM[1] || opNameM[2];
+                const fnPos = latex.match(new RegExp('\\\\(?:operatorname|mathrm|mathsf)\\{\\s*' + fnW + '\\s*\\}|\\\\' + fnW + '(?![a-zA-Z])'));
+                if (fnPos) return fnPos.index;
+            }
 
             // Brace-tolerant lookup for normalized constants/subscripts (e.g. \epsilon_0 matching \epsilon_{0})
             const cmdSubParts = sym.match(/^(\\[a-zA-Z]+)_\{?([a-zA-Z0-9\\]+)\}?$/);
@@ -2861,6 +2962,132 @@ const ExplainerTokenizer = {
      * Deterministically resolves subscript, superscript, and tensor-index modifiers using
      * structural provenance (positions: ['sub'|'sup'], parents: [...]), equation context, and domain.
      */
+    resolveContextualOperator(symbol, latex, effectiveDomain = '', rawOfficialName = '') {
+        const mk = (name, description, unit = 'operator') => ({
+            name,
+            type: 'operator',
+            description,
+            unit,
+            source: 'contextual_operator'
+        });
+
+        if (symbol === '\\oint') {
+            if (/d\\mathbf\{[ASa]\}|d\\vec\{[ASa]\}|\\cdot\s*\\hat\{\\mathbf\{n\}\}\s*d[ASa]/.test(latex)) {
+                return mk('Closed-Surface Integral', 'Integrates flux across a closed two-dimensional boundary surface ∂V.', 'operator');
+            }
+            return mk('Closed-Contour Line Integral', 'Integrates circulation or field components around a closed loop C.', 'operator');
+        }
+        if (symbol === '\\iint') {
+            return mk('Double Surface Integral', 'Accumulates a multivariable integrand across a two-dimensional surface or area domain.', 'operator');
+        }
+        if (symbol === '\\iiint') {
+            return mk('Triple Volume Integral', 'Accumulates a density over a three-dimensional spatial volume region.', 'operator');
+        }
+        if (symbol === '\\int') {
+            if (/\\int(?:\s*\\limits)?\s*[_^]/.test(latex)) {
+                return mk('Definite Integral Operator', 'Accumulates a continuous integrand over the specified domain or boundary limits.', 'operator');
+            }
+            return mk('Integral Operator', 'Continuous integration operator accumulating infinitesimal contributions over the manifold.', 'operator');
+        }
+        if (symbol === '\\nabla^2') {
+            return mk('Laplacian Operator', 'Second-order spatial differential operator ∇² = ∇·∇ measuring local field curvature.', 'm⁻²');
+        }
+        if (symbol === '\\nabla') {
+            if (/\\nabla\s*\\cdot/.test(latex) && !/\\nabla\s*\\times/.test(latex)) {
+                return mk('Divergence Operator', 'Vector differential operator ∇· measuring net outward flux density from an infinitesimal volume.', 'm⁻¹');
+            }
+            if (/\\nabla\s*\\times/.test(latex) && !/\\nabla\s*\\cdot/.test(latex)) {
+                return mk('Curl Operator', 'Vector differential operator ∇× measuring local rotational circulation density of a vector field.', 'm⁻¹');
+            }
+            if (/\([^()]*\\cdot\s*\\nabla\s*\)/.test(latex)) {
+                return mk('Advective Directional Derivative', 'Directional convective derivative (u·∇) measuring spatial transport along a flow field.', 'm⁻¹');
+            }
+            if (/\\nabla\s*\^\s*\{?2\}?/.test(latex) && !/\\nabla(?![\s^]*2)/.test(latex)) {
+                return mk('Laplacian Operator', 'Second-order spatial differential operator ∇² measuring local scalar or vector curvature.', 'm⁻²');
+            }
+            return mk('Spatial Gradient Operator', 'Vector differential operator ∇ mapping a scalar potential or field to its direction of steepest ascent.', 'm⁻¹');
+        }
+        if (symbol === '\\Delta') {
+            const isLaplacian = /\\Delta\s*(?:\\phi|\\psi|\\Psi|\\Phi|u|v|f|g|V|A|h)(?:\s*\([^()]*\))?\s*[=+\-]/.test(latex)
+                && !/\\Delta\s*[xptEBLUVSTQ]\s*(?:\\Delta|[><=\\ge\\le\\approx])/.test(latex)
+                && (effectiveDomain === 'mathematics' || effectiveDomain === 'fluid_dynamics' || effectiveDomain === 'relativity' || (/Laplacian/i.test(rawOfficialName) && !/Change/i.test(rawOfficialName)));
+            if (isLaplacian) {
+                return mk('Laplacian Operator', 'Second-order spatial differential operator Δ = ∇² acting on a smooth field.', 'm⁻²');
+            }
+            if (/\\Delta\s*[A-Za-z\\]+\s*\\cdot?\s*\\Delta\s*[A-Za-z\\]+\s*(?:\\ge|\\geq|>|\\approx)/.test(latex)) {
+                return mk('Quantum Uncertainty Dispersion', 'Root-mean-square standard deviation ΔA = √(⟨A²⟩ - ⟨A⟩²) in an uncertainty relation.', 'operator');
+            }
+            return mk('Finite Difference Operator', 'Denotes a discrete net change, interval increment, or difference between final and initial states.', 'operator');
+        }
+        if (symbol === '\\to') {
+            if (/\\lim_/.test(latex) || /\\to\s*(?:[+\-]?\\infty|0\b)/.test(latex)) {
+                return mk('Asymptotic Limit Arrow', 'Indicates convergence as an independent parameter approaches a limiting value.', 'operator');
+            }
+            if (/(?:\^\{[+\-0]\}|_[e\\mu\\tau]|\\gamma|\\pi|\\nu|\\bar\{[a-zA-Z]+\}).*\\to/.test(latex)) {
+                return mk('Particle Decay or Reaction Arrow', 'Denotes a physical state transition, scattering channel, or particle decay process.', 'operator');
+            }
+            if (/\b[A-Za-z\\]+\s*:\s*[^=]+\\to/.test(latex)) {
+                return mk('Function Domain Mapping Arrow', 'Maps elements from a source domain space into a target codomain space.', 'operator');
+            }
+            return mk('State Transformation Arrow', 'Denotes a gauge transformation, symmetry replacement, or asymptotic state transition.', 'operator');
+        }
+
+        const hatMatch = symbol.match(/^\\hat\{\s*(?:\\(?:mathbf|boldsymbol|vec)\{\s*([^{}]+?)\s*\}|([^{}]+?))\s*\}(?:_\{?([^{}]+)\}?)?$/);
+        if (hatMatch) {
+            const core = (hatMatch[1] || hatMatch[2] || '').trim();
+            const sub = (hatMatch[3] || '').trim();
+            const HAT_CORE_MAP = {
+                'H': ['Hamiltonian Operator', 'J', 'Hermitian total-energy operator generating quantum time evolution.'],
+                'p': ['Momentum Operator', 'kg·m/s', 'Canonical quantum linear momentum operator p̂ = -iℏ∇.'],
+                'x': ['Position Operator', 'm', 'Canonical quantum position observable x̂ acting on configuration space.'],
+                'r': ['Position Vector Operator', 'm', 'Three-dimensional quantum position operator r̂.'],
+                'V': ['Potential Energy Operator', 'J', 'Quantum interaction potential operator V̂(r̂).'],
+                'T': ['Kinetic Energy Operator', 'J', 'Quantum kinetic energy operator T̂ = p̂²/(2m).'],
+                'U': ['Unitary Evolution Operator', 'operator', 'Norm-preserving unitary transformation operator Û on Hilbert space.'],
+                'S': ['Spin Operator', 'J·s', 'Quantum intrinsic spin angular momentum operator Ŝ.'],
+                'L': sub ? ['Lindblad Jump Operator', 'operator', 'Open-system quantum jump / Kraus dissipation operator L̂ acting on the density matrix.'] : ['Orbital Angular Momentum Operator', 'J·s', 'Quantum orbital angular momentum vector operator L̂ = r̂ × p̂.'],
+                'J': ['Total Angular Momentum Operator', 'J·s', 'Quantum total angular momentum or current operator Ĵ.'],
+                'a': ['Bosonic Annihilation Operator', 'operator', 'Second-quantized ladder operator â annihilating a single mode quantum.'],
+                'b': ['Mode Annihilation Operator', 'operator', 'Second-quantized annihilation operator b̂ for excitations or antiparticles.'],
+                'c': ['Fermionic Annihilation Operator', 'operator', 'Anticommuting lattice or band electron annihilation operator ĉ.'],
+                'N': ['Number Operator', 'operator', 'Hermitian particle/excitation number operator N̂ = â†â.'],
+                'P': ['Projection or Parity Operator', 'operator', 'Orthogonal Hilbert-space projector P̂² = P̂ or spatial parity operator.'],
+                '\\rho': ['Density Matrix Operator', 'operator', 'Positive-semidefinite unit-trace quantum statistical operator ρ̂.'],
+                '\\sigma': ['Pauli Spin Operator', 'operator', 'Dimensionless SU(2) Pauli spin operator σ̂.'],
+                '\\pi': ['Conjugate Field Momentum Operator', 'operator', 'Canonical field momentum density operator π̂(x).'],
+                '\\Pi': ['Conjugate Momentum Operator', 'operator', 'Canonical conjugate momentum operator Π̂.'],
+                '\\phi': ['Quantum Scalar Field Operator', 'operator', 'Operator-valued scalar quantum field φ̂(x).'],
+                '\\Phi': ['Quantum Field Operator', 'operator', 'Operator-valued quantum field Φ̂(x).'],
+                '\\psi': ['Quantum Field Annihilation Operator', 'operator', 'Second-quantized matter field operator ψ̂(x).'],
+                'I': ['Identity Operator', 'operator', 'Unit Hilbert-space identity operator Î.'],
+                '\\mathbb{I}': ['Identity Operator', 'operator', 'Unit Hilbert-space identity operator.']
+            };
+            const hit = HAT_CORE_MAP[core];
+            if (hit) {
+                const subQual = sub === 'eff' ? 'Effective ' : '';
+                return mk(subQual + hit[0], hit[2], hit[1]);
+            }
+            return mk('Quantum Observable Operator ($\\hat{' + core + '}' + (sub ? '_' + sub : '') + '$)', 'Linear operator acting on quantum state vectors in Hilbert space.', 'operator');
+        }
+
+        if (/^\[[\s.,\\cdotA-Za-z\\hat]*\]$/.test(symbol)) {
+            return mk('Commutator Bracket', 'Bilinear Lie bracket [A, B] = AB - BA measuring non-commutativity of two operators.', 'operator');
+        }
+        if (/^\|\|.*\|\|$/.test(symbol)) {
+            return mk('Vector or Operator Norm', 'Non-negative length functional ‖x‖ on a normed vector or Hilbert space.', 'operator');
+        }
+        if (/^\|.*\|$/.test(symbol)) {
+            return mk('Absolute Magnitude', 'Non-negative modulus or Euclidean magnitude |x| of a scalar, complex amplitude, or vector.', 'operator');
+        }
+        if (symbol === '!') {
+            return mk('Factorial Operator', 'Discrete product n! = n(n-1)⋯1 counting permutations of n elements.', 'operator');
+        }
+        if (symbol === '\\dim') {
+            return mk('Vector-Space Dimension', 'Counts independent basis vectors spanning a vector space or manifold tangent space.', 'operator');
+        }
+        return null;
+    },
+
     resolveContextualModifier(tok, latex = '', effectiveDomain = 'classical_mechanics') {
         if (!tok || !tok.symbol) return null;
         const sym = tok.symbol;

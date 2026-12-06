@@ -1584,6 +1584,170 @@ const EquationExplainer = {
         const pendingRows = [];
         const decodedCompoundSet = new Set();
 
+        const parseOfficialStringEntry = (rawStr, sym) => {
+            let text = String(rawStr || '').trim();
+            let extractedUnit = 'dimensionless';
+            const unitMatch = text.match(/,\s*measured in ([^.]+)/i);
+            if (unitMatch) {
+                extractedUnit = unitMatch[1].trim();
+            } else {
+                const parenUnitMatch = text.match(/\s*\(((?:[^()]|\([^()]*\)){1,28})\)\s*\.?$/);
+                if (parenUnitMatch) {
+                    const uCand = parenUnitMatch[1].trim();
+                    if (/^(?:dimensionless|unitless|none|varies|rad|sr|bits|nats|K|m|s|kg|N|J|W|Pa|Hz|V|A|C|T|F|H|Wb|mol|cd|eV|keV|MeV|GeV|bar|atm)\b|\$?\\text\{|[mJsKgNPaVAW]\s*[\^\/*·\-]|[0-9]\s*\/\s*[a-zA-Z]/i.test(uCand) && !/ratio|factor|constant|number|index|form|space/i.test(uCand)) {
+                        extractedUnit = uCand.replace(/^\$|\$$/g, '').trim();
+                        text = text.slice(0, parenUnitMatch.index).trim();
+                    }
+                }
+            }
+            const commaIdx = text.indexOf(',');
+            let titlePart = commaIdx !== -1 ? text.substring(0, commaIdx).trim() : text;
+            let descPart = commaIdx !== -1 ? text.substring(commaIdx + 1).trim() : String(rawStr || '').trim();
+            if (commaIdx === -1) {
+                titlePart = titlePart
+                    .replace(/\$[^$]+\$/g, '')
+                    .replace(/\b(?:df\/dy|dq\/dt|dx\/dt|1\/[A-Za-z0-9_]+)\b/g, '')
+                    .replace(/\s+(?:driving|whose|where|which|that|within|between|across|acting|in the|for jump|for channel|of measuring|satisfying|governing|evaluated|measured|defined as|at angular|at delay|at time|at position|representing|denoting|quantifying|measuring)\b[\s\S]*$/i, '')
+                    .replace(/\s*\([^()]*\)\s*$/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+            titlePart = titlePart.replace(/\s+\/\s+.*$/, '').replace(/([A-Za-z]{3,})\/([A-Za-z]{3,}).*$/, '$1').trim();
+            if (titlePart.length > 68) {
+                titlePart = titlePart.replace(/\s+(?:of|for|in|on|at|with|under|from|by|over|along)\s+[\s\S]*$/i, '').trim();
+            }
+            if (titlePart.length > 85) {
+                titlePart = titlePart.slice(0, 80).replace(/\s+\S*$/, '').trim();
+            }
+            if (!titlePart) {
+                titlePart = sym;
+            } else {
+                titlePart = titlePart.charAt(0).toUpperCase() + titlePart.slice(1);
+            }
+            descPart = descPart ? (descPart.charAt(0).toUpperCase() + descPart.slice(1)) : titlePart;
+            return { name: titlePart, desc: descPart, unit: extractedUnit };
+        };
+
+        const PURE_SYNTACTIC_OPERATOR_SYMS = new Set([
+            '\\Box', '\\square', '\\nabla^2', 'D_\\mu', 'D^\\mu', '\\partial_\\mu', '\\partial^\\mu',
+            '\\nabla_\\mu', '\\nabla^\\mu', '\\partial', '\\int', '\\oint', '\\iint', '\\iiint',
+            '\\sum', '\\prod', '\\lim', '\\Tr', '\\det', '\\ln', '\\log', '\\exp'
+        ]);
+        const ONE_WORD_OP_UPGRADES = {
+            'summation': 'Discrete Summation Operator',
+            'integral': 'Integral Operator',
+            'four-gradient': 'Spacetime Four-Gradient',
+            'identity': 'Identity Relation',
+            'plus-minus': 'Plus-Minus Operator',
+            'determinant': 'Matrix Determinant',
+            'trace': 'Matrix Trace Operator',
+            'commutator': 'Commutator Bracket',
+            'tangent': 'Tangent Function',
+            'logarithm': 'Logarithm Function',
+            'factorial': 'Factorial Operator',
+            'norm': 'Vector or Operator Norm',
+            'dimension': 'Vector-Space Dimension',
+            'magnitude': 'Absolute Magnitude',
+            'variation': 'Variational Operator',
+            'operator': 'Quantum Linear Operator',
+            'equality': 'Equality Relation',
+            'isomorphism': 'Algebraic Isomorphism',
+            'transpose': 'Matrix Transpose Operator',
+            'differential': 'Differential Operator',
+            'infinity': 'Asymptotic Infinity',
+            's-matrix': 'Scattering S-Matrix Operator',
+            'probability': 'Probability Measure Operator',
+            'hamiltonian': 'Hamiltonian Operator',
+            'covariant': 'Covariant Derivative Operator',
+            'function': 'Mathematical Function',
+            'intersection': 'Set Intersection',
+            'union': 'Set Union',
+            'complement': 'Logical Complement',
+            'diffeomorphism': 'Smooth Diffeomorphism',
+            'subset': 'Subset Relation',
+            'superset': 'Superset Relation',
+            'limit': 'Asymptotic Limit Operator',
+            'holonomy': 'Gauge Holonomy Operator',
+            'definition': 'Definitional Identity',
+            'law': 'Physical Law Operator',
+            'gradient': 'Spatial Gradient Operator',
+            'divergence': 'Divergence Operator',
+            'curl': 'Curl Operator',
+            'laplacian': 'Laplacian Operator',
+            'product': 'Discrete Product Operator',
+            'exponential': 'Exponential Function',
+            'sine': 'Sine Function',
+            'cosine': 'Cosine Function',
+            'expectation': 'Expectation Value Operator',
+            'projector': 'Projection Operator',
+            'propagator': 'Propagator Operator',
+            'measure': 'Functional Measure',
+            'adjoint': 'Hermitian Adjoint Operator',
+            'membership': 'Set Membership',
+            'implication': 'Logical Implication',
+            'negation': 'Logical Negation',
+            'conjunction': 'Logical Conjunction',
+            'disjunction': 'Logical Disjunction',
+            'proportionality': 'Proportionality Relation',
+            'approximation': 'Approximation Relation',
+            'equivalence': 'Equivalence Relation',
+            'inequality': 'Inequality Relation'
+        };
+        const sanitizeOperatorInfo = (sym, rawInfo) => {
+            if (!rawInfo || rawInfo.type !== 'operator') return rawInfo;
+            let nm = String(rawInfo.name || '').trim();
+            const plainForSlash = nm.replace(/\\\([\s\S]*?\\\)/g, 'X').replace(/\$[^$]*\$/g, 'X').replace(/\([^()]*\)/g, '').trim();
+            const plainForWords = nm.replace(/\\\([\s\S]*?\\\)/g, 'X').replace(/\$[^$]*\$/g, 'X').trim();
+            const hasWordSlash = /[A-Za-z\s]\/[A-Za-z\s]/.test(plainForSlash) && !/[0-9]\/[0-9]/.test(plainForSlash);
+            const wordCount = plainForWords.split(/\s+/).filter(Boolean).length;
+            if (/^(?:H|I|A|P)$/.test(sym) && hasWordSlash && !/\\hat\{/.test(latex)) {
+                const dynHit = findByHeads(dynamicOverrides, sym);
+                if (dynHit && dynHit.type !== 'operator') {
+                    return { ...dynHit, source: 'dynamic' };
+                }
+                if (sym === 'I' && /I_1\s*=\s*I_2/.test(latex)) {
+                    return { name: 'Principal Moment of Inertia', type: 'variable', unit: 'kg·m²', description: 'Principal-axis rotational inertia component.', source: 'heuristic' };
+                }
+                if (sym === 'A' && /A_\{?(?:\\text\{)?total|A\^\\mu/.test(latex)) {
+                    return { name: 'Electromagnetic Four-Potential', type: 'variable', unit: 'V·s/m', description: 'Covariant electromagnetic four-potential vector field.', source: 'heuristic' };
+                }
+                if (sym === 'H' && !/\bH\s*\|/.test(latex)) {
+                    return { name: 'Hamiltonian Function', type: 'variable', unit: 'J', description: 'Total system energy expressed in canonical phase-space coordinates.', source: 'heuristic' };
+                }
+            }
+            if (sym === '\\Pi' && hasWordSlash) {
+                return { name: 'Conjugate Momentum Operator', type: 'operator', unit: 'operator', description: 'Canonical field momentum density operator conjugate to the field configuration.', source: 'contextual_operator' };
+            }
+            if (!nm || nm === sym || hasWordSlash || wordCount <= 1) {
+                const ctxOp = typeof this.resolveContextualOperator === 'function'
+                    ? this.resolveContextualOperator(sym, latex, effectiveDomain, nm)
+                    : null;
+                if (ctxOp) {
+                    return {
+                        ...rawInfo,
+                        name: ctxOp.name,
+                        description: (rawInfo.description && rawInfo.description !== 'Sharded variable reference.') ? rawInfo.description : ctxOp.description,
+                        unit: (rawInfo.unit && !/^(?:logic|geometry|measure|varies|context-dependent)$/i.test(rawInfo.unit)) ? rawInfo.unit : ctxOp.unit
+                    };
+                }
+                const lowKey = plainForWords.toLowerCase();
+                if (ONE_WORD_OP_UPGRADES[lowKey]) {
+                    nm = ONE_WORD_OP_UPGRADES[lowKey];
+                } else if (hasWordSlash) {
+                    nm = nm.split(/\s*\/\s*/)[0].trim();
+                    if (nm.split(/\s+/).length <= 1 && ONE_WORD_OP_UPGRADES[nm.toLowerCase()]) {
+                        nm = ONE_WORD_OP_UPGRADES[nm.toLowerCase()];
+                    } else if (nm.split(/\s+/).length <= 1) {
+                        nm = nm + ' Operator';
+                    }
+                } else if (wordCount <= 1) {
+                    nm = nm + ' Operator';
+                }
+                return { ...rawInfo, name: nm };
+            }
+            return rawInfo;
+        };
+
         const recordDecodedCompound = (rawSym) => {
             if (!rawSym || typeof rawSym !== 'string') return;
             let s = rawSym.trim()
@@ -1620,7 +1784,7 @@ const EquationExplainer = {
             let info = null;
 
             if (tok.type === 'integration_boundary') {
-                let name = 'Integration Boundary / Endpoint';
+                let name = 'Integration Domain Boundary';
                 let desc = 'The domain, region, curve, or endpoint over which the integral is evaluated.';
                 if (symbol === 'C') {
                     name = 'Integration Curve / Path Contour';
@@ -1643,57 +1807,46 @@ const EquationExplainer = {
                     unit: 'dimensionless',
                     source: 'heuristic'
                 };
-            } else if (tok.type === 'operator' && symbol.includes('\\frac{')) {
-                const isPartial = symbol.includes('\\partial');
-                const isVariational = symbol.includes('\\delta');
-                const cleanSym = symbol.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|bar|tilde|dot|ddot|underline)\{?([^\}]*)\}?/g, '$2');
+            } else if (tok.type === 'operator' && (symbol.includes('\\frac{') || /^D(?:\^2)?\s*[^/]+\/\s*(?:D|d)(?:t|s|\\tau)(?:\^2)?$/.test(symbol)) && !(this.officialVariables[symbol] && !/^\\frac\{\s*(?:\\partial|\\delta|\\mathrm\{[dD]\}|[dD])/.test(symbol))) {
+                const cleanSym = symbol.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|bar|tilde|dot|ddot|underline)\{([^{}]*)\}/g, '$2');
+                const isPartial = cleanSym.includes('\\partial');
+                const isVariational = cleanSym.includes('\\delta');
+                const isMaterial = /^\\frac\{D|^D(?:\^2)?\s*[^/]+\//.test(cleanSym);
                 const isTotal = cleanSym.includes('\\frac{d');
-                
-                if (isPartial || isTotal || isVariational) {
-                    const match = cleanSym.match(/\\frac\{(?:\\partial|\\delta|d)\^?[0-9]*\s*([a-zA-Z\\]+(?:_[a-zA-Z0-9]+|\{[^\}]+\})*)?\}\{(?:\\partial|\\delta|d)\s*([a-zA-Z\\]+)\^?[0-9]*\}/);
-                    
-                    const kindLabel = isVariational ? 'Functional' : (isPartial ? 'Partial' : 'Total');
-                    let name = `${kindLabel} Derivative`;
-                    let desc = isVariational
-                        ? 'Represents the variational (functional) derivative of an action or functional with respect to a field or path.'
-                        : (isPartial 
-                            ? 'Represents the rate of change of a multi-variable function with respect to one variable, holding other variables constant.' 
-                            : 'Represents the instantaneous rate of change of a dependent variable with respect to an independent variable.');
-                    
+                if (isPartial || isTotal || isVariational || isMaterial) {
+                    const ordMatch = cleanSym.match(/^(?:\\frac\{(?:\\partial|\\delta|D|d)|D)\^(?:\{([0-9]+)\}|([0-9]+))/);
+                    const ordNum = ordMatch ? (ordMatch[1] || ordMatch[2]) : '1';
+                    const ordPrefix = ordNum === '2' ? 'Second ' : (ordNum === '3' ? 'Third ' : (ordNum !== '1' ? ordNum + 'th-Order ' : ''));
+                    const isCovariantCurve = isMaterial && /\}\{\s*d(?:\\tau|s|t|\\lambda)|\/\s*d(?:s|\\tau)/.test(cleanSym);
+                    const kindLabel = isVariational ? 'Functional' : (isPartial ? 'Partial' : (isMaterial ? (isCovariantCurve ? 'Covariant Curve' : 'Material Convective') : 'Total'));
+                    const match = cleanSym.match(/\\frac\{(?:\\partial|\\delta|D|d)(?:\^(?:\{[0-9]+\}|[0-9]+))?\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]+))?(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)?\}\{(?:\\partial|\\delta|D|d)\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]+))?)(?:\^(?:\{[0-9]+\}|[0-9]+))?\}/)
+                        || cleanSym.match(/^D(?:\^2)?\s*([a-zA-Z\\]+(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+))?)\s*\/\s*(?:D|d)(t|s|\\tau)(?:\^2)?$/);
+                    let name = ordPrefix + kindLabel + ' Derivative Operator';
+                    let desc = isMaterial
+                        ? (isCovariantCurve ? 'Intrinsic covariant derivative along a worldline or parameterized curve incorporating affine connection transport.' : 'Lagrangian rate of change D/Dt = ∂/∂t + (u·∇) following a moving fluid parcel.')
+                        : (isVariational ? 'Variational (functional) derivative with respect to a field or trajectory.' : 'Instantaneous rate of change with respect to the denominator coordinate.');
                     if (match) {
-                        const num = match[1];
-                        const den = match[2];
-                        
-                        const denEntry = this.officialVariables[den] || this.physicsDictionary[den];
-                        const denName = (denEntry && denEntry.name) ? denEntry.name.split('/')[0].trim() : den;
-                        
-                        if (num) {
-                            const numEntry = this.officialVariables[num] || this.physicsDictionary[num];
-                            const numName = (numEntry && numEntry.name) ? numEntry.name.split('/')[0].trim() : num;
-                            
-                            name = `${kindLabel} Derivative of ${numName} with respect to ${denName}`;
-                            desc = `Represents how the quantity ${numName.toLowerCase()} changes with respect to the variable ${denName.toLowerCase()}.`;
-                        } else {
-                            name = `${kindLabel} Derivative Operator`;
-                            desc = `The differential operator representing the rate of change with respect to the variable ${denName.toLowerCase()}.`;
+                        const rawNum = (match[1] || '').trim();
+                        const rawDen = (match[2] || '').trim();
+                        const baseNumKey = rawNum.replace(/\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+)$/, '').trim();
+                        const lookupFriendly = (k) => {
+                            if (!k) return '';
+                            const e = this.officialVariables[k] || officialAliasMap[k] || dynamicOverrides[k] || this.physicsDictionary[k];
+                            if (typeof e === 'string') return parseOfficialStringEntry(e, k).name;
+                            if (e && e.name) return e.name.split('/')[0].trim();
+                            return k.startsWith('\\') || /[\^_]/.test(k) ? ('\\(' + k + '\\)') : k;
+                        };
+                        const denName = lookupFriendly(rawDen);
+                        if (rawNum) {
+                            const numName = lookupFriendly(rawNum) !== ('\\(' + rawNum + '\\)') ? lookupFriendly(rawNum) : lookupFriendly(baseNumKey);
+                            name = ordPrefix + kindLabel + ' Derivative of ' + numName + ' with respect to ' + denName;
+                        } else if (denName) {
+                            name = ordPrefix + kindLabel + ' Derivative Operator (' + denName + ')';
                         }
                     }
-                    
-                    info = {
-                        name: name,
-                        type: 'operator',
-                        description: desc,
-                        unit: 'operator',
-                        source: 'heuristic'
-                    };
+                    info = { name, type: 'operator', description: desc, unit: 'operator', source: 'heuristic' };
                 } else {
-                    info = {
-                        name: 'Differential / Fractional Operator',
-                        type: 'operator',
-                        description: 'Composite fractional or differential operator acting on the expression.',
-                        unit: 'operator',
-                        source: 'heuristic'
-                    };
+                    info = { name: 'Composite Differential Operator', type: 'operator', description: 'Composite differential or integral operator acting on the expression.', unit: 'operator', source: 'heuristic' };
                 }
             } else if (tok.type === 'spacetime_derivative' && (this.officialVariables[symbol] || officialAliasMap[symbol]) && (() => {
                 const od = this.officialVariables[symbol] || officialAliasMap[symbol];
@@ -1753,23 +1906,13 @@ const EquationExplainer = {
             )) {
                 const official = this.officialVariables[symbol] || officialAliasMap[this.normalizeTokenAlias(symbol)];
                 if (typeof official === 'string') {
-                    const firstCommaIndex = official.indexOf(',');
-                    let name = symbol;
-                    let desc = official;
-                    let unit = 'dimensionless';
-                    if (firstCommaIndex !== -1) {
-                        name = official.substring(0, firstCommaIndex).trim();
-                        desc = official.substring(firstCommaIndex + 1).trim();
-                        desc = desc.charAt(0).toUpperCase() + desc.slice(1);
-                    } else {
-                        name = symbol;
-                    }
-                    const unitMatch = official.match(/measured in ([^.]+)/i);
-                    if (unitMatch) {
-                        unit = unitMatch[1].trim();
-                    }
-                    const isOperator = /operator/i.test(official) || symbol.startsWith('\\partial') || symbol.startsWith('\\nabla') || symbol.startsWith('\\hat');
-                    const isConstant = /constant/i.test(official);
+                    const parsedStr = parseOfficialStringEntry(official, symbol);
+                    const name = parsedStr.name;
+                    const desc = parsedStr.desc;
+                    const unit = parsedStr.unit;
+                    const isUnitVec = /^\\hat\{\\(?:mathbf|boldsymbol|vec)\{[rnijkxyz]/.test(symbol);
+                    const isOperator = !isUnitVec && (/operator/i.test(official) || PURE_SYNTACTIC_OPERATOR_SYMS.has(symbol) || symbol.startsWith('\\partial') || symbol.startsWith('\\nabla') || symbol.startsWith('\\hat'));
+                    const isConstant = !isOperator && /constant/i.test(official);
                     let resolvedModName = this.formatVariableName(name, symbol);
                     if (tok.type === 'modifier' && (!name || name === symbol || /^(?:Index|Indices)$/i.test(name.trim()))) {
                         const ctxM = typeof this.resolveContextualModifier === 'function' ? this.resolveContextualModifier(tok, latex, effectiveDomain) : null;
@@ -1795,9 +1938,16 @@ const EquationExplainer = {
                         else if (glM && glM.name) resolvedObjName = glM.name;
                     }
                     const rawOffDesc = official.description || 'Sharded variable reference.';
+                    const forcePureOp = (PURE_SYNTACTIC_OPERATOR_SYMS.has(symbol) && !(symbol === '\\nabla_\\mu' && /Molecular Weight Gradient/i.test(rawOffName)))
+                        || (symbol === '\\nabla' && !/Temperature Gradient|Adiabatic Gradient/i.test(rawOffName))
+                        || (symbol === '\\mathcal{D}' && /Measure|Path|Functional/i.test(rawOffName));
+                    const forceNonOpFrac = official.type === 'operator' && /^\\frac\{1\}\{\\sqrt\{1\s*-/.test(symbol);
+                    const resolvedType = tok.type === 'modifier'
+                        ? 'modifier'
+                        : (forceNonOpFrac ? 'variable' : (forcePureOp ? 'operator' : (official.type === 'scalar' ? 'variable' : (official.type || tok.type))));
                     info = {
                         name: resolvedObjName,
-                        type: tok.type === 'modifier' ? 'modifier' : (official.type || tok.type),
+                        type: resolvedType,
                         description: (tok.type === 'modifier' && (symbol === '\\nu' || symbol === '\\mu')) ? rawOffDesc.replace(/\$u\$/g, '$\\nu$') : rawOffDesc,
                         unit: tok.type === 'modifier' ? 'modifier' : (official.unit || 'dimensionless'),
                         ref: official.ref || null,
@@ -1815,14 +1965,8 @@ const EquationExplainer = {
                     unit: 'modifier',
                     source: 'glossary'
                 };
-            } else if (/\\(int|oint|iint|iiint)/.test(symbol)) {
-                info = {
-                    name: 'Definite/Indefinite Integral',
-                    type: tok.type,
-                    description: 'Accumulates quantities over the differential range.',
-                    unit: 'dimensionless',
-                    source: 'heuristic'
-                };
+            } else if (tok.type === 'operator' && typeof this.resolveContextualOperator === 'function' && this.resolveContextualOperator(symbol, latex, effectiveDomain)) {
+                info = this.resolveContextualOperator(symbol, latex, effectiveDomain);
             } else if (/\\frac\{\\partial/.test(symbol)) {
                 info = {
                     name: 'Partial Derivative',
@@ -1984,6 +2128,9 @@ const EquationExplainer = {
                 };
             }
 
+            if (info && info.type === 'operator') {
+                info = sanitizeOperatorInfo(symbol, info);
+            }
             if (info && info.type !== 'modifier' && info.source !== 'fallback' && !info.isGenericCompoundEcho) {
                 recordDecodedCompound(symbol);
             }
@@ -2131,6 +2278,10 @@ const EquationExplainer = {
         let displaySymbol = symbol;
         if (symbol === '\\sqrt') {
             displaySymbol = '\\sqrt{\\phantom{x}}';
+        } else if (symbol === '\\lfloor' || symbol === '\\rfloor') {
+            displaySymbol = '\\lfloor \\cdot \\rfloor';
+        } else if (symbol === '\\lceil' || symbol === '\\rceil') {
+            displaySymbol = '\\lceil \\cdot \\rceil';
         }
         const mathjaxSymbol = `\\(${displaySymbol}\\)`;
 
@@ -2208,7 +2359,7 @@ const EquationExplainer = {
                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"/></svg>
                         </button>
                     </div>
-                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${info.type !== 'modifier' && rawUnit && !/^(?:dimensionless|unitless|none|n\/a|1|1\s*\(dimensionless\)|operator|modifier)$/i.test(rawUnit.trim()) ? '' : 'display: none;'}">${formattedUnit}</span>
+                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${info.type !== 'modifier' && rawUnit && !/^(?:dimensionless|unitless|none|n\/a|1|1\s*\(dimensionless\)|operator|modifier|logic|geometry|measure|varies|context[\s\-]dependent|arbitrary(?:\s+units)?|theoretical_structure|phase_space|formal_language|empirical_space)$/i.test(formattedUnit.replace(/^\\(?:text|mathrm)\{([^{}]+)\}$/, '$1').trim()) ? '' : 'display: none;'}">${formattedUnit}</span>
                 </div>
                 <div class="var-desc-lbl" style="font-size: 0.82rem; color: var(--text-muted, #94a3b8); line-height: 1.4;">${formattedDesc}</div>
                 ${disambigHtml}

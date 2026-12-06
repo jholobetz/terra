@@ -299,6 +299,29 @@ $runner->run('LatexSanitizerTest', 'testSynthesizeFormulaExplanation', function 
     $t->assertContains("Newton's Second Law", $synth['title'] ?? '');
     $t->assertSame('synthesized-ast', $synth['status'] ?? '');
     $t->assertTrue(!empty($synth['conceptual_definition']));
+
+    // Pure algebraic equation without derivatives or fractions must NOT hallucinate spatial gradients or denominators
+    $alg = $s->synthesizeFormulaExplanation('\\rho(x) = \\psi^\\dagger(x) \\psi(x)');
+    $t->assertContains('Algebraic', $alg['title'] ?? '');
+    $t->assertFalse(stripos($alg['interpretation'] ?? '', 'spatial gradient') !== false, 'Algebraic expression must not claim spatial gradients');
+    $t->assertFalse(stripos($alg['conceptual_definition'] ?? '', 'differential operator') !== false, 'Algebraic expression must not claim differential operators');
+    $t->assertFalse(stripos($alg['interpretation'] ?? '', 'denominator') !== false, 'Fractionless algebraic expression must not claim denominators');
+
+    // Commutator, Bra-Ket, Trace, Inequality, and Standalone term AST families
+    $comm = $s->synthesizeFormulaExplanation('[S_x, S_y] = i \\hbar S_z');
+    $t->assertContains('Commutator', $comm['title'] ?? '');
+
+    $braket = $s->synthesizeFormulaExplanation('\\langle x | x\' \\rangle = \\delta(x - x\')');
+    $t->assertContains('Inner Product', $braket['title'] ?? '');
+
+    $trace = $s->synthesizeFormulaExplanation('\\gamma = \\operatorname{Tr}(\\rho^2)');
+    $t->assertContains('Trace', $trace['title'] ?? '');
+
+    $ineq = $s->synthesizeFormulaExplanation('\\Delta x \\Delta p \\ge \\hbar / 2');
+    $t->assertContains('Bound', $ineq['title'] ?? '');
+
+    $term = $s->synthesizeFormulaExplanation('\\bar{\\psi} \\gamma^\\mu \\psi');
+    $t->assertFalse(stripos($term['interpretation'] ?? '', 'left-hand side') !== false, 'Standalone term without = must not claim left-hand side');
 });
 
 $runner->run('PhysicsServiceTest', 'testSecondaryLatexLookupAndCollisionGuards', function (NativePhpTestRunner $t) {

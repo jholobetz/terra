@@ -577,6 +577,132 @@ def test_render_variable_row_dom_presentation_hygiene():
     assert "DOM_PRESENTATION_OK" in proc.stdout
 
 
+def test_layer3_dynamic_pairings_and_function_head_overrides():
+    """Verify Layer 3 bare-head dynamicOverrides (a(t), \\rho(x)) and algebraic pairings."""
+    import subprocess
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    function makeEl(tag = 'div') {
+        return {
+            tagName: tag.toUpperCase(),
+            style: {},
+            children: [],
+            attributes: {},
+            innerHTML: '',
+            textContent: '',
+            className: '',
+            setAttribute(k, v) { this.attributes[k] = String(v); },
+            getAttribute(k) { return this.attributes[k] || null; },
+            appendChild(child) { this.children.push(child); return child; },
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            addEventListener() {},
+            cloneNode() { return makeEl(tag); }
+        };
+    }
+    const sandbox = {
+        console, setTimeout, clearTimeout, URLSearchParams, URL,
+        window: { location: { search: '', href: 'http://localhost:8000/physics/equation-explainer' }, PHYSICS_CONSTANTS: {} },
+        document: { readyState: 'loading', createElement: (t) => makeEl(t), getElementById: () => makeEl('div'), querySelectorAll: () => [], referrer: '', addEventListener() {} },
+        localStorage: { length: 0, key: () => null, getItem: () => null, setItem() {}, removeItem() {} }
+    };
+    sandbox.window.document = sandbox.document;
+    sandbox.window.localStorage = sandbox.localStorage;
+    vm.createContext(sandbox);
+    for (const rel of ['public/js/math_prose_formatter.js', 'public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox);
+    }
+    const EE = sandbox.window.EquationExplainer;
+    Object.assign(EE, sandbox.window.ExplainerDictionary, sandbox.window.ExplainerTokenizer);
+    EE.userCustomizations = {};
+
+    function inspectRows(latex) {
+        EE.symbolsList = makeEl('div');
+        EE.operatorsList = makeEl('div');
+        EE.modifiersList = makeEl('div');
+        EE.currentLatex = latex;
+        EE.renderElementsBreakdown(latex, {});
+        const map = {};
+        for (const r of [...EE.symbolsList.children, ...EE.operatorsList.children]) {
+            const sym = r.getAttribute('data-symbol');
+            const mName = r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/);
+            const mUnit = r.innerHTML.match(/class="var-unit-lbl"[^>]*>([\s\S]*?)<\/span>/);
+            map[sym] = { name: mName ? mName[1] : '', unit: mUnit ? mUnit[1] : '' };
+        }
+        return map;
+    }
+
+    // 1. Cosmological scale factor & bare function-head inheritance (both bare 'a' and function-head 'a(t)')
+    const flrw = inspectRows('ds^2 = -c^2 dt^2 + a(t)^2 dx^2');
+    if (!flrw['a'] || !flrw['a'].name.includes('Scale Factor')) {
+        throw new Error('Expected a -> Cosmological Scale Factor, got: ' + JSON.stringify(flrw));
+    }
+    EE.currentLatex = 'ds^2 = -c^2 dt^2 + a(t)^2 dx^2';
+    const atResolved = EE.resolveSymbolInfo('a(t)');
+    if (!atResolved || !atResolved.name.includes('Scale Factor')) {
+        throw new Error('Expected resolveSymbolInfo(a(t)) -> Cosmological Scale Factor, got: ' + JSON.stringify(atResolved));
+    }
+
+    // 2. Probability density vs electric charge density bilinear pairing on \rho and \rho(x)
+    const probRows = inspectRows('\\rho(x) = \\psi^\\dagger(x) \\psi(x)');
+    if (!probRows['\\rho'] || !probRows['\\rho'].name.includes('Probability Density')) {
+        throw new Error('Expected \\rho -> Probability Density, got: ' + JSON.stringify(probRows));
+    }
+    EE.currentLatex = '\\rho(x) = \\psi^\\dagger(x) \\psi(x)';
+    const rhoxResolved = EE.resolveSymbolInfo('\\rho(x)');
+    if (!rhoxResolved || !rhoxResolved.name.includes('Probability Density')) {
+        throw new Error('Expected resolveSymbolInfo(\\rho(x)) -> Probability Density, got: ' + JSON.stringify(rhoxResolved));
+    }
+    const chargeRows = inspectRows('\\rho(x) = q \\psi^\\dagger(x) \\psi(x)');
+    if (!chargeRows['\\rho'] || !chargeRows['\\rho'].name.includes('Electric Charge Density')) {
+        throw new Error('Expected \\rho -> Electric Charge Density with q prefactor, got: ' + JSON.stringify(chargeRows));
+    }
+
+    // 3. Quantum Purity, Symplectic 2-Form, Hamilton-Jacobi S, Magnetic Flux, Non-Abelian A_\mu
+    const purity = inspectRows('\\gamma = \\operatorname{Tr}(\\rho^2)');
+    if (!purity['\\gamma'] || !purity['\\gamma'].name.includes('Purity')) {
+        throw new Error('Expected \\gamma -> Quantum State Purity, got: ' + JSON.stringify(purity['\\gamma']));
+    }
+    const symp = inspectRows('\\omega = \\sum_i dq_i \\wedge dp_i');
+    if (!symp['\\omega'] || !symp['\\omega'].name.includes('Symplectic')) {
+        throw new Error('Expected \\omega -> Canonical Symplectic Two-Form, got: ' + JSON.stringify(symp['\\omega']));
+    }
+    const hj = inspectRows('\\mathbf{p} = \\nabla S');
+    if (!hj['S'] || !hj['S'].name.includes('Principal Function')) {
+        throw new Error('Expected S -> Hamilton\'s Principal Function, got: ' + JSON.stringify(hj['S']));
+    }
+    const flux = inspectRows('\\Phi_B = \\int_S \\mathbf{B} \\cdot d\\mathbf{A}');
+    if (!flux['\\Phi_B'] || !flux['\\Phi_B'].name.includes('Magnetic Flux')) {
+        throw new Error('Expected \\Phi_B -> Magnetic Flux, got: ' + JSON.stringify(flux['\\Phi_B']));
+    }
+    const nonAb = inspectRows('A_\\mu = A_\\mu^a T^a');
+    if (!nonAb['A'] || !nonAb['A'].name.includes('Non-Abelian Gauge Potential')) {
+        throw new Error('Expected A -> Non-Abelian Gauge Potential, got: ' + JSON.stringify(nonAb));
+    }
+    if (!nonAb['T'] || !nonAb['T'].name.includes('Lie Algebra Generator')) {
+        throw new Error('Expected T -> Lie Algebra Generator, got: ' + JSON.stringify(nonAb));
+    }
+
+    // 4. Offline JS fallback must not claim denominator scaling when no fraction exists
+    const ov = EE.synthesizeCustomOverview('x = y z');
+    if (JSON.stringify(ov.scenarios).toLowerCase().includes('denominator')) {
+        throw new Error('Fractionless overview must not mention denominator: ' + JSON.stringify(ov.scenarios));
+    }
+    console.log('LAYER3_DYNAMIC_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Layer 3 JS dynamic pairing test failed: {proc.stderr}\n{proc.stdout}"
+    assert "LAYER3_DYNAMIC_OK" in proc.stdout
+
+
+
 
 
 

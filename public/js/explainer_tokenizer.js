@@ -115,14 +115,115 @@ const ExplainerTokenizer = {
             };
         }
 
-        // Density operator \operatorname{Tr}(\rho ...) or \hat{\rho}
-        if (/\\hat\{\\rho\}|(?:\\operatorname\{Tr\}|\\mathrm\{Tr\}|\\Tr)\s*[\(\[\{]?\s*\\rho/.test(latex)) {
+        // Density operator \operatorname{Tr}(\rho ...) or \hat{\rho}, plus Quantum State Purity \gamma = \operatorname{Tr}(\rho^2)
+        if (/\\hat\{\\rho\}|(?:\\operatorname\{Tr\}|\\mathrm\{Tr\}|\\Tr|\bTr)\s*[\(\[\{]?\s*(?:\\hat\{\\rho\}|\\rho)/.test(latex)) {
             overrides['\\rho'] = {
                 name: 'Density Matrix / Statistical Operator',
                 type: 'operator',
                 unit: 'dimensionless',
                 description: 'Positive-semidefinite unit-trace operator ρ describing pure or mixed quantum ensembles.'
             };
+            if (/\\gamma\s*=[\s\S]*?(?:\\operatorname\{Tr\}|\\mathrm\{Tr\}|\\Tr|\bTr)\s*[\(\[\{]\s*(?:\\hat\{\\rho\}|\\rho)\s*\^\s*\{?2\}?/.test(latex)) {
+                overrides['\\gamma'] = {
+                    name: 'Quantum State Purity',
+                    type: 'variable',
+                    unit: 'dimensionless',
+                    description: 'Scalar purity invariant γ = Tr(ρ²) ∈ [1/d, 1], equal to 1 for pure quantum states and < 1 for mixed statistical ensembles.'
+                };
+            }
+        }
+
+        // Wavefunction / spinor bilinear density pairing: \rho = \psi^\dagger \psi, \rho(x) = \psi^*(x)\psi(x), \rho = |\psi|^2
+        if (/\\[pP]si(?:_[a-zA-Z0-9]+|\{[^{}]*\})?\s*\^\s*(?:\{\s*(?:\\dagger|\*|\\ast)\s*\}|\\dagger|\*|\\ast)(?:\s*\([^()]+\))?\s*\\[pP]si|\|\s*\\[pP]si(?:\s*\([^()]+\))?\s*\|\s*\^\s*\{?2\}?/.test(latex)) {
+            const hasChargePrefactor = /(?:=|[+\-])\s*[+\-]?\s*(?:e|q|Z\s*e)\s*(?:\\[pP]si|\|\s*\\[pP]si)/.test(latex);
+            if (/\\rho(?![a-zA-Z])/.test(latex) && !overrides['\\rho']) {
+                overrides['\\rho'] = hasChargePrefactor
+                    ? {
+                        name: 'Electric Charge Density',
+                        type: 'variable',
+                        unit: 'C/m³',
+                        description: 'Local electric charge per unit volume ρ = q ψ†ψ carried by the charged quantum matter field.'
+                    }
+                    : {
+                        name: 'Probability Density',
+                        type: 'variable',
+                        unit: 'm⁻³',
+                        description: 'Spatial probability per unit volume ρ(x) = ψ†(x)ψ(x) = |ψ(x)|² of detecting the quantum particle at position x.'
+                    };
+            }
+            const wfDef = {
+                name: 'Quantum Wavefunction / Matter Field',
+                type: 'variable',
+                unit: 'm⁻³/²',
+                description: 'Complex-valued quantum state amplitude ψ(x) normalized so ∫ ψ†(x)ψ(x) d³x = 1.'
+            };
+            const adjDef = {
+                name: 'Hermitian Adjoint / Conjugate Wavefunction',
+                type: 'variable',
+                unit: 'm⁻³/²',
+                description: 'Hermitian conjugate (dual) matter field amplitude pairing with ψ(x) to form a real, positive-semidefinite scalar density.'
+            };
+            overrides['\\psi'] = wfDef;
+            overrides['\\Psi'] = wfDef;
+            overrides['\\psi^\\dagger'] = adjDef;
+            overrides['\\Psi^\\dagger'] = adjDef;
+            overrides['\\psi^*'] = adjDef;
+            overrides['\\Psi^*'] = adjDef;
+        }
+
+        // Hamilton-Jacobi Principal Function S: p = \nabla S, \partial S / \partial q, \partial S / \partial t
+        if (/\\nabla\s*S(?![a-zA-Z])|\\frac\{\s*\\partial\s*S\s*\}\{\s*\\partial\s*(?:q|x|t|\\mathbf\{[rxq]\})/.test(latex)) {
+            overrides['S'] = {
+                name: "Hamilton's Principal Function (Action)",
+                type: 'variable',
+                unit: 'J·s',
+                description: 'Classical action functional S(q, t) whose spatial/configuration gradient yields canonical momentum (p = ∂S/∂q) and negative time derivative yields energy.'
+            };
+        }
+
+        // Canonical Symplectic Two-Form: \omega = \sum dq_i \wedge dp_i (or dp \wedge dq)
+        if (/d[qp](?:_[a-zA-Z0-9]+|\{[^{}]*\})?\s*\\wedge\s*d[pq]/.test(latex) && /\\omega(?![a-zA-Z])/.test(latex)) {
+            overrides['\\omega'] = {
+                name: 'Canonical Symplectic Two-Form',
+                type: 'variable',
+                unit: 'J·s',
+                description: 'Closed, non-degenerate exterior two-form ω = ∑ dq_i ∧ dp_i endowing classical phase space with Hamiltonian symplectic geometry.'
+            };
+        }
+
+        // Magnetic Flux Surface Integral: \Phi_B = \int \mathbf{B} \cdot d\mathbf{A} (or d\mathbf{S}, d\mathbf{a})
+        if (/\\Phi(?:_B|_\{B\})?(?![a-zA-Z])/.test(latex) && /\\(?:int|iint|oint)[\s\S]*?(?:\\mathbf\{B\}|\\vec\{B\}|\bB\b)\s*\\cdot\s*d\s*(?:\\mathbf\{[ASa]\}|\\vec\{[ASa]\}|[ASa])/.test(latex)) {
+            const magFluxDef = {
+                name: 'Magnetic Flux',
+                type: 'variable',
+                unit: 'Wb',
+                description: 'Total magnetic flux Φ_B = ∫_S B · dA threading an oriented two-dimensional surface S (1 Wb = 1 T·m² = 1 V·s).'
+            };
+            overrides['\\Phi'] = magFluxDef;
+            overrides['\\Phi_B'] = magFluxDef;
+            overrides['\\Phi_{B}'] = magFluxDef;
+        }
+
+        // Non-Abelian Lie-Algebra Gauge Potential Expansion: A_\mu = A_\mu^a T^a
+        if (/A_\{?\\mu\}?\s*=\s*A[_^][\s\S]*?T\s*[\^_]\s*\{?[abc]\}?/.test(latex)) {
+            const gaugePotDef = {
+                name: 'Non-Abelian Gauge Potential',
+                type: 'variable',
+                unit: 'V·s/m (or GeV)',
+                description: 'Lie-algebra-valued gauge connection one-form A_μ = A_μ^a T^a mediating non-Abelian Yang-Mills interactions.'
+            };
+            const genDef = {
+                name: 'Lie Algebra Generator',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: 'Hermitian matrix generator T^a of the internal gauge symmetry group satisfying [T^a, T^b] = i f^{abc} T^c.'
+            };
+            overrides['A'] = gaugePotDef;
+            overrides['A_\\mu'] = gaugePotDef;
+            overrides['A_{\\mu}'] = gaugePotDef;
+            overrides['T^a'] = genDef;
+            overrides['T_a'] = genDef;
+            overrides['T'] = genDef;
         }
 
         // Proper time interval d\tau^2 or four-velocity dx^\mu / d\tau
@@ -528,15 +629,16 @@ const ExplainerTokenizer = {
             }
         }
 
-        // 1.5 Check dynamic AST overrides (e.g. Euler's e^{...}, Ricci R in GR, SU(3) T^a)
+        // 1.5 Check dynamic AST overrides (e.g. Euler's e^{...}, Ricci R in GR, SU(3) T^a, plus bare function head a(t) -> a)
         const dynOverrides = this.currentLatex ? this.getDynamicOverrides(this.currentLatex) : {};
-        if (dynOverrides[symbol] || dynOverrides[cleanSymbol]) {
-            const dyn = dynOverrides[symbol] || dynOverrides[cleanSymbol];
+        const bareFnHead = symbol.replace(/\s*\([^()]+\)$/, '').trim().replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+        const dynHit = dynOverrides[symbol] || dynOverrides[cleanSymbol] || dynOverrides[bareFnHead];
+        if (dynHit) {
             return {
-                name: dyn.name,
-                type: dyn.type || 'variable',
-                description: dyn.description || dyn.desc || 'Contextual physical quantity.',
-                unit: dyn.unit || 'dimensionless',
+                name: dynHit.name,
+                type: dynHit.type || 'variable',
+                description: dynHit.description || dynHit.desc || 'Contextual physical quantity.',
+                unit: dynHit.unit || 'dimensionless',
                 featuredEquations: []
             };
         }
@@ -2153,15 +2255,33 @@ const ExplainerTokenizer = {
                     implication: "At low energy scales, the Higgs mechanism breaks the electroweak SU(2)_L x U(1)_Y symmetry down to electromagnetic U(1)_em, mixing gauge fields into physical W+, W-, Z bosons and the photon."
                 });
             }
+        } else if (latex.includes('\\frac') || latex.includes('/')) {
+            scenarios = [
+                {
+                    condition: "Direct Numerator Scaling",
+                    implication: "Increasing multiplicative factors in the numerator scales the expression proportionally."
+                },
+                {
+                    condition: "Inverse Denominator Scaling",
+                    implication: "Increasing non-zero denominator factors reduces the magnitude inversely, while vanishing denominators mark singular regimes."
+                }
+            ];
+        } else if (latex.includes('=')) {
+            scenarios = [
+                {
+                    condition: "Interpretation (Local Identity)",
+                    implication: "Enforces dimensional and algebraic equality between both sides across all coupled factors."
+                },
+                {
+                    condition: "Zero-Amplitude Limit",
+                    implication: "Vanishes whenever an uncompensated multiplicative factor in a product term approaches zero."
+                }
+            ];
         } else {
             scenarios = [
                 {
-                    condition: "Scaling Limits (Direct Proportionality)",
-                    implication: "Increasing the numerator variables results in a proportional increase in the left-hand side of the relation."
-                },
-                {
-                    condition: "Inverse Scaling (Inverse Proportionality)",
-                    implication: "Increasing the denominator variables causes the left-hand side quantity to decay."
+                    condition: "Structural Evaluation",
+                    implication: "Combines the constituent symbols and operators according to their algebraic precedence and physical units."
                 }
             ];
         }

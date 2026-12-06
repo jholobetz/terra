@@ -628,6 +628,9 @@ class LatexSanitizer
     /**
      * Synthesizes a structured formula explanation dynamically from LaTeX AST parsing
      * when a formula is missing from pre-compiled JSON shards.
+     *
+     * Strictly derives every narrative claim from operators and structures actually
+     * present in $latex (never hallucinating spatial gradients, curls, or denominators).
      */
     public function synthesizeFormulaExplanation(string $latex): array
     {
@@ -640,12 +643,30 @@ class LatexSanitizer
             return [];
         }
 
-        $title = "Custom Physical Relation";
-        $intro = "This mathematical identity represents a physical relationship between variables and differential operators.";
-        $summary = "It defines how physical fields or particle states evolve and interact.";
-        $interpretation = "The left-hand side of the relation establishes how spatial gradients or field variations are balanced by the right-hand side source or rate terms.";
-        $symmetry = "Formulated in coordinate-free tensor or vector notation, maintaining spatial rotation and translation invariance.";
-        $limits = "Subject to boundary constraints where field quantities decay or approach stationary states.";
+        $raw = trim($latex);
+        $hasTimeDeriv = (bool)preg_match('/\\\\partial_?\{?t\}?|\\\\partial\s*t\b|\\\\frac\{\s*(?:d|\\\\partial)[^{}]*\}\{\s*(?:d|\\\\partial)\s*t|\\\\(?:dot|ddot)\b/', $raw);
+        $hasCovariantDeriv = (bool)preg_match('/\\\\(?:partial|nabla|Box|square)\s*[\^_]?\s*\{?\\\\?(?:mu|nu|alpha|beta|rho|sigma|lambda)?/', $raw)
+            && (bool)preg_match('/\\\\(?:Box|square)\b|\\\\(?:partial|nabla)\s*[\^_]\s*\{?\s*\\\\(?:mu|nu|alpha|beta|rho|sigma|lambda)/', $raw);
+        $hasSpatialDeriv = (bool)preg_match('/\\\\nabla\b|\\\\Delta\s*(?![xpEtVTSQ]\b)|\\\\partial\s*[\^_]?\s*\{?[xyzr]\}?|\\\\frac\{\s*(?:d|\\\\partial)[^{}]*\}\{\s*(?:d|\\\\partial)\s*[xyzr]\b/', $raw);
+        $hasAnyDeriv = $hasTimeDeriv || $hasCovariantDeriv || $hasSpatialDeriv || (bool)preg_match('/\\\\frac\{\s*(?:d|\\\\partial|\\\\delta)/', $raw);
+        $hasIntegral = (bool)preg_match('/\\\\(?:int|oint|iint|iiint)\b/', $raw);
+        $hasClosedIntegral = (bool)preg_match('/\\\\oint\b/', $raw);
+        $hasSum = (bool)preg_match('/\\\\sum\b/', $raw);
+        $hasTrace = (bool)preg_match('/(?:\\\\operatorname\{Tr\}|\\\\mathrm\{Tr\}|\\\\Tr|\bTr)\s*[\(\[\{\\\\]/', $raw);
+        $hasBracket = (bool)preg_match('/^\s*\[[^\[\]]+,[^\[\]]+\]|^\s*\\\\\{[^{}]+,[^{}]+\\\\\}/', $raw);
+        $hasBraKet = (bool)preg_match('/\\\\langle[\s\S]*?(?:\||\\\\mid)[\s\S]*?\\\\rangle/', $raw);
+        $hasArrow = (bool)preg_match('/\\\\(?:to|rightarrow|mapsto|longrightarrow)\b/', $raw);
+        $hasInequality = (bool)preg_match('/\\\\(?:le|leq|ge|geq|ll|gg|neq)\b|[<>]/', $raw) && !$hasBraKet && !$hasArrow;
+        $hasPropto = (bool)preg_match('/\\\\(?:propto|sim)\b/', $raw);
+        $hasEquality = (bool)preg_match('/(?<![<>!])=|\\\\(?:equiv|approx|simeq|cong|triangleq|doteq)\b|:=/', $raw);
+        $hasFraction = (bool)preg_match('/\\\\frac\s*\{|\//', $raw);
+
+        $title = "Physical Expression";
+        $intro = "This mathematical expression specifies a structural combination of physical quantities.";
+        $summary = "Evaluates the composite algebraic or operator form directly from its constituent symbols.";
+        $interpretation = "Each factor and operator contributes according to the dimensional and algebraic conventions shown in the component breakdown.";
+        $symmetry = "Transformational properties follow from the tensorial, spinorial, or scalar character of the constituent variables.";
+        $limits = "Behavior at extremal regimes follows directly as individual parameters approach zero or asymptotic bounds.";
 
         // 1. Classical Mechanics & Force / Acceleration / Newton's Second Law
         if (
@@ -660,36 +681,52 @@ class LatexSanitizer
         ) {
             $title = "Newton's Second Law of Motion (Differential Form)";
             $intro = "Relates the net vector force acting on a particle to its mass and the second time derivative of position (acceleration).";
-            $summary = "The net vector force equals mass times instantaneous acceleration: \\mathbf{F} = m \\frac{d^2 \\mathbf{r}}{dt^2}.";
-            $interpretation = "The differential operator \\frac{d^2 \\mathbf{r}}{dt^2} represents the instantaneous acceleration vector \\mathbf{a}. Multiplying by inertial mass \$m\$ determines the net force required to change the particle's state of motion.";
+            $summary = 'The net vector force equals mass times instantaneous acceleration: $\mathbf{F} = m \frac{d^2 \mathbf{r}}{dt^2}$.';
+            $interpretation = 'The differential operator $\frac{d^2 \mathbf{r}}{dt^2}$ represents the instantaneous acceleration vector $\mathbf{a}$. Multiplying by inertial mass $m$ determines the net force required to change the particle\'s state of motion.';
             $symmetry = "Galilean-invariant under constant velocity transformations; invariant under 3D spatial rotations and translations.";
-            $limits = "Valid for constant-mass particles at non-relativistic speeds (\$v \\ll c\$) in inertial reference frames.";
+            $limits = 'Valid for constant-mass particles at non-relativistic speeds ($v \ll c$) in inertial reference frames.';
         }
-        // 2. Electromagnetism & Curl / Maxwell Limits
+        // 2. Electromagnetism & Vector Calculus Curl / Divergence
         elseif (strpos($canonical, 'curl') !== false || strpos($canonical, 'div') !== false) {
             if ((strpos($canonical, 'curle=0') !== false || strpos($canonical, 'curl=0') !== false) || (strpos($canonical, 'curle') !== false && strpos($canonical, 'curlb') !== false)) {
                 $title = "Static Limits of Maxwell's Equations";
                 $intro = "The steady-state or static limits of Maxwell's equations govern electromagnetic phenomena when charge distributions and currents are non-varying in time.";
                 $summary = "Under static conditions where fields do not change over time, the electric field is irrotational (curl-free), while magnetic fields are generated purely by steady electric current density.";
-                $interpretation = "In the static limit, the induced electric field from changing magnetic fields vanishes (\\nabla \\times \\mathbf{E} = 0), allowing the electric field to be represented as the gradient of a scalar electrostatic potential (\\mathbf{E} = -\\nabla V). Simultaneously, the displacement current term vanishes, causing the curl of the magnetic field to depend exclusively on static current density (\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J}).";
-                $symmetry = "Originates from time-translation invariance (\\partial / \\partial t = 0) and local gauge symmetry under steady current distributions.";
+                $interpretation = 'In the static limit, the induced electric field from changing magnetic fields vanishes ($\nabla \times \mathbf{E} = 0$), allowing the electric field to be represented as the gradient of a scalar electrostatic potential ($\mathbf{E} = -\nabla V$). Simultaneously, the displacement current term vanishes, causing the curl of the magnetic field to depend exclusively on static current density ($\nabla \times \mathbf{B} = \mu_0 \mathbf{J}$).';
+                $symmetry = 'Originates from time-translation invariance ($\partial / \partial t = 0$) and local gauge symmetry under steady current distributions.';
                 $limits = "Valid in non-radiating, low-frequency, or zero-frequency steady-state electrodynamics where inductive and displacement currents are negligible.";
             } elseif (strpos($canonical, 'curle') !== false) {
                 $title = "Faraday's Law of Induction / Electric Field Curl";
                 $intro = "Defines the curl of the electric field, relating rotational electric field circulation to changing magnetic fields.";
                 $summary = "Changing magnetic flux generates an induced circulation in the surrounding electric field.";
-                $interpretation = "The curl operator (\\nabla \\times \\mathbf{E}) measures the local vorticity or circulation of the electric field lines per unit area.";
+                $interpretation = 'The curl operator ($\nabla \times \mathbf{E}$) measures the local vorticity or circulation of the electric field lines per unit area.';
                 $symmetry = "Lorentz-covariant under relativistic transformations; invariant under spatial rotations.";
-                $limits = "In the static limit (\\partial \\mathbf{B}/\\partial t = 0), the curl vanishes, reducing the field to electrostatic conservative form.";
+                $limits = 'In the static limit ($\partial \mathbf{B}/\partial t = 0$), the curl vanishes, reducing the field to electrostatic conservative form.';
             } elseif (strpos($canonical, 'curlb') !== false) {
                 $title = "Ampère-Maxwell Law / Magnetic Field Curl";
                 $intro = "Relates the spatial circulation of the magnetic field to electric current density and displacement currents.";
                 $summary = "Magnetic field lines curl around moving electric charges and time-varying electric fields.";
-                $interpretation = "The circulation of \\mathbf{B} around a closed loop is driven by the net current enclosed by that loop.";
+                $interpretation = 'The circulation of $\mathbf{B}$ around a closed loop is driven by the net current and displacement flux enclosed by that loop.';
                 $symmetry = "Preserves gauge symmetry under electromagnetic gauge transformations.";
-                $limits = "In vacuum with zero current density (\\mathbf{J}=0, \\partial \\mathbf{E}/\\partial t = 0), the curl vanishes.";
+                $limits = 'In vacuum with zero current density ($\mathbf{J}=0$, $\partial \mathbf{E}/\partial t = 0$), the curl vanishes.';
+            } elseif (strpos($canonical, 'div') !== false) {
+                $title = "Vector Field Divergence Relation";
+                $intro = "Quantifies the local divergence of a vector field, relating net outward flux per unit volume to local source density or conservation rates.";
+                $summary = "Measures whether an infinitesimal neighborhood acts as a net source, sink, or solenoidal conduit for field lines.";
+                $interpretation = "Positive divergence indicates net outward flux sourced locally, negative divergence indicates net inward convergence into a sink, and vanishing divergence characterizes a solenoidal (source-free) vector field.";
+                $symmetry = 'Scalar invariant under three-dimensional spatial rotations $SO(3)$ and translations; connected to boundary surface flux via the Gauss–Ostrogradsky divergence theorem.';
+                $limits = "In source-free domains where local charge, mass, or current generation vanishes, the divergence reduces to zero (or balances the negative time rate of density change in continuity laws).";
+            } else {
+                $title = "Vector Field Curl Relation";
+                $intro = "Evaluates the local rotational circulation or vorticity density of a three-dimensional vector field.";
+                $summary = "Measures the infinitesimal line integral per unit area around a local axis.";
+                $interpretation = "Non-zero curl signifies local rotational shear or vortex circulation, whereas an identically vanishing curl on a simply connected domain implies the vector field is conservative and expressible as a scalar gradient.";
+                $symmetry = 'Transforms as an axial vector (pseudovector) under spatial rotations $SO(3)$ and parity inversion; linked to closed-loop circulation via Kelvin–Stokes\' theorem.';
+                $limits = "In irrotational regimes where rotational sources vanish, the curl approaches zero and closed-contour line integrals vanish.";
             }
-        } elseif (
+        }
+        // 3. Second Variation of Action / Stability
+        elseif (
             strpos($canonical, 'delta^2s') !== false
             || strpos($latex, '\\delta^2') !== false
             || strpos($canonical, 'delta^2') !== false
@@ -712,6 +749,144 @@ class LatexSanitizer
             $limits = $isField
                 ? 'In the weak-field or linear perturbation regime ($\delta \phi \to 0$), higher-order functional derivatives $\mathcal{O}(\delta \phi^3)$ are negligible, reducing field dynamics to linear wave propagation. Under infinite spatial boundaries, field perturbations $\delta \phi(x)$ are required to satisfy square-integrable asymptotic fall-off conditions ($\delta \phi \to 0$ as $|x| \to \infty$).'
                 : 'In the linear perturbation limit ($\delta S \to 0$), higher-order non-linear terms are negligible, reducing the variation to harmonic stability analysis.';
+        }
+        // 4. Commutator / Anticommutator / Lie or Poisson Bracket Algebra
+        elseif ($hasBracket) {
+            $isAnti = str_starts_with(ltrim($raw), '\\{');
+            $title = $isAnti ? "Anticommutator / Bracket Algebraic Relation" : "Commutator / Lie Bracket Relation";
+            $intro = $isAnti
+                ? "Specifies an anticommutator or canonical bracket relation governing fermionic degrees of freedom, Clifford algebras, or phase-space observables."
+                : "Specifies a commutator or Lie bracket relation quantifying operator non-commutativity and infinitesimal symmetry generation.";
+            $summary = $isAnti
+                ? "Determines symmetric operator pairing or canonical phase-space evolution between two quantities."
+                : "Measures the order-dependence of two operations: vanishing when observables are simultaneously measurable or symmetries commute.";
+            $interpretation = $isAnti
+                ? 'In $\\{A, B\\}$, fermionic operators satisfy $\\{A, B\\} = AB + BA$ (enforcing Pauli exclusion), while in classical Hamiltonian mechanics Poisson brackets govern time evolution and canonical conjugacy.'
+                : 'In $[A, B] = AB - BA$, a non-zero right-hand side encodes quantum incompatibility (Robertson–Schrödinger uncertainty) or the structure constants of an underlying Lie algebra.';
+            $symmetry = "Preserved under unitary similarity transformations on Hilbert space or canonical symplectomorphisms on phase space; obeys bilinearity and Jacobi-type algebraic identities.";
+            $limits = 'When the bracket vanishes, the paired quantities commute (or anticommute), recovering compatible classical observables in the $\hbar \to 0$ correspondence limit.';
+        }
+        // 5. Dirac Bra-Ket Inner Product / Matrix Element / Expectation Value
+        elseif ($hasBraKet) {
+            $title = "Hilbert-Space Inner Product / Matrix Element";
+            $intro = "Evaluates a Dirac bra-ket inner product, transition amplitude, or operator matrix element on a complex Hilbert space.";
+            $summary = "Projects a quantum state vector onto a dual bra state (or across an intervening operator) to extract a complex probability amplitude or observable expectation value.";
+            $interpretation = "Sesquilinear pairing between dual bra and ket vectors yields a complex scalar whose squared modulus determines physical transition or measurement probabilities, or whose diagonal evaluation yields an observable expectation value.";
+            $symmetry = "Invariant under simultaneous unitary transformations $|\psi\\rangle \\to \\hat{U}|\psi\\rangle$ of states and operators ($\\hat{O} \\to \\hat{U}\\hat{O}\\hat{U}^\\dagger$) on Hilbert space.";
+            $limits = "Vanishes identically for mutually orthogonal eigenstates; evaluates to unity (or a Dirac/Kronecker delta distribution) for normalized basis states.";
+        }
+        // 6. Transformation Rule or Asymptotic Limit Mapping (\to / \mapsto)
+        elseif ($hasArrow) {
+            $title = $hasEquality ? "Symmetry / Coordinate Transformation Rule" : "Asymptotic Limit / Mapping Relation";
+            $intro = $hasEquality
+                ? "Defines how a physical field, state vector, or coordinate transforms under a symmetry, gauge, or frame mapping."
+                : "Expresses the directional mapping or asymptotic limiting behavior of a physical quantity as a control parameter approaches a regime boundary.";
+            $summary = $hasEquality
+                ? "Maps an initial variable or field configuration to its transformed counterpart."
+                : "Tracks the target value or asymptotic form approached along the specified limit.";
+            $interpretation = $hasEquality
+                ? "Specifies the explicit transformation law relating unprimed and primed quantities; physical observables remain invariant when compensating gauge or metric transformations are applied simultaneously."
+                : "Identifies the limiting value, fixed point, or effective behavior emerging when secondary scales become negligible.";
+            $symmetry = "Encodes action of a continuous or discrete transformation group (or renormalization/asymptotic scaling flow) on the state space.";
+            $limits = "Reduces to the identity mapping when the transformation parameter vanishes, returning the untransformed quantity.";
+        }
+        // 7. Integral / Flux / Functional Accumulation
+        elseif ($hasIntegral) {
+            $title = $hasClosedIntegral ? "Closed-Contour / Closed-Surface Integral Relation" : "Integral Accumulation / Functional Relation";
+            $intro = $hasClosedIntegral
+                ? "Evaluates the net circulation or flux of an integrand around a closed contour or across a closed boundary surface."
+                : "Accumulates a local density, kernel, or differential form continuously across an integration domain.";
+            $summary = $hasClosedIntegral
+                ? "Integrates around a closed manifold boundary to measure enclosed topological or physical sources."
+                : "Sums infinitesimal contributions over space, time, momentum, or configuration coordinates.";
+            $interpretation = "Combines the integrand with the differential measure element specified in the expression; by generalized Stokes' theorem, boundary integrals connect directly to interior derivatives where smooth.";
+            $symmetry = "Invariant under smooth reparameterizations of the integration variable when the Jacobian measure factor is included.";
+            $limits = "Approaches zero as the integration domain shrinks to zero measure (unless integrating across a singular Dirac delta source), and converges on unbounded domains only when the integrand decays sufficiently rapidly.";
+        }
+        // 8. Discrete Summation or Operator Trace
+        elseif ($hasTrace || $hasSum) {
+            $title = $hasTrace ? "Operator Trace Identity" : "Discrete Summation / Series Relation";
+            $intro = $hasTrace
+                ? "Evaluates a basis-independent operator trace summing diagonal matrix elements across a state space or internal index space."
+                : "Aggregates indexed terms over a discrete set of modes, particles, coordinates, or quantum states.";
+            $summary = $hasTrace
+                ? "Produces a scalar invariant independent of the orthonormal basis chosen."
+                : "Sums individual indexed contributions into a composite physical quantity.";
+            $interpretation = $hasTrace
+                ? 'Because the trace satisfies cyclic invariance $\operatorname{Tr}(AB) = \operatorname{Tr}(BA)$, the resulting scalar depends solely on the eigenvalue spectrum of the enclosed operator product.'
+                : "Each indexed summand contributes additively over the specified index range; in continuum limits, discrete mode sums transition to integrals weighted by the density of states.";
+            $symmetry = $hasTrace
+                ? 'Strictly invariant under unitary or similarity basis transformations $M \to U M U^{-1}$ via cyclic trace symmetry.'
+                : "Symmetric under relabeling of dummy summation indices across the index set.";
+            $limits = $hasTrace
+                ? 'For rank-one pure projectors, the trace of any power equals unity, whereas maximally mixed $d$-dimensional ensembles scale inversely with dimension $d$.'
+                : 'Reduces to a single dominant term when one mode or ground state carries all spectral weight, and requires summand decay for infinite-series convergence.';
+        }
+        // 9. Inequality / Regime Bound (prioritized over derivatives when primary relation is an inequality, e.g. \Delta x \Delta p \ge \hbar/2 or dS/dt \ge 0)
+        elseif ($hasInequality && !$hasEquality) {
+            $title = "Physical Bound / Regime Condition";
+            $intro = "Establishes an inequality constraint, stability criterion, or asymptotic regime condition between physical quantities.";
+            $summary = "Separates kinematically, thermodynamically, or quantum-mechanically admissible states from forbidden regimes, or defines an approximation domain.";
+            $interpretation = "Requires the compared expressions to satisfy the stated ordering; equality typically marks a critical threshold, ground-state saturation, or causal boundary.";
+            $symmetry = "Preserved under positive rescalings and coordinate transformations that keep both compared scalars invariant.";
+            $limits = "Saturation (replacing the inequality by equality) defines the extremal boundary state separating distinct physical regimes.";
+        }
+        // 10. Differential Evolution / Field Equations (only mention derivatives actually present!)
+        elseif ($hasAnyDeriv) {
+            if ($hasCovariantDeriv) {
+                $title = "Covariant Differential Field Relation";
+                $intro = "Relates spacetime derivatives of tensor, spinor, or scalar fields across a Lorentzian or Riemannian manifold.";
+                $summary = "Couples four-dimensional spacetime rates of variation to mass, curvature, or source terms.";
+                $interpretation = "Contracted spacetime derivative operators govern causal wave propagation, local conservation laws, or field equations of motion in relativistic convention.";
+                $symmetry = "Manifestly covariant under Lorentz transformations (or general coordinate diffeomorphisms when formulated with covariant derivatives).";
+                $limits = "In the static, spatially homogeneous limit where spacetime derivatives vanish, reduces to local algebraic equilibrium constraints.";
+            } elseif ($hasTimeDeriv && $hasSpatialDeriv) {
+                $title = " Coupled Spatiotemporal Evolution Equation";
+                $title = trim($title);
+                $intro = "Couples temporal rates of change with spatial derivatives to govern wave propagation, transport, or diffusive dynamics.";
+                $summary = "Links time evolution directly to spatial variation and local interaction terms.";
+                $interpretation = "Temporal derivative terms track instantaneous local evolution while spatial derivative operators encode flux, dispersion, or curvature across space.";
+                $symmetry = "Form-invariant under time translations and spatial coordinate symmetries respected by the coefficients.";
+                $limits = 'In steady-state regimes ($\partial_t \to 0$) reduces to a purely spatial boundary-value equation; for spatially uniform states ($\nabla \to 0$) reduces to an ordinary time-evolution equation.';
+            } elseif ($hasTimeDeriv) {
+                $title = "Temporal Evolution / Rate Equation";
+                $intro = "Governs the instantaneous rate of change of a physical state, coordinate, or observable with respect to time.";
+                $summary = "Relates a first- or higher-order time derivative to the driving dynamical terms in the expression.";
+                $interpretation = "Quantifies how rapidly the differentiated variable evolves in time as a function of the instantaneous state and coupling parameters.";
+                $symmetry = "Autonomous form is invariant under shifts of the time origin when explicit time dependence is absent.";
+                $limits = "At stationary or equilibrium fixed points where the time derivative vanishes, reduces to a time-independent algebraic balance.";
+            } else {
+                $title = "Differential / Variational Relation";
+                $intro = "Relates derivatives or variations of a physical quantity with respect to spatial, phase-space, or functional coordinates.";
+                $summary = "Connects local rates of change across configuration or coordinate variables.";
+                $interpretation = "Evaluates the sensitivity, gradient, or variational response of the differentiated quantity with respect to its independent variable.";
+                $symmetry = "Transforms covariantly under smooth coordinate reparameterizations according to the chain rule.";
+                $limits = "Vanishes at stationary extrema or regions where the differentiated quantity is spatially/parametrically uniform.";
+            }
+        }
+        // 11. Scaling / Proportionality Law
+        elseif ($hasPropto) {
+            $title = "Physical Scaling / Proportionality Law";
+            $intro = "Expresses the functional scaling or power-law dependence between physical quantities while suppressing constant prefactors.";
+            $summary = "Highlights how one observable grows or decays as a function of the controlling variables.";
+            $interpretation = "Captures the dominant dimensional or asymptotic exponent governing the relation, independent of geometry- or unit-dependent numerical constants.";
+            $symmetry = 'Reflects scale invariance or dimensional homogeneity (Buckingham $\Pi$ structure) across the participating variables.';
+            $limits = "Holds within the scaling regime where competing sub-leading scales remain negligible; breaks down near cutoffs or saturation thresholds.";
+        }
+        // 12. Pure Algebraic / Constitutive / Definitional Identity (has =, \equiv, \approx, NO derivatives/integrals)
+        elseif ($hasEquality) {
+            $title = "Algebraic / Constitutive Physical Identity";
+            $intro = "Establishes a direct algebraic or constitutive equality linking the participating physical quantities.";
+            $summary = $hasFraction
+                ? "Equates the target quantity to a ratio of coupled physical factors, scaling directly with numerator terms and inversely with denominator terms."
+                : "Equates the left-hand and right-hand algebraic expressions locally at each point or state.";
+            $interpretation = $hasFraction
+                ? "Enforces exact dimensional and numerical balance across the equality, with numerator factors amplifying the expression and non-zero denominator factors scaling it inversely."
+                : "Enforces exact dimensional and algebraic equality between the two sides without invoking differential operators, coupling the constituent symbols listed in the breakdown.";
+            $symmetry = "Maintains dimensional homogeneity across both sides of the relation and respects the transformation character (scalar, vector, spinor, or tensor) of the equated quantities.";
+            $limits = $hasFraction
+                ? "Vanishes as multiplicative numerator factors approach zero, and becomes singular if denominator factors approach zero outside a compensated limit."
+                : "Vanishes linearly or nonlinearly when any uncompensated multiplicative factor on the right-hand side approaches zero.";
         }
 
         return [

@@ -1459,6 +1459,30 @@ const EquationExplainer = {
 
         const dynamicOverrides = this.getDynamicOverrides(latex);
         const proseHints = this.proseVariableHints || {};
+        const extractLookupHeads = (sym) => {
+            const heads = [sym];
+            if (typeof this.normalizeTokenAlias === 'function') {
+                const alias = this.normalizeTokenAlias(sym);
+                if (alias && !heads.includes(alias)) heads.push(alias);
+            }
+            const fnMatch = sym.match(/^(.+?)\s*\([^()]+\)$/);
+            if (fnMatch) {
+                const bare = fnMatch[1].trim().replace(/_\{([a-zA-Z0-9\\]+)\}$/, '_$1');
+                if (bare && !heads.includes(bare)) heads.push(bare);
+                if (typeof this.normalizeTokenAlias === 'function') {
+                    const bareAlias = this.normalizeTokenAlias(bare);
+                    if (bareAlias && !heads.includes(bareAlias)) heads.push(bareAlias);
+                }
+            }
+            return heads;
+        };
+        const findByHeads = (mapObj, sym) => {
+            if (!mapObj) return null;
+            for (const h of extractLookupHeads(sym)) {
+                if (mapObj[h]) return mapObj[h];
+            }
+            return null;
+        };
         const officialAliasMap = {};
         for (const [oKey, oVal] of Object.entries(this.officialVariables)) {
             if (typeof this.normalizeTokenAlias === 'function') {
@@ -1701,10 +1725,10 @@ const EquationExplainer = {
                     unit: 'time derivative',
                     source: 'heuristic'
                 };
-            } else if (proseHints[symbol]) {
-                info = { ...proseHints[symbol], source: 'prose' };
-            } else if (dynamicOverrides[symbol]) {
-                info = { ...dynamicOverrides[symbol], source: 'dynamic' };
+            } else if (findByHeads(proseHints, symbol)) {
+                info = { ...findByHeads(proseHints, symbol), source: 'prose' };
+            } else if (findByHeads(dynamicOverrides, symbol)) {
+                info = { ...findByHeads(dynamicOverrides, symbol), source: 'dynamic' };
             } else if (window.SUBTOPIC_VARIABLES && window.SUBTOPIC_VARIABLES[symbol]) {
                 const local = window.SUBTOPIC_VARIABLES[symbol];
                 info = {

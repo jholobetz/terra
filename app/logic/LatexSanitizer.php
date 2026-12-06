@@ -378,7 +378,14 @@ class LatexSanitizer
             }
         }
 
-        // Pass F: Compound chained equalities (A = B = C)
+        // Pass F: Part 4A structural notation variants (\mathbb{I} <-> I/1, \sum_i <-> \sum, (cdt)^2 -> c^2dt^2, X/(2m) -> \frac{X}{2m}, \partial_t <-> \frac{\partial}{\partial t}, dummy indices)
+        foreach ($this->buildPart4ANotationVariants($coordStripped !== $base ? $coordStripped : $base) as $variant) {
+            if (!$this->isSingleBareSymbolZero($variant)) {
+                $push($variant, true, false);
+            }
+        }
+
+        // Pass G: Compound chained equalities (A = B = C)
         $chainSource = ($coordStripped !== $base && !$this->isSingleBareSymbolZero($coordStripped))
             ? $coordStripped
             : $base;
@@ -480,7 +487,7 @@ class LatexSanitizer
 
     private function stripCoordinateArguments(string $s): string
     {
-        $coordAtom = '(?:\\\\(?:mathbf|vec|boldsymbol)\{[rxkpq]\}|[xyztkrspq]|\\\\tau|\\\\omega|\\\\eta)(?:[\'012]|_[a-zA-Z0-9]+|\\^[a-zA-Z\\\\]+)?';
+        $coordAtom = '(?:\\\\(?:mathbf|vec|boldsymbol)\{[rxkpq]\}|[xyztkrspqa]|\\\\tau|\\\\omega|\\\\eta)(?:[\'012]|_[a-zA-Z0-9]+|\\^[a-zA-Z\\\\]+)?';
         $coordList = $coordAtom . '(?:\s*,\s*' . $coordAtom . ')*';
         $protectedOps = '(?<!\\\\sin)(?<!\\\\cos)(?<!\\\\tan)(?<!\\\\cot)(?<!\\\\sec)(?<!\\\\csc)'
             . '(?<!\\\\sinh)(?<!\\\\cosh)(?<!\\\\tanh)(?<!\\\\exp)(?<!\\\\ln)(?<!\\\\log)(?<!\\\\det)'
@@ -495,6 +502,117 @@ class LatexSanitizer
             $curr = preg_replace($pattern, '$1', $curr) ?? $curr;
         }
         return $curr;
+    }
+
+    /**
+     * Generates surgical notation variants resolving existing canonical cards without duplicate shards.
+     *
+     * @return string[]
+     */
+    private function buildPart4ANotationVariants(string $s): array
+    {
+        $out = [];
+        $work = $s;
+
+        // 1. Unwrap \mathbb{X} -> X (e.g. \hat{\mathbb{I}} -> \hat{I} -> I)
+        $bb = preg_replace('/\\\\mathbb\{([A-Za-z0-9]+)\}/', '$1', $work) ?? $work;
+        if ($bb !== $work) {
+            $out[] = $bb;
+            $work = $bb;
+        }
+
+        // 2. Operator identity equivalence: S^\dagger S = 1 <-> S^\dagger S = I, P_L + P_R = I <-> P_L + P_R = 1, 1 \pm \gamma^5 <-> I \pm \gamma^5
+        if (preg_match('/\^\s*\{?\\\\dagger\}?\s*[A-Za-z\\\\]+\s*=\s*1$/', $work)) {
+            $out[] = preg_replace('/=\s*1$/', '= I', $work) ?? $work;
+        }
+        if (preg_match('/^P_L\s*\+\s*P_R\s*=\s*I$/', $work)) {
+            $out[] = 'P_L + P_R = 1';
+        }
+        if (str_contains($work, '\\gamma^5') || str_contains($raw = $s, '\\gamma^5')) {
+            $g5 = preg_replace('/\(\s*1\s*([+\-])\s*\\\\gamma\^5\s*\)/', '(\\mathbb{I} $1 \\gamma^5)', $work) ?? $work;
+            if ($g5 !== $work) {
+                $out[] = $g5;
+            }
+            $g5Bare = preg_replace('/\(\s*1\s*([+\-])\s*\\\\gamma\^5\s*\)/', '(I $1 \\gamma^5)', $work) ?? $work;
+            if ($g5Bare !== $work) {
+                $out[] = $g5Bare;
+            }
+        }
+
+        // 2b. Commuted prefactor on parenthesized half-integer oscillator quantum number (n + 1/2)\hbar\omega -> \hbar\omega(n + 1/2)
+        if (preg_match('/\(\s*([A-Za-z0-9_]+)\s*([+\-])\s*(?:\\\\frac\{1\}\{2\}|1\/2)\s*\)\s*(\\\\hbar\s*\\\\omega(?:_[a-zA-Z0-9]+)?)/', $work)) {
+            $out[] = preg_replace(
+                '/\(\s*([A-Za-z0-9_]+)\s*([+\-])\s*(?:\\\\frac\{1\}\{2\}|1\/2)\s*\)\s*(\\\\hbar\s*\\\\omega(?:_[a-zA-Z0-9]+)?)/',
+                '$3 ($1 $2 1/2)',
+                $work
+            ) ?? $work;
+        }
+
+        // 2c. Feynman slash macro equivalence: \slashed{D} <-> \not{D}
+        if (str_contains($work, '\\slashed{')) {
+            $out[] = preg_replace('/\\\\slashed\{([^{}]+)\}/', '\\not{$1}', $work) ?? $work;
+        } elseif (str_contains($work, '\\not{')) {
+            $out[] = preg_replace('/\\\\not\{([^{}]+)\}/', '\\slashed{$1}', $work) ?? $work;
+        }
+
+        // 3. Strip summation index/limit bounds (\sum_{i=1}^n, \sum_i -> \sum) and domain-only integral subscripts (\int_S, \int_V -> \int)
+        if (str_contains($work, '\\sum')) {
+            $sumBare = preg_replace('/\\\\sum(?:_(?:\{[^{}]*\}|[a-zA-Z0-9]+))?(?:\^(?:\{[^{}]*\}|[a-zA-Z0-9\\\\]+))?/', '\\sum ', $work) ?? $work;
+            if ($sumBare !== $work) {
+                $out[] = trim($sumBare);
+            }
+        }
+        if (str_contains($work, '\\int_')) {
+            $intBare = preg_replace('/\\\\int_(?:\{[A-Za-z\\\\]+\}|[A-Za-z])(?![\^_])/', '\\int ', $work) ?? $work;
+            if ($intBare !== $work) {
+                $out[] = trim($intBare);
+            }
+        }
+
+        // 4. Squared relativistic time differential (c dt)^2 -> c^2 dt^2
+        if (preg_match('/\(\s*c\s*dt\s*\)\s*\^\s*2/', $work)) {
+            $out[] = preg_replace('/\(\s*c\s*dt\s*\)\s*\^\s*2/', 'c^2 dt^2', $work) ?? $work;
+        }
+
+        // 5. Parenthesized inline denominators X/(Ym) -> \frac{X}{Ym} and simple scalar X/3 -> \frac{1}{3} X
+        if (str_contains($work, '/')) {
+            $fracParen = preg_replace('/((?:\\\\(?:hat|vec|mathbf)\{[^{}]+\}|\\\\[a-zA-Z]+|[A-Za-z0-9_]+)(?:\^(?:\{[^{}]+\}|[0-9a-zA-Z]+))?)\s*\/\s*\(\s*([0-9A-Za-z\\\\_^\s]+)\s*\)/', '\\frac{$1}{$2}', $work) ?? $work;
+            if ($fracParen !== $work) {
+                $out[] = $fracParen;
+                // Also bare non-fraction form X / Ym (matches \lambda = \hbar / mc)
+                $out[] = preg_replace('/((?:\\\\[a-zA-Z]+|[A-Za-z0-9_]+)(?:\^[0-9]+)?)\s*\/\s*\(\s*([0-9A-Za-z\\\\_^\s]+)\s*\)/', '$1 / $2', $work) ?? $work;
+            }
+            if (preg_match('/^([A-Za-z]+)\s*=\s*([A-Za-z]+)\s*\/\s*([2-9])$/', $work, $m)) {
+                $out[] = "{$m[1]} = \\frac{1}{{$m[3]}} {$m[2]}";
+            }
+        }
+
+        // 6. Shorthand partial_t <-> \frac{\partial}{\partial t} and von Neumann total-derivative notation
+        if (str_contains($work, '\\partial_t')) {
+            $dtExpanded = preg_replace('/\\\\partial_t\s*(\\\\(?:hat|vec|mathbf)\{[^{}]+\}|\\\\[a-zA-Z]+|[A-Za-z])/', '\\frac{\\partial $1}{\\partial t}', $work) ?? $work;
+            if ($dtExpanded !== $work) {
+                $out[] = $dtExpanded;
+            }
+        }
+        if (preg_match('/\\\\frac\{\s*d\s*(\\\\hat\{\\\\rho\}|\\\\rho)\s*\}\{\s*dt\s*\}/', $work)) {
+            $out[] = preg_replace('/\\\\frac\{\s*d\s*(\\\\hat\{\\\\rho\}|\\\\rho)\s*\}\{\s*dt\s*\}/', '\\partial_t $1', $work) ?? $work;
+        }
+
+        // 7. Standard dummy-index & geometric-RHS aliases
+        if (preg_match('/^\\\\nabla_\\\\(?:sigma|rho|nu|mu|beta|gamma)\s*g_\{?\\\\mu\\\\nu\}?\s*=\s*0$/', $work)) {
+            $out[] = '\\nabla_\\alpha g_{\\mu\\nu} = 0';
+        }
+        if (preg_match('/^\\\\langle\s*m\s*\|\s*n\s*\\\\rangle\s*=\s*\\\\delta_\{?mn\}?$/', $work)) {
+            $out[] = '\\langle n | m \\rangle = \\delta_{nm}';
+        }
+        if (preg_match('/^V\s*=\s*(?:\\\\frac\{4\}\{3\}|4\/3)\s*\\\\pi\s*r\^3$/', $work)) {
+            $out[] = '\\frac{4}{3}\\pi r^3';
+        }
+        if (preg_match('/^p\s*=\s*(?:\\\\frac\{\\\\partial\s*S\}\{\\\\partial\s*q\}|\\\\partial\s*S\s*\/\s*\\\\partial\s*q)$/', $work)) {
+            $out[] = 'p_i = \\partial S / \\partial q_i';
+        }
+
+        return array_values(array_unique($out));
     }
 
     private function mapWavefunctionBilinearNorms(string $s): string

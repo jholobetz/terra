@@ -404,6 +404,62 @@ $runner->run('PhysicsServiceTest', 'testSecondaryLatexLookupAndCollisionGuards',
     $t->assertTrue($warmMissMs < 10.0, "Warm unregistered LaTeX miss should run in <10ms without scanning 256 shards (got {$warmMissMs}ms)");
 });
 
+$runner->run('PhysicsServiceTest', 'testLayer4NotationVariantsAndCuratedPlatinumCards', function (NativePhpTestRunner $t) {
+    $app = new \flight\Engine();
+    $svc = new \app\logic\PhysicsService($app);
+    $svc->setPreviewMode(true);
+
+    // Part 4A notation variants resolving to existing canonical shard cards
+    $part4ACases = [
+        '\\omega = \\sum_i dq_i \\wedge dp_i' => 'area-operator-7438a24e',
+        '\\hat{U}^\\dagger \\hat{U} = \\hat{\\mathbb{I}}' => 'unitary-condition-identity-18d0fe87',
+        'S^\\dagger S = 1' => 'the-100-rule-ce7b2cc3',
+        '\\nabla_\\sigma g_{\\mu\\nu} = 0' => 'force-unifier-45f4f735',
+        'ds^2 = -(cdt)^2 + d\\mathbf{x}^2' => 'minkowski-spacetime-element',
+        '\\rho(a) \\propto a^{-3(1+w)}' => 'acceleration-rule-dd294315',
+        'P_L = \\frac{1}{2}(1 - \\gamma^5)' => 'left-handed-projection-operator',
+        'P_L + P_R = \\mathbb{I}' => 'chiral-projector-completeness-relation-f2c6b0d7',
+        'i\\hbar \\frac{d\\hat{\\rho}}{dt} = [\\hat{H}, \\hat{\\rho}]' => 'liouville-von-neumann-equation',
+        'E_n = (n + 1/2)\\hbar\\omega' => 'energy-levels-of-quantum-harmonic-oscillator-fd4cf7f2',
+        '\\Phi_0 = h/(2e)' => 'superconducting-magnetic-flux-quantum',
+        '\\partial_t \\rho + \\nabla \\cdot (\\rho\\mathbf{v}) = 0' => 'fluid-mass-conservation-form-07fd9f29',
+    ];
+    foreach ($part4ACases as $tex => $expectedId) {
+        $hit = $svc->searchFormulaByLatex($tex);
+        $t->assertSame($expectedId, $hit['id'] ?? null, "Part 4A variant '{$tex}' must resolve to {$expectedId}");
+    }
+
+    // Part 4B newly compiled Platinum formula cards + cross-notation aliases (\slashed{D}, bare \int)
+    $part4BCases = [
+        '\\frac{\\partial \\mathbf{B}}{\\partial t} = \\mathbf{0}' => 'magnetostatic-stationarity-condition',
+        '\\mathbf{p} = \\nabla S' => 'hamilton-jacobi-canonical-momentum',
+        '\\dot{q} = \\frac{dq}{dt}' => 'generalized-velocity-scalar-definition',
+        '\\rho = \\frac{1}{d}\\mathbb{I}' => 'maximally-mixed-density-matrix',
+        'n \\propto a^{-3}' => 'cosmological-number-density-dilution',
+        'x^\\mu = (ct, \\mathbf{x})' => 'position-4-vector-cc4585c8',
+        'x = (ct, \\mathbf{x})' => 'contravariant-spacetime-four-position',
+        '\\langle x | x\' \\rangle = \\delta(x - x\')' => 'position-basis-dirac-orthonormality',
+        'R_{\\mu\\nu} - \\frac{1}{2} R g_{\\mu\\nu} = 0' => 'vacuum-einstein-field-equations',
+        '\\gamma = \\operatorname{Tr}(\\rho^2)' => 'quantum-state-purity',
+        '\\Phi_B = \\int_S \\mathbf{B} \\cdot d\\mathbf{A}' => 'magnetic-flux-surface-integral',
+        '\\Phi_B = \\int \\mathbf{B} \\cdot d\\mathbf{A}' => 'magnetic-flux-through-a-surface-cf473699',
+        '[S_x, S_y] = i\\hbar S_z' => 'spin-cartesian-xy-commutation-relation',
+        'A_\\mu = A_\\mu^a T^a' => 'non-abelian-gauge-potential-expansion',
+        'C_V = \\frac{3}{2}R' => 'monatomic-ideal-gas-isochoric-molar-heat-capacity',
+        'V_{\\mathrm{CKM}} V_{\\mathrm{CKM}}^\\dagger = \\mathbb{I}' => 'ckm-matrix-unitarity',
+        'T^a = \\frac{1}{2}\\lambda^a' => 'su3-generators-gell-mann-matrices',
+        '\\nu = \\frac{\\mu}{\\rho}' => 'kinematic-viscosity-definition',
+        'H = U + PV' => 'thermodynamic-enthalpy-definition',
+        '\\frac{\\partial S}{\\partial t} = -E' => 'hamilton-jacobi-energy-action-relation',
+        '\\not{D} = \\gamma^\\mu D_\\mu' => 'feynman-covariant-dirac-slash-operator',
+        '\\slashed{D} = \\gamma^\\mu D_\\mu' => 'feynman-covariant-dirac-slash-operator',
+    ];
+    foreach ($part4BCases as $tex => $expectedId) {
+        $hit = $svc->searchFormulaByLatex($tex);
+        $t->assertSame($expectedId, $hit['id'] ?? null, "Part 4B card '{$tex}' must resolve to {$expectedId}");
+    }
+});
+
 // ============================================================================
 // 3. VariableAggregator Suite
 // ============================================================================

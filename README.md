@@ -14,9 +14,9 @@ The web frontend is built on a streamlined **FlightPHP** MVC framework, while th
 <!-- TELEMETRY:START -->
 | Metric | Current Status | Description |
 | :--- | :---: | :--- |
-| **Cataloged Formulas** | **15,584** | Fully indexed, with semantic variables, symmetry origins, and limits |
+| **Cataloged Formulas** | **15,614** | Fully indexed, with semantic variables, symmetry origins, and limits |
 | **Formula Data Shards** | **256** (`00`–`ff`) | Deterministic $O(1)$ hex-hashed flat-file JSON shards (`shard_xx.json`) |
-| **Lineage Health Index (LHI)** | **99.9 / 100** | Derivation density score across parent-child mathematical DAG (`0` isolated nodes, `14,996` edges) |
+| **Lineage Health Index (LHI)** | **99.9 / 100** | Derivation density score across parent-child mathematical DAG (`0` isolated nodes, `15,026` edges) |
 | **Multi-Step Proofs** | **104** | Verified step-by-step mathematical derivations across all 12 pillar domains |
 | **Manifold Closure** | **100.0%** | Zero unmapped physical identities detected in encyclopedia prose |
 | **Subtopic Articles** | **1,704 / 1,704 (100% OPS)** | High-density university-level articles across 12 primary domains |

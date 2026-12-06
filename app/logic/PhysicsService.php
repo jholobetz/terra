@@ -1589,9 +1589,31 @@ class PhysicsService
                 if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
                     $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
                 }
-                $canon = $this->canonicalizeLatex($eq);
+                // Strip trailing parenthetical annotations like \quad (\text{...}) when indexing
+                $eqClean = preg_replace('/(?:\\\\quad|\\\\qquad|\s+)*\(\s*\\\\(?:text|mathrm)\{[^{}]*\}\s*\)\s*$/', '', trim($eq)) ?? trim($eq);
+                $canon = $this->canonicalizeLatex($eqClean);
                 if ($canon !== '' && !isset($map[$canon])) {
                     $map[$canon] = (string)$fId;
+                }
+                if (str_contains($eqClean, '\\sum')) {
+                    $sumBareEq = preg_replace('/\\\\sum(?:_(?:\{[^{}]*\}|[a-zA-Z0-9]+))?(?:\^(?:\{[^{}]*\}|[a-zA-Z0-9\\\\]+))?/', '\\sum ', $eqClean) ?? $eqClean;
+                    $canonSum = $this->canonicalizeLatex($sumBareEq);
+                    if ($canonSum !== '' && !isset($map[$canonSum])) {
+                        $map[$canonSum] = (string)$fId;
+                    }
+                }
+                if (str_contains($eqClean, '\\int_')) {
+                    $intBareEq = preg_replace('/\\\\int_(?:\{[A-Za-z\\\\]+\}|[A-Za-z])(?![\^_])/', '\\int ', $eqClean) ?? $eqClean;
+                    $canonInt = $this->canonicalizeLatex($intBareEq);
+                    if ($canonInt !== '' && !isset($map[$canonInt])) {
+                        $map[$canonInt] = (string)$fId;
+                    }
+                }
+                if ($eqClean !== trim($eq)) {
+                    $normClean = $this->normalizeLatex($eqClean);
+                    if ($normClean !== '' && !isset($map['norm:' . $normClean])) {
+                        $map['norm:' . $normClean] = (string)$fId;
+                    }
                 }
             }
         } else {
@@ -1712,6 +1734,12 @@ class PhysicsService
                 }
                 if (isset($canonicalMap[$candCanon])) {
                     $hit = $loadHydrated((string)$canonicalMap[$candCanon], $reqEq);
+                    if ($hit !== null) {
+                        return $hit;
+                    }
+                }
+                if ($candNorm !== '' && isset($canonicalMap['norm:' . $candNorm])) {
+                    $hit = $loadHydrated((string)$canonicalMap['norm:' . $candNorm], $reqEq);
                     if ($hit !== null) {
                         return $hit;
                     }

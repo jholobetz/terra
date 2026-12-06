@@ -146,6 +146,12 @@
     "title": "Geometric Balance",
     "equation": "\\sum \\mathbf{p}_i' = 0 \\quad (\\text{CM definition})",
     "semantic_variables": {
+      "0": {
+        "name": "Zero Vector",
+        "type": "constant",
+        "unit": "kg·m/s",
+        "description": "Represents the zero vector in three-dimensional space. This signifies that the vector sum of all individual momenta in the center of mass frame is zero, meaning their magnitudes and directions cancel out completely."
+      },
       "\\sum": {
         "name": "Summation Symbol",
         "type": "variable",
@@ -157,12 +163,6 @@
         "type": "variable",
         "unit": "kg·m/s",
         "description": "The momentum vector of the i-th particle, where the subscript 'i' denotes the i-th particle and the prime (') indicates that the velocity is measured in the center of mass reference frame. Momentum is defined as mass times velocity."
-      },
-      "0": {
-        "name": "Zero Vector",
-        "type": "constant",
-        "unit": "kg·m/s",
-        "description": "Represents the zero vector in three-dimensional space. This signifies that the vector sum of all individual momenta in the center of mass frame is zero, meaning their magnitudes and directions cancel out completely."
       },
       "p": {
         "name": "Linear Momentum ($p$)",
@@ -206,6 +206,12 @@
     "title": "Conservation Law for Quantum Observables",
     "equation": "[\\hat{H}, \\hat{\\mathcal{I}}] = 0 \\quad (\\text{Quantum Invariant})",
     "semantic_variables": {
+      "0": {
+        "name": "Zero Operator",
+        "type": "operator",
+        "unit": "Same as the commutator",
+        "description": "The operator that maps every vector in the Hilbert space to the zero vector, indicating that the two operators commute."
+      },
       "\\hat{H}": {
         "name": "Hamiltonian Operator",
         "type": "operator",
@@ -223,12 +229,6 @@
         "type": "operator",
         "unit": "Product of the units of the operators",
         "description": "An operator defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$, which measures the degree to which the operators fail to commute."
-      },
-      "0": {
-        "name": "Zero Operator",
-        "type": "operator",
-        "unit": "Same as the commutator",
-        "description": "The operator that maps every vector in the Hilbert space to the zero vector, indicating that the two operators commute."
       }
     },
     "interpretation": "The operator $\\hat{H}$ is the Hamiltonian, representing the total energy of the system. The operator $\\hat{\\mathcal{I}}$ is a Hermitian operator corresponding to a physical observable. The expression $[\\hat{H}, \\hat{\\mathcal{I}}]$ denotes the commutator, defined as $\\hat{H}\\hat{\\mathcal{I}} - \\hat{\\mathcal{I}}\\hat{H}$. The equation $[\\hat{H}, \\hat{\\mathcal{I}}] = 0$ states that the observable $\\mathcal{I}$ is a constant of motion. This can be seen from the Heisenberg equation of motion for an operator $\\hat{\\mathcal{I}}$ that does not explicitly depend on time: $\\frac{d\\hat{\\mathcal{I}}}{dt} = \\frac{i}{\\hbar}[\\hat{H}, \\hat{\\mathcal{I}}]$. If the commutator is zero, then $\\frac{d\\hat{\\mathcal{I}}}{dt} = 0$, meaning the operator itself is constant in time. Consequently, its expectation value, $\\langle \\hat{\\mathcal{I}} \\rangle$, is also conserved. This condition is the quantum mechanical statement of a conservation law originating from a symmetry, per Noether's theorem.",
@@ -492,10 +492,10 @@
         "description": "The continuous, progressive sequence of events in which change occurs. It acts as the independent variable in dynamical equations of motion."
       },
       "H": {
-        "name": "Magnetic Field Strength",
+        "name": "Hubble Parameter",
         "type": "variable",
-        "unit": "A/m",
-        "description": "The auxiliary magnetic field vector representing magnetization effects in media."
+        "unit": "s⁻¹",
+        "description": "Cosmic expansion rate parameter H = ȧ/a relating recession velocity to proper distance."
       }
     },
     "interpretation": "The formula starts with the basic kinematic relationship between distance ( $d$), velocity ( $v$), and time ( $t$): $t = d/v$. In the context of cosmology, this relationship is applied to the expansion of the universe. Hubble's Law states that the recession velocity ( $v$) of a galaxy is directly proportional to its distance ( $d$) from us: $v = H_0 d$, where $H_0$ is the Hubble Constant. Substituting this expression for $v$ into the time equation, we get $t = d / (H_0 d)$. The distance term $d$ cancels out, leaving $t = 1/H_0$. This derived time, often denoted as the Hubble time ( $t_H$), provides an estimate of the age of the universe, assuming a constant expansion rate.",
@@ -610,12 +610,6 @@
         "type": "variable",
         "unit": "dimensionless",
         "description": "Represents a component of the metric tensor, where the indices $\\mu$ and $u$ have been interchanged compared to $g_{\\mu u}$. This explicitly shows the symmetry property where the component is equal to its transposed counterpart."
-      },
-      "g": {
-        "name": "Gravitational Acceleration",
-        "type": "constant",
-        "unit": "m/s²",
-        "description": "The local acceleration imparted to objects due to gravity (approx. 9.81 m/s² on Earth)."
       }
     },
     "interpretation": "In this equation, $g_{\\mu u}$ represents a component of the metric tensor. The indices $\\mu$ and $u$ range over the dimensions of spacetime (typically 0 for time and 1, 2, 3 for spatial dimensions in a 4-dimensional spacetime). The metric tensor is a crucial object in general relativity as it defines the invariant interval (the 'distance') between two infinitesimally separated events in spacetime. The equation $g_{\\mu u} = g_{ u\\mu}$ signifies that the component measuring the 'interval contribution' from a change in the $\\mu$-th coordinate and a change in the $u$-th coordinate is identical to the component measuring the 'interval contribution' from a change in the $u$-th coordinate and a change in the $\\mu$-th coordinate. This symmetry implies that the choice of coordinate system does not affect the intrinsic geometric properties of spacetime.",
@@ -1479,6 +1473,12 @@
     "limits_and_boundary": "This relation is specifically applied to spacelike separated points. For timelike or lightlike separated points, the commutator is generally not zero, reflecting the causal influence that can propagate between such points. As the distance between $x$ and $y$ approaches zero (i.e., $x \\to y$), the interpretation becomes more nuanced and depends on the specific theory. For instance, in many quantum field theories, the commutator might diverge or be related to the conjugate momentum field, leading to non-zero commutation relations like $[\\hat{\\Phi}(x), \\hat{\\Pi}(y)]$ which are proportional to the Dirac delta function $\\delta^3(x-y)$ at equal times.",
     "status": "platinum",
     "semantic_variables": {
+      "0": {
+        "name": "Zero",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Indicates that the commutator of the two field operators is zero, meaning they commute. This implies that the order of applying these operators does not matter."
+      },
       "\\hat{\\Phi}(x)\\\",": {
         "name": "Field Operator",
         "type": "variable",
@@ -1496,12 +1496,6 @@
         "type": "variable",
         "unit": "dimensionless",
         "description": "The commutator of two operators $A$ and $B$, defined as $[A, B] = AB - BA$. It quantifies the extent to which two operators fail to commute."
-      },
-      "0": {
-        "name": "Zero",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Indicates that the commutator of the two field operators is zero, meaning they commute. This implies that the order of applying these operators does not matter."
       },
       "x": {
         "name": "Spacetime Point",
@@ -2959,10 +2953,11 @@
     "symmetry_origin": "Albert Einstein recognized this profound connection, formulating the equivalence principle, which posits that a local physical observer cannot distinguish between a uniform acceleration $\\mathbf{A}$ and a homogeneous gravitational field.",
     "limits_and_boundary": "Whether we view these forces as epistemic artifacts of our coordinate choices or as real manifestations of the global distribution of mass, they remain crucial for maintaining physical causality and understanding the historical development of the universe.",
     "semantic_variables": {
-      "c": {
-        "name": "Speed of Light in Vacuum",
-        "unit": "m/s",
-        "description": "The invariant relativistic speed of light in vacuum linking space and time intervals."
+      "U": {
+        "name": "Four-Velocity / Gravitational Potential",
+        "unit": "m/s or m²/s²",
+        "type": "variable",
+        "description": "Relativistic four-velocity U^μ = dx^μ/dτ or Newtonian potential."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",
@@ -2995,10 +2990,11 @@
     "symmetry_origin": "This conformal invariance is a consequence of the fractional linear transformations that govern the celestial sphere, where the flat metric tensor $\\eta_{\\mu\\nu}$ determines the null geodesics.",
     "limits_and_boundary": "In the non-relativistic limit, where the velocity of the object approaches zero $\\beta \\to 0$, the aberration angle $\\Delta \\theta$ collapses directly to zero.",
     "semantic_variables": {
-      "c": {
-        "name": "Speed of Light in Vacuum",
-        "unit": "m/s",
-        "description": "The invariant relativistic speed of light in vacuum linking space and time intervals."
+      "\\approx": {
+        "name": "Approximation Relation",
+        "unit": "operator",
+        "type": "operator",
+        "description": "Denotes that two physical or mathematical quantities are approximately equal within acceptable tolerance."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",

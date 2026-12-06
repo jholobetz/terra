@@ -363,4 +363,82 @@ def test_variable_disambiguation_prose_and_algebraic_pairings():
     assert "DISAMBIG_OK" in proc.stdout
 
 
+def test_compositional_subscripts_and_shard_mislabel_repairs():
+    """
+    Behavioral Node test verifying:
+    1. Bloch bold-wavevector E_{\\mathbf{k}} resolves to Band Dispersion Energy while scalar E_k resolves to Kinetic Energy.
+    2. Domain-guarded H_0 resolves to Hubble Constant in astrophysics and Unperturbed Hamiltonian in quantum_mechanics.
+    3. Styled officialVariables (`\\mathbf{v}_0`) do not spawn ghost duplicate `v_0` fallback tokens, `\\mathbf{p}\\cdot\\mathbf{r}` does not fuse into `\\cdotr`, and `r_s` does not swallow standalone `r` in `1 - r_s/r`.
+    4. Key shard mislabels (`photon-momentum-from-energy-f76cccb6`, `time-independent-schrdinger-equation-8963d27d`, `minkowski-spacetime-interval-12d8deb6`) are cleanly repaired.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const dict = require('./public/js/explainer_dictionary.js');
+    const tok = require('./public/js/explainer_tokenizer.js');
+    const ee = require('./public/js/equation_explainer.js');
+    Object.assign(ee, dict, tok);
+
+    // 1. E_{\mathbf{k}} vs scalar E_k
+    const bloch = ee.resolveCompositionalVariable('E_k', 'classical_mechanics', 'E_{\\mathbf{k}} = \\frac{\\hbar^2 k^2}{2m^*}');
+    if (!bloch || !bloch.name.includes('Band Dispersion')) throw new Error('Expected Bloch E_{\\mathbf{k}} -> Band Dispersion Energy, got ' + JSON.stringify(bloch));
+    const kin = ee.resolveCompositionalVariable('E_k', 'classical_mechanics', 'E_k = \\frac{1}{2} m v^2');
+    if (!kin || kin.name !== 'Kinetic Energy') throw new Error('Expected scalar E_k -> Kinetic Energy, got ' + JSON.stringify(kin));
+
+    // 2. Domain-guarded H_0
+    const h0Astro = ee.resolveCompositionalVariable('H_0', 'astrophysics', 'v = H_0 d');
+    if (!h0Astro || h0Astro.name !== 'Hubble Constant') throw new Error('Expected astro H_0 -> Hubble Constant');
+    const h0Qm = ee.resolveCompositionalVariable('H_0', 'quantum_mechanics', '\\hat{H} = \\hat{H}_0 + \\lambda \\hat{V}');
+    if (!h0Qm || h0Qm.name !== 'Unperturbed Hamiltonian') throw new Error('Expected QM H_0 -> Unperturbed Hamiltonian');
+
+    // 3. Tokenizer ghost-duplicate, command-fusion (\cdotr), and r_s base-swallowing guards
+    const kinTokens = ee.extractAllMathTokens('\\mathbf{x}(t) = \\mathbf{v}_0 t + \\mathbf{x}_0', {
+        '\\mathbf{v}_0': { name: 'Initial Velocity Vector', unit: 'm/s' },
+        '\\mathbf{x}_0': { name: 'Initial Position Vector', unit: 'm' }
+    }).map(t => t.symbol);
+    if (kinTokens.includes('v_0') || kinTokens.includes('x_0')) {
+        throw new Error('Ghost duplicate v_0/x_0 emitted alongside \\mathbf{v}_0: ' + JSON.stringify(kinTokens));
+    }
+
+    const waveTokens = ee.extractAllMathTokens('\\psi_{\\mathbf{p}}(\\mathbf{r}) = C e^{i\\mathbf{p}\\cdot\\mathbf{r}/\\hbar}', {}).map(t => t.symbol);
+    if (waveTokens.includes('\\cdotr')) {
+        throw new Error('Command fusion bug: \\cdot\\mathbf{r} fused into \\cdotr!');
+    }
+
+    const grTokens = ee.extractAllMathTokens('g_{00} = -(1 - r_s / r)', {
+        'r_s': { name: 'Schwarzschild Radius', unit: 'm' }
+    }).map(t => t.symbol);
+    if (!grTokens.includes('r')) {
+        throw new Error('r_s in officialVariables must not swallow standalone radial coordinate r: ' + JSON.stringify(grTokens));
+    }
+
+    // 4. Shard repair spot-checks
+    const sF8 = JSON.parse(fs.readFileSync('app/config/content/formulas/f8/shard_f8.json', 'utf8'));
+    if (!/momentum/i.test(sF8['photon-momentum-from-energy-f76cccb6'].semantic_variables.p.name)) {
+        throw new Error('photon-momentum-from-energy-f76cccb6 p still mislabeled!');
+    }
+    const sF6 = JSON.parse(fs.readFileSync('app/config/content/formulas/f6/shard_f6.json', 'utf8'));
+    if (!/energy/i.test(sF6['time-independent-schrdinger-equation-8963d27d'].semantic_variables.E.name)) {
+        throw new Error('time-independent-schrdinger-equation-8963d27d E still mislabeled!');
+    }
+    const s00 = JSON.parse(fs.readFileSync('app/config/content/formulas/00/shard_00.json', 'utf8'));
+    if (!s00['minkowski-spacetime-interval-12d8deb6'].equation.includes('\\eta_{\\mu\\nu}')) {
+        throw new Error('minkowski-spacetime-interval-12d8deb6 TeX corruption not repaired!');
+    }
+    console.log('COMPOSITIONAL_AND_SHARDS_OK');
+    """
+
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Node compositional/shard test failed: {proc.stderr}\n{proc.stdout}"
+    assert "COMPOSITIONAL_AND_SHARDS_OK" in proc.stdout
+
+
+
 

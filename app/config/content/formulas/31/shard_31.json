@@ -799,12 +799,6 @@
         "unit": "J",
         "description": "A function of generalized coordinates, generalized velocities, and time, representing the difference between kinetic and potential energy."
       },
-      "q": {
-        "name": "Generalized Coordinate",
-        "type": "variable",
-        "unit": "m | rad",
-        "description": "A set of independent coordinates that completely describe the configuration of a system."
-      },
       "\\dot{q}": {
         "name": "Generalized Velocity",
         "type": "variable",
@@ -1521,6 +1515,12 @@
     "symmetry_origin": "The existence of a common eigenbasis is a direct consequence of the algebraic commutation relation and the invariance of eigenspaces. If $|\\psi\\rangle$ is an eigenvector of $A$ with eigenvalue $a$, and $[A, B] = 0$, then the state $B|\\psi\\rangle$ is also an eigenvector of $A$ with the same eigenvalue, as shown by $A(B|\\psi\\rangle) = (AB)|\\psi\\rangle = (BA)|\\psi\\rangle = B(A|\\psi\\rangle) = B(a|\\psi\\rangle) = a(B|\\psi\\rangle)$. This means $B$ maps the eigenspace of $A$ corresponding to eigenvalue $a$ onto itself. If this eigenspace is one-dimensional (non-degenerate), then $B|\\psi\\rangle$ must be proportional to $|\\psi\\rangle$, meaning $|\\psi\\rangle$ is also an eigenvector of $B$. For degenerate eigenspaces, one can always choose an orthonormal basis within that subspace that also diagonalizes $B$.",
     "limits_and_boundary": "1. The theorem is a fundamental result of linear algebra and applies to finite-dimensional and infinite-dimensional Hilbert spaces, provided the operators are well-defined and Hermitian (or more generally, normal).\n2. The theorem does not depend on physical limits like $c \\to \\infty$ or $\\hbar \\to 0$; it is a purely mathematical statement about the algebraic structure of commuting operators.\n3. For non-commuting operators, $[A, B] \\neq 0$, a simultaneous eigenbasis does not exist, which is the foundation for the Heisenberg uncertainty principle.",
     "semantic_variables": {
+      "0": {
+        "name": "Zero Operator",
+        "type": "operator",
+        "unit": "Varies",
+        "description": "The operator that maps every vector to the zero vector. The result of the commutator for commuting operators."
+      },
       "A": {
         "name": "First Operator",
         "type": "operator",
@@ -1538,12 +1538,6 @@
         "type": "operator",
         "unit": "Varies",
         "description": "The commutator of operators A and B, defined as $[A, B] = AB - BA$. Its value being zero is the condition for simultaneous diagonalizability."
-      },
-      "0": {
-        "name": "Zero Operator",
-        "type": "operator",
-        "unit": "Varies",
-        "description": "The operator that maps every vector to the zero vector. The result of the commutator for commuting operators."
       },
       "a": {
         "name": "Eigenvalue of A",
@@ -1661,10 +1655,10 @@
         "description": "The scale factor of the universe at cosmic time $t$. It describes the relative expansion of the universe. Distances between comoving objects scale proportionally to $a(t)$. It is often normalized such that $a(t_0) = 1$ at the present time $t_0$."
       },
       "H": {
-        "name": "Magnetic Field Strength",
+        "name": "Hubble Parameter",
         "type": "variable",
-        "unit": "A/m",
-        "description": "The auxiliary magnetic field vector representing magnetization effects in media."
+        "unit": "s⁻¹",
+        "description": "Cosmic expansion rate parameter H = ȧ/a relating recession velocity to proper distance."
       },
       "t": {
         "name": "Time",
@@ -1845,6 +1839,12 @@
     "limits_and_boundary": "In the limit where $\\mu^2 \\to 0^-$, the instability becomes less pronounced, and the potential at the origin becomes flatter. In the opposite regime, where $\\mu^2 > 0$, the condition is violated, and the field becomes a standard massive scalar field with a stable vacuum at the origin. The condition $\\mu^2 < 0$ is fundamentally a statement about the low-energy effective theory and may be resolved into a more fundamental description at higher energy scales, for instance, via radiative corrections that change the sign of $\\mu^2$.",
     "status": "platinum",
     "semantic_variables": {
+      "0": {
+        "name": "Zero",
+        "type": "constant",
+        "unit": "GeV^2",
+        "description": "The additive identity, representing the threshold between a stable ($\\mu^2 > 0$) and unstable ($\\mu^2 < 0$) vacuum."
+      },
       "\\mu^2": {
         "name": "Mass-squared parameter",
         "type": "variable",
@@ -1856,12 +1856,6 @@
         "type": "operator",
         "unit": "dimensionless",
         "description": "A binary relation indicating that the value on the left is strictly less than the value on the right."
-      },
-      "0": {
-        "name": "Zero",
-        "type": "constant",
-        "unit": "GeV^2",
-        "description": "The additive identity, representing the threshold between a stable ($\\mu^2 > 0$) and unstable ($\\mu^2 < 0$) vacuum."
       }
     },
     "description": "In quantum field theory, the condition $\\mu^2 < 0$ signifies that a scalar field's mass-squared parameter is negative, indicating a vacuum instability and the presence of a tachyonic mode.",
@@ -2243,17 +2237,17 @@
     "derivation_type": "DEFINITION",
     "equation_family": "cosmological-parameters",
     "semantic_variables": {
-      "a": {
-        "name": "Cosmic Scale Factor",
-        "type": "variable",
-        "unit": "dimensionless",
-        "description": "A time-dependent function that represents the relative expansion of the universe, normalized to 1 at the present epoch."
-      },
       "1": {
         "name": "Unity",
         "type": "constant",
         "unit": "dimensionless",
         "description": "The numerical value one, serving as the reference value for the scale factor at the present time."
+      },
+      "a": {
+        "name": "Cosmic Scale Factor",
+        "type": "variable",
+        "unit": "dimensionless",
+        "description": "A time-dependent function that represents the relative expansion of the universe, normalized to 1 at the present epoch."
       }
     },
     "equation": "a=1",
@@ -2964,6 +2958,12 @@
     "derivation_type": "DERIVED_FROM",
     "equation_family": "quantum-information",
     "semantic_variables": {
+      "1": {
+        "name": "Unity",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Represents the total probability, signifying that one of the possible outcomes must occur."
+      },
       "\\lambda_i": {
         "name": "Eigenvalue of Reduced Density Matrix",
         "type": "variable",
@@ -2975,12 +2975,6 @@
         "type": "operator",
         "unit": "n/a",
         "description": "Summation over all possible indices $i$, corresponding to the complete set of Schmidt basis states."
-      },
-      "1": {
-        "name": "Unity",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Represents the total probability, signifying that one of the possible outcomes must occur."
       }
     },
     "equation": "\\sum \\lambda_i = 1",

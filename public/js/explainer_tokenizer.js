@@ -239,6 +239,20 @@ const ExplainerTokenizer = {
             overrides['B_{\\nu}'] = spectralRadianceDef;
         }
 
+        // Bloch bold-wavevector dispersion E_{\mathbf{k}} / \epsilon_{\mathbf{k}} (distinct from scalar kinetic energy E_k)
+        if (/(?:E|\\epsilon|\\varepsilon)_\{\s*\\(?:mathbf|boldsymbol|vec)\{k\}\s*\}/.test(latex)) {
+            const bandEnergyDef = {
+                name: 'Electronic Band Dispersion Energy',
+                type: 'variable',
+                unit: 'J',
+                description: 'Bloch quasiparticle or electronic energy eigenvalue indexed by crystal wavevector k in reciprocal space.'
+            };
+            overrides['E_k'] = bandEnergyDef;
+            overrides['E_{k}'] = bandEnergyDef;
+            overrides['\\epsilon_k'] = bandEnergyDef;
+            overrides['\\epsilon_{k}'] = bandEnergyDef;
+        }
+
         // Layer 2: Heuristic Token Co-occurrence (Semantic Clustering)
         const tokens = this.extractAllMathTokens(latex).map(t => t.symbol);
         
@@ -292,7 +306,7 @@ const ExplainerTokenizer = {
         let maxOverlap = 0;
 
         SEMANTIC_CLUSTERS.forEach(cluster => {
-            const overlap = cluster.indicators.filter(ind => tokens.includes(ind) || latex.includes(ind)).length;
+            const overlap = cluster.indicators.filter(ind => tokens.includes(ind) || this.latexContainsSymbol(latex, ind)).length;
             if (overlap >= 2 && overlap > maxOverlap) {
                 maxOverlap = overlap;
                 bestDomain = cluster;
@@ -608,6 +622,18 @@ const ExplainerTokenizer = {
                 featuredEquations: []
             };
         }
+
+        // 4.5. Compositional Base + Subscript Grammar
+        const compInfo = this.resolveCompositionalVariable(symbol, effectiveDomain, this.currentLatex || '');
+        if (compInfo) {
+            return {
+                name: compInfo.name,
+                type: compInfo.type || 'variable',
+                description: compInfo.description,
+                unit: compInfo.unit || 'dimensionless',
+                featuredEquations: []
+            };
+        }
         
         // 5. Fallback
         const cleanName = symbol.replace(/^\\/, '');
@@ -618,6 +644,341 @@ const ExplainerTokenizer = {
             description: 'This symbol represents a variable or quantity within the current physical equation.',
             unit: 'dimensionless',
             featuredEquations: []
+        };
+    },
+
+    /**
+     * Normalizes style macros and single-token braces on a math variable token for deduplication & alias matching
+     * (e.g., `\mathbf{v}_0` -> `v_0`, `\hat{P}_n` -> `P_n`, `H_{\text{eff}}` -> `H_{eff}`, `k_{B}` -> `k_B`).
+     */
+    normalizeTokenAlias(sym) {
+        if (!sym || typeof sym !== 'string') return '';
+        let s = sym.trim()
+            .replace(/^\\\(|\\\)$|^\\\[|\\\]$|^\$\$|\$\$$|^\$|\$$/g, '')
+            .replace(/\\(?:varepsilon)(?![a-zA-Z])/g, '\\epsilon')
+            .replace(/\\(?:vartheta)(?![a-zA-Z])/g, '\\theta')
+            .replace(/\\(?:varphi)(?![a-zA-Z])/g, '\\phi')
+            .replace(/\\(?:varrho)(?![a-zA-Z])/g, '\\rho');
+        let prev = '';
+        while (prev !== s) {
+            prev = s;
+            s = s.replace(/\\(?:mathbf|mathsf|mathrm|text|textbf|textit|textrm|boldsymbol|vec|hat|underline|overline)\{([^{}]*)\}/g, '$1');
+        }
+        s = s.replace(/\\(?:mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$1');
+        s = s.replace(/_\{([a-zA-Z0-9]|\\[a-zA-Z]+)\}$/, '_$1');
+        s = s.replace(/\s+/g, '');
+        return s;
+    },
+
+    /**
+     * Resolves subscripted physical variables (`v_0`, `E_k`, `H_0`, `r_i`, `F_{ext}`, `V_{ud}`, `\delta_{ij}`, `\rho_A`, etc.)
+     * using a 2-tier architecture:
+     *   Tier 1: Domain-guarded canonical compound physics symbols (preventing collisions like Bloch E_{\mathbf{k}} vs kinetic E_k, cosmic H_0 vs quantum \hat{H}_0).
+     *   Tier 2: Productive (Base Symbol in Effective Domain) + (Subscript Role) composition.
+     */
+    resolveCompositionalVariable(symbol, effectiveDomain = 'classical_mechanics', latex = '') {
+        if (!symbol || typeof symbol !== 'string') return null;
+        const m = symbol.trim().match(/^(\\[a-zA-Z]+|[a-zA-Z])_(?:\{([^{}]+)\}|([a-zA-Z0-9\\]+))$/);
+        if (!m) return null;
+
+        const base = m[1];
+        const rawSub = (m[2] || m[3] || '').trim();
+        if (!rawSub) return null;
+        const sub = rawSub.replace(/^\\(?:mathrm|mathsf|text)\{([^{}]+)\}$/, '$1').trim();
+        const normKey = `${base}_${sub}`;
+
+        // --- TIER 1: Domain-Guarded Canonical Compound Symbols ---
+        if (normKey === 'H_0') {
+            if (effectiveDomain === 'astrophysics' || effectiveDomain === 'relativity' || /\b(?:Mpc|z)\b|\\Omega_|d_L|\ba\(t\)/.test(latex)) {
+                return { name: 'Hubble Constant', type: 'constant', unit: 's⁻¹', description: 'Present-epoch cosmic expansion rate H₀ measuring recession velocity per unit proper distance.' };
+            }
+            if (effectiveDomain === 'electromagnetism' && /\\mathbf\{[BM]\}|\\mu_0|\\chi/.test(latex)) {
+                return { name: 'Applied / Reference Auxiliary Magnetic Field', type: 'variable', unit: 'A/m', description: 'Peak amplitude or uniform background auxiliary magnetic field strength H₀.' };
+            }
+            return { name: 'Unperturbed Hamiltonian', type: 'operator', unit: 'J', description: ' solvable baseline or free-system Hamiltonian H₀ prior to adding interaction perturbations.' };
+        }
+
+        if (normKey === 'E_k' || normKey === '\\epsilon_k') {
+            if (/(?:E|\\epsilon|\\varepsilon)_\{\s*\\(?:mathbf|boldsymbol|vec)\{k\}\s*\}/.test(latex) || effectiveDomain === 'condensed_matter') {
+                return { name: 'Electronic Band Dispersion Energy', type: 'variable', unit: 'J', description: 'Quasiparticle or Bloch band energy eigenvalue indexed by crystal wavevector k.' };
+            }
+            if (effectiveDomain === 'quantum_mechanics' && /\\sum_\{?k/.test(latex)) {
+                return { name: 'Mode Energy Eigenvalue ($k$-th State)', type: 'variable', unit: 'J', description: 'Discrete single-particle or field-mode energy eigenvalue indexed by state k.' };
+            }
+            return { name: 'Kinetic Energy', type: 'variable', unit: 'J', description: 'Translational or mechanical energy possessed by a body due to its motion.' };
+        }
+
+        if (base === 'V' && /^(?:ud|us|ub|cd|cs|cb|td|ts|tb)$/.test(sub)) {
+            return {
+                name: `CKM Quark-Mixing Matrix Element ($V_{${sub}}$)`,
+                type: 'constant',
+                unit: 'dimensionless',
+                description: `Cabibbo-Kobayashi-Maskawa weak charged-current flavour-mixing amplitude coupling ${sub[0]}-type and ${sub[1]}-type quarks.`
+            };
+        }
+
+        if (base === '\\delta' && /^(?:ij|ji|jk|kj|kl|ik|mn|nm|ab|ba|rs|sr|12)$/.test(sub)) {
+            return {
+                name: 'Kronecker Delta',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: `Discrete identity tensor δ_{${sub}} equal to 1 when indices coincide and 0 otherwise.`
+            };
+        }
+
+        if ((base === '\\epsilon' || base === '\\varepsilon') && /^(?:ijk|jik|kij|abc|bcd|123)$/.test(sub)) {
+            return {
+                name: 'Levi-Civita Antisymmetric Symbol',
+                type: 'operator',
+                unit: 'dimensionless',
+                description: `Totally antisymmetric permutation tensor ε_{${sub}} (+1 for even permutations, -1 for odd, 0 for repeated indices).`
+            };
+        }
+
+        if (base === 'e' && /^(?:i|j|k|1|2|3|x|y|z|r|\\theta|\\phi|n|t|\+|\\pm)$/.test(sub) && !/valence/.test(latex)) {
+            return {
+                name: `Basis Unit Vector ($\\hat{e}_{${sub}}$)`,
+                type: 'variable',
+                unit: 'dimensionless',
+                description: `Unit directional basis vector along the ${sub}-coordinate axis.`
+            };
+        }
+
+        if (base === 'q' && /^(?:i|j|k|l|m|n|1|2|3|\alpha|\beta)$/.test(sub)) {
+            if (effectiveDomain === 'electromagnetism' || /\\varepsilon_0|\\epsilon_0|4\\pi/.test(latex)) {
+                return { name: `Point Electric Charge ($q_{${sub}}$)`, type: 'variable', unit: 'C', description: `Electric charge carried by particle or source ${sub}.` };
+            }
+            return { name: `Generalized Coordinate ($q_{${sub}}$)`, type: 'variable', unit: 'varies', description: `Configuration-space generalized coordinate indexing degree of freedom ${sub}.` };
+        }
+
+        if (base === 'Q' && /^(?:i|j|k|m|n|1|2)$/.test(sub)) {
+            if (/\\dot\{q\}|\\delta\s*q|\\partial\s*q|\\mathcal\{R\}/.test(latex)) {
+                return { name: `Generalized Force ($Q_{${sub}}$)`, type: 'variable', unit: 'varies', description: `Non-conservative or applied generalized force conjugate to coordinate q_{${sub}}.` };
+            }
+            if (effectiveDomain === 'thermodynamics') {
+                return { name: `Heat Transfer ($Q_{${sub}}$)`, type: 'variable', unit: 'J', description: `Thermal energy exchanged with reservoir or stage ${sub}.` };
+            }
+            return { name: `Electric Charge ($Q_{${sub}}$)`, type: 'variable', unit: 'C', description: `Electric charge associated with conductor or component ${sub}.` };
+        }
+
+        const CANONICAL_COMPOUNDS = {
+            'k_B': { name: 'Boltzmann Constant', type: 'constant', unit: 'J/K', description: 'Fundamental constant (1.380649 × 10⁻²³ J/K) linking microscopic thermal energy to temperature.' },
+            '\\epsilon_0': { name: 'Vacuum Electric Permittivity', type: 'constant', unit: 'F/m', description: 'Fundamental electromagnetic constant characterizing free-space electric flux capacity.' },
+            '\\mu_0': { name: 'Vacuum Magnetic Permeability', type: 'constant', unit: 'H/m', description: 'Fundamental electromagnetic constant governing magnetic field generation in vacuum.' },
+            '\\mu_B': { name: 'Bohr Magneton', type: 'constant', unit: 'J/T', description: 'Natural quantum unit of electron orbital and spin magnetic dipole moment μ_B = eℏ/(2m_e).' },
+            '\\mu_N': { name: 'Nuclear Magneton', type: 'constant', unit: 'J/T', description: 'Natural scale for nucleon and nuclear magnetic moments μ_N = eℏ/(2m_p).' },
+            'N_A': { name: 'Avogadro Constant', type: 'constant', unit: 'mol⁻¹', description: 'Exact number of constituent particles (6.02214076 × 10²³) per mole of substance.' },
+            'E_F': { name: 'Fermi Energy', type: 'variable', unit: 'J', description: 'Highest occupied single-particle quantum state energy of a degenerate fermion system at T = 0.' },
+            '\\epsilon_F': { name: 'Fermi Energy', type: 'variable', unit: 'J', description: 'Chemical potential of a degenerate Fermi gas at absolute zero.' },
+            'k_F': { name: 'Fermi Wavevector', type: 'variable', unit: 'rad/m', description: 'Radius of the Fermi sphere in reciprocal momentum space separating occupied and unoccupied states.' },
+            'v_F': { name: 'Fermi Velocity', type: 'variable', unit: 'm/s', description: 'Group velocity v_F = ℏk_F/m* of quasiparticles at the Fermi surface.' },
+            'p_F': { name: 'Fermi Momentum', type: 'variable', unit: 'kg·m/s', description: 'Maximum momentum magnitude p_F = ℏk_F of fermions in a zero-temperature Fermi sea.' },
+            'T_F': { name: 'Fermi Temperature', type: 'variable', unit: 'K', description: 'Characteristic degeneracy temperature scale T_F = E_F / k_B.' },
+            'T_c': { name: 'Critical Transition Temperature', type: 'variable', unit: 'K', description: 'Phase-transition threshold temperature (e.g., superconducting, Curie, or Bose-Einstein condensation temperature).' },
+            'B_c': { name: 'Critical Magnetic Field', type: 'variable', unit: 'T', description: 'Threshold magnetic flux density destroying superconductivity or triggering quantum effects.' },
+            'J_c': { name: 'Critical Current Density', type: 'variable', unit: 'A/m²', description: 'Maximum dissipationless supercurrent density sustainable before phase slip or resistive transition.' },
+            '\\rho_c': { name: 'Critical Cosmological Density', type: 'variable', unit: 'kg/m³', description: 'Threshold cosmic mass-energy density ρ_c = 3H²/(8πG) yielding a spatially flat universe.' },
+            '\\Omega_m': { name: 'Matter Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Cosmological ratio ρ_m / ρ_c of total baryonic and dark matter density to critical density.' },
+            '\\Omega_r': { name: 'Radiation Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Cosmological ratio ρ_r / ρ_c of relativistic photon and neutrino density to critical density.' },
+            '\\Omega_b': { name: 'Baryon Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Cosmological fraction ρ_b / ρ_c of ordinary baryonic matter relative to critical density.' },
+            '\\Omega_k': { name: 'Spatial Curvature Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Effective FLRW curvature parameter Ω_k = -kc²/(a²H²).' },
+            '\\Omega_\\Lambda': { name: 'Dark Energy Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Cosmological fraction ρ_Λ / ρ_c contributed by vacuum dark energy / cosmological constant.' },
+            '\\Omega_0': { name: 'Total Cosmological Density Parameter', type: 'variable', unit: 'dimensionless', description: 'Present-day ratio ρ_tot / ρ_c determining overall cosmic spatial geometry.' },
+            'c_s': { name: 'Speed of Sound', type: 'variable', unit: 'm/s', description: 'Acoustic wave propagation speed c_s = √(∂P/∂ρ)_S in a compressible medium.' },
+            'c_p': { name: 'Isobaric Specific Heat Capacity', type: 'variable', unit: 'J/(kg·K)', description: 'Heat energy required per unit mass to raise temperature by 1 K at constant pressure.' },
+            'c_v': { name: 'Isochoric Specific Heat Capacity', type: 'variable', unit: 'J/(kg·K)', description: 'Heat energy required per unit mass to raise temperature by 1 K at constant volume.' },
+            'C_P': { name: 'Heat Capacity at Constant Pressure', type: 'variable', unit: 'J/K', description: 'Thermal derivative (∂H/∂T)_P measuring heat capacity under isobaric conditions.' },
+            'C_V': { name: 'Heat Capacity at Constant Volume', type: 'variable', unit: 'J/K', description: 'Thermal derivative (∂U/∂T)_V measuring heat capacity under isochoric conditions.' },
+            'C_p': { name: 'Heat Capacity at Constant Pressure', type: 'variable', unit: 'J/K', description: 'Heat capacity measured at constant pressure.' },
+            'C_v': { name: 'Heat Capacity at Constant Volume', type: 'variable', unit: 'J/K', description: 'Heat capacity measured at constant volume.' },
+            '\\omega_p': { name: 'Plasma Frequency', type: 'variable', unit: 'rad/s', description: 'Natural collective electrostatic oscillation frequency ω_p = √(n_e e² / m_e ε₀) of free charge carriers.' },
+            '\\omega_c': { name: 'Cyclotron / Cutoff Angular Frequency', type: 'variable', unit: 'rad/s', description: 'Magnetic gyration frequency ω_c = |q|B/m or characteristic spectral cutoff frequency.' },
+            '\\omega_0': { name: 'Natural Resonant Angular Frequency', type: 'variable', unit: 'rad/s', description: 'Undamped fundamental angular oscillation frequency of a resonator or transition.' },
+            '\\lambda_D': { name: 'Debye Screening Length', type: 'variable', unit: 'm', description: 'Characteristic electrostatic charge-screening scale in a plasma or electrolyte.' },
+            '\\lambda_C': { name: 'Compton Wavelength', type: 'constant', unit: 'm', description: 'Quantum relativistic length scale λ_C = h/(mc) of a massive particle.' },
+            '\\lambda_L': { name: 'London Penetration Depth', type: 'variable', unit: 'm', description: 'Exponential decay length of an external magnetic field inside a superconductor.' },
+            'v_d': { name: 'Drift Velocity', type: 'variable', unit: 'm/s', description: 'Net average Guiding-Center or charge-carrier drift velocity in an external field.' },
+            'v_g': { name: 'Group Velocity', type: 'variable', unit: 'm/s', description: 'Wave-packet envelope velocity v_g = ∂ω/∂k governing energy and information transport.' },
+            'v_p': { name: 'Phase Velocity', type: 'variable', unit: 'm/s', description: 'Propagation speed v_p = ω/k of individual constant-phase wavefronts.' },
+            '\\epsilon_r': { name: 'Relative Permittivity (Dielectric Constant)', type: 'variable', unit: 'dimensionless', description: 'Ratio ε / ε₀ of material electric permittivity to vacuum permittivity.' },
+            '\\mu_r': { name: 'Relative Magnetic Permeability', type: 'variable', unit: 'dimensionless', description: 'Ratio μ / μ₀ of material magnetic permeability to vacuum permeability.' },
+            'M_\\odot': { name: 'Solar Mass', type: 'constant', unit: 'kg', description: 'Standard astronomical mass unit M_☉ ≈ 1.98847 × 10³⁰ kg equal to the mass of the Sun.' },
+            'L_\\odot': { name: 'Solar Luminosity', type: 'constant', unit: 'W', description: 'Standard bolometric luminosity unit L_☉ ≈ 3.828 × 10²⁶ W emitted by the Sun.' },
+            'R_\\odot': { name: 'Solar Radius', type: 'constant', unit: 'm', description: 'Nominal photospheric radius of the Sun R_☉ ≈ 6.957 × 10⁸ m.' },
+            'M_W': { name: 'W Boson Mass', type: 'constant', unit: 'GeV/c²', description: 'Rest mass M_W ≈ 80.377 GeV/c² of the charged electroweak gauge boson.' },
+            'M_Z': { name: 'Z Boson Mass', type: 'constant', unit: 'GeV/c²', description: 'Rest mass M_Z ≈ 91.1876 GeV/c² of the neutral electroweak gauge boson.' },
+            'M_H': { name: 'Higgs Boson Mass', type: 'constant', unit: 'GeV/c²', description: 'Rest mass M_H ≈ 125.25 GeV/c² of the Standard Model scalar Higgs boson.' },
+            'G_F': { name: 'Fermi Coupling Constant', type: 'constant', unit: 'GeV⁻²', description: 'Low-energy effective four-fermion weak interaction constant G_F/(ℏc)³ ≈ 1.166 × 10⁻⁵ GeV⁻².' },
+            'G_N': { name: 'Newtonian Gravitational Constant', type: 'constant', unit: 'm³/(kg·s²)', description: 'Universal gravitational coupling constant G_N ≈ 6.6743 × 10⁻¹¹ m³/(kg·s²).' },
+            '\\alpha_s': { name: 'Strong Coupling Constant', type: 'variable', unit: 'dimensionless', description: 'Running QCD gauge coupling parameter α_s(Q²) = g_s²/(4π) governing quark-gluon interactions.' },
+            '\\alpha_w': { name: 'Weak Coupling Constant', type: 'variable', unit: 'dimensionless', description: 'Dimensionless SU(2)_L electroweak gauge coupling α_w = g²/(4π).' },
+            '\\alpha_W': { name: 'Weak Coupling Constant', type: 'variable', unit: 'dimensionless', description: 'Dimensionless SU(2)_L electroweak gauge coupling α_W = g²/(4π).' },
+            '\\theta_W': { name: 'Weak Mixing (Weinberg) Angle', type: 'constant', unit: 'rad', description: 'Electroweak rotation angle relating neutral SU(2)_L and U(1)_Y gauge bosons to the photon and Z⁰.' },
+            '\\ell_P': { name: 'Planck Length', type: 'constant', unit: 'm', description: 'Quantum-gravitational length scale ℓ_P = √(ℏG/c³) ≈ 1.616 × 10⁻³⁵ m.' },
+            'l_P': { name: 'Planck Length', type: 'constant', unit: 'm', description: 'Quantum-gravitational length scale l_P = √(ℏG/c³) ≈ 1.616 × 10⁻³⁵ m.' },
+            'm_P': { name: 'Planck Mass', type: 'constant', unit: 'kg', description: 'Quantum-gravitational mass scale m_P = √(ℏc/G) ≈ 2.176 × 10⁻⁸ kg.' },
+            'M_P': { name: 'Planck Mass', type: 'constant', unit: 'kg', description: 'Quantum-gravitational mass scale M_P = √(ℏc/G) (or reduced Planck mass √(ℏc/8πG)).' },
+            't_P': { name: 'Planck Time', type: 'constant', unit: 's', description: 'Quantum-gravitational time scale t_P = √(ℏG/c⁵) ≈ 5.391 × 10⁻⁴⁴ s.' },
+            'T_P': { name: 'Planck Temperature', type: 'constant', unit: 'K', description: 'Quantum-gravitational temperature scale T_P = √(ℏc⁵/G)/k_B ≈ 1.417 × 10³² K.' },
+            'r_e': { name: 'Classical Electron Radius', type: 'constant', unit: 'm', description: 'Electrostatic self-energy length scale r_e = e²/(4πε₀ m_e c²) ≈ 2.818 × 10⁻¹⁵ m.' },
+            'a_0': { name: 'Bohr Radius', type: 'constant', unit: 'm', description: 'Characteristic atomic ground-state orbital radius a₀ = 4πε₀ℏ²/(m_e e²) ≈ 5.292 × 10⁻¹¹ m.' },
+            'r_s': { name: 'Schwarzschild Radius', type: 'variable', unit: 'm', description: 'Gravitational event-horizon radius r_s = 2GM/c² (or sound-horizon / Wigner-Seitz scale in medium).' },
+            'n_B': { name: 'Baryon Number Density / Bose Occupation', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Net cosmological baryon number density n_B, or Bose-Einstein thermal occupation factor.' },
+            'n_e': { name: 'Electron Number Density', type: 'variable', unit: 'm⁻³', description: 'Local concentration of free or conduction electrons per unit volume.' },
+            'n_i': { name: 'Ion / Mode Number Density', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Ion species number density or occupation number of quantum state i.' },
+            'J_f': { name: 'Free Current Density', type: 'variable', unit: 'A/m²', description: 'Macroscopic conduction current density carried by unbound mobile charges.' },
+            '\\rho_f': { name: 'Free Charge Density', type: 'variable', unit: 'C/m³', description: 'Volume density of unbound electric charge excluding polarization bound charge.' },
+            '\\rho_b': { name: 'Bound Charge / Baryon Mass Density', type: 'variable', unit: 'C/m³ or kg/m³', description: 'Polarization bound charge density -∇·P, or cosmological baryon mass density.' },
+            'D_\\mu': { name: 'Gauge Covariant Derivative', type: 'operator', unit: 'm⁻¹', description: 'Gauge-covariant spacetime derivative operator preserving local gauge invariance.' },
+            'D_u': { name: 'Directional Derivative Operator', type: 'operator', unit: 'operator', description: 'Rate of change of a scalar or tensor field along direction vector u.' },
+            'R_{CM}': { name: 'Center-of-Mass Position Vector', type: 'variable', unit: 'm', description: 'Mass-weighted mean position vector R_CM = (∑ m_i r_i) / M of a multi-body system.' },
+            'V_{CM}': { name: 'Center-of-Mass Velocity', type: 'variable', unit: 'm/s', description: 'Translational velocity vector of the system center of mass.' },
+        };
+        if (CANONICAL_COMPOUNDS[normKey]) return CANONICAL_COMPOUNDS[normKey];
+        if (CANONICAL_COMPOUNDS[symbol]) return CANONICAL_COMPOUNDS[symbol];
+
+        // --- TIER 2: Productive (Base Symbol in Effective Domain) + (Subscript Role) Grammar ---
+        const physDict = this.physicsDictionary || {};
+        const constants = (typeof window !== 'undefined' && window.PHYSICS_CONSTANTS) || {};
+
+        let baseInfo = null;
+        if (physDict[base]) {
+            const dEntry = physDict[base];
+            let matchedAlt = null;
+            if (Array.isArray(dEntry.alternatives)) {
+                matchedAlt = dEntry.alternatives.find(alt => alt.domain === effectiveDomain);
+            }
+            const chosen = matchedAlt || dEntry;
+            baseInfo = {
+                name: (chosen.name || base).split('/')[0].trim(),
+                type: chosen.type || dEntry.type || 'variable',
+                unit: chosen.unit || dEntry.unit || 'dimensionless',
+            };
+            if (baseInfo.type === 'modifier') baseInfo.type = 'variable';
+        } else {
+            for (const details of Object.values(constants)) {
+                if (details.symbol === base) {
+                    baseInfo = { name: details.name, type: 'variable', unit: details.unit || 'dimensionless' };
+                    break;
+                }
+            }
+        }
+
+        if (!baseInfo) return null;
+        const bName = baseInfo.name;
+        const bUnit = baseInfo.unit;
+
+        // Special domain-aware overrides for _0
+        if (sub === '0') {
+            if (base === 'E') {
+                if (effectiveDomain === 'electromagnetism' || effectiveDomain === 'optics') {
+                    return { name: 'Electric Field Amplitude', type: 'variable', unit: 'V/m', description: 'Peak electric field vector amplitude E₀ of a wave or uniform background field.' };
+                }
+                if (effectiveDomain === 'relativity') {
+                    return { name: 'Rest Energy', type: 'variable', unit: 'J', description: 'Invariant rest-mass energy E₀ = mc² measured in the particle rest frame.' };
+                }
+                return { name: 'Ground-State / Reference Energy', type: 'variable', unit: 'J', description: 'Lowest-lying unperturbed quantum ground-state energy or reference energy E₀.' };
+            }
+            if (base === 'B' && (effectiveDomain === 'electromagnetism' || effectiveDomain === 'optics' || effectiveDomain === 'fluid_dynamics' || effectiveDomain === 'astrophysics')) {
+                return { name: 'Magnetic Field Amplitude / Background Field', type: 'variable', unit: 'T', description: 'Peak wave magnetic flux density or uniform background magnetic field B₀.' };
+            }
+            if (base === 'p' && (effectiveDomain === 'fluid_dynamics' || effectiveDomain === 'thermodynamics')) {
+                return { name: 'Reference / Stagnation Pressure', type: 'variable', unit: 'Pa', description: 'Ambient reference or total isentropic stagnation pressure p₀.' };
+            }
+            return {
+                name: `Initial / Reference ${bName}`,
+                type: 'variable',
+                unit: bUnit,
+                description: `Baseline, equilibrium, or initial value (t = 0) of ${bName.toLowerCase()}.`
+            };
+        }
+
+        // Word / Glossary Modifiers (ext, int, net, eff, tot, total, max, min, obs, emit, ret, adv, crit, eq, rel, CM, enc, rad, ad, cl, etc.)
+        const WORD_PREFIX_MAP = {
+            'ext': 'External', 'int': 'Internal / Interaction', 'net': 'Net', 'eff': 'Effective',
+            'tot': 'Total', 'total': 'Total', 'max': 'Maximum', 'min': 'Minimum',
+            'init': 'Initial', 'initial': 'Initial', 'fin': 'Final', 'final': 'Final',
+            'in': 'Incident / Input', 'out': 'Outgoing / Output', 'sys': 'System', 'surr': 'Surroundings',
+            'avg': 'Average', 'rms': 'RMS', 'obs': 'Observed', 'emit': 'Emitted',
+            'ret': 'Retarded', 'adv': 'Advanced', 'crit': 'Critical', 'eq': 'Equilibrium',
+            'rel': 'Relative', 'CM': 'Center-of-Mass', 'cm': 'Center-of-Mass', 'enc': 'Enclosed',
+            'rad': 'Radiative', 'ad': 'Adiabatic', 'cl': 'Classical', 'kin': 'Kinetic',
+            'pot': 'Potential', 'th': 'Thermal', 'mag': 'Magnetic', 'grav': 'Gravitational',
+            'esc': 'Escape', 'orb': 'Orbital', 'res': 'Resonant', 'sph': 'Sphaleron',
+            'f': 'Final / Free', 'c': 'Critical / Constraint'
+        };
+        if (WORD_PREFIX_MAP[sub]) {
+            const prefix = WORD_PREFIX_MAP[sub];
+            return {
+                name: `${prefix} ${bName}`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `${prefix} contribution or evaluated value of ${bName.toLowerCase()}.`
+            };
+        }
+
+        // Pairwise / Two-Index Tensor or Matrix Elements (ij, ji, jk, mn, nm, ab, 12, 21, fi)
+        if (/^(?:ij|ji|jk|kj|kl|ik|mn|nm|ab|ba|rs|12|21|fi|if)$/.test(sub)) {
+            if (base === 'F') {
+                return { name: `Pairwise Interaction Force ($F_{${sub}}$)`, type: 'variable', unit: 'N', description: `Force vector exerted between interacting bodies or components (${sub}).` };
+            }
+            if (base === 'r' || base === 'd') {
+                return { name: `Pairwise Separation Distance ($${base}_{${sub}}$)`, type: 'variable', unit: 'm', description: `Relative spatial vector or distance separating particles (${sub}).` };
+            }
+            return {
+                name: `${bName} Matrix / Tensor Element ($${base}_{${sub}}$)`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `Indexed component (${sub}) of ${bName.toLowerCase()}.`
+            };
+        }
+
+        // Spatial Coordinate Components (x, y, z, r, \theta, \phi, xx, yy, zz, xy, xz, yz, \parallel, \perp)
+        if (/^(?:x|y|z|r|\\theta|\\phi|xx|yy|zz|xy|xz|yz|\\parallel|\\perp)$/.test(sub)) {
+            return {
+                name: `${bName} ($${sub}$-Component)`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `Projection or tensor component of ${bName.toLowerCase()} along the ${sub}-direction.`
+            };
+        }
+
+        // Subsystem / Bipartite Quantum-Thermodynamic Labels (A, B, AB, C)
+        if (/^(?:A|B|AB|BC|C)$/.test(sub) && (base === '\\rho' || base === 'S' || base === 'H' || base === '\\mathcal{H}')) {
+            if (base === '\\rho') {
+                return { name: `Reduced Density Matrix ($\\rho_{${sub}}$)`, type: 'operator', unit: 'dimensionless', description: `Marginal quantum state operator obtained by partial trace onto subsystem ${sub}.` };
+            }
+            if (base === 'S') {
+                return { name: `Subsystem Entanglement Entropy ($S_{${sub}}$)`, type: 'variable', unit: 'J/K or dimensionless', description: `Von Neumann or thermodynamic entropy associated with subsystem ${sub}.` };
+            }
+        }
+
+        // Discrete Enumeration Indices (i, j, k, l, m, n, s)
+        if (/^(?:i|j|k|l|m|n|s)$/.test(sub)) {
+            return {
+                name: `${bName} ($${sub}$-th Component / Particle)`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `Indexed ${bName.toLowerCase()} corresponding to particle, mode, or coordinate index ${sub}.`
+            };
+        }
+
+        // Numeric State / Stage / Body Labels (1, 2, 3, 4, ...)
+        if (/^[1-9][0-9]*$/.test(sub)) {
+            return {
+                name: `${bName} (State / Body ${sub})`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `Value of ${bName.toLowerCase()} evaluated for body, port, or stage ${sub}.`
+            };
+        }
+
+        // General clean alphanumeric / Greek subscript on known base variable
+        return {
+            name: `${bName} ($${base}_{${sub}}$)`,
+            type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+            unit: bUnit,
+            description: `Contextual ${bName.toLowerCase()} qualified by subscript ${sub}.`
         };
     },
 
@@ -789,13 +1150,20 @@ const ExplainerTokenizer = {
 
         const found = [];
         const seen = new Set();
+        const seenNormalizedVars = new Set();
         const consumedSubtokens = new Set();
         const modGlossary = this.modifierGlossary || {};
         const physDict = this.physicsDictionary || {};
 
         const addToken = (symbol, type) => {
             if (!symbol || seen.has(symbol)) return;
+            const isVarLike = type !== 'modifier' && type !== 'integration_boundary' && type !== 'differential_operator';
+            const normAlias = isVarLike ? this.normalizeTokenAlias(symbol) : '';
+            if (isVarLike && normAlias && seenNormalizedVars.has(normAlias)) return;
             seen.add(symbol);
+            if (isVarLike && normAlias) {
+                seenNormalizedVars.add(normAlias);
+            }
             found.push({ symbol, type });
         };
 
@@ -810,27 +1178,47 @@ const ExplainerTokenizer = {
             consumedSubtokens.add(d.replace(/^\\/, ''));
         });
 
-        // Priority 1: Match against officialVariables from formula database
+        // Priority 1: Match against officialVariables from formula database (boundary-aware so single letters never match inside \Phi, \cdot, \text{...})
+        const matchedCompoundTextKeys = [];
         if (officialVariables && typeof officialVariables === 'object') {
+            const strippedForSingleCharCheck = latex
+                .replace(/\\(?:text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
+                .replace(/\\(?:mathrm|mathsf)\{[a-zA-Z\s\-\.]{2,}\}/g, ' ')
+                .replace(/\b(?:True|False|Outcome|Area|Vol|Max|Min|Ret|Adv|GHZ)\b/g, ' ')
+                .replace(/\\[a-zA-Z]+/g, ' ');
+
             const sortedOfficialKeys = Object.keys(officialVariables).sort((a, b) => b.length - a.length);
             sortedOfficialKeys.forEach(key => {
                 if (!key || consumedSubtokens.has(key) || consumedSubtokens.has(key.replace(/^\\/, ''))) return;
-                const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                const regex = new RegExp(escaped, 'g');
-                if (regex.test(latex)) {
+                let present = false;
+                if (/^[a-zA-Z]$/.test(key)) {
+                    present = strippedForSingleCharCheck.includes(key);
+                } else if (/^\\[a-zA-Z]+$/.test(key)) {
+                    const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                    present = new RegExp(escaped + '(?![a-zA-Z])').test(latex);
+                } else {
+                    const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                    present = new RegExp(escaped).test(latex);
+                }
+                if (present) {
                     const offObj = officialVariables[key];
                     const type = (offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || key.startsWith('\\hat') || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable');
                     addToken(key, type);
-
-                    const subParts = key.match(/\\[a-zA-Z]+|[a-zA-Z]/g) || [];
-                    subParts.forEach(part => {
-                        const cleanPart = part.replace(/^\\/, '');
-                        if (cleanPart.length > 0) {
-                            consumedSubtokens.add(cleanPart);
-                            consumedSubtokens.add(part);
-                            consumedSubtokens.add('\\' + cleanPart);
+                    if (/\\(?:text|mathrm|mathsf|textbf|textrm)\{/.test(key)) {
+                        matchedCompoundTextKeys.push(key);
+                    }
+                    // Only block bare subtokens when key is a pure style wrapper on a single symbol (e.g. \mathbf{E}) AND bare E does not appear separately
+                    const styleOnlyMatch = key.match(/^\\(?:mathbf|boldsymbol|vec|hat)\{([a-zA-Z]|\\[a-zA-Z]+)\}$/);
+                    if (styleOnlyMatch) {
+                        const innerSym = styleOnlyMatch[1];
+                        const withoutStyled = latex.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), ' ');
+                        if (!this.latexContainsSymbol(withoutStyled, innerSym)) {
+                            const cleanInner = innerSym.replace(/^\\/, '');
+                            consumedSubtokens.add(cleanInner);
+                            consumedSubtokens.add(innerSym);
+                            consumedSubtokens.add('\\' + cleanInner);
                         }
-                    });
+                    }
                 }
             });
         }
@@ -846,16 +1234,21 @@ const ExplainerTokenizer = {
             }
         }
 
-        // Extract superscripts as modifiers from original raw latex
+        // Extract superscripts as modifiers from original raw latex (whitelist word superscripts so exponents like e^{Ht} are never misclassified as modifiers)
+        const SUPERSCRIPT_WORD_MODIFIERS = new Set([
+            'int', 'ext', 'ret', 'adv', 'eff', 'tot', 'total', 'cl', 'eq', 'min', 'max',
+            'obs', 'emit', 'rad', 'ad', 'crit', 'rel', 'in', 'out', 'sys', 'surr', 'avg', 'rms', 'CM', 'cm'
+        ]);
         const superscriptModRegex = /\^\{([^\}]+)\}|\^([a-zA-Z0-9+\-\*\\/]+|\*|\+|0|\-|\\dagger|\\circ|\\prime)/g;
         let superModMatch;
         while ((superModMatch = superscriptModRegex.exec(latex)) !== null) {
             let content = superModMatch[1] || superModMatch[2];
-            content = content.trim();
+            content = content.trim().replace(/^\\(?:text|mathrm|mathsf)\{([^{}]+)\}$/, '$1').trim();
             const isStandardModifier = modGlossary[content] || 
                                        content === '\'' || 
                                        content === '\\prime' ||
-                                       /^(T|\top|\dagger|\circ|\*|\ast|\+|-|0)$/.test(content);
+                                       /^(T|\top|\dagger|\circ|\*|\ast|\+|-|0)$/.test(content) ||
+                                       SUPERSCRIPT_WORD_MODIFIERS.has(content);
             if (isStandardModifier) {
                 addToken(content, 'modifier');
             } else if (/\\(dagger|circ|prime)\b/.test(content)) {
@@ -863,12 +1256,14 @@ const ExplainerTokenizer = {
                 if (cmdMatch) {
                     addToken('\\' + cmdMatch[1], 'modifier');
                 }
-            } else if (/^[a-zA-Z]{2,}$/.test(content) && !/^[0-9]+$/.test(content)) {
-                addToken(content, 'modifier');
             }
         }
 
         let text = latex.trim();
+        for (const tKey of matchedCompoundTextKeys) {
+            const esc = tKey.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(esc, 'g'), ' ');
+        }
 
         const constantSubscriptRegex = /(?:\\(epsilon|mu)_(?:0|\{0\})|\b(k)_(?:B|\{B\})|\b(m)_(?:e|\{e\}|p|\{p\}|n|\{n\})|\b(a)_(?:0|\{0\})|\b(N)_(?:A|\{A\})|\b(R)_(?:\\infty|\{\\infty\})|\b(r)_(?:s|\{s\}))(?![a-zA-Z])/g;
         let constMatch;
@@ -949,20 +1344,26 @@ const ExplainerTokenizer = {
         text = text.replace(/\\(?:mathrm|mathsf)\{D\}/g, 'D');
 
         // Unwrap style wrappers (\mathbf{v}_F -> v_F, \vec{r}_0 -> r_0, \hat{a}_k -> a_k) BEFORE subscript extraction
+        // Insert a leading space when preceded by a backslash command so \cdot\mathbf{r} never fuses into \cdotr
         // Preserve \dot and \ddot so dotRegex extracts generalized velocities/accelerations cleanly
         let hasStyles = true;
         while (hasStyles) {
-            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
+            const nextText = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\{((?:[^{}]|\{[^{}]*\})*)\}/g, (m, _cmd, inner, offset, full) => {
+                const prevSlice = full.slice(0, offset);
+                const needsSpace = /\\[a-zA-Z]+$/.test(prevSlice);
+                return (needsSpace ? ' ' : '') + inner;
+            });
             if (nextText === text) {
                 hasStyles = false;
             } else {
                 text = nextText;
             }
         }
-        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$2');
-        // Collapse any remaining empty subscript/superscript braces and strip tensor [ ] / ( ) symmetrization brackets inside index groups
+        text = text.replace(/\\(mathbf|mathsf|mathrm|text|boldsymbol|mathcal|mathbb|vec|hat|bar|tilde|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, ' $2');
+        // Collapse any remaining empty subscript/superscript braces, strip prose words in superscripts (e.g. H_0^{Local}), and space-separate [ ] / ( ) brackets inside index groups
+        text = text.replace(/\^\{[a-zA-Z]{3,}\}/g, ' ');
         text = text.replace(/([_^])\{([^{}]*)\}/g, (m, op, inner) => {
-            const cleaned = inner.replace(/[\[\]\(\)]/g, '').trim();
+            const cleaned = inner.replace(/[\[\]\(\)]/g, ' ').replace(/\s+/g, ' ').trim();
             return cleaned ? `${op}{${cleaned}}` : '';
         });
 
@@ -971,7 +1372,10 @@ const ExplainerTokenizer = {
         const spaceMatches = [...text.matchAll(spacetimeDerivRegex)];
         for (const spaceMatch of spaceMatches) {
             const fullMatch = spaceMatch[0];
-            addToken(fullMatch.startsWith('D') ? 'D_\\mu' : fullMatch.replace(/[\{\}]/g, ''), fullMatch.startsWith('\\partial') ? 'spacetime_derivative' : 'operator');
+            const derivType = fullMatch.startsWith('\\partial')
+                ? 'spacetime_derivative'
+                : (fullMatch.startsWith('\\nabla') ? 'covariant_derivative' : 'operator');
+            addToken(fullMatch.startsWith('D') ? 'D_\\mu' : fullMatch.replace(/[\{\}]/g, ''), derivType);
             const idxVar = spaceMatch[1] || spaceMatch[2] || spaceMatch[3] || spaceMatch[4];
             if (idxVar && idxVar.startsWith('\\')) {
                 addToken(idxVar, 'modifier');
@@ -1074,19 +1478,26 @@ const ExplainerTokenizer = {
         if (officialVariables) {
             const sortedOfficialKeys = Object.keys(officialVariables).sort((a, b) => b.length - a.length);
             for (const sym of sortedOfficialKeys) {
-                if (this.latexContainsSymbol(text, sym)) {
-                    const isOperator = physDict[sym] && physDict[sym].type === 'operator';
-                    addToken(sym, isOperator ? 'operator' : 'variable');
-                    let pattern;
-                    const escaped = sym.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                    if (sym.startsWith('\\')) {
-                        pattern = escaped + '(?![a-zA-Z])';
-                    } else if (/^[a-zA-Z0-9_\{\}\^\dagger]+$/.test(sym)) {
-                        pattern = '\\b' + escaped + '\\b';
-                    } else {
-                        pattern = escaped;
+                const candidatesToStrip = [sym];
+                const normSym = this.normalizeTokenAlias(sym);
+                if (normSym && normSym !== sym) candidatesToStrip.push(normSym);
+                for (const cand of candidatesToStrip) {
+                    if (this.latexContainsSymbol(text, cand)) {
+                        if (cand === sym) {
+                            const isOperator = physDict[sym] && physDict[sym].type === 'operator';
+                            addToken(sym, isOperator ? 'operator' : 'variable');
+                        }
+                        let pattern;
+                        const escaped = cand.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                        if (cand.startsWith('\\')) {
+                            pattern = escaped + '(?![a-zA-Z])';
+                        } else if (/^[a-zA-Z0-9_\{\}\^\dagger]+$/.test(cand)) {
+                            pattern = '\\b' + escaped + '\\b';
+                        } else {
+                            pattern = escaped;
+                        }
+                        text = text.replace(new RegExp(pattern, 'g'), ' ');
                     }
-                    text = text.replace(new RegExp(pattern, 'g'), ' ');
                 }
             }
         }
@@ -1122,10 +1533,11 @@ const ExplainerTokenizer = {
             if (/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)\b/.test(subBody)) {
                 continue;
             }
-            if (['\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\lim', '\\sup', '\\inf', '\\max', '\\min', '\\partial', '\\nabla'].includes(baseSym)) {
+            if (['\\int', '\\oint', '\\iint', '\\iiint', '\\sum', '\\prod', '\\lim', '\\sup', '\\inf', '\\max', '\\min', '\\log', '\\ln', '\\exp', '\\partial', '\\nabla', '\\rangle', '\\langle', '\\dagger', '\\right', '\\left', '\\Big', '\\bigg', '\\bigr', '\\Bigr'].includes(baseSym)) {
                 continue;
             }
-            addToken(fullMatch, 'variable');
+            const canonicalSubToken = /^([a-zA-Z0-9]|\\[a-zA-Z]+)$/.test(subBody) ? `${baseSym}_${subBody}` : fullMatch;
+            addToken(canonicalSubToken, 'variable');
             const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
@@ -1218,7 +1630,8 @@ const ExplainerTokenizer = {
                 '\\circ', '\\bullet', '\\ast', '\\star', '\\prime', '\\dagger',
                 '\\rightarrow', '\\leftarrow', '\\leftrightarrow', '\\xrightarrow', '\\xleftarrow', '\\uparrow', '\\downarrow',
                 '\\boldsymbol', '\\mathbf', '\\mathsf', '\\mathrm', '\\text', '\\textbf', '\\textit', '\\textrm', '\\operatorname', '\\mathcal',
-                '\\vec', '\\hat', '\\bar', '\\tilde', '\\dot', '\\ddot', '\\underline', '\\overline', '\\widehat', '\\widetilde',
+                '\\vec', '\\hat', '\\bar', '\\tilde', '\\dot', '\\ddot', '\\underline', '\\overline', '\\widehat', '\\widetilde', '\\mathring',
+                '\\underset', '\\overset', '\\tensor', '\\langle', '\\rangle',
                 '\\class', '\\cssId', '\\style', '\\href', '\\color', '\\not', '\\limits', '\\nolimits', '\\displaystyle', '\\textstyle'
             ]);
             if (ignoredCmds.has(sym) || consumedSubtokens.has(sym) || consumedSubtokens.has(sym.replace(/^\\/, ''))) continue;

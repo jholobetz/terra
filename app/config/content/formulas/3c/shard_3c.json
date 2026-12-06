@@ -73,6 +73,12 @@
     "title": "D'Alembert's Principle of Virtual Work",
     "equation": "\\delta W_{total} = \\delta W_{applied} + \\delta W_{inertial} = 0",
     "semantic_variables": {
+      "0": {
+        "name": "Zero",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Represents the null value, indicating a state of dynamic equilibrium where total virtual work vanishes."
+      },
       "\\delta W_{total}": {
         "name": "Total Virtual Work",
         "type": "variable",
@@ -126,12 +132,6 @@
         "type": "variable",
         "unit": "N",
         "description": "The time derivative of the momentum of the $i$-th particle, $\\dot{\\mathbf{p}}_i = m_i \\mathbf{a}_i$."
-      },
-      "0": {
-        "name": "Zero",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Represents the null value, indicating a state of dynamic equilibrium where total virtual work vanishes."
       }
     },
     "interpretation": "$\\delta W_{total}$: Represents the total virtual work done on the system. Virtual work is the work done by a force over an infinitesimal, kinematically admissible virtual displacement, $\\delta \\mathbf{r}$. It is a scalar quantity.\n$\\delta W_{applied}$: Denotes the virtual work done by the externally applied forces, $\\mathbf{F}_i^{(a)}$, on the system. These are forces that are not a direct consequence of the constraints, such as gravitational forces, elastic forces, or direct pushes/pulls. Mathematically, $\\delta W_{applied} = \\sum_i \\mathbf{F}_i^{(a)} \\cdot \\delta \\mathbf{r}_i$, where $\\mathbf{F}_i^{(a)}$ is the applied force on particle $i$ and $\\delta \\mathbf{r}_i$ is its virtual displacement.\n$\\delta W_{inertial}$: Represents the virtual work done by inertial forces, $\\mathbf{F}_i^{(I)}$, which arise from the acceleration of the system's mass. According to Newton's second law, the inertial force on a particle $i$ is equal to the negative of its mass times its acceleration, $\\mathbf{F}_i^{(I)} = -m_i \\mathbf{a}_i = -\\dot{\\mathbf{p}}_i$. Thus, $\\delta W_{inertial} = \\sum_i \\mathbf{F}_i^{(I)} \\cdot \\delta \\mathbf{r}_i = \\sum_i (-m_i \\mathbf{a}_i) \\cdot \\delta \\mathbf{r}_i = \\sum_i (-\\dot{\\mathbf{p}}_i) \\cdot \\delta \\mathbf{r}_i$.\nThe equation $\\delta W_{total} = 0$ signifies that the system is in a state of dynamic equilibrium. This means that the sum of the virtual work done by all active forces (applied and inertial) is zero for any virtual displacement consistent with the constraints. This principle is particularly powerful because, for ideal constraints, the virtual work done by the constraint forces themselves is zero, meaning they do not need to be explicitly included in the calculation.",
@@ -1428,12 +1428,6 @@
         "type": "variable",
         "unit": "s^{-1}",
         "description": "The time derivative of the scale factor, $\\frac{da}{dt}$, representing the velocity of cosmic expansion or contraction per unit of comoving distance. A positive value indicates expansion, a negative value indicates contraction, and zero indicates a static universe."
-      },
-      "t": {
-        "name": "Cosmic Time",
-        "type": "variable",
-        "unit": "s",
-        "description": "The time parameter in the FLRW metric, representing the proper time measured by comoving observers. It is the independent variable for the scale factor $a(t)$."
       }
     },
     "subcomponents": [
@@ -1669,6 +1663,12 @@
     "limits_and_boundary": "In the classical limit ($\\hbar \\to 0$), the quantum commutator $[\\hat{A}, \\hat{B}]$ corresponds to $i\\hbar$ times the classical Poisson bracket $\\{A, B\\}$. Thus, $[\\hat{H}, \\hat{Q}] = 0$ implies $i\\hbar\\{H, Q\\} = 0$, which reduces to $\\{H, Q\\} = 0$ in the classical domain. This is the classical condition for a conserved quantity. If the operator $\\hat{Q}$ has an explicit time dependence, i.e., $\\frac{\\partial \\hat{Q}}{\\partial t} \\neq 0$, then the condition for conservation (i.e., $\\frac{d\\hat{Q}}{dt} = 0$) becomes $\\frac{i}{\\hbar}[\\hat{H}, \\hat{Q}] + \\frac{\\partial \\hat{Q}}{\\partial t} = 0$. In this case, $[\\hat{H}, \\hat{Q}] = -i\\hbar \\frac{\\partial \\hat{Q}}{\\partial t}$, and the observable is generally not conserved unless the explicit time dependence precisely cancels the commutator term.",
     "status": "platinum",
     "semantic_variables": {
+      "0": {
+        "name": "Null operator",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Represents the zero operator, indicating that the commutator is identically zero."
+      },
       "\\hat{H}": {
         "name": "Hamiltonian operator",
         "type": "operator",
@@ -1686,12 +1686,6 @@
         "type": "operator",
         "unit": "dimensionless",
         "description": "A mathematical operation defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$."
-      },
-      "0": {
-        "name": "Null operator",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Represents the zero operator, indicating that the commutator is identically zero."
       }
     },
     "description": "This fundamental quantum mechanical condition states that an observable is conserved over time if and only if its corresponding operator commutes with the Hamiltonian operator of the system.",
@@ -2036,9 +2030,9 @@
         "description": "Planck's constant (Joule-seconds, J\\cdot{}s)"
       },
       "\\nu": {
-        "name": "Spacetime Index",
+        "name": "Radiation Frequency",
         "type": "variable",
-        "unit": "dimensionless",
+        "unit": "Hz",
         "description": "Frequency of the photon (Hertz, Hz or s\\textsuperscript{-1})"
       }
     },
@@ -2333,12 +2327,6 @@
         "unit": "GeV^2",
         "description": "A tensor encapsulating the gauge field's curvature and field strength. It is indexed by the gauge group generator 'a' and spacetime indices 'μ' and 'ν'."
       },
-      "a": {
-        "name": "Gauge Group Index",
-        "type": "operator",
-        "unit": "dimensionless",
-        "description": "An index running over the generators of the gauge group's Lie algebra, e.g., from 1 to $N^2-1$ for $SU(N)$. Summation over this index is implied."
-      },
       "\\mu": {
         "name": "Spacetime Index",
         "type": "operator",
@@ -2350,6 +2338,12 @@
         "type": "operator",
         "unit": "dimensionless",
         "description": "A Lorentz index for a spacetime coordinate, running from 0 to 3. Summation over this index is implied."
+      },
+      "\\mathcal{L}": {
+        "name": "Lagrangian",
+        "unit": "J",
+        "type": "variable",
+        "description": "A function describing the state of a dynamic system, equal to kinetic energy minus potential energy (L = T - V)."
       }
     },
     "equation": "\\mathcal{L}_{YM}",
@@ -3272,10 +3266,11 @@
     "symmetry_origin": "Symmetries and conservation equations of this scalar field are governed by the Energy-Momentum Relation of relativistic mechanics.",
     "limits_and_boundary": "Under the non-relativistic limit where the relative velocities of particles in the cosmic fluid are exceptionally small compared to the speed of light, the negative pressure terms vanish and the expansion dynamics simplify.",
     "semantic_variables": {
-      "c": {
-        "name": "Speed of Light in Vacuum",
-        "unit": "m/s",
-        "description": "The invariant relativistic speed of light in vacuum linking space and time intervals."
+      "U": {
+        "name": "Internal / Gravitational Potential Energy",
+        "unit": "J",
+        "type": "variable",
+        "description": "Total gravitational binding energy or thermodynamic internal energy."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",

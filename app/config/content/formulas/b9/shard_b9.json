@@ -751,6 +751,12 @@
     "title": "Spatial Homogeneity Condition for a Scalar Density Field",
     "equation": "\\nabla \\rho = 0",
     "semantic_variables": {
+      "0": {
+        "name": "Zero Vector",
+        "type": "constant",
+        "unit": "kg*m^{-4}",
+        "description": "Null gradient vector indicating the absence of spatial variation in all coordinate directions."
+      },
       "\\nabla": {
         "name": "Nabla / Gradient Operator",
         "type": "operator",
@@ -762,12 +768,6 @@
         "type": "variable",
         "unit": "kg*m^{-3}",
         "description": "Continuous scalar field representing volumetric density (e.g., mass, charge, or probability density) over space."
-      },
-      "0": {
-        "name": "Zero Vector",
-        "type": "constant",
-        "unit": "kg*m^{-4}",
-        "description": "Null gradient vector indicating the absence of spatial variation in all coordinate directions."
       }
     },
     "interpretation": "In this equation, $\\nabla$ represents the spatial vector differential operator (gradient), defined in Cartesian coordinates as $\\nabla = \\mathbf{\\hat{i}} \\frac{\\partial}{\\partial x} + \\mathbf{\\hat{j}} \\frac{\\partial}{\\partial y} + \\mathbf{\\hat{k}} \\frac{\\partial}{\\partial z}$. The symbol $\\rho$ denotes a scalar field, such as mass density (with SI unit $\\mathrm{kg \\cdot m^{-3}}$) or electric charge density (with SI unit $\\mathrm{C \\cdot m^{-3}}$). The condition $\\nabla \\rho = 0$ decomposes into three independent partial differential equations: $\\frac{\\partial \\rho}{\\partial x} = 0$, $\\frac{\\partial \\rho}{\\partial y} = 0$, and $\\frac{\\partial \\rho}{\\partial z} = 0$, enforcing absolute spatial uniformity.",
@@ -1248,10 +1248,10 @@
         "description": "The transformed coordinates."
       },
       "g": {
-        "name": "Gravitational Acceleration",
-        "type": "constant",
-        "unit": "m/s²",
-        "description": "The local acceleration imparted to objects due to gravity (approx. 9.81 m/s² on Earth)."
+        "name": "Metric Tensor Determinant",
+        "type": "variable",
+        "unit": "dimensionless",
+        "description": "Determinant det(g_μν) of the spacetime metric tensor."
       },
       "\\alpha": {
         "name": "Fine-structure Constant",
@@ -1306,6 +1306,12 @@
     "limits_and_boundary": "In the limit $t \\gg \\tau_d$ (where $\\tau_d$ is the decoherence timescale), off-diagonal elements $\\rho_{ij}(t) \\to 0$, recovering classical statistical behavior. In the isolated limit where system-environment coupling $g \\to 0$ or $t \\ll \\tau_d$, off-diagonal coherences undergo purely unitary phase evolution without decay.",
     "status": "platinum",
     "semantic_variables": {
+      "0": {
+        "name": "Zero",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Vanishing asymptotic limit for quantum coherence amplitudes"
+      },
       "\\rho_{ij}(t)": {
         "name": "Off-diagonal density matrix element",
         "type": "variable",
@@ -1317,12 +1323,6 @@
         "type": "variable",
         "unit": "s",
         "description": "Temporal evolution coordinate of the open quantum system"
-      },
-      "0": {
-        "name": "Zero",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Vanishing asymptotic limit for quantum coherence amplitudes"
       }
     },
     "description": "Represents the asymptotic decay of off-diagonal density matrix elements (quantum coherences) to zero due to environmental entangling interactions, driving the transition from a pure quantum superposition to a classical statistical mixture.",
@@ -2357,17 +2357,17 @@
     "derivation_type": "SPECIAL_CASE",
     "equation_family": "classical-mechanics-kinematics",
     "semantic_variables": {
-      "v_{cm}": {
-        "name": "Center-of-mass velocity",
-        "type": "variable",
-        "unit": "m/s",
-        "description": "The velocity of the center of mass of the system of particles relative to the observer's frame"
-      },
       "0": {
         "name": "Zero scalar value",
         "type": "constant",
         "unit": "m/s",
         "description": "Zero magnitude signifying a stationary reference state"
+      },
+      "v_{cm}": {
+        "name": "Center-of-mass velocity",
+        "type": "variable",
+        "unit": "m/s",
+        "description": "The velocity of the center of mass of the system of particles relative to the observer's frame"
       }
     },
     "equation": "v_{cm} = 0",
@@ -3247,10 +3247,11 @@
     "symmetry_origin": "Within the cosmic metric of Fermi Momentum, the localized stellar systems remain gravitationally bound, serving as isolated laboratories where the laws of quantum statistical mechanics can be observed in their purest form under extreme gravitational pressures.",
     "limits_and_boundary": "In the non-relativistic regime where $p_F \\ll m_e c$, the kinetic energy of the electrons scales quadratically as $E = p^2/2m_e$, yielding a polytropic index $\\gamma = 5/3$.",
     "semantic_variables": {
-      "c": {
-        "name": "Speed of Light in Vacuum",
-        "unit": "m/s",
-        "description": "The invariant relativistic speed of light in vacuum linking space and time intervals."
+      "P": {
+        "name": "Pressure",
+        "unit": "Pa",
+        "type": "variable",
+        "description": "Force applied perpendicular to the surface of an object per unit area."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",

@@ -1467,6 +1467,15 @@ const EquationExplainer = {
 
         const dynamicOverrides = this.getDynamicOverrides(latex);
         const proseHints = this.proseVariableHints || {};
+        const officialAliasMap = {};
+        if (typeof this.normalizeTokenAlias === 'function') {
+            for (const [oKey, oVal] of Object.entries(this.officialVariables)) {
+                const alias = this.normalizeTokenAlias(oKey);
+                if (alias && !officialAliasMap[alias]) {
+                    officialAliasMap[alias] = oVal;
+                }
+            }
+        }
         let hasModifiers = false;
         let hasOperators = false;
 
@@ -1562,6 +1571,15 @@ const EquationExplainer = {
                     unit: 'operator',
                     source: 'heuristic'
                 };
+            } else if (tok.type === 'covariant_derivative') {
+                const isContravariant = symbol.includes('^');
+                info = {
+                    name: isContravariant ? 'Contravariant Levi-Civita Derivative' : 'Covariant Derivative Operator',
+                    type: 'operator',
+                    description: 'Differentiates tensor fields along a curved spacetime manifold using Christoffel connection coefficients to preserve general covariance.',
+                    unit: 'm⁻¹',
+                    source: 'heuristic'
+                };
             } else if (tok.type === 'differential_operator') {
                 info = {
                     name: 'Differential Operator',
@@ -1572,8 +1590,8 @@ const EquationExplainer = {
                 };
             } else if (this.userCustomizations[this.getCustomizationScopeKey(symbol)]) {
                 info = { ...this.userCustomizations[this.getCustomizationScopeKey(symbol)], type: tok.type, source: 'user' };
-            } else if (this.officialVariables[symbol]) {
-                const official = this.officialVariables[symbol];
+            } else if (this.officialVariables[symbol] || (typeof this.normalizeTokenAlias === 'function' && officialAliasMap[this.normalizeTokenAlias(symbol)])) {
+                const official = this.officialVariables[symbol] || officialAliasMap[this.normalizeTokenAlias(symbol)];
                 if (typeof official === 'string') {
                     const firstCommaIndex = official.indexOf(',');
                     let name = symbol;
@@ -1726,6 +1744,32 @@ const EquationExplainer = {
                         unit: activeEntry.unit || 'dimensionless',
                         alternatives: dictEntry.alternatives,
                         source: 'dictionary'
+                    };
+                } else if (tok.type !== 'modifier' && tok.type !== 'operator' && typeof this.resolveCompositionalVariable === 'function' && this.resolveCompositionalVariable(symbol, effectiveDomain, latex)) {
+                    const comp = this.resolveCompositionalVariable(symbol, effectiveDomain, latex);
+                    info = {
+                        name: comp.name,
+                        type: comp.type || tok.type || 'variable',
+                        description: comp.description,
+                        unit: comp.unit || 'dimensionless',
+                        source: 'compositional'
+                    };
+                } else if (tok.type === 'modifier' && /^[ijkmnlpqrsabcd]{2,4}$/.test(symbol)) {
+                    info = {
+                        name: `Tensor / Matrix Indices (${symbol})`,
+                        type: 'modifier',
+                        description: `Composite index tuple (${symbol.split('').join(', ')}) enumerating tensor, spinor, or matrix components.`,
+                        unit: 'modifier',
+                        source: 'compositional_modifier'
+                    };
+                } else if (tok.type === 'modifier' && /^[A-Za-z]{2,}$/.test(symbol)) {
+                    const cleanMod = symbol.charAt(0).toUpperCase() + symbol.slice(1);
+                    info = {
+                        name: `${cleanMod} Subscript Qualifier`,
+                        type: 'modifier',
+                        description: `Contextual subscript label qualifying the parent physical quantity (${symbol}).`,
+                        unit: 'modifier',
+                        source: 'compositional_modifier'
                     };
                 } else {
                     const cleanName = symbol.replace(/^\\/, '');

@@ -253,10 +253,10 @@
         "description": "The electric charge carried by a single proton, or the mathematical base of natural logarithms."
       },
       "k": {
-        "name": "Spring Stiffness (Hooke's Constant)",
+        "name": "Wave Number",
         "type": "variable",
-        "unit": "N/m",
-        "description": "The rigidity of a spring or elastic medium, defining restoring force per unit of displacement: $F = -kx$."
+        "unit": "rad/m",
+        "description": "Spatial phase frequency k = 2π/λ of the propagating wave."
       }
     },
     "interpretation": "In the Plane Wave Rule, $\\mathbf{E}(\\mathbf{r}, t)$ represents the complex electric field vector of the wave at a position $\\mathbf{r} and time$t$. The term \\mathbf{E} _0$ is the complex amplitude vector, which defines the maximum electric field strength and polarization of the wave. The exponential term, $e^{i( \\mathbf{k} \\cdot \\mathbf{r} - \\omega t)}$, is the heart of the plane wave description. The term $\\mathbf{k} \\cdot \\mathbf{r}$ represents the spatial variation of the wave, where $\\mathbf{k} is the wave vector. The magnitude of \\mathbf{k} , denoted as$k$, is the wave number, related to the wavelength \\lambda by$k = 2$\\pi$/$\\lambda , and its direction indicates the direction of wave propagation. The term \\omega$ t$represents the temporal variation of the wave, where \\omega is the angular frequency, related to the ordinary frequency$f$by \\omega$ = 2$\\pi$ f$. The quantity \\phi = \\mathbf{k} \\cdot \\mathbf{r} - \\omega$ t$is the phase of the wave. For a plane wave, surfaces of constant phase (wavefronts) are planes perpendicular to the wave vector \\mathbf{k}$. The speed of propagation, or phase velocity, of these wavefronts is given by $v_p = \\omega/k$.",
@@ -1293,6 +1293,12 @@
     "limits_and_boundary": "Valid across all non-relativistic classical regimes. In relativistic mechanics ($v \\to c$), the relation preserves the same form provided $\\mathbf{P} = \\sum_i \\gamma_i m_i \\mathbf{v}_i$ and forms the spatial component of the conserved four-momentum vector $P^\\mu$. In general relativity, global momentum conservation is strictly defined only in asymptotically flat spacetimes possessing spatial Killing vector fields.",
     "status": "platinum",
     "semantic_variables": {
+      "0": {
+        "name": "zero vector",
+        "type": "constant",
+        "unit": "N",
+        "description": "Null vector in the momentum rate-of-change vector space"
+      },
       "\\mathbf{P}": {
         "name": "total linear momentum",
         "type": "variable",
@@ -1304,12 +1310,6 @@
         "type": "variable",
         "unit": "N",
         "description": "Rate of change of total linear momentum with respect to time"
-      },
-      "0": {
-        "name": "zero vector",
-        "type": "constant",
-        "unit": "N",
-        "description": "Null vector in the momentum rate-of-change vector space"
       }
     },
     "subcomponents": [],
@@ -1384,17 +1384,17 @@
     "limits_and_boundary": "In the limit $\\Delta E \\to 0$, the temporal coherence scale $\\Delta t \\to \\infty$, recovering exact energy eigenstates $\\hat{H}|\\psi\\rangle = E|\\psi\\rangle$. Conversely, for unstable states with finite decay width $\\Gamma = 2 \\Delta E > 0$, the lifetime remains finite with $\\tau \\sim \\frac{\\hbar}{\\Gamma}$. In the classical limit $\\hbar \\to 0$, deterministic trajectories can simultaneously have definite energy and finite duration.",
     "status": "platinum",
     "semantic_variables": {
-      "\\Delta E": {
-        "name": "Energy Uncertainty",
-        "type": "variable",
-        "unit": "J",
-        "description": "Standard deviation or quantum dispersion in the system Hamiltonian operator"
-      },
       "0": {
         "name": "Zero Value",
         "type": "constant",
         "unit": "J",
         "description": "Zero energy dispersion corresponding to a pure eigenstate"
+      },
+      "\\Delta E": {
+        "name": "Energy Uncertainty",
+        "type": "variable",
+        "unit": "J",
+        "description": "Standard deviation or quantum dispersion in the system Hamiltonian operator"
       }
     },
     "parent_formula_id": "uncertainty-relation-57d318c3",
@@ -1566,6 +1566,12 @@
     "derivation_type": "DERIVED_FROM",
     "equation_family": "gauge-theory-identities",
     "semantic_variables": {
+      "0": {
+        "name": "Zero 3-form",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "The identically vanishing differential 3-form on spacetime"
+      },
       "d": {
         "name": "Exterior derivative operator",
         "type": "operator",
@@ -1577,12 +1583,6 @@
         "type": "variable",
         "unit": "V\\cdot s",
         "description": "Curvature 2-form of the $U(1)$ gauge connection containing electric and magnetic field components"
-      },
-      "0": {
-        "name": "Zero 3-form",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "The identically vanishing differential 3-form on spacetime"
       }
     },
     "equation": "dF = 0",
@@ -1716,6 +1716,12 @@
     "derivation_type": "SPECIAL_CASE",
     "equation_family": "quantum-mechanics-foundations",
     "semantic_variables": {
+      "1": {
+        "name": "Unit Probability Norm",
+        "type": "constant",
+        "unit": "dimensionless",
+        "description": "Total probability scalar representing unit norm in Hilbert space"
+      },
       "|n\\rangle": {
         "name": "Number State Ket",
         "type": "variable",
@@ -1727,12 +1733,6 @@
         "type": "variable",
         "unit": "dimensionless",
         "description": "Dual vector conjugate transpose of the number state $|n\\rangle$"
-      },
-      "1": {
-        "name": "Unit Probability Norm",
-        "type": "constant",
-        "unit": "dimensionless",
-        "description": "Total probability scalar representing unit norm in Hilbert space"
       }
     },
     "equation": "\\langle n|n \\rangle = 1",
@@ -2666,10 +2666,11 @@
     "symmetry_origin": "The governing equations in Principle of Stationary Action represent a set of second-order differential equations that are equivalent to Newton's laws of motion but possess the distinct advantage of being invariant under point transformations, allowing for the seamless analysis of systems in curvilinear or generalized coordinates.",
     "limits_and_boundary": "In the limit of small velocities where relativistic effects are negligible, this classical action reduces to the non-relativistic limit of the relativistic action, ensuring consistency across different regimes of physical theory.",
     "semantic_variables": {
-      "c": {
-        "name": "Speed of Light in Vacuum",
-        "unit": "m/s",
-        "description": "The invariant relativistic speed of light in vacuum linking space and time intervals."
+      "\\dot{x}": {
+        "name": "Position / Displacement",
+        "unit": "m",
+        "type": "variable",
+        "description": "A coordinate representing the location of a particle along a specific axis, or the displacement from an equilibrium position."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",

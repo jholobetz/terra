@@ -1586,9 +1586,20 @@ const EquationExplainer = {
 
         const recordDecodedCompound = (rawSym) => {
             if (!rawSym || typeof rawSym !== 'string') return;
-            const strippedFn = rawSym.replace(/\s*\([^()]+\)$/, '').replace(/\^\{\([^{}]+\)\}$/, '').trim();
-            const norm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(strippedFn) : strippedFn;
-            for (const cand of [strippedFn, norm]) {
+            let s = rawSym.trim()
+                .replace(/^\|\s*([\s\S]+?)\s*\\rangle$/, '$1')
+                .replace(/^\\langle\s*([\s\S]+?)\s*\\rangle$/, '$1')
+                .replace(/^\\(?:Delta|delta)\s+/, '')
+                .replace(/^\\operatorname\{[A-Za-z]+\}\s*/, '')
+                .replace(/\s*\([^()]+\)$/, '')
+                .replace(/\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*']+)$/, '')
+                .replace(/_\{\s*\\(?:text|mathrm|mathsf)\{\s*([^{}]+?)\s*\}\s*\}/g, '_{$1}')
+                .replace(/\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9]+)(?=_)/, '')
+                .replace(/^\[([^\[\]]+)\]/, (_, inner) => inner.replace(/^\\(?:text|mathrm|mathsf)\{([^{}]+)\}$/, '$1'))
+                .trim();
+            const norm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(s) : s;
+            const plainUnitUnwrap = norm ? norm.replace(/^\\hat\{\\(?:mathbf|boldsymbol)\{([^{}]+)\}\}$/, '$1') : '';
+            for (const cand of [s, norm, plainUnitUnwrap]) {
                 if (!cand || !cand.includes('_')) continue;
                 decodedCompoundSet.add(cand);
                 const bracedToBare = cand.replace(/_\{([^{}]+)\}$/, '_$1');
@@ -1759,28 +1770,44 @@ const EquationExplainer = {
                     }
                     const isOperator = /operator/i.test(official) || symbol.startsWith('\\partial') || symbol.startsWith('\\nabla') || symbol.startsWith('\\hat');
                     const isConstant = /constant/i.test(official);
+                    let resolvedModName = this.formatVariableName(name, symbol);
+                    if (tok.type === 'modifier' && (!name || name === symbol || /^(?:Index|Indices)$/i.test(name.trim()))) {
+                        const ctxM = typeof this.resolveContextualModifier === 'function' ? this.resolveContextualModifier(tok, latex, effectiveDomain) : null;
+                        const glM = this.modifierGlossary && (this.modifierGlossary[symbol] || this.modifierGlossary[symbol.toLowerCase()]);
+                        if (ctxM && ctxM.name) resolvedModName = ctxM.name;
+                        else if (glM && glM.name) resolvedModName = glM.name;
+                    }
                     info = {
-                        name: this.formatVariableName(name, symbol),
+                        name: resolvedModName,
                         type: tok.type === 'modifier' ? 'modifier' : (isOperator ? 'operator' : (isConstant ? 'constant' : (tok.type || 'variable'))),
-                        description: desc,
-                        unit: unit,
+                        description: (tok.type === 'modifier' && (symbol === '\\nu' || symbol === '\\mu')) ? desc.replace(/\$u\$/g, '$\\nu$') : desc,
+                        unit: tok.type === 'modifier' ? 'modifier' : unit,
                         ref: null,
                         source: 'database'
                     };
                 } else {
+                    const rawOffName = String(official.name || '').trim();
+                    let resolvedObjName = this.formatVariableName(rawOffName || symbol, symbol);
+                    if (tok.type === 'modifier' && (!rawOffName || rawOffName === symbol || /^(?:Index|Indices)$/i.test(rawOffName))) {
+                        const ctxM = typeof this.resolveContextualModifier === 'function' ? this.resolveContextualModifier(tok, latex, effectiveDomain) : null;
+                        const glM = this.modifierGlossary && (this.modifierGlossary[symbol] || this.modifierGlossary[symbol.toLowerCase()]);
+                        if (ctxM && ctxM.name) resolvedObjName = ctxM.name;
+                        else if (glM && glM.name) resolvedObjName = glM.name;
+                    }
+                    const rawOffDesc = official.description || 'Sharded variable reference.';
                     info = {
-                        name: this.formatVariableName(official.name || symbol, symbol),
+                        name: resolvedObjName,
                         type: tok.type === 'modifier' ? 'modifier' : (official.type || tok.type),
-                        description: official.description || 'Sharded variable reference.',
-                        unit: official.unit || 'dimensionless',
+                        description: (tok.type === 'modifier' && (symbol === '\\nu' || symbol === '\\mu')) ? rawOffDesc.replace(/\$u\$/g, '$\\nu$') : rawOffDesc,
+                        unit: tok.type === 'modifier' ? 'modifier' : (official.unit || 'dimensionless'),
                         ref: official.ref || null,
                         source: 'database'
                     };
                 }
             } else if (tok.type === 'modifier' && typeof this.resolveContextualModifier === 'function' && this.resolveContextualModifier(tok, latex, effectiveDomain)) {
                 info = this.resolveContextualModifier(tok, latex, effectiveDomain);
-            } else if (tok.type === 'modifier' && this.modifierGlossary[symbol]) {
-                const glossaryEntry = this.modifierGlossary[symbol];
+            } else if (tok.type === 'modifier' && (this.modifierGlossary[symbol] || this.modifierGlossary[symbol.toLowerCase()])) {
+                const glossaryEntry = this.modifierGlossary[symbol] || this.modifierGlossary[symbol.toLowerCase()];
                 info = {
                     name: glossaryEntry.name,
                     type: 'modifier',
@@ -1937,11 +1964,11 @@ const EquationExplainer = {
                     source: 'compositional_modifier'
                 };
             } else if (/^[A-Za-z]{2,}$/.test(symbol)) {
-                const cleanMod = symbol.charAt(0).toUpperCase() + symbol.slice(1);
+                const cleanMod = symbol === symbol.toUpperCase() ? symbol : (symbol.charAt(0).toUpperCase() + symbol.slice(1).toLowerCase());
                 info = {
-                    name: `${cleanMod} Subscript Qualifier`,
+                    name: `${cleanMod} Regime or Sector Label`,
                     type: 'modifier',
-                    description: `Contextual subscript label qualifying the parent physical quantity (${symbol}).`,
+                    description: `Qualifies the parent physical quantity with the ${symbol} state, regime, or subsystem.`,
                     unit: 'modifier',
                     source: 'compositional_modifier'
                 };
@@ -1966,13 +1993,22 @@ const EquationExplainer = {
         // Option A Post-Filter: Suppress single-owner subscript modifiers whose parent compound (e.g. E_{rad}, E_k, S_{BH}, \sigma_T)
         // is already authoritatively decoded in Base Variables & Constants, while preserving shared contraction/summation indices
         // (\sum_i p_i \dot{q}_i, \partial_\mu A^\mu) and unabsorbed superscript markers (^T, ^\dagger, ^*, ', ^0, ^\pm).
-        const OPERATOR_MOD_PARENTS = new Set(['\\sum', '\\prod', '\\partial', '\\nabla', 'D', '\\int', '\\oint', '\\iint', '\\iiint', '\\lim']);
+        const OPERATOR_MOD_PARENTS = new Set(['\\sum', '\\prod', '\\partial', '\\nabla', '\\int', '\\oint', '\\iint', '\\iiint', '\\lim']);
+        const activeSingleIndexMods = new Set(
+            pendingRows
+                .filter(r => r.info && r.info.type === 'modifier' && /^[ijklmnpqrsabcd]$/.test(r.symbol))
+                .map(r => r.symbol)
+        );
+        const COMPOSITE_DUMMY_TUPLES = new Set(['ij', 'ji', 'jk', 'kj', 'kl', 'lk', 'ik', 'ki', 'mn', 'nm', 'ab', 'ba', 'bc', 'cb', 'ac', 'ca', 'ijkl', 'abcd']);
         pendingRows.forEach(({ tok, symbol, info }) => {
             if (info && info.type === 'modifier') {
+                if (COMPOSITE_DUMMY_TUPLES.has(symbol) && [...symbol].every(ch => activeSingleIndexMods.has(ch))) {
+                    return;
+                }
                 const positions = Array.isArray(tok.positions) ? tok.positions : [];
                 const parents = Array.isArray(tok.parents) ? tok.parents : [];
                 const isSubscriptOnly = positions.length === 1 && positions[0] === 'sub';
-                const hasOperatorParent = parents.some(p => OPERATOR_MOD_PARENTS.has(p));
+                const hasOperatorParent = parents.some(p => OPERATOR_MOD_PARENTS.has(p) || (p === 'D' && /^(?:\\(?:mu|nu|alpha|beta|rho|sigma|lambda)|[0-3ij])$/.test(symbol)));
                 if (isSubscriptOnly && !hasOperatorParent && parents.length === 1) {
                     const pNorm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(parents[0]) : parents[0];
                     const cand1 = `${parents[0]}_${symbol}`;
@@ -2172,7 +2208,7 @@ const EquationExplainer = {
                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"/></svg>
                         </button>
                     </div>
-                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${rawUnit && rawUnit !== 'dimensionless' && rawUnit !== 'operator' && rawUnit !== 'modifier' ? '' : 'display: none;'}">${formattedUnit}</span>
+                    <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${info.type !== 'modifier' && rawUnit && !/^(?:dimensionless|unitless|none|n\/a|1|1\s*\(dimensionless\)|operator|modifier)$/i.test(rawUnit.trim()) ? '' : 'display: none;'}">${formattedUnit}</span>
                 </div>
                 <div class="var-desc-lbl" style="font-size: 0.82rem; color: var(--text-muted, #94a3b8); line-height: 1.4;">${formattedDesc}</div>
                 ${disambigHtml}

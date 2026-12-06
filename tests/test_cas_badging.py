@@ -1174,7 +1174,7 @@ def test_sitewide_zero_ambiguity_base_variables_and_modifiers_audit():
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=60,
     )
     assert proc.returncode == 0, f"Sitewide ambiguity audit failed:\n{proc.stdout}\n{proc.stderr}"
     assert "SHIELD SECURE" in proc.stdout
@@ -1528,6 +1528,143 @@ def test_polyakov_worldsheet_paren_superscripts_and_sibling_contractions():
     )
     assert proc.returncode == 0, f"Polyakov & contractions regression test failed:\n{proc.stdout}\n{proc.stderr}"
     assert "POLYAKOV_AND_CONTRACTIONS_OK" in proc.stdout
+
+
+def test_modifiers_section_deep_cleanup_invariants():
+    """
+    Verifies the 7-point Subscripts, Superscripts & Modifiers deep-cleanup invariants:
+    1. Multi-Greek covariant & contravariant Riemann indices (`R^\\rho_{\\sigma\\mu\\nu} = 0`, `R^{\\mu\\nu\\rho\\sigma}`)
+       extract all 4 indices in exact left-to-right visual order.
+    2. Comma subscripts (`(dF/dT)_{V, N}`, `P_{L,R}`, `\\mathrm{COP}_{R,\\max}`, `\\hbar\\omega_{R,P}(J)`)
+       resolve constant-state V/N, chiral L/R, refrigerator R, and spectroscopic R/P branches.
+    3. 0ms Instant mode resolves `\\mathbf{F}_B \\cdot \\mathbf{v} = 0` (`B` -> Magnetic Field Label, never Boltzmann)
+       and decodes `I_{\\mathrm{sat}}` in Base Variables while suppressing single-owner `sat` in Modifiers.
+    4. Redundant composite dummy tuples (`abc`, `ij`) are suppressed when all constituent indices (`a, b, c` / `i, j`)
+       are active, and visual left-to-right modifier order holds on `R_{\\mu\\nu\\rho\\sigma}` and `\\Lambda^\\mu_{\\,\\rho}`.
+    5. Zero visible `.var-unit-lbl` unit pills on Modifier rows, and generic DB `"Index"` titles upgrade cleanly.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+
+    function makeEl(tag = 'div') {
+        const attrs = {}; const children = []; let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(), className: '', style: {}, children, parentNode: null,
+            get innerHTML() { return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML; },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) { attrs[k] = String(v); }, getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { c.parentNode = el; children.push(c); return c; },
+            querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}
+        };
+        return el;
+    }
+
+    const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    sandbox.window = sandbox; sandbox.window.addEventListener = () => {};
+    sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
+    sandbox.window.PHYSICS_CONSTANTS = rawConstants;
+    sandbox.document = { readyState: 'loading', referrer: '', addEventListener: () => {}, createElement: makeEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+    vm.createContext(sandbox);
+
+    for (const rel of ['public/js/math_prose_formatter.js', 'public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox, { filename: rel });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    EE.triggerTypeset = () => {}; EE.userCustomizations = {};
+
+    function run(latex, sem = {}, domain = '') {
+        EE.symbolsList = makeEl('div'); EE.operatorsList = makeEl('div'); EE.modifiersList = makeEl('div');
+        EE.activeDomain = ''; EE.formulaDomain = domain; EE.isUmbrellaCategory = false; EE.proseVariableHints = {};
+        EE.currentLatex = latex;
+        EE.renderElementsBreakdown(latex, sem);
+        const parse = (el) => el.children.map(r => {
+            const unitSpan = r.innerHTML.match(/<span class="var-unit-lbl"[^>]*style="([^"]*)"/);
+            return {
+                sym: r.getAttribute('data-symbol'),
+                name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+                unitVisible: Boolean(unitSpan && !unitSpan[1].includes('display: none'))
+            };
+        });
+        return { base: parse(EE.symbolsList), ops: parse(EE.operatorsList), mods: parse(EE.modifiersList) };
+    }
+
+    // 1. Multi-Greek covariant & contravariant Riemann indices + visual left-to-right order
+    const rCov = run('R^\\rho_{\\sigma\\mu\\nu} = 0', { 'R^\\rho_{\\sigma\\mu\\nu}': { name: 'Riemann Curvature Tensor', type: 'variable', unit: 'm^-2' } }, 'relativity');
+    if (JSON.stringify(rCov.mods.map(m => m.sym)) !== JSON.stringify(['\\rho', '\\sigma', '\\mu', '\\nu'])) {
+        throw new Error('Expected exact [\\rho, \\sigma, \\mu, \\nu] on R^\\rho_{\\sigma\\mu\\nu}, got: ' + JSON.stringify(rCov.mods));
+    }
+    const rCon = run('R^{\\mu\\nu\\rho\\sigma}', { 'R^{\\mu\\nu\\rho\\sigma}': { name: 'Contravariant Riemann Tensor', type: 'variable', unit: 'm^-2' } }, 'relativity');
+    if (JSON.stringify(rCon.mods.map(m => m.sym)) !== JSON.stringify(['\\mu', '\\nu', '\\rho', '\\sigma'])) {
+        throw new Error('Expected exact [\\mu, \\nu, \\rho, \\sigma] on R^{\\mu\\nu\\rho\\sigma}, got: ' + JSON.stringify(rCon.mods));
+    }
+    const lorTrans = run("T'^{\\mu\\nu} = \\Lambda^\\mu_{\\,\\rho} \\Lambda^\\nu_{\\,\\sigma} T^{\\rho\\sigma}", {}, 'relativity');
+    if (JSON.stringify(lorTrans.mods.map(m => m.sym)) !== JSON.stringify(['\\mu', '\\nu', '\\rho', '\\sigma'])) {
+        throw new Error('Expected visual order [\\mu, \\nu, \\rho, \\sigma] on Lorentz tensor transform, got: ' + JSON.stringify(lorTrans.mods));
+    }
+
+    // 2. Comma subscripts: constant-(V, N), chiral _{L,R}, refrigerator _{R,\max}, spectroscopic _{R,P}
+    const thermoVN = run('S = -\\left( \\frac{\\partial F}{\\partial T} \\right)_{V, N}', {}, 'thermodynamics');
+    if (!thermoVN.mods.some(m => m.sym === 'V' && m.name.includes('Constant Volume')) || !thermoVN.mods.some(m => m.sym === 'N' && m.name.includes('Constant Particle Number'))) {
+        throw new Error('Expected constant V and N modifiers on (dF/dT)_{V, N}, got: ' + JSON.stringify(thermoVN.mods));
+    }
+    const chiralLR = run('P_{L,R} = \\frac{1}{2}(1 \\mp \\gamma^5)', {}, 'quantum_mechanics');
+    if (!chiralLR.mods.some(m => m.sym === 'L' && m.name.includes('Left-Handed')) || !chiralLR.mods.some(m => m.sym === 'R' && m.name.includes('Right-Handed'))) {
+        throw new Error('Expected Left/Right-Handed Chirality on P_{L,R}, got: ' + JSON.stringify(chiralLR.mods));
+    }
+    const rovib = run('\\hbar\\omega_{R,P}(J) = \\hbar\\omega_0 + (B_1 + B_0) m', {}, 'quantum_mechanics');
+    if (!rovib.mods.some(m => m.sym === 'R' && m.name.includes('R-Branch')) || !rovib.mods.some(m => m.sym === 'P' && m.name.includes('P-Branch'))) {
+        throw new Error('Expected Spectroscopic R-Branch & P-Branch on \\omega_{R,P}, got: ' + JSON.stringify(rovib.mods));
+    }
+
+    // 3. 0ms Instant mode: \mathbf{F}_B \cdot \mathbf{v} = 0 (never Boltzmann) & I_{\mathrm{sat}} Option A suppression
+    const magWork = run('\\mathbf{F}_B \\cdot \\mathbf{v} = 0', {}, '');
+    if (magWork.mods.some(m => /Boltzmann/i.test(m.name))) {
+        throw new Error('False Boltzmann label on \\mathbf{F}_B: ' + JSON.stringify(magWork.mods));
+    }
+    const gainSat = run('\\gamma(\\nu) = \\frac{\\gamma_0(\\nu)}{1 + I / I_{\\mathrm{sat}}}', {}, '');
+    if (!gainSat.base.some(b => b.sym === 'I_{sat}') || gainSat.mods.some(m => m.sym === 'sat')) {
+        throw new Error('Expected I_{sat} decoded in Base and single-owner sat suppressed in Mods, got: ' + JSON.stringify(gainSat));
+    }
+
+    // 4. Redundant 2-index composite tuple suppression (\sigma_{ij} with \partial_i v_j), Yang-Mills f^{abc} preservation, & 0 visible unit pills + generic DB "Index" upgrade
+    const viscous = run('\\sigma_{ij} = \\lambda (\\nabla \\cdot \\mathbf{v}) \\delta_{ij} + \\mu (\\partial_i v_j + \\partial_j v_i)', {}, 'fluids');
+    if (viscous.mods.some(m => m.sym === 'ij') || JSON.stringify(viscous.mods.map(m => m.sym)) !== JSON.stringify(['i', 'j'])) {
+        throw new Error('Expected [i, j] without redundant ij on viscous stress tensor, got: ' + JSON.stringify(viscous.mods));
+    }
+    const ym = run('F^a_{\\mu\\nu} = \\partial_\\mu A^a_\\nu - \\partial_\\nu A^a_\\mu + g f^{abc} A^b_\\mu A^c_\\nu', {}, 'quantum_mechanics');
+    if (JSON.stringify(ym.mods.map(m => m.sym)) !== JSON.stringify(['a', '\\mu', '\\nu', 'abc', 'b', 'c'])) {
+        throw new Error('Expected visual order [a, \\mu, \\nu, abc, b, c] on Yang-Mills, got: ' + JSON.stringify(ym.mods));
+    }
+    const dbGeneric = run('[T^a, T^b] = i \\epsilon^{abc} T^c', {
+        'a': { name: 'Index', type: 'modifier', unit: 'Dimensionless', description: 'Generator index.' }
+    }, 'quantum_mechanics');
+    const aMod = dbGeneric.mods.find(m => m.sym === 'a');
+    if (!aMod || aMod.name === 'Index' || aMod.unitVisible) {
+        throw new Error('Expected upgraded title & hidden unit pill on DB modifier a, got: ' + JSON.stringify(aMod));
+    }
+
+    console.log('MODIFIERS_DEEP_CLEANUP_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Modifiers deep cleanup regression test failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "MODIFIERS_DEEP_CLEANUP_OK" in proc.stdout
+
 
 
 

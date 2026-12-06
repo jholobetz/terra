@@ -1305,13 +1305,24 @@ const ExplainerTokenizer = {
             'esc': 'Escape', 'orb': 'Orbital', 'res': 'Resonant', 'sph': 'Sphaleron',
             'f': 'Final / Free', 'c': 'Critical / Constraint'
         };
-        if (WORD_PREFIX_MAP[sub]) {
-            const prefix = WORD_PREFIX_MAP[sub];
+        const CONTEXT_SPLIT_MODS = new Set(['rec', 'rel', 'eq', 'sph', 'in', 'out', 'LS', 'rev', 'red', 'cf', 'sym', 'BC', 'AC', 'Li', 'Rj']);
+        if (!CONTEXT_SPLIT_MODS.has(sub) && (WORD_PREFIX_MAP[sub] || WORD_PREFIX_MAP[sub.toLowerCase()])) {
+            const prefix = WORD_PREFIX_MAP[sub] || WORD_PREFIX_MAP[sub.toLowerCase()];
             return {
                 name: `${prefix} ${bName}`,
                 type: baseInfo.type === 'operator' ? 'operator' : 'variable',
                 unit: bUnit,
                 description: `${prefix} contribution or evaluated value of ${bName.toLowerCase()}.`
+            };
+        }
+        const glossHit = !CONTEXT_SPLIT_MODS.has(sub) && this.modifierGlossary && (this.modifierGlossary[sub] || this.modifierGlossary[sub.toLowerCase()]);
+        if (glossHit && /^[A-Za-z]{2,}$/.test(sub)) {
+            const cleanGName = glossHit.name.replace(/\s+(?:Label|Sector|Component|Term|Quantity|Bound|Threshold|State|Frame)$/i, '').trim();
+            return {
+                name: `${cleanGName} ${bName}`,
+                type: baseInfo.type === 'operator' ? 'operator' : 'variable',
+                unit: bUnit,
+                description: `${bName} qualified by ${glossHit.name.toLowerCase()}: ${glossHit.desc}`
             };
         }
 
@@ -1764,7 +1775,22 @@ const ExplainerTokenizer = {
             const rawParent = subModMatch[1] || '';
             let content = subModMatch[2] || subModMatch[3];
             content = content.replace(/\\(text|mathrm|mathsf)\{([^\}]+)\}/g, '$2').trim();
-            if ((/^[a-zA-Z]{2,}$/.test(content) || modGlossary[content] || (content === 'I' && cleanParentBase(rawParent) === 'R')) && !consumedSubtokens.has(content)) {
+            const greekInSub = content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)(?![a-zA-Z])/g) || [];
+            if (greekInSub.length >= 2 && !content.includes('\\to') && !content.includes('\\rightarrow')) {
+                greekInSub.forEach(g => addModifier(g, 'sub', rawParent));
+            } else if (content.includes(',') && cleanParentBase(rawParent) !== '\\sum' && cleanParentBase(rawParent) !== '\\prod') {
+                const compactComma = content.replace(/\s+/g, '');
+                if (compactComma === 'q,p' || compactComma === 'p,q') {
+                    addModifier(compactComma.replace(',', ''), 'sub', rawParent);
+                } else {
+                    for (const part of content.split(',')) {
+                        const cTok = part.trim();
+                        if (/^(?:[VNPTLRijkmnpq]|\\(?:mu|nu|alpha|beta|rho|sigma))$/.test(cTok)) {
+                            addModifier(cTok, 'sub', rawParent || ')');
+                        }
+                    }
+                }
+            } else if ((/^[a-zA-Z]{2,}$/.test(content) || modGlossary[content] || modGlossary[content.toLowerCase()] || (content === 'I' && cleanParentBase(rawParent) === 'R')) && !consumedSubtokens.has(content)) {
                 addModifier(content, 'sub', rawParent);
             }
         }
@@ -1794,7 +1820,10 @@ const ExplainerTokenizer = {
                 (/^(?:a|b|c|d|m|A|B|C)$/.test(content) && (/_/.test(baseCtx) || /^(?:Y|\\psi|\\nu|q|d|u|e|T|\\lambda|\\tau|\\sigma|\\gamma|F|A|g|\\eta|R|\\Gamma)$/.test(cleanBase))) ||
                 /^\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)$/.test(content) ||
                 /^(?:ij|ji|jk|kl|ik|mn|nm|ab|abc|ijk)$/.test(content);
-            if (isPostfixOpOrMarker || isContravariantIndex) {
+            const greekInSup = cleanBase !== 'e' ? (content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)(?![a-zA-Z])/g) || []) : [];
+            if (greekInSup.length >= 2) {
+                greekInSup.forEach(g => addModifier(g, 'sup', baseCtx));
+            } else if (isPostfixOpOrMarker || isContravariantIndex) {
                 addModifier(content, 'sup', baseCtx);
             } else if (/\\(dagger|circ|prime)\b/.test(content)) {
                 const cmdMatch = content.match(/\\(dagger|circ|prime)/);
@@ -1948,8 +1977,9 @@ const ExplainerTokenizer = {
             'CP', 'kin', 'pot', 'th', 'rms', 'avg', 'esc', 'orb', 'rot', 'vib', 'deg', 'free',
             'bound', 'pec', 'fict', 'cf', 'cor', 'QM', 'NR', 'UR', 'recoil', 'hot', 'cold'
         ]);
-        text = text.replace(/_\{\s*\\(?:text|mathrm|mathsf)\{\s*([A-Za-z0-9]+)\s*\}\s*\}/g, (m, tag) => {
-            return (CANONICAL_SUBSCRIPT_TEXT_TAGS.has(tag) || Boolean(modGlossary[tag])) ? `_{${tag}}` : m;
+        const NON_VAR_PROSE_SUB_TAGS = new Set(['True', 'False', 'Outcome', 'if', 'const', 'and', 'or']);
+        text = text.replace(/_\{\s*\\(?:text|mathrm|mathsf)\{\s*([A-Za-z0-9]{1,14})\s*\}\s*\}/g, (m, tag) => {
+            return NON_VAR_PROSE_SUB_TAGS.has(tag) ? m : `_{${tag}}`;
         });
 
         // Strip standalone prose \text{...} / \operatorname{...} and 3+-letter \mathrm{...} words before unwrapping style wrappers
@@ -2344,8 +2374,14 @@ const ExplainerTokenizer = {
 
             if (tok.type === 'modifier') {
                 const trail = /[a-zA-Z]$/.test(sym) ? '(?![a-zA-Z])' : '';
-                const modMatch = latex.match(new RegExp('([_^]\\{?\\s*|\\\\text\\{\\s*)' + escaped + trail));
-                if (modMatch) return modMatch.index;
+                const lead = /^[a-zA-Z0-9]$/.test(sym) ? '(?<![\\\\a-zA-Z])' : '';
+                const innerModRe = new RegExp(lead + escaped + trail);
+                const scriptBlockRe = /[_^](?:\{(?:[^{}]|\{[^{}]*\})*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*'])/g;
+                let sb;
+                while ((sb = scriptBlockRe.exec(latex)) !== null) {
+                    const innerHit = innerModRe.exec(sb[0]);
+                    if (innerHit) return sb.index + innerHit.index;
+                }
                 const plainModIdx = sym.startsWith('\\') ? latex.indexOf(sym) : plainNonCmdSearch.indexOf(sym);
                 return plainModIdx !== -1 ? plainModIdx : 999999;
             }
@@ -3007,7 +3043,18 @@ const ExplainerTokenizer = {
             if (parents.includes('D') && (effectiveDomain === 'fluid_dynamics' || /D_T|\\nabla\s*\\cdot\s*\\mathbf\{v\}/.test(latex))) {
                 return mk('Bulk Longitudinal Mode', 'Identifies compressional bulk diffusion (D_B) along the velocity/polarization divergence.');
             }
-            return mk('Boltzmann Thermal Label', 'Associates the quantity with Ludwig Boltzmann and microscopic thermal scaling.');
+            if (parents.includes('k') || /(?<![a-zA-Z\\])k_(?:B(?![a-z])|\{B\}|\{\\(?:text|mathrm)\{B\}\})|Boltzmann/i.test(latex)) {
+                return mk('Boltzmann Thermal Label', 'Associates the quantity with Ludwig Boltzmann and microscopic thermal scaling.');
+            }
+            if (parents.includes('r')) {
+                return effectiveDomain === 'astrophysics' || /G\s*M|c_s/.test(latex)
+                    ? mk('Bondi Accretion Label', 'Identifies the gravitational Bondi sonic capture radius r_B = 2GM/c_s².')
+                    : mk('Bohr Atomic Label', 'Identifies the characteristic atomic Bohr orbital scale.');
+            }
+            if (parents.some(p => ['F', 'u', 'P', 'p', 'v', 'V', 'E', 'l', '\\ell', '\\tau', 'B'].includes(p))) {
+                return mk('Magnetic Field Label', 'Associates force (F_B), energy density (u_B), pressure (P_B), or length scale (ℓ_B) with a magnetic field B.');
+            }
+            return mk('Subsystem or Regime Label (B)', 'Identifies sector, reservoir, band, or boundary state B.');
         }
 
         // 6. 'p' Disambiguation
@@ -3209,6 +3256,33 @@ const ExplainerTokenizer = {
                 return mk('Subsystem A Label', 'Labels component subsystem A in a composite bipartite quantum state or initial endpoint A.');
             }
             return mk('Internal Subsystem Label', 'Indexes subsystem or representation sector A.');
+        }
+        if (sym === 'V' && isSubOnly) {
+            return mk('Isochoric (Constant Volume)', 'Indicates a thermodynamic partial derivative or heat capacity evaluated at constant volume V.');
+        }
+        if (sym === 'P' && isSubOnly) {
+            if (/\\omega_\{R,P\}|B_1\s*[+\-]\s*B_0/.test(latex)) {
+                return mk('Spectroscopic P-Branch Label', 'Identifies rotational-vibrational transitions with angular-momentum change ΔJ = -1.');
+            }
+            return mk('Isobaric (Constant Pressure)', 'Indicates a thermodynamic partial derivative or heat capacity evaluated at constant pressure P.');
+        }
+        if (sym === 'N' && isSubOnly && (parents.includes(')') || /\)\s*_\{[^}]*\bN\b/.test(latex))) {
+            return mk('Constant Particle Number', 'Indicates a thermodynamic derivative evaluated at fixed total particle number N.');
+        }
+        if (sym === 'L' && isSubOnly && (/P_\{L,R\}|\\psi_\{L,R\}|\\gamma[\^_]5|_[LR],|,[LR]\}/i.test(latex) || effectiveDomain === 'quantum_mechanics')) {
+            return mk('Left-Handed Chirality Label', 'Projects onto the left-handed Weyl spinor chirality eigenspace.');
+        }
+        if (sym === 'R') {
+            if (/P_\{L,R\}|\\psi_\{L,R\}|\\gamma[\^_]5|Yukawa|_[LR],|,[LR]\}/i.test(latex)) {
+                return mk('Right-Handed Chirality Label', 'Projects onto the right-handed Weyl spinor chirality eigenspace.');
+            }
+            if (/\\omega_\{R,P\}|B_1\s*[+\-]\s*B_0/.test(latex)) {
+                return mk('Spectroscopic R-Branch Label', 'Identifies rotational-vibrational transitions with angular-momentum change ΔJ = +1.');
+            }
+            if (/COP|T_C|T_H/.test(latex)) {
+                return mk('Refrigerator Cycle Label', 'Identifies coefficient of performance evaluated for heat removal from the cold reservoir.');
+            }
+            return mk('Reference or Right-Sector Label (R)', 'Qualifies the parent quantity with reference scale, right-moving mode, or radial sector R.');
         }
         if (/^[rsMN]$/.test(sym)) {
             return mk(`Internal Mode or Sector Index (${sym})`, `Discrete index (${sym}) enumerating normal modes, helicity states, or internal symmetry sectors.`);

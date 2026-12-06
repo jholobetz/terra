@@ -39,6 +39,12 @@ function auditModifierRow(latex, sym, info, tok) {
     if (name.includes('/')) {
         violations.push({ rule: 'slash_hedged_modifier_label', sym, name });
     }
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName === sym || trimmedName === `\\(${sym}\\)`) {
+        violations.push({ rule: 'raw_symbol_echo_modifier', sym, name });
+    } else if (trimmedName.split(/\s+/).length === 1) {
+        violations.push({ rule: 'single_word_vague_modifier_label', sym, name });
+    }
     if (isSubOnly && /Matrix Transpose|Hermitian Adjoint|Complex Conjugate|Primed Reference Frame/i.test(name)) {
         violations.push({ rule: 'subscript_misclassified_as_superscript_op', sym, name });
     }
@@ -381,6 +387,13 @@ if (require.main !== module) {
                         sym: rowEl.getAttribute('data-symbol'),
                     });
                 }
+                const unitSpan = rowEl.innerHTML.match(/<span class="var-unit-lbl"[^>]*style="([^"]*)"/);
+                if (unitSpan && !unitSpan[1].includes('display: none')) {
+                    formulaModIssues.push({
+                        rule: 'modifier_unit_pill_leak',
+                        sym: rowEl.getAttribute('data-symbol'),
+                    });
+                }
             }
             for (const rowEl of EquationExplainer.operatorsList.children) {
                 if (rowEl.innerHTML.includes('alt-disambig-btn')) {
@@ -403,6 +416,32 @@ if (require.main !== module) {
                     });
                 }
             }
+
+            // Also audit 0ms Instant (unmatched / zero semantic_variables) mode so live-edited URLs never regress!
+            EquationExplainer.symbolsList = makeEl('div');
+            EquationExplainer.operatorsList = makeEl('div');
+            EquationExplainer.modifiersList = makeEl('div');
+            EquationExplainer.activeDomain = '';
+            EquationExplainer.formulaDomain = '';
+            EquationExplainer.isUmbrellaCategory = false;
+            EquationExplainer.proseVariableHints = {};
+            EquationExplainer.currentLatex = latex;
+            const instTokens = EquationExplainer.extractAllMathTokens(latex, {});
+            const instModMap = {};
+            for (const it of instTokens) {
+                if (it.type === 'modifier') instModMap[it.symbol] = it;
+            }
+            EquationExplainer.renderVariableRow = (sym, info) => {
+                if (info && info.type === 'modifier') {
+                    const instIssues = auditModifierRow(latex, sym, info, instModMap[sym]);
+                    for (const iss of instIssues) {
+                        formulaModIssues.push({ ...iss, mode: 'instant' });
+                    }
+                }
+                return origRenderVariableRow(sym, info);
+            };
+            EquationExplainer.renderElementsBreakdown(latex, {});
+            EquationExplainer.renderVariableRow = origRenderVariableRow;
         } catch (err) {
             EquationExplainer.renderVariableRow = origRenderVariableRow;
             hardErrors.push(`[${slug}] renderElementsBreakdown exception: ${err.message}`);

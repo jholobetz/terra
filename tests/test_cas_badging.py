@@ -789,6 +789,590 @@ def test_radiation_unit_vectors_and_legendre_tuple_inheritance():
     assert "RAD_HAM_DISAMBIG_OK" in proc.stdout
 
 
+def test_part1_modifier_provenance_and_option_a_deduplication():
+    """
+    Verifies Part 1 + Option A of the Subscripts, Superscripts & Modifiers architecture:
+    1. Tokenizer provenance records structural positions ('sub' / 'sup') and parent symbols.
+    2. Pre-scrubbing strips integral bounds (\\int_0^{t_{rec}}), summation upper bounds (\\sum_{i=1}^n),
+       trailing prose annotations, and indivisible atomic constants (k_B, \\varepsilon_0), while keeping
+       algebraic exponents (x^n) as Base Variables and pairing \\int_A^B endpoints as integration_boundary.
+    3. Option A suppresses single-owner subscript modifiers whose parent compound is authoritatively decoded
+       in Base Variables (\\mathbf{E}_{rad}, E_k, L_{\\text{Edd}}, \\sigma_T, S_{BH}), while preserving:
+       - shared summation/contraction/tensor indices (i in \\sum_i p_i \\dot{q}_i, \\mu/\\nu/a/b/c in F^a_{\\mu\\nu}),
+       - unabsorbed superscript operations (* on \\psi_n^*, T on \\mathbf{R}^T, 0/-/+ on K^0 \\to \\pi^- \\pi^+),
+       - qualifiers whose parent compound only received a generic compositional echo (rec in t_{rec}, p in H_p).
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const ctx = {
+        window: { PHYSICS_CONSTANTS: {
+            epsilon_0: { symbol: '\\epsilon_0', name: 'Vacuum Electric Permittivity', unit: 'F/m', description: 'Permittivity' },
+            k_B: { symbol: 'k_B', name: 'Boltzmann Constant', unit: 'J/K', description: 'Boltzmann' },
+            m_p: { symbol: 'm_p', name: 'Proton Mass', unit: 'kg', description: 'Proton mass' },
+            c: { symbol: 'c', name: 'Speed of Light', unit: 'm/s', description: 'Light speed' },
+            G: { symbol: 'G', name: 'Gravitational Constant', unit: 'N·m²/kg²', description: 'Gravity' },
+            hbar: { symbol: '\\hbar', name: 'Reduced Planck Constant', unit: 'J·s', description: 'Planck' }
+        } },
+        document: { readyState: 'loading', addEventListener: () => {}, getElementById: () => null },
+        localStorage: { length: 0, key: () => null, getItem: () => null },
+        console,
+        URLSearchParams,
+        URL,
+        setTimeout: () => {},
+        clearTimeout: () => {},
+    };
+    ctx.global = ctx;
+    vm.createContext(ctx);
+    for (const rel of ['public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), ctx, { filename: rel });
+    }
+    vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EE = EquationExplainer;', ctx);
+    const EE = ctx.EE;
+
+    function inspect(latex, officialVars = {}) {
+        const base = {}, ops = {}, mods = {};
+        EE.symbolsList = { innerHTML: '', appendChild: () => {} };
+        EE.operatorsList = { innerHTML: '', appendChild: () => {} };
+        EE.modifiersList = { innerHTML: '', appendChild: () => {} };
+        EE.userCustomizations = {};
+        EE.proseVariableHints = {};
+        EE.currentLatex = latex;
+        EE.renderVariableRow = (sym, info) => {
+            if (info.type === 'modifier') mods[sym] = info;
+            else if (info.type === 'operator') ops[sym] = info;
+            else base[sym] = info;
+        };
+        EE.renderElementsBreakdown(latex, officialVars);
+        return { base, ops, mods, tokens: EE.extractAllMathTokens(latex, officialVars) };
+    }
+
+    // 1. Provenance check on extractAllMathTokens
+    const ham = inspect('H(q, p, t) = \\sum_i p_i \\dot{q}_i - L(q, \\dot{q}, t)');
+    const iTok = ham.tokens.find(t => t.symbol === 'i' && t.type === 'modifier');
+    if (!iTok || !iTok.positions.includes('sub') || iTok.parents.length < 2 || !ham.mods['i']) {
+        throw new Error('Expected shared summation index i with multi-parent provenance, got: ' + JSON.stringify({ iTok, mods: ham.mods }));
+    }
+
+    // 2. Option A suppression on authoritatively decoded compounds (Eddington Luminosity + Radiation E-field + Thermal E_k)
+    const edd = inspect('L_{\\text{Edd}} = \\frac{4\\pi G M_{\\text{BH}} m_p c}{\\sigma_T}');
+    if (Object.keys(edd.mods).length !== 0 || !edd.base['L_{Edd}'] || !edd.base['M_{BH}'] || !edd.base['\\sigma_T']) {
+        throw new Error('Expected Eddington compounds decoded and redundant modifiers suppressed, got: ' + JSON.stringify({ base: Object.keys(edd.base), mods: edd.mods }));
+    }
+    const rad = inspect('\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r} [\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]');
+    if (Object.keys(rad.mods).length !== 0) {
+        throw new Error('Expected zero redundant modifiers on radiation E-field, got: ' + JSON.stringify(rad.mods));
+    }
+
+    // 3. Integral bound scrubbing + generic echo preservation (r_s = \int_0^{t_{rec}} c_s(t) dt / a(t))
+    const soundH = inspect('r_s = \\int_{0}^{t_{rec}} c_s(t) dt / a(t)');
+    if (soundH.mods['0'] || !soundH.mods['rec']) {
+        throw new Error('Expected lower integral bound 0 scrubbed and un-decoded rec preserved, got: ' + JSON.stringify(soundH.mods));
+    }
+
+    // 4. Algebraic power x^n stays Base Variable; paired \int_A^B endpoints stay integration_boundary
+    const pow = inspect('f(x) = x^n');
+    if (!pow.base['n'] || Object.keys(pow.mods).length !== 0) {
+        throw new Error('Expected exponent n in Base Variables with 0 modifiers, got: ' + JSON.stringify({ base: pow.base, mods: pow.mods }));
+    }
+    const lineInt = inspect('V = -\\int_A^B \\mathbf{E} \\cdot d\\mathbf{l}');
+    if (!lineInt.ops['A'] || !lineInt.ops['B'] || lineInt.base['B'] || lineInt.mods['B']) {
+        throw new Error('Expected paired A and B integration endpoints without B leaking to Base/Modifiers, got: ' + JSON.stringify(lineInt));
+    }
+
+    // 5. Superscript markers & Yang-Mills gauge/Lorentz indices preserved without dictionary hijacking
+    const ym = inspect('F^a_{\\mu\\nu} = \\partial_\\mu A^a_\\nu - \\partial_\\nu A^a_\\mu + g f^{abc} A^b_\\mu A^c_\\nu');
+    for (const idx of ['a', 'b', 'c', '\\mu', '\\nu', 'abc']) {
+        if (!ym.mods[idx]) {
+            throw new Error('Missing expected Yang-Mills modifier ' + idx + ' in: ' + JSON.stringify(ym.mods));
+        }
+    }
+    if (ym.base['a'] || ym.base['b'] || ym.base['c']) {
+        throw new Error('Yang-Mills color indices a/b/c must not leak into Base Variables: ' + JSON.stringify(ym.base));
+    }
+
+    const cp = inspect('\\Gamma(K^0 \\to \\pi^- \\pi^+) \\neq \\Gamma(\\bar{K}^0 \\to \\pi^+ \\pi^-)');
+    for (const chg of ['0', '-', '+']) {
+        if (!cp.mods[chg]) {
+            throw new Error('Missing particle charge superscript modifier ' + chg + ' in: ' + JSON.stringify(cp.mods));
+        }
+    }
+
+    const ortho = inspect('\\int \\psi_n^*(x) \\psi_m(x) dx = 0');
+    if (!ortho.mods['*'] || ortho.mods['n'] || ortho.mods['m']) {
+        throw new Error('Expected * preserved and n, m absorbed into \\psi_n, \\psi_m, got: ' + JSON.stringify(ortho.mods));
+    }
+
+    console.log('PART1_OPTION_A_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Part 1 + Option A test failed: {proc.stderr}\n{proc.stdout}"
+    assert "PART1_OPTION_A_OK" in proc.stdout
+
+
+def test_part2_contextual_modifier_disambiguation():
+    """
+    Verifies Part 2 contextual modifier disambiguation (resolveContextualModifier):
+    1. Strict subscript vs superscript partition: _T resolves to Transverse / Thermal Gradient / Isothermal
+       (never Matrix Transpose), while ^T resolves to Matrix Transpose.
+    2. '0' disambiguates Temporal Four-Vector Component (V^0, relativistic 4-force K^0) from Electrically
+       Neutral State (K^0 -> pi^- pi^+, pi^0) and Lane-Emden constant (omega_3^0).
+    3. '+' / '-' disambiguate Causal Future/Past Cones (I^+(x), J^-(y)), Upper One-Sided Limits (T -> T_c^+),
+       Intrinsic Parity (J^P = 0^+), Bell States (Phi^+, |Psi^->), Event Horizons (r_pm), and Particle Charges
+       (K^0 -> pi^- pi^+, B_s -> mu^+ mu^- without false one-sided limit matches).
+    4. 'B', 'p', 'e', 'c', '\\gamma', '(2)', and phase exponentials e^{i\\delta} / Glauber \\hat{a}(t) resolve
+       with zero slash-hedged labels and zero base-variable leaks.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const ctx = {
+        window: { PHYSICS_CONSTANTS: {} },
+        document: { readyState: 'loading', addEventListener: () => {}, getElementById: () => null },
+        localStorage: { length: 0, key: () => null, getItem: () => null },
+        console,
+        URLSearchParams,
+        URL,
+        setTimeout: () => {},
+        clearTimeout: () => {},
+    };
+    ctx.global = ctx;
+    vm.createContext(ctx);
+    for (const rel of ['public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), ctx, { filename: rel });
+    }
+    vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EE = EquationExplainer;', ctx);
+    const EE = ctx.EE;
+
+    function inspect(latex, category = '', officialVars = {}) {
+        const base = {}, ops = {}, mods = {};
+        EE.symbolsList = { innerHTML: '', appendChild: () => {} };
+        EE.operatorsList = { innerHTML: '', appendChild: () => {} };
+        EE.modifiersList = { innerHTML: '', appendChild: () => {} };
+        EE.userCustomizations = {};
+        EE.proseVariableHints = {};
+        EE.currentLatex = latex;
+        EE.formulaDomain = category ? EE.mapCategoryToDomain(category) : '';
+        EE.renderVariableRow = (sym, info) => {
+            if (info.type === 'modifier') mods[sym] = info;
+            else if (info.type === 'operator') ops[sym] = info;
+            else base[sym] = info;
+        };
+        EE.renderElementsBreakdown(latex, officialVars);
+        for (const [mSym, mInfo] of Object.entries(mods)) {
+            if (mInfo.name.includes('/')) {
+                throw new Error(`Slash-hedged modifier label "${mInfo.name}" for ${mSym} in: ${latex}`);
+            }
+        }
+        return { base, ops, mods };
+    }
+
+    // 1. _T vs ^T
+    const collider = inspect('m_{eff} = \\sum |p_T| + E_T^{miss}', 'standard-model');
+    if (!collider.mods['T'] || !collider.mods['T'].name.includes('Transverse') || collider.mods['T'].name.includes('Transpose')) {
+        throw new Error('Expected _T -> Transverse Component, got: ' + JSON.stringify(collider.mods['T']));
+    }
+    const rotMat = inspect('\\mathbf{R}^T \\mathbf{R} = \\mathbf{I}', 'classical-mechanics');
+    if (!rotMat.mods['T'] || rotMat.mods['T'].name !== 'Matrix Transpose') {
+        throw new Error('Expected ^T -> Matrix Transpose, got: ' + JSON.stringify(rotMat.mods['T']));
+    }
+
+    // 2. 0 disambiguation: Minkowski 4-force K^0 vs Neutral Kaon K^0
+    const fourForce = inspect('K^0 = \\frac{\\gamma}{c} (\\mathbf{F} \\cdot \\mathbf{v})', 'relativity');
+    if (!fourForce.mods['0'] || !fourForce.mods['0'].name.includes('Temporal Four-Vector')) {
+        throw new Error('Expected relativity K^0 -> Temporal Four-Vector Component, got: ' + JSON.stringify(fourForce.mods['0']));
+    }
+    const kaonDecay = inspect('\\Gamma(K^0 \\to \\pi^- \\pi^+) \\neq \\Gamma(\\bar{K}^0 \\to \\pi^+ \\pi^-)', 'standard-model');
+    if (!kaonDecay.mods['0'] || !kaonDecay.mods['0'].name.includes('Electrically Neutral')) {
+        throw new Error('Expected Kaon K^0 -> Electrically Neutral State, got: ' + JSON.stringify(kaonDecay.mods['0']));
+    }
+    if (kaonDecay.mods['+'].name !== 'Positive Electric Charge' || kaonDecay.mods['-'].name !== 'Negative Electric Charge') {
+        throw new Error('Decay arrow must not misclassify pion charges as one-sided limits: ' + JSON.stringify(kaonDecay.mods));
+    }
+
+    // 3. Causal cones, one-sided limits, parity, Bell states
+    const causal = inspect('C(x, y) = J^+(x) \\cap J^-(y)', 'relativity');
+    if (causal.mods['+'].name !== 'Causal Future Cone' || causal.mods['-'].name !== 'Causal Past Cone') {
+        throw new Error('Expected J^+(x)/J^-(y) -> Causal Future/Past Cone, got: ' + JSON.stringify(causal.mods));
+    }
+    const curie = inspect('T \\to T_c^+', 'electromagnetism');
+    if (curie.mods['+'].name !== 'Upper One-Sided Limit') {
+        throw new Error('Expected T -> T_c^+ -> Upper One-Sided Limit, got: ' + JSON.stringify(curie.mods['+']));
+    }
+    const parity = inspect('J^P = 0^+', 'quantum-physics');
+    if (parity.mods['+'].name !== 'Even Intrinsic Parity') {
+        throw new Error('Expected J^P = 0^+ -> Even Intrinsic Parity, got: ' + JSON.stringify(parity.mods['+']));
+    }
+
+    // 4. Superscript-before-subscript J^\mu_B, fermion charge conjugation d^c vs gauge A^c, Glauber g^{(2)}(\tau), phase e^{i\delta}
+    const anomaly = inspect('\\partial_\\mu J^\\mu_B = \\frac{N_g g^2}{32\\pi^2} F \\tilde{F}', 'standard-model');
+    if (!anomaly.mods['B'] || anomaly.mods['B'].name !== 'Baryon Number Label') {
+        throw new Error('Expected J^\\mu_B -> Baryon Number Label, got: ' + JSON.stringify(anomaly.mods['B']));
+    }
+    const gut = inspect('u^c \\in (\\bar{3}, 1)_{-2/3}, \\quad e^c \\in (1, 1)_{1}', 'standard-model');
+    if (!gut.mods['c'] || gut.mods['c'].name !== 'Charge Conjugation Marker') {
+        throw new Error('Expected u^c, e^c -> Charge Conjugation Marker, got: ' + JSON.stringify(gut.mods['c']));
+    }
+    const glauber = inspect('g^{(2)}(\\tau) = \\frac{\\langle \\hat{a}^{\\dagger}(t) \\hat{a}(t) \\rangle}{\\langle \\hat{a}^{\\dagger}(t) \\hat{a}(t) \\rangle^2}', 'quantum-physics');
+    if (glauber.mods['a'] || !glauber.mods['(2)'] || !glauber.mods['(2)'].name.includes('Second-Order Coherence')) {
+        throw new Error('Expected Glauber g^{(2)} coherence label and zero modifier leak on \\hat{a}: ' + JSON.stringify(glauber.mods));
+    }
+    const polWave = inspect('\\mathbf{E} = (E_{0x}\\hat{x} + E_{0y}e^{i\\delta}\\hat{y})e^{i(kz-\\omega t)}', 'electromagnetism');
+    if (polWave.mods['\\delta'] || !polWave.base['\\delta']) {
+        throw new Error('Expected phase \\delta in Base Variables (not Modifier) on E_{0y}e^{i\\delta}, got: ' + JSON.stringify({ base: polWave.base, mods: polWave.mods }));
+    }
+
+    console.log('PART2_CONTEXTUAL_MODS_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Part 2 contextual modifier test failed: {proc.stderr}\n{proc.stdout}"
+    assert "PART2_CONTEXTUAL_MODS_OK" in proc.stdout
+
+
+def test_part3_domain_qualifier_vocabulary_and_tex_subscripts():
+    """
+    Verifies Part 3 domain qualifier vocabulary, nested \\text{...} unwrapping, and TeX subscript rules:
+    1. Unbraced subscripts follow TeX single-token rules (P = nk_BT -> k_B + T, U = nC_vT -> C_v + T,
+       e^{-iE_nt/\\hbar} -> E_n + t) and standalone \\text{min_volume} emits 0 bogus modifiers.
+    2. Nested _{\\mathrm{...}} / _{\\text{...}} qualifiers (D_{\\mathrm{KL}}, \\Delta\\nu_{\\mathrm{ST}},
+       \\delta Q_{\\text{rev}}/T vs synchrotron \\Delta E_{\\text{rev}}) are unwrapped and context-disambiguated.
+    3. Multi-meaning qualifiers (LS: Spin-Orbit vs Lens-to-Source; red: Reduced Chi-Squared vs Reduced Subsystem;
+       Li/Rj: Left/Right-Handed Generation Index) resolve with zero 'Subscript Qualifier' tautologies.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const ctx = {
+        window: { PHYSICS_CONSTANTS: {
+            k_B: { symbol: 'k_B', name: 'Boltzmann Constant', unit: 'J/K', description: 'Boltzmann' }
+        } },
+        document: { readyState: 'loading', addEventListener: () => {}, getElementById: () => null },
+        localStorage: { length: 0, key: () => null, getItem: () => null },
+        console,
+        URLSearchParams,
+        URL,
+        setTimeout: () => {},
+        clearTimeout: () => {},
+    };
+    ctx.global = ctx;
+    vm.createContext(ctx);
+    for (const rel of ['public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), ctx, { filename: rel });
+    }
+    vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EE = EquationExplainer;', ctx);
+    const EE = ctx.EE;
+
+    function inspect(latex, category = '') {
+        const base = {}, ops = {}, mods = {};
+        EE.symbolsList = { innerHTML: '', appendChild: () => {} };
+        EE.operatorsList = { innerHTML: '', appendChild: () => {} };
+        EE.modifiersList = { innerHTML: '', appendChild: () => {} };
+        EE.userCustomizations = {};
+        EE.proseVariableHints = {};
+        EE.activeDomain = '';
+        EE.currentLatex = latex;
+        EE.formulaDomain = category ? EE.mapCategoryToDomain(category) : '';
+        EE.renderVariableRow = (sym, info) => {
+            if (info.type === 'modifier') mods[sym] = info;
+            else if (info.type === 'operator') ops[sym] = info;
+            else base[sym] = info;
+        };
+        EE.renderElementsBreakdown(latex, {});
+        for (const [mSym, mInfo] of Object.entries(mods)) {
+            if (mInfo.name.endsWith('Subscript Qualifier') || mInfo.source === 'fallback' || mInfo.name.includes('/')) {
+                throw new Error(`Unresolved or slash modifier "${mInfo.name}" for ${mSym} in: ${latex}`);
+            }
+        }
+        return { base, ops, mods };
+    }
+
+    // 1. TeX single-token unbraced subscripts + standalone \text{min_volume}
+    const ig = inspect('P = nk_BT', 'thermodynamics-statistical-mechanics');
+    if (!ig.base['k_B'] || !ig.base['T'] || ig.mods['BT']) {
+        throw new Error('Expected P = nk_BT -> k_B + T with 0 BT modifier, got: ' + JSON.stringify(ig));
+    }
+    const cv = inspect('U = nC_vT', 'thermodynamics-statistical-mechanics');
+    if (!cv.base['C_v'] || !cv.base['T'] || cv.mods['vT']) {
+        throw new Error('Expected U = nC_vT -> C_v + T with 0 vT modifier, got: ' + JSON.stringify(cv));
+    }
+    const minVol = inspect('V \\ge \\text{min_volume} \\propto l_P^3', 'classical-mechanics');
+    if (Object.keys(minVol.mods).length !== 0) {
+        throw new Error('Expected 0 modifiers from \\text{min_volume}, got: ' + JSON.stringify(minVol.mods));
+    }
+
+    // 2. Nested _{\text{...}} / _{\mathrm{...}} unwrapping + rev disambiguation
+    const clausius = inspect('dS = \\frac{\\delta Q_{\\text{rev}}}{T}', 'thermodynamics-statistical-mechanics');
+    if (!clausius.mods['rev'] || !clausius.mods['rev'].name.includes('Reversible')) {
+        throw new Error('Expected Q_{\\text{rev}} -> Reversible Thermodynamic Transfer, got: ' + JSON.stringify(clausius.mods));
+    }
+    const synch = inspect('\\Delta E_{\\text{rev}} = \\frac{q^2}{3 \\epsilon_0 R} \\gamma^4', 'electromagnetism');
+    if (!synch.mods['rev'] || !synch.mods['rev'].name.includes('Revolution')) {
+        throw new Error('Expected synchrotron \\Delta E_{\\text{rev}} -> Per Orbital Revolution, got: ' + JSON.stringify(synch.mods));
+    }
+    const kl = inspect('D_{\\mathrm{KL}}(P \\parallel Q) = \\sum_{i} p_i \\ln\\!\\left(\\frac{p_i}{q_i}\\right)', 'thermodynamics-statistical-mechanics');
+    if (!kl.base['D_{KL}(P \\parallel Q)'] && !kl.base['D_{KL}'] && !kl.mods['KL']) {
+        throw new Error('Expected D_{\\mathrm{KL}} decoded cleanly, got: ' + JSON.stringify(kl));
+    }
+
+    // 3. LS, red, and chiral-generation Li/Rj disambiguation
+    const spinOrbit = inspect('H_{LS} = -V_{LS}(r)\\,\\mathbf{L}\\cdot\\mathbf{S}', 'quantum-physics');
+    if (!spinOrbit.mods['LS'] || !spinOrbit.mods['LS'].name.includes('Spin')) {
+        throw new Error('Expected H_{LS} -> Spin-Orbit Coupling, got: ' + JSON.stringify(spinOrbit.mods));
+    }
+    const lensing = inspect('\\theta_E = \\sqrt{\\frac{4GM}{c^2} \\frac{D_{LS}}{D_L D_S}}', 'astrophysics');
+    if (!lensing.base['D_{LS}'] || !lensing.base['D_{LS}'].name.includes('Lens-to-Source')) {
+        throw new Error('Expected D_{LS} -> Lens-to-Source Angular Distance, got: ' + JSON.stringify(lensing.base));
+    }
+    const yukawa = inspect('\\mathcal{L}_{Y} = -y_{ij} \\bar{\\psi}_{Li} \\phi \\psi_{Rj}', 'standard-model');
+    if (!yukawa.mods['Li'] || yukawa.mods['Li'].name.includes('Lithium') || !yukawa.mods['Rj']) {
+        throw new Error('Expected Li/Rj -> Chiral Generation Index (never Lithium), got: ' + JSON.stringify(yukawa.mods));
+    }
+
+    console.log('PART3_QUALIFIERS_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Part 3 qualifier test failed: {proc.stderr}\n{proc.stdout}"
+    assert "PART3_QUALIFIERS_OK" in proc.stdout
+
+
+def test_sitewide_zero_ambiguity_base_variables_and_modifiers_audit():
+    """
+    Part 4 permanent regression gate:
+    1. Runs `node scripts/maintenance/audit_ambiguity.js` across all 15,614 sharded formulas,
+       verifying 0 ambiguous Base Variables and 0 Modifier violations across all 2,900+ modifier rows.
+    2. Verifies all 7 fault-injection rules in `auditModifierRow` catch injected regressions
+       (including uppercase K_B - K_A vs lowercase Boltzmann k_B T).
+    """
+    import subprocess
+
+    proc = subprocess.run(
+        ["node", "scripts/maintenance/audit_ambiguity.js"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, f"Sitewide ambiguity audit failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "SHIELD SECURE" in proc.stdout
+    assert "0 ambiguous base variables, 0 modifier violations" in proc.stdout
+
+    fault_script = r"""
+    const { auditModifierRow } = require('./scripts/maintenance/audit_ambiguity.js');
+    const faults = [
+        ['X_{xyzzy} = 1', 'xyzzy', { name: 'Xyzzy Subscript Qualifier', type: 'modifier', source: 'compositional_modifier' }, { positions: ['sub'] }, 'tautological_subscript_qualifier'],
+        ['X_{\\varsigma} = 1', '\\varsigma', { name: 'Varsigma Modifier', type: 'modifier', source: 'fallback' }, { positions: ['sub'] }, 'raw_modifier_fallback'],
+        ['t_{rec}', 'rec', { name: 'Recombination / Recession', type: 'modifier', source: 'glossary' }, { positions: ['sub'] }, 'slash_hedged_modifier_label'],
+        ['p_T', 'T', { name: 'Matrix Transpose', type: 'modifier', source: 'glossary' }, { positions: ['sub'] }, 'subscript_misclassified_as_superscript_op'],
+        ['J^+(x)', '+', { name: 'Positive Electric Charge', type: 'modifier', source: 'glossary' }, { positions: ['sup'] }, 'non_particle_charge_label'],
+        ['K_B - K_A', 'B', { name: 'Boltzmann Thermal Label', type: 'modifier', source: 'glossary' }, { positions: ['sub'] }, 'false_boltzmann_subscript'],
+        ['g^{(2)}(\\tau)', 'a', { name: 'Gauge Index', type: 'modifier', source: 'dictionary' }, undefined, 'dictionary_modifier_leak'],
+    ];
+    for (const [latex, sym, info, tok, expectedRule] of faults) {
+        const res = auditModifierRow(latex, sym, info, tok);
+        if (!res.some(v => v.rule === expectedRule)) {
+            throw new Error(`Fault-injection missed ${expectedRule} on ${latex}: ${JSON.stringify(res)}`);
+        }
+    }
+    // Positive sanity check: genuine k_B T must NOT trigger false_boltzmann_subscript
+    const validKb = auditModifierRow('E = k_B T', 'B', { name: 'Boltzmann Thermal Label', type: 'modifier', source: 'glossary' }, { positions: ['sub'] });
+    if (validKb.length !== 0) {
+        throw new Error('False positive on genuine k_B T: ' + JSON.stringify(validKb));
+    }
+    console.log('PART4_FAULT_INJECTION_OK');
+    """
+    proc2 = subprocess.run(
+        ["node", "-e", fault_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc2.returncode == 0, f"Part 4 fault-injection check failed:\n{proc2.stdout}\n{proc2.stderr}"
+    assert "PART4_FAULT_INJECTION_OK" in proc2.stdout
+
+
+def test_three_user_reported_explainer_urls_zero_override_leaks():
+    """
+    Regression gate for the 3 user-reported Equation Explainer URLs across BOTH
+    0ms Instant (unmatched) mode and DB-Matched shard mode:
+      1. Christoffel symbols: \\Gamma^\\lambda_{\\mu\\nu} = \\frac{1}{2} g^{\\lambda\\sigma} (\\partial_\\mu g_{\\nu\\sigma} + \\partial_\\nu g_{\\mu\\sigma} - \\partial_\\sigma g_{\\mu\\nu})
+         -> All 4 indices (\\lambda, \\mu, \\nu, \\sigma) in Modifiers with 0 override buttons, 0 phantom bare g.
+      2. Many-Body Electronic Hamiltonian: \\hat{H} = \\sum_i \\frac{\\hat{p}_i^2}{2m} + \\sum_{i, I} V(\\mathbf{r}_i - \\mathbf{R}_I) + \\frac{1}{2}\\sum_{i \\neq j} ...
+         -> i, I, j all in Modifiers with 0 override buttons, sibling r_j -> Position of Electron j.
+      3. Faraday's Law Integral Form: \\mathcal{E} = \\oint \\mathbf{E} \\cdot d\\mathbf{l} = -\\frac{d\\Phi_m}{dt}
+         -> d -> Differential Operator with 0 override buttons, \\Phi_m -> Magnetic Flux, \\mathcal{E} -> Electromotive Force.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+
+    function makeEl(tag = 'div') {
+        const attrs = {};
+        const children = [];
+        let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(),
+            className: '',
+            style: {},
+            children,
+            parentNode: null,
+            get innerHTML() {
+                return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML;
+            },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { c.parentNode = el; children.push(c); return c; },
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            addEventListener() {}
+        };
+        return el;
+    }
+
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    sandbox.window = sandbox;
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
+    sandbox.window.PHYSICS_CONSTANTS = {
+        epsilon_0: { symbol: '\\epsilon_0', name: 'Vacuum Electric Permittivity', unit: 'F/m', description: 'Permittivity' },
+        e: { symbol: 'e', name: 'Elementary Charge', unit: 'C', description: 'Charge' }
+    };
+    sandbox.document = {
+        readyState: 'loading', referrer: '', addEventListener: () => {},
+        createElement: makeEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => []
+    };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+    vm.createContext(sandbox);
+
+    for (const rel of ['public/js/math_prose_formatter.js', 'public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox, { filename: rel });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    EE.triggerTypeset = () => {};
+    EE.userCustomizations = {};
+
+    const shard54 = JSON.parse(fs.readFileSync('app/config/content/formulas/54/shard_54.json', 'utf8'));
+    const shardC0 = JSON.parse(fs.readFileSync('app/config/content/formulas/c0/shard_c0.json', 'utf8'));
+    const shardA2 = JSON.parse(fs.readFileSync('app/config/content/formulas/a2/shard_a2.json', 'utf8'));
+
+    function runBreakdown(latex, fm = null) {
+        EE.symbolsList = makeEl('div');
+        EE.operatorsList = makeEl('div');
+        EE.modifiersList = makeEl('div');
+        EE.activeDomain = '';
+        EE.formulaDomain = fm ? EE.mapCategoryToDomain(fm.category) : '';
+        EE.isUmbrellaCategory = false;
+        EE.proseVariableHints = fm ? EE.extractProseVariableHints(fm) : {};
+        EE.currentLatex = latex;
+        EE.renderElementsBreakdown(latex, fm ? (fm.semantic_variables || {}) : {});
+        const parse = (listEl) => listEl.children.map(r => ({
+            sym: r.getAttribute('data-symbol'),
+            name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+            btns: [...r.innerHTML.matchAll(/class="alt-disambig-btn"[^>]*>([\s\S]*?)<\/button>/g)].map(m => m[1].trim())
+        }));
+        return { base: parse(EE.symbolsList), ops: parse(EE.operatorsList), mods: parse(EE.modifiersList) };
+    }
+
+    // URL 1: Christoffel Symbols (Instant + DB)
+    const latex1 = '\\Gamma^\\lambda_{\\mu\\nu} = \\frac{1}{2} g^{\\lambda\\sigma} (\\partial_\\mu g_{\\nu\\sigma} + \\partial_\\nu g_{\\mu\\sigma} - \\partial_\\sigma g_{\\mu\\nu})';
+    for (const fm of [null, shard54['affine-connection-inertia-identity-1-ab072107-1a6b420b']]) {
+        const res = runBreakdown(latex1, fm);
+        if (res.base.some(r => r.sym === 'g' || r.sym === '\\lambda')) {
+            throw new Error('URL 1 leaked bare g or \\lambda into Base Variables: ' + JSON.stringify(res.base));
+        }
+        const modSyms = res.mods.map(r => r.sym).sort();
+        if (JSON.stringify(modSyms) !== JSON.stringify(['\\lambda', '\\mu', '\\nu', '\\sigma'])) {
+            throw new Error('URL 1 missing expected 4 spacetime indices in Modifiers: ' + JSON.stringify(res.mods));
+        }
+        if ([...res.ops, ...res.mods].some(r => r.btns.length > 0)) {
+            throw new Error('URL 1 leaked Context overrides buttons onto Operators/Modifiers: ' + JSON.stringify(res));
+        }
+    }
+
+    // URL 2: Many-Body Electronic Hamiltonian (Instant + DB)
+    const latex2 = '\\hat{H} = \\sum_{i} \\frac{\\hat{p}_i^2}{2m} + \\sum_{i, I} V(\\mathbf{r}_i - \\mathbf{R}_I) + \\frac{1}{2}\\sum_{i \\neq j} \\frac{e^2}{4\\pi\\epsilon_0 |\\mathbf{r}_i - \\mathbf{r}_j|}';
+    for (const fm of [null, shardC0['many-body-electronic-hamiltonian']]) {
+        const res = runBreakdown(latex2, fm);
+        const modSyms = res.mods.map(r => r.sym);
+        if (JSON.stringify(modSyms) !== JSON.stringify(['i', 'I', 'j'])) {
+            throw new Error('URL 2 expected [i, I, j] in Modifiers, got: ' + JSON.stringify(res.mods));
+        }
+        if ([...res.ops, ...res.mods].some(r => r.btns.length > 0)) {
+            throw new Error('URL 2 leaked Context overrides buttons onto Operators/Modifiers: ' + JSON.stringify(res));
+        }
+        if (fm) {
+            const rj = res.base.find(r => r.sym === 'r_j');
+            if (!rj || !rj.name.includes('Position of Electron j')) {
+                throw new Error('URL 2 expected r_j -> Position of Electron j, got: ' + JSON.stringify(res.base));
+            }
+        }
+    }
+
+    // URL 3: Faraday's Law Integral Form (Instant + DB)
+    const latex3 = '\\mathcal{E} = \\oint \\mathbf{E} \\cdot d\\mathbf{l} = -\\frac{d\\Phi_m}{dt}';
+    for (const fm of [null, shardA2['faradays-law-of-induction-integral-form']]) {
+        const res = runBreakdown(latex3, fm);
+        const dOp = res.ops.find(r => r.sym === 'd');
+        if (!dOp || dOp.btns.length > 0) {
+            throw new Error('URL 3 d operator missing or leaked override buttons: ' + JSON.stringify(res.ops));
+        }
+        const phiM = res.base.find(r => r.sym === '\\Phi_m');
+        if (!phiM || !phiM.name.includes('Magnetic Flux')) {
+            throw new Error('URL 3 expected \\Phi_m -> Magnetic Flux, got: ' + JSON.stringify(res.base));
+        }
+        const emf = res.base.find(r => r.sym === '\\mathcal{E}');
+        if (!emf || !emf.name.includes('Electromotive Force') || emf.name.includes(' / ')) {
+            throw new Error('URL 3 expected clean Electromotive Force on \\mathcal{E}, got: ' + JSON.stringify(res.base));
+        }
+    }
+
+    console.log('THREE_USER_URLS_VERIFIED_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"3 user URLs regression test failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "THREE_USER_URLS_VERIFIED_OK" in proc.stdout
+
+
+
+
 
 
 

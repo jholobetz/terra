@@ -1202,11 +1202,14 @@ const EquationExplainer = {
         this.proseVariableHints = (!isSynthesized && typeof this.extractProseVariableHints === 'function')
             ? this.extractProseVariableHints(formula)
             : {};
-        if (!this.userSelectedDomain && this.activeDomainSelect) {
-            const resolvedDom = this.activeDomain || (this.isUmbrellaCategory
-                ? (this.detectDomainFromLatex(this.currentLatex) || this.formulaDomain)
-                : (this.formulaDomain || this.detectDomainFromLatex(this.currentLatex))) || '';
-            this.activeDomainSelect.value = resolvedDom;
+        if (!this.userSelectedDomain) {
+            this.activeDomain = '';
+            if (this.activeDomainSelect) {
+                const resolvedDom = (this.isUmbrellaCategory
+                    ? (this.detectDomainFromLatex(this.currentLatex) || this.formulaDomain)
+                    : (this.formulaDomain || this.detectDomainFromLatex(this.currentLatex))) || '';
+                this.activeDomainSelect.value = resolvedDom;
+            }
         }
 
         // Display status
@@ -1425,29 +1428,42 @@ const EquationExplainer = {
                         continue;
                     }
                 }
-                this.officialVariables[cleanKey] = val;
+                let resolvedCleanKey = cleanKey;
+                const hasUnescapedPlainKey = latex && new RegExp('(?<!\\\\)\\b' + cleanKey.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\b').test(latex);
+                if (cleanKey === 'Epsilon' && latex && latex.includes('\\mathcal{E}') && !hasUnescapedPlainKey) {
+                    resolvedCleanKey = '\\mathcal{E}';
+                } else if (/^(?:Alpha|Beta|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega|alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|varphi|chi|psi|omega)(?:_[a-zA-Z0-9\{\}]+)?$/.test(cleanKey) && latex && !hasUnescapedPlainKey) {
+                    const withSlash = '\\' + cleanKey;
+                    const bracedMulti = withSlash.replace(/_([a-zA-Z0-9]{2,})$/, '_{$1}');
+                    if (latex.includes(withSlash)) {
+                        resolvedCleanKey = withSlash;
+                    } else if (latex.includes(bracedMulti)) {
+                        resolvedCleanKey = bracedMulti;
+                    }
+                } else if (cleanKey === 'dl' && latex && /d\\(?:mathbf|vec)\{l\}/.test(latex)) {
+                    resolvedCleanKey = 'l';
+                }
+                this.officialVariables[resolvedCleanKey] = val;
             }
         }
         
-        // Match fallback binders if present
+        // Match fallback binders if present (without mutating user-selected activeDomain across SPA navigations)
         this.activeBinder = null;
         if (latex) {
             for (const binder of this.fallbackBinders) {
                 if (binder.matchPattern.test(latex)) {
                     this.activeBinder = binder;
-                    if (!this.activeDomain) {
-                        this.activeDomain = binder.domain;
-                        if (this.activeDomainSelect) {
-                            this.activeDomainSelect.value = binder.domain;
-                        }
+                    if (!this.activeDomain && !this.formulaDomain && this.activeDomainSelect) {
+                        this.activeDomainSelect.value = binder.domain;
                     }
-                    console.log(`Matched fallback binder: ${binder.name}`);
                     break;
                 }
             }
         }
         
+        const binderDomain = this.activeBinder ? this.activeBinder.domain : '';
         const effectiveDomain = this.activeDomain
+            || binderDomain
             || (this.isUmbrellaCategory
                 ? (this.detectDomainFromLatex(latex) || this.formulaDomain)
                 : (this.formulaDomain || this.detectDomainFromLatex(latex)))
@@ -1524,13 +1540,25 @@ const EquationExplainer = {
                     }
                 }
             }
-            // Inherit indexed coordinate/momentum/velocity family definitions (e.g. q_i -> q, p_i -> p, \dot{q}_i -> \dot{q})
-            // onto unindexed tuple arguments when the unindexed symbol is not separately defined
-            const idxFamMatch = oKey.match(/^(\\(?:dot|ddot)\{[a-zA-Z\\]+\}|\\[a-zA-Z]+|[a-zA-Z])_(?:[ijknm]|\{[ijknm]\})$/);
+            // Inherit indexed coordinate/momentum/velocity/position family definitions (e.g. q_i -> q, p_i -> p, \dot{q}_i -> \dot{q}, \mathbf{r}_i -> r_j)
+            // onto unindexed tuple arguments or pairwise sibling indices when not separately defined
+            const idxFamMatch = oKey.match(/^(\\(?:dot|ddot|mathbf|boldsymbol|vec|hat)\{[a-zA-Z\\]+\}|\\[a-zA-Z]+|[a-zA-Z])_(?:[ijknm]|\{[ijknm]\})$/);
             if (idxFamMatch) {
                 const tupleBase = idxFamMatch[1];
                 if (!this.officialVariables[tupleBase] && !officialAliasMap[tupleBase]) {
                     officialAliasMap[tupleBase] = oVal;
+                }
+                if (oKey.endsWith('_i') && oVal && typeof oVal === 'object') {
+                    const normBase = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(tupleBase) : tupleBase;
+                    for (const jCand of [`${tupleBase}_j`, `${normBase}_j`]) {
+                        if (jCand && !this.officialVariables[jCand] && !officialAliasMap[jCand]) {
+                            officialAliasMap[jCand] = {
+                                ...oVal,
+                                name: String(oVal.name || '').replace(/\bi\b/g, 'j'),
+                                description: String(oVal.description || '').replace(/\bi-th\b/g, 'j-th').replace(/\bi\b/g, 'j')
+                            };
+                        }
+                    }
                 }
             }
         }
@@ -1550,6 +1578,22 @@ const EquationExplainer = {
         });
         let hasModifiers = false;
         let hasOperators = false;
+        const pendingRows = [];
+        const decodedCompoundSet = new Set();
+
+        const recordDecodedCompound = (rawSym) => {
+            if (!rawSym || typeof rawSym !== 'string') return;
+            const strippedFn = rawSym.replace(/\s*\([^()]+\)$/, '').trim();
+            const norm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(strippedFn) : strippedFn;
+            for (const cand of [strippedFn, norm]) {
+                if (!cand || !cand.includes('_')) continue;
+                decodedCompoundSet.add(cand);
+                const bracedToBare = cand.replace(/_\{([^{}]+)\}$/, '_$1');
+                const bareToBraced = cand.replace(/_([^{}_]+)$/, '_{$1}');
+                decodedCompoundSet.add(bracedToBare);
+                decodedCompoundSet.add(bareToBraced);
+            }
+        };
 
         tokens.forEach(tok => {
             const symbol = tok.symbol;
@@ -1560,14 +1604,10 @@ const EquationExplainer = {
                 }
             }
             let info = null;
-            
-            if (tok.type === 'modifier') {
-                hasModifiers = true;
-            }
 
             if (tok.type === 'integration_boundary') {
-                let name = 'Integration Boundary / Domain';
-                let desc = 'The domain, region, curve, or boundary over which the integral is evaluated.';
+                let name = 'Integration Boundary / Endpoint';
+                let desc = 'The domain, region, curve, or endpoint over which the integral is evaluated.';
                 if (symbol === 'C') {
                     name = 'Integration Curve / Path Contour';
                     desc = 'The closed or open boundary path over which the line integral is evaluated.';
@@ -1577,6 +1617,9 @@ const EquationExplainer = {
                 } else if (symbol === 'V') {
                     name = 'Integration Volume';
                     desc = 'The three-dimensional volume region over which the volume integral is evaluated.';
+                } else if (/^[ABPQ12ab]$/.test(symbol)) {
+                    name = `Integration Endpoint (${symbol})`;
+                    desc = `Boundary endpoint (${symbol}) of the definite or path integral.`;
                 }
                 info = {
                     name: name,
@@ -1668,7 +1711,15 @@ const EquationExplainer = {
                 };
             } else if (this.userCustomizations[this.getCustomizationScopeKey(symbol)]) {
                 info = { ...this.userCustomizations[this.getCustomizationScopeKey(symbol)], type: tok.type, source: 'user' };
-            } else if (this.officialVariables[symbol] || (typeof this.normalizeTokenAlias === 'function' && officialAliasMap[this.normalizeTokenAlias(symbol)])) {
+            } else if ((this.officialVariables[symbol] || (typeof this.normalizeTokenAlias === 'function' && officialAliasMap[this.normalizeTokenAlias(symbol)])) && (
+                tok.type !== 'modifier' || (() => {
+                    const cand = this.officialVariables[symbol] || officialAliasMap[this.normalizeTokenAlias(symbol)];
+                    const cName = typeof cand === 'string' ? cand : (cand && cand.name ? cand.name : '');
+                    const cType = cand && typeof cand === 'object' ? cand.type : '';
+                    if (cName.includes('/')) return false;
+                    return cType === 'modifier' || /\b(?:Index|Indices|Subscript|Superscript|Label|Order|Sector|Component)\b/i.test(cName);
+                })()
+            )) {
                 const official = this.officialVariables[symbol] || officialAliasMap[this.normalizeTokenAlias(symbol)];
                 if (typeof official === 'string') {
                     const firstCommaIndex = official.indexOf(',');
@@ -1690,7 +1741,7 @@ const EquationExplainer = {
                     const isConstant = /constant/i.test(official);
                     info = {
                         name: this.formatVariableName(name, symbol),
-                        type: isOperator ? 'operator' : (isConstant ? 'constant' : (tok.type || 'variable')),
+                        type: tok.type === 'modifier' ? 'modifier' : (isOperator ? 'operator' : (isConstant ? 'constant' : (tok.type || 'variable'))),
                         description: desc,
                         unit: unit,
                         ref: null,
@@ -1699,13 +1750,15 @@ const EquationExplainer = {
                 } else {
                     info = {
                         name: this.formatVariableName(official.name || symbol, symbol),
-                        type: official.type || tok.type,
+                        type: tok.type === 'modifier' ? 'modifier' : (official.type || tok.type),
                         description: official.description || 'Sharded variable reference.',
                         unit: official.unit || 'dimensionless',
                         ref: official.ref || null,
                         source: 'database'
                     };
                 }
+            } else if (tok.type === 'modifier' && typeof this.resolveContextualModifier === 'function' && this.resolveContextualModifier(tok, latex, effectiveDomain)) {
+                info = this.resolveContextualModifier(tok, latex, effectiveDomain);
             } else if (tok.type === 'modifier' && this.modifierGlossary[symbol]) {
                 const glossaryEntry = this.modifierGlossary[symbol];
                 info = {
@@ -1767,7 +1820,7 @@ const EquationExplainer = {
                     ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
                     source: 'subtopic_context'
                 };
-            } else {
+            } else if (tok.type !== 'modifier') {
                 // Try unambiguous constants.json entries (keep ambiguous single letters R, F, g, e, k, N domain-scoped)
                 const ambiguousConstantSymbols = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
                 const allowAmbiguous = (sym) => {
@@ -1823,51 +1876,102 @@ const EquationExplainer = {
                         alternatives: dictEntry.alternatives,
                         source: 'dictionary'
                     };
-                } else if (tok.type !== 'modifier' && tok.type !== 'operator' && typeof this.resolveCompositionalVariable === 'function' && this.resolveCompositionalVariable(symbol, effectiveDomain, latex)) {
+                } else if (tok.type !== 'operator' && typeof this.resolveCompositionalVariable === 'function' && this.resolveCompositionalVariable(symbol, effectiveDomain, latex)) {
                     const comp = this.resolveCompositionalVariable(symbol, effectiveDomain, latex);
                     info = {
                         name: comp.name,
                         type: comp.type || tok.type || 'variable',
                         description: comp.description,
                         unit: comp.unit || 'dimensionless',
+                        isGenericCompoundEcho: Boolean(comp.isGenericCompoundEcho),
                         source: 'compositional'
-                    };
-                } else if (tok.type === 'modifier' && /^[ijkmnlpqrsabcd]{2,4}$/.test(symbol)) {
-                    info = {
-                        name: `Tensor / Matrix Indices (${symbol})`,
-                        type: 'modifier',
-                        description: `Composite index tuple (${symbol.split('').join(', ')}) enumerating tensor, spinor, or matrix components.`,
-                        unit: 'modifier',
-                        source: 'compositional_modifier'
-                    };
-                } else if (tok.type === 'modifier' && /^[A-Za-z]{2,}$/.test(symbol)) {
-                    const cleanMod = symbol.charAt(0).toUpperCase() + symbol.slice(1);
-                    info = {
-                        name: `${cleanMod} Subscript Qualifier`,
-                        type: 'modifier',
-                        description: `Contextual subscript label qualifying the parent physical quantity (${symbol}).`,
-                        unit: 'modifier',
-                        source: 'compositional_modifier'
                     };
                 } else {
                     const cleanName = symbol.replace(/^\\/, '');
                     const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
                     info = {
-                        name: formattedName + (tok.type === 'modifier' ? ' Modifier' : (tok.type === 'operator' ? ' Operator' : ' Variable')),
+                        name: formattedName + (tok.type === 'operator' ? ' Operator' : ' Variable'),
                         type: tok.type,
-                        description: tok.type === 'modifier' ? 'Custom modifier constraint. Click Edit to customize definition.' : (tok.type === 'operator' ? 'Mathematical or logical operator.' : 'Custom variable. Click Edit to customize name, unit, and definition.'),
-                        unit: tok.type === 'modifier' ? 'modifier' : (tok.type === 'operator' ? 'operator' : 'dimensionless'),
+                        description: tok.type === 'operator' ? 'Mathematical or logical operator.' : 'Custom variable. Click Edit to customize name, unit, and definition.',
+                        unit: tok.type === 'operator' ? 'operator' : 'dimensionless',
                         source: 'fallback'
                     };
                 }
+            } else if (/^\(([0-9]+)\)$/.test(symbol)) {
+                const ord = symbol.slice(1, -1);
+                info = {
+                    name: ord === '0' ? 'Unperturbed / Zeroth-Order Label' : `Order / Copy Index (${symbol})`,
+                    type: 'modifier',
+                    description: ord === '0'
+                        ? 'Denotes the baseline unperturbed (zeroth-order) term prior to perturbation corrections.'
+                        : `Parenthesized superscript label (${symbol}) indexing perturbation order, derivative order, or subsystem copy.`,
+                    unit: 'modifier',
+                    source: 'compositional_modifier'
+                };
+            } else if (/^[abcdrsABCMN]$/.test(symbol)) {
+                info = {
+                    name: `Internal Subsystem Index (${symbol})`,
+                    type: 'modifier',
+                    description: `Index or label (${symbol}) enumerating internal gauge-algebra generators, spinor/color components, or subsystems.`,
+                    unit: 'modifier',
+                    source: 'compositional_modifier'
+                };
+            } else if (/^[A-Za-z]{2,}$/.test(symbol)) {
+                const cleanMod = symbol.charAt(0).toUpperCase() + symbol.slice(1);
+                info = {
+                    name: `${cleanMod} Subscript Qualifier`,
+                    type: 'modifier',
+                    description: `Contextual subscript label qualifying the parent physical quantity (${symbol}).`,
+                    unit: 'modifier',
+                    source: 'compositional_modifier'
+                };
+            } else {
+                const cleanName = symbol.replace(/^\\/, '');
+                const formattedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+                info = {
+                    name: formattedName + ' Modifier',
+                    type: 'modifier',
+                    description: 'Custom modifier constraint. Click Edit to customize definition.',
+                    unit: 'modifier',
+                    source: 'fallback'
+                };
             }
 
+            if (info && info.type !== 'modifier' && info.source !== 'fallback' && !info.isGenericCompoundEcho) {
+                recordDecodedCompound(symbol);
+            }
+            pendingRows.push({ tok, symbol, info });
+        });
+
+        // Option A Post-Filter: Suppress single-owner subscript modifiers whose parent compound (e.g. E_{rad}, E_k, S_{BH}, \sigma_T)
+        // is already authoritatively decoded in Base Variables & Constants, while preserving shared contraction/summation indices
+        // (\sum_i p_i \dot{q}_i, \partial_\mu A^\mu) and unabsorbed superscript markers (^T, ^\dagger, ^*, ', ^0, ^\pm).
+        const OPERATOR_MOD_PARENTS = new Set(['\\sum', '\\prod', '\\partial', '\\nabla', 'D', '\\int', '\\oint', '\\iint', '\\iiint', '\\lim']);
+        pendingRows.forEach(({ tok, symbol, info }) => {
             if (info && info.type === 'modifier') {
+                const positions = Array.isArray(tok.positions) ? tok.positions : [];
+                const parents = Array.isArray(tok.parents) ? tok.parents : [];
+                const isSubscriptOnly = positions.length === 1 && positions[0] === 'sub';
+                const hasOperatorParent = parents.some(p => OPERATOR_MOD_PARENTS.has(p));
+                if (isSubscriptOnly && !hasOperatorParent && parents.length === 1) {
+                    const pNorm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(parents[0]) : parents[0];
+                    const cand1 = `${parents[0]}_${symbol}`;
+                    const cand2 = `${parents[0]}_{${symbol}}`;
+                    const cand3 = pNorm ? `${pNorm}_${symbol}` : '';
+                    const cand4 = pNorm ? `${pNorm}_{${symbol}}` : '';
+                    if (
+                        decodedCompoundSet.has(cand1) ||
+                        decodedCompoundSet.has(cand2) ||
+                        (cand3 && decodedCompoundSet.has(cand3)) ||
+                        (cand4 && decodedCompoundSet.has(cand4))
+                    ) {
+                        return;
+                    }
+                }
                 hasModifiers = true;
             } else if (info && info.type === 'operator') {
                 hasOperators = true;
             }
-
             this.renderVariableRow(symbol, info);
         });
 
@@ -1989,7 +2093,11 @@ const EquationExplainer = {
 
         let disambigHtml = '';
         const escAttr = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const isAuthoritativelyLocked = info && ['database', 'subtopic_context', 'prose', 'dynamic', 'constants', 'user'].includes(info.source);
+        const isAuthoritativelyLocked = info && (
+            info.type === 'modifier' ||
+            info.type === 'operator' ||
+            ['database', 'subtopic_context', 'prose', 'dynamic', 'constants', 'user', 'contextual_modifier', 'glossary', 'compositional_modifier', 'heuristic', 'compositional'].includes(info.source)
+        );
         const dictEntry = this.physicsDictionary[symbol];
         if (!isAuthoritativelyLocked && dictEntry && dictEntry.alternatives) {
             const allOptions = [
@@ -2001,7 +2109,13 @@ const EquationExplainer = {
                     description: alt.desc || alt.description || ''
                 }))
             ];
-            const availableOptions = allOptions.filter(opt => opt.name.toLowerCase() !== info.name.toLowerCase());
+            const seenOptNames = new Set([String(info.name || '').trim().toLowerCase()]);
+            const availableOptions = allOptions.filter(opt => {
+                const key = String(opt.name || '').trim().toLowerCase();
+                if (!key || seenOptNames.has(key)) return false;
+                seenOptNames.add(key);
+                return true;
+            });
             if (availableOptions.length > 0) {
                 disambigHtml = `
                     <div class="disambiguation-box" style="margin-top: 6px; font-size: 0.74rem; color: var(--text-muted, #94a3b8); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">

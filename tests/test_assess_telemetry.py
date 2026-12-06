@@ -28,10 +28,10 @@ def mock_audit_data():
         },
         "diagnostics": {
             "lineage": {
-                "total_formulas": 15584,
+                "total_formulas": 15614,
                 "dag_edges": 14119,
                 "lhi_score": 99.9,
-                "rich_count": 15584,
+                "rich_count": 15614,
                 "moderate_count": 0,
                 "isolated_nodes": 0,
                 "overloaded_hubs": 0,
@@ -103,7 +103,7 @@ def test_telemetry_schema_v1_structure(mock_audit_data):
 
     assert "mathematical_manifold" in telemetry
     manifold = telemetry["mathematical_manifold"]
-    assert manifold["total_formulas"] == 15584
+    assert manifold["total_formulas"] == 15614
     assert manifold["dag_edges"] == 14119
     assert manifold["lhi_score"] == 99.9
     assert manifold["isolated_nodes"] == 0

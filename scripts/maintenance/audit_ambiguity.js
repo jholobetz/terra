@@ -1,260 +1,481 @@
 /**
- * 🪐 Physics Lab - Formula Variable Ambiguity & Tokenizer Integrity Auditor
+ * 🪐 Physics Lab - Formula Variable & Modifier Zero-Ambiguity Integrity Auditor
  *
- * Executes the live Equation Explainer tokenizer (`ExplainerTokenizer.extractAllMathTokens`
- * and `detectDomainFromLatex`) across all 256 nested formula shards (15,500+ equations):
+ * Executes the live Equation Explainer tokenizer & breakdown pipeline
+ * (`ExplainerTokenizer.extractAllMathTokens`, `detectDomainFromLatex`, `resolveContextualModifier`,
+ * and `EquationExplainer.renderElementsBreakdown`) across all 256 nested formula shards (15,600+ equations):
  * 1. Hard-fails (exit 1) if 0 formulas load, if any `semantic_variables` key contains
  *    corrupted non-ASCII / control characters, or if tokenizer evaluation throws.
- * 2. Enforces strict zero-ambiguity by default (hard-failing with exit 1 if any multi-domain
- *    symbol lacks an explicit `semantic_variables` override, a `getDynamicOverrides` rule,
- *    or a domain-matched dictionary definition; pass `--advisory` to log without failing).
+ * 2. Enforces strict Base Variable zero-ambiguity (hard-failing if any multi-domain symbol
+ *    lacks an explicit `semantic_variables` override, a `getDynamicOverrides` rule, or a
+ *    domain-matched dictionary definition).
+ * 3. Enforces strict Modifier zero-ambiguity across all rendered modifier rows:
+ *    - Zero raw `"X Modifier"` fallbacks (`raw_modifier_fallback`)
+ *    - Zero `"X Subscript Qualifier"` tautologies (`tautological_subscript_qualifier`)
+ *    - Zero hedged `"A / B"` slash labels (`slash_hedged_modifier_label`)
+ *    - Zero subscript-only `_T` misclassified as superscript operations (`subscript_misclassified_as_superscript_op`)
+ *    - Zero false Boltzmann `B` labels outside `k_B` / Boltzmann contexts (`false_boltzmann_subscript`)
+ *    - Zero non-particle `0` / `+` / `-` charge labels (`non_particle_charge_label`)
+ *    - Zero `physicsDictionary` modifier leaks onto Base Variables (`dictionary_modifier_leak`)
  */
 
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const advisoryMode = process.argv.includes('--advisory');
-const strictDictionary = !advisoryMode;
-const rootDir = path.resolve(__dirname, '../..');
+function auditModifierRow(latex, sym, info, tok) {
+    const violations = [];
+    if (!info || info.type !== 'modifier') return violations;
+    const name = info.name || '';
+    const positions = tok && Array.isArray(tok.positions) ? tok.positions : [];
+    const isSubOnly = positions.length === 1 && positions[0] === 'sub';
 
-// Mock minimal browser globals for ExplainerDictionary / ExplainerTokenizer / EquationExplainer
-const context = {
-    window: { PHYSICS_CONSTANTS: {} },
-    document: {
-        readyState: 'loading',
-        addEventListener: () => {},
-        getElementById: () => null,
-    },
-    localStorage: { getItem: () => null },
-    console,
-    URLSearchParams,
-};
-context.global = context;
-vm.createContext(context);
-
-const sourceScripts = [
-    'public/js/explainer_dictionary.js',
-    'public/js/explainer_tokenizer.js',
-    'public/js/equation_explainer.js',
-];
-
-try {
-    for (const rel of sourceScripts) {
-        const fullPath = path.join(rootDir, rel);
-        const code = fs.readFileSync(fullPath, 'utf8');
-        vm.runInContext(code, context, { filename: rel });
+    if (info.source === 'fallback') {
+        violations.push({ rule: 'raw_modifier_fallback', sym, name });
     }
-    vm.runInContext(
-        'Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EquationExplainer = EquationExplainer;',
-        context
-    );
-} catch (err) {
-    console.error('Error: Failed to load EquationExplainer modules in VM context:', err);
-    process.exit(1);
-}
-
-const EquationExplainer = context.EquationExplainer;
-if (!EquationExplainer || typeof EquationExplainer.extractAllMathTokens !== 'function') {
-    console.error('Error: EquationExplainer.extractAllMathTokens unavailable after VM initialization.');
-    process.exit(1);
-}
-
-const CATEGORY_TO_DOMAIN = {
-    'classical-mechanics': 'classical_mechanics',
-    'thermodynamics-statistical-mechanics': 'thermodynamics',
-    'electromagnetism': 'electromagnetism',
-    'quantum-physics': 'quantum_mechanics',
-    'standard-model': 'quantum_mechanics',
-    'relativity': 'relativity',
-    'astrophysics': 'astrophysics',
-    'fluids-nonlinear': 'fluid_dynamics',
-    'condensed-matter': 'condensed_matter',
-    'mathematical-methods': 'mathematics',
-    'philosophy-of-physics': 'philosophy_of_physics',
-    'theoretical-physics': 'classical_mechanics',
-};
-
-function decodeHtmlEntities(str) {
-    return str
-        .replace(/&quot;/g, '"')
-        .replace(/&#039;|&apos;/g, "'")
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&');
-}
-
-// Recursively load all 256 nested formula shards
-const formulasDir = path.join(rootDir, 'app/config/content/formulas');
-const formulaRegistry = {};
-
-try {
-    if (fs.existsSync(formulasDir)) {
-        for (const entry of fs.readdirSync(formulasDir).sort()) {
-            const fullEntry = path.join(formulasDir, entry);
-            const stat = fs.statSync(fullEntry);
-            if (stat.isDirectory()) {
-                for (const subFile of fs.readdirSync(fullEntry).sort()) {
-                    if (subFile.startsWith('shard_') && subFile.endsWith('.json')) {
-                        Object.assign(
-                            formulaRegistry,
-                            JSON.parse(fs.readFileSync(path.join(fullEntry, subFile), 'utf8'))
-                        );
-                    }
-                }
-            } else if (entry.startsWith('shard_') && entry.endsWith('.json')) {
-                Object.assign(formulaRegistry, JSON.parse(fs.readFileSync(fullEntry, 'utf8')));
-            }
-        }
+    if (/Subscript Qualifier$/i.test(name)) {
+        violations.push({ rule: 'tautological_subscript_qualifier', sym, name });
     }
-} catch (err) {
-    console.error('Error: Failed to load sharded formula database:', err);
-    process.exit(1);
-}
-
-const totalFormulas = Object.keys(formulaRegistry).length;
-if (totalFormulas === 0) {
-    console.error('❌ Error: Loaded 0 formulas from app/config/content/formulas — aborting ambiguity audit.');
-    process.exit(1);
-}
-
-console.log(`🔍 Loaded ${totalFormulas} sharded equations. Running tokenizer & ambiguity audit...`);
-
-const hardErrors = [];
-const fallbackCandidates = [];
-
-for (const [slug, formula] of Object.entries(formulaRegistry)) {
-    if (!formula || typeof formula !== 'object') continue;
-    let latex = formula.equation || formula.formula_latex || '';
-    if (latex.startsWith('<svg')) {
-        const m = latex.match(/data-tex="([^"]+)"/i);
-        latex = m ? decodeHtmlEntities(m[1]) : '';
+    if (name.includes('/')) {
+        violations.push({ rule: 'slash_hedged_modifier_label', sym, name });
     }
-    if (!latex) continue;
-
-    const semanticVars = formula.semantic_variables || {};
-    const normalizedSemantic = {};
-    for (const [key, val] of Object.entries(semanticVars)) {
-        for (let i = 0; i < key.length; i++) {
-            const code = key.charCodeAt(i);
-            if (code < 32 || code > 127) {
-                hardErrors.push(
-                    `[${slug}] Corrupted non-ASCII or control char in semantic_variables key: ${JSON.stringify(key)}`
-                );
-                break;
-            }
-        }
-        const cleanKey = key
-            .trim()
-            .replace(/^\\\(/, '')
-            .replace(/\\\)$/, '')
-            .replace(/^\\\[/, '')
-            .replace(/\\\]$/, '')
-            .replace(/^\$\$/, '')
-            .replace(/\$\$$/, '')
-            .replace(/^\$/, '')
-            .replace(/\$$/, '')
-            .trim();
-        normalizedSemantic[cleanKey] = val;
+    if (isSubOnly && /Matrix Transpose|Hermitian Adjoint|Complex Conjugate|Primed Reference Frame/i.test(name)) {
+        violations.push({ rule: 'subscript_misclassified_as_superscript_op', sym, name });
     }
-
-    let domain;
-    let dynOverrides;
-    let tokens;
-    try {
-        domain =
-            CATEGORY_TO_DOMAIN[formula.category] ||
-            EquationExplainer.detectDomainFromLatex(latex) ||
-            'classical_mechanics';
-        EquationExplainer.activeDomain = domain;
-        EquationExplainer.currentLatex = latex;
-        dynOverrides = EquationExplainer.getDynamicOverrides(latex) || {};
-        tokens = EquationExplainer.extractAllMathTokens(latex, normalizedSemantic);
-    } catch (err) {
-        hardErrors.push(`[${slug}] Tokenizer runtime exception: ${err.message}`);
-        continue;
+    if (
+        sym === 'B' &&
+        /Boltzmann/i.test(name) &&
+        !/(?<![a-zA-Z\\])k_(?:B(?![a-z])|\{B\}|\{\\(?:text|mathrm)\{B\}\})/.test(latex) &&
+        !/Boltzmann/i.test(latex)
+    ) {
+        violations.push({ rule: 'false_boltzmann_subscript', sym, name });
     }
-
-    const ambiguousSymbols = [];
-    for (const tok of tokens) {
+    if (['0', '+', '-'].includes(sym) && /Electric Charge|Neutral Charge|Electrically Neutral State/i.test(name)) {
         if (
-            tok.type === 'integration_boundary' ||
-            tok.type === 'differential_operator' ||
-            tok.type === 'modifier'
+            !/\\pi|K\^|K_|Z\^0|W\^|\\mu\^|\\tau\^|e\^|H\^|\[\s*(?:K|Na|Cl|Ca)|\\text\{He\}|\\mathrm\{He\}|p\s*\\to|B_s|n\^0|D\^0|B\^0/.test(
+                latex
+            )
         ) {
+            violations.push({ rule: 'non_particle_charge_label', sym, name });
+        }
+    }
+    if (!tok && sym !== '\\odot' && info.source !== 'database') {
+        violations.push({ rule: 'dictionary_modifier_leak', sym, name, source: info.source });
+    }
+    return violations;
+}
+
+if (require.main !== module) {
+    module.exports = { auditModifierRow };
+} else {
+    const advisoryMode = process.argv.includes('--advisory');
+    const strictDictionary = !advisoryMode;
+    const rootDir = path.resolve(__dirname, '../..');
+
+    function makeEl(tag = 'div') {
+        const attrs = {};
+        const children = [];
+        let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(),
+            className: '',
+            style: {},
+            children,
+            parentNode: null,
+            get innerHTML() {
+                return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML;
+            },
+            set innerHTML(v) {
+                _innerHTML = String(v ?? '');
+                children.length = 0;
+            },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) {
+                attrs[k] = String(v);
+            },
+            getAttribute(k) {
+                return attrs[k] ?? null;
+            },
+            appendChild(c) {
+                c.parentNode = el;
+                children.push(c);
+                return c;
+            },
+            querySelector() {
+                return null;
+            },
+            querySelectorAll() {
+                return [];
+            },
+            addEventListener() {},
+        };
+        return el;
+    }
+
+    // Mock minimal browser globals for ExplainerDictionary / ExplainerTokenizer / EquationExplainer
+    const context = {
+        window: { PHYSICS_CONSTANTS: {} },
+        document: {
+            readyState: 'loading',
+            referrer: '',
+            addEventListener: () => {},
+            createElement: makeEl,
+            getElementById: () => null,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+        },
+        localStorage: { length: 0, key: () => null, getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        console,
+        URLSearchParams,
+        URL,
+        setTimeout: () => {},
+        clearTimeout: () => {},
+    };
+    context.window.document = context.document;
+    context.window.localStorage = context.localStorage;
+    context.global = context;
+    vm.createContext(context);
+
+    const sourceScripts = [
+        'public/js/math_prose_formatter.js',
+        'public/js/explainer_dictionary.js',
+        'public/js/explainer_tokenizer.js',
+        'public/js/equation_explainer.js',
+    ];
+
+    try {
+        for (const rel of sourceScripts) {
+            const fullPath = path.join(rootDir, rel);
+            const code = fs.readFileSync(fullPath, 'utf8');
+            vm.runInContext(code, context, { filename: rel });
+        }
+        vm.runInContext(
+            'Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EquationExplainer = EquationExplainer;',
+            context
+        );
+    } catch (err) {
+        console.error('Error: Failed to load EquationExplainer modules in VM context:', err);
+        process.exit(1);
+    }
+
+    const EquationExplainer = context.EquationExplainer;
+    if (
+        !EquationExplainer ||
+        typeof EquationExplainer.extractAllMathTokens !== 'function' ||
+        typeof EquationExplainer.renderElementsBreakdown !== 'function'
+    ) {
+        console.error('Error: EquationExplainer pipeline unavailable after VM initialization.');
+        process.exit(1);
+    }
+
+    EquationExplainer.symbolsList = makeEl('div');
+    EquationExplainer.operatorsList = makeEl('div');
+    EquationExplainer.modifiersList = makeEl('div');
+    EquationExplainer.triggerTypeset = () => {};
+    EquationExplainer.userCustomizations = {};
+    const origRenderVariableRow = EquationExplainer.renderVariableRow.bind(EquationExplainer);
+
+    const CATEGORY_TO_DOMAIN = {
+        'classical-mechanics': 'classical_mechanics',
+        'thermodynamics-statistical-mechanics': 'thermodynamics',
+        'electromagnetism': 'electromagnetism',
+        'quantum-physics': 'quantum_mechanics',
+        'standard-model': 'quantum_mechanics',
+        'relativity': 'relativity',
+        'astrophysics': 'astrophysics',
+        'fluids-nonlinear': 'fluid_dynamics',
+        'condensed-matter': 'condensed_matter',
+        'mathematical-methods': 'mathematics',
+        'philosophy-of-physics': 'philosophy_of_physics',
+        'theoretical-physics': 'classical_mechanics',
+    };
+    const UMBRELLA_CATEGORIES = new Set(['theoretical-physics', 'philosophy-of-physics', 'mathematical-methods']);
+
+    const decodeHtmlEntities = str =>
+        str
+            .replace(/&quot;/g, '"')
+            .replace(/&#039;|&apos;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&');
+
+    // Recursively load all 256 nested formula shards
+    const formulasDir = path.join(rootDir, 'app/config/content/formulas');
+    const formulaRegistry = {};
+
+    try {
+        if (fs.existsSync(formulasDir)) {
+            for (const entry of fs.readdirSync(formulasDir).sort()) {
+                const fullEntry = path.join(formulasDir, entry);
+                const stat = fs.statSync(fullEntry);
+                if (stat.isDirectory()) {
+                    for (const subFile of fs.readdirSync(fullEntry).sort()) {
+                        if (subFile.startsWith('shard_') && subFile.endsWith('.json')) {
+                            Object.assign(
+                                formulaRegistry,
+                                JSON.parse(fs.readFileSync(path.join(fullEntry, subFile), 'utf8'))
+                            );
+                        }
+                    }
+                } else if (entry.startsWith('shard_') && entry.endsWith('.json')) {
+                    Object.assign(formulaRegistry, JSON.parse(fs.readFileSync(fullEntry, 'utf8')));
+                }
+            }
+        }
+    } catch (err) {
+        console.error('Error: Failed to load sharded formula database:', err);
+        process.exit(1);
+    }
+
+    const totalFormulas = Object.keys(formulaRegistry).length;
+    if (totalFormulas === 0) {
+        console.error('❌ Error: Loaded 0 formulas from app/config/content/formulas — aborting ambiguity audit.');
+        process.exit(1);
+    }
+
+    console.log(`🔍 Loaded ${totalFormulas} sharded equations. Running Base Variable & Modifier zero-ambiguity audit...`);
+
+    const hardErrors = [];
+    const fallbackCandidates = [];
+    const modifierViolations = [];
+    let totalModifierRowsAudited = 0;
+    let modifierButtonLeaks = 0;
+    let operatorButtonLeaks = 0;
+    let duplicateOverrideButtons = 0;
+
+    for (const [slug, formula] of Object.entries(formulaRegistry)) {
+        if (!formula || typeof formula !== 'object') continue;
+        let latex = formula.equation || formula.formula_latex || '';
+        if (latex.startsWith('<svg')) {
+            const m = latex.match(/data-tex="([^"]+)"/i);
+            latex = m ? decodeHtmlEntities(m[1]) : '';
+        }
+        if (!latex) continue;
+
+        const semanticVars = formula.semantic_variables || {};
+        const normalizedSemantic = {};
+        for (const [key, val] of Object.entries(semanticVars)) {
+            for (let i = 0; i < key.length; i++) {
+                const code = key.charCodeAt(i);
+                if (code < 32 || code > 127) {
+                    hardErrors.push(
+                        `[${slug}] Corrupted non-ASCII or control char in semantic_variables key: ${JSON.stringify(key)}`
+                    );
+                    break;
+                }
+            }
+            const cleanKey = key
+                .trim()
+                .replace(/^\\\(/, '')
+                .replace(/\\\)$/, '')
+                .replace(/^\\\[/, '')
+                .replace(/\\\]$/, '')
+                .replace(/^\$\$/, '')
+                .replace(/\$\$$/, '')
+                .replace(/^\$/, '')
+                .replace(/\$$/, '')
+                .trim();
+            normalizedSemantic[cleanKey] = val;
+        }
+
+        let domain;
+        let dynOverrides;
+        let tokens;
+        try {
+            domain =
+                CATEGORY_TO_DOMAIN[formula.category] ||
+                EquationExplainer.detectDomainFromLatex(latex) ||
+                'classical_mechanics';
+            EquationExplainer.activeDomain = domain;
+            EquationExplainer.currentLatex = latex;
+            dynOverrides = EquationExplainer.getDynamicOverrides(latex) || {};
+            tokens = EquationExplainer.extractAllMathTokens(latex, normalizedSemantic);
+        } catch (err) {
+            hardErrors.push(`[${slug}] Tokenizer runtime exception: ${err.message}`);
             continue;
         }
-        const symbol = tok.symbol;
-        if (!symbol || normalizedSemantic[symbol] || dynOverrides[symbol]) continue;
 
-        const dictEntry = (EquationExplainer.physicsDictionary || {})[symbol];
-        if (dictEntry && Array.isArray(dictEntry.alternatives) && dictEntry.alternatives.length > 0) {
-            const hasMatchingDomain =
-                dictEntry.domain === domain ||
-                dictEntry.alternatives.some(alt => alt.domain === domain);
-            if (!hasMatchingDomain) {
-                ambiguousSymbols.push({
-                    symbol,
-                    defaultName: dictEntry.name,
-                    alternatives: dictEntry.alternatives.map(alt => `${alt.name} (${alt.domain})`),
-                });
+        const ambiguousSymbols = [];
+        const formulaModIssues = [];
+        const modTokMap = {};
+        let hasModifierCandidate = false;
+
+        for (const tok of tokens) {
+            if (tok.type === 'modifier') {
+                modTokMap[tok.symbol] = tok;
+                hasModifierCandidate = true;
+                continue;
+            }
+            if (tok.symbol === '\\odot') {
+                hasModifierCandidate = true;
+            }
+            if (tok.type === 'integration_boundary' || tok.type === 'differential_operator') {
+                continue;
+            }
+            const symbol = tok.symbol;
+            const dictEntry = (EquationExplainer.physicsDictionary || {})[symbol];
+            if (symbol !== '\\odot' && dictEntry) {
+                if (
+                    dictEntry.type === 'modifier' ||
+                    (Array.isArray(dictEntry.alternatives) && dictEntry.alternatives.some(a => a.type === 'modifier'))
+                ) {
+                    formulaModIssues.push({ rule: 'dictionary_modifier_leak', sym: symbol, name: dictEntry.name });
+                }
+            }
+            if (!symbol || normalizedSemantic[symbol] || dynOverrides[symbol]) continue;
+
+            if (dictEntry && Array.isArray(dictEntry.alternatives) && dictEntry.alternatives.length > 0) {
+                const hasMatchingDomain =
+                    dictEntry.domain === domain || dictEntry.alternatives.some(alt => alt.domain === domain);
+                if (!hasMatchingDomain) {
+                    ambiguousSymbols.push({
+                        symbol,
+                        defaultName: dictEntry.name,
+                        alternatives: dictEntry.alternatives.map(alt => `${alt.name} (${alt.domain})`),
+                    });
+                }
             }
         }
-    }
 
-    if (ambiguousSymbols.length > 0) {
-        fallbackCandidates.push({
-            slug,
-            title: formula.title || slug,
-            category: formula.category || 'unclassified',
-            resolvedDomain: domain,
-            latex,
-            ambiguousSymbols,
-        });
-    }
-}
-
-// Export fallback candidates report idempotently
-const dataDir = path.join(rootDir, 'lib/data');
-if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-}
-const reportPath = path.join(dataDir, 'ambiguous_fallback_candidates.json');
-const payload = {
-    total_audited: totalFormulas,
-    hard_errors_count: hardErrors.length,
-    fallback_candidates_count: fallbackCandidates.length,
-    sample_candidates: fallbackCandidates.slice(0, 50),
-};
-let shouldWrite = true;
-if (fs.existsSync(reportPath)) {
-    try {
-        const existing = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
-        if (JSON.stringify(existing) === JSON.stringify(payload)) {
-            shouldWrite = false;
+        if (ambiguousSymbols.length > 0) {
+            fallbackCandidates.push({
+                slug,
+                title: formula.title || slug,
+                category: formula.category || 'unclassified',
+                resolvedDomain: domain,
+                latex,
+                ambiguousSymbols,
+            });
         }
-    } catch (_) {}
-}
-if (shouldWrite) {
-    fs.writeFileSync(reportPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-}
 
-if (hardErrors.length > 0) {
-    console.log(`\n❌ TOKENIZER / SEMANTIC KEY ERRORS (${hardErrors.length}):`);
-    for (const err of hardErrors.slice(0, 15)) {
-        console.log(`  - ${err}`);
+        try {
+            EquationExplainer.symbolsList = makeEl('div');
+            EquationExplainer.operatorsList = makeEl('div');
+            EquationExplainer.modifiersList = makeEl('div');
+            EquationExplainer.activeDomain = '';
+            EquationExplainer.formulaDomain = domain;
+            EquationExplainer.isUmbrellaCategory = UMBRELLA_CATEGORIES.has(formula.category || '');
+            EquationExplainer.proseVariableHints = {};
+            EquationExplainer.renderVariableRow = (sym, info) => {
+                if (info && info.type === 'modifier') {
+                    totalModifierRowsAudited++;
+                    const rowIssues = auditModifierRow(latex, sym, info, modTokMap[sym]);
+                    if (rowIssues.length > 0) {
+                        formulaModIssues.push(...rowIssues);
+                    }
+                }
+                return origRenderVariableRow(sym, info);
+            };
+            EquationExplainer.renderElementsBreakdown(latex, normalizedSemantic);
+            EquationExplainer.renderVariableRow = origRenderVariableRow;
+
+            for (const rowEl of EquationExplainer.modifiersList.children) {
+                if (rowEl.innerHTML.includes('alt-disambig-btn')) {
+                    modifierButtonLeaks++;
+                    formulaModIssues.push({
+                        rule: 'modifier_override_button_leak',
+                        sym: rowEl.getAttribute('data-symbol'),
+                    });
+                }
+            }
+            for (const rowEl of EquationExplainer.operatorsList.children) {
+                if (rowEl.innerHTML.includes('alt-disambig-btn')) {
+                    operatorButtonLeaks++;
+                    formulaModIssues.push({
+                        rule: 'operator_override_button_leak',
+                        sym: rowEl.getAttribute('data-symbol'),
+                    });
+                }
+            }
+            for (const rowEl of EquationExplainer.symbolsList.children) {
+                const btns = [...rowEl.innerHTML.matchAll(/class="alt-disambig-btn"[^>]*>([\s\S]*?)<\/button>/g)].map(
+                    m => m[1].trim().toLowerCase()
+                );
+                if (new Set(btns).size !== btns.length) {
+                    duplicateOverrideButtons++;
+                    formulaModIssues.push({
+                        rule: 'duplicate_override_button_label',
+                        sym: rowEl.getAttribute('data-symbol'),
+                    });
+                }
+            }
+        } catch (err) {
+            EquationExplainer.renderVariableRow = origRenderVariableRow;
+            hardErrors.push(`[${slug}] renderElementsBreakdown exception: ${err.message}`);
+        }
+
+        if (formulaModIssues.length > 0) {
+            modifierViolations.push({
+                slug,
+                category: formula.category || 'unclassified',
+                latex,
+                violations: formulaModIssues,
+            });
+        }
     }
-    process.exit(1);
-}
 
-if (strictDictionary && fallbackCandidates.length > 0) {
+    // Export audit report idempotently
+    const dataDir = path.join(rootDir, 'lib/data');
+    if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+    }
+    const reportPath = path.join(dataDir, 'ambiguous_fallback_candidates.json');
+    const payload = {
+        total_audited: totalFormulas,
+        total_modifier_rows_audited: totalModifierRowsAudited,
+        hard_errors_count: hardErrors.length,
+        fallback_candidates_count: fallbackCandidates.length,
+        modifier_violations_count: modifierViolations.length,
+        modifier_button_leaks_count: modifierButtonLeaks,
+        operator_button_leaks_count: operatorButtonLeaks,
+        duplicate_override_buttons_count: duplicateOverrideButtons,
+        sample_candidates: fallbackCandidates.slice(0, 50),
+        sample_modifier_violations: modifierViolations.slice(0, 50),
+    };
+    let shouldWrite = true;
+    if (fs.existsSync(reportPath)) {
+        try {
+            const existing = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+            if (JSON.stringify(existing) === JSON.stringify(payload)) {
+                shouldWrite = false;
+            }
+        } catch (_) {}
+    }
+    if (shouldWrite) {
+        fs.writeFileSync(reportPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+    }
+
+    if (hardErrors.length > 0) {
+        console.log(`\n❌ TOKENIZER / SEMANTIC KEY ERRORS (${hardErrors.length}):`);
+        for (const err of hardErrors.slice(0, 15)) {
+            console.log(`  - ${err}`);
+        }
+        process.exit(1);
+    }
+
+    if (strictDictionary && fallbackCandidates.length > 0) {
+        console.log(
+            `\n❌ STRICT ZERO-AMBIGUITY VIOLATION: ${fallbackCandidates.length} formulas rely on unmatched Base Variable domain fallback (see lib/data/ambiguous_fallback_candidates.json).`
+        );
+        process.exit(1);
+    }
+
+    if (strictDictionary && modifierViolations.length > 0) {
+        console.log(
+            `\n❌ STRICT MODIFIER ZERO-AMBIGUITY VIOLATION: ${modifierViolations.length} formulas contain ambiguous, fallback, or misclassified modifiers (see lib/data/ambiguous_fallback_candidates.json).`
+        );
+        for (const mv of modifierViolations.slice(0, 10)) {
+            console.log(`  - [${mv.slug}] ${JSON.stringify(mv.violations)} in: ${mv.latex.slice(0, 80)}`);
+        }
+        process.exit(1);
+    }
+
     console.log(
-        `\n❌ STRICT ZERO-AMBIGUITY VIOLATION: ${fallbackCandidates.length} formulas rely on unmatched default domain fallback (see lib/data/ambiguous_fallback_candidates.json).`
+        `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas & ${totalModifierRowsAudited} modifier rows (0 corrupted keys, 0 crashes, ${fallbackCandidates.length} ambiguous base variables, ${modifierViolations.length} modifier violations).`
     );
-    process.exit(1);
+    process.exit(0);
 }
-
-console.log(
-    `✅ SHIELD SECURE: Audited ${totalFormulas} sharded formulas (0 corrupted keys, 0 tokenizer crashes, ${fallbackCandidates.length} ambiguous fallbacks).`
-);
-process.exit(0);

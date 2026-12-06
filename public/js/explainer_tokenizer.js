@@ -533,6 +533,56 @@ const ExplainerTokenizer = {
             });
         }
 
+        // Quantum / Many-Body Operator Hamiltonian signature (\hat{H} with \hat{p} or |\psi\rangle)
+        if (/\\hat\{H\}/.test(latex)) {
+            overrides['H'] = {
+                name: 'Hamiltonian Operator',
+                type: 'operator',
+                unit: 'J',
+                description: 'Total energy operator governing quantum state evolution and stationary eigenstates.'
+            };
+            overrides['\\hat{H}'] = overrides['H'];
+            if (/\bV\s*\(/.test(latex)) {
+                overrides['V'] = {
+                    name: 'Interaction Potential Energy',
+                    type: 'variable',
+                    unit: 'J',
+                    description: 'Position-dependent interaction potential energy.'
+                };
+            }
+        }
+        // Line-integral circulation & Faraday electromagnetic induction signatures
+        if (/\\(?:oint|int)[^=]*\\(?:mathbf|vec|boldsymbol)?\{?E\}?\s*\\cdot\s*d\\(?:mathbf|vec|boldsymbol)?\{?l\}?/.test(latex)) {
+            overrides['E'] = {
+                name: 'Electric Field Strength',
+                type: 'variable',
+                unit: 'V/m',
+                description: 'Vector electric field integrated tangentially along the contour.'
+            };
+            overrides['l'] = {
+                name: 'Contour Path Element',
+                type: 'variable',
+                unit: 'm',
+                description: 'Directed spatial displacement coordinate along the integration contour.'
+            };
+            if (latex.includes('\\mathcal{E}')) {
+                overrides['\\mathcal{E}'] = {
+                    name: 'Electromotive Force (EMF)',
+                    type: 'variable',
+                    unit: 'V',
+                    description: 'Induced closed-loop electromotive voltage ∮ E · dl.'
+                };
+            }
+        }
+        if (/d\\Phi_m|\b\\Phi_m\b/.test(latex) && !/-\s*\\nabla\s*\\Phi_m/.test(latex)) {
+            overrides['\\Phi_m'] = {
+                name: 'Magnetic Flux',
+                type: 'variable',
+                unit: 'Wb',
+                description: 'Total magnetic flux Φ_m = ∫ B · dA threading the bounded surface.'
+            };
+        }
+
         return overrides;
     },
 
@@ -919,6 +969,10 @@ const ExplainerTokenizer = {
         s = s.replace(/\\(?:mathbf|mathsf|mathrm|text|boldsymbol|vec|hat|underline|overline)\s*(\\[a-zA-Z]+|[a-zA-Z0-9])/g, '$1');
         s = s.replace(/_\{([a-zA-Z0-9]|\\[a-zA-Z]+)\}$/, '_$1');
         s = s.replace(/\s+/g, '');
+        if (/^\\Gamma\^/.test(s)) return '\\Gamma^\\lambda_{\\mu\\nu}';
+        if (/^(?:\\eta|G|R|g|T|F)([_^])\{(?:\\(?:alpha|beta|gamma|delta|mu|nu|rho|sigma|lambda|kappa|tau)){2}\}$/.test(s)) {
+            return s.replace(/([_^])\{[^}]+\}$/, '$1{\\mu\\nu}');
+        }
         return s;
     },
 
@@ -1013,6 +1067,15 @@ const ExplainerTokenizer = {
             return { name: `Electric Charge ($Q_{${sub}}$)`, type: 'variable', unit: 'C', description: `Electric charge associated with conductor or component ${sub}.` };
         }
 
+        if (base === 'R' && sub === 'I' && (/\\(?:mathbf|vec)\{R\}_I|\br_i\b|\\mathbf\{r\}_i/.test(latex))) {
+            return {
+                name: 'Nuclear Position Vector ($\\mathbf{R}_{I}$)',
+                type: 'variable',
+                unit: 'm',
+                description: 'Spatial position vector of the I-th atomic nucleus or lattice ion core.'
+            };
+        }
+
         const CANONICAL_COMPOUNDS = {
             'k_B': { name: 'Boltzmann Constant', type: 'constant', unit: 'J/K', description: 'Fundamental constant (1.380649 × 10⁻²³ J/K) linking microscopic thermal energy to temperature.' },
             '\\epsilon_0': { name: 'Vacuum Electric Permittivity', type: 'constant', unit: 'F/m', description: 'Fundamental electromagnetic constant characterizing free-space electric flux capacity.' },
@@ -1085,6 +1148,26 @@ const ExplainerTokenizer = {
             'D_u': { name: 'Directional Derivative Operator', type: 'operator', unit: 'operator', description: 'Rate of change of a scalar or tensor field along direction vector u.' },
             'R_{CM}': { name: 'Center-of-Mass Position Vector', type: 'variable', unit: 'm', description: 'Mass-weighted mean position vector R_CM = (∑ m_i r_i) / M of a multi-body system.' },
             'V_{CM}': { name: 'Center-of-Mass Velocity', type: 'variable', unit: 'm/s', description: 'Translational velocity vector of the system center of mass.' },
+            '\\sigma_T': { name: 'Thomson Scattering Cross-Section', type: 'constant', unit: 'm²', description: 'Classical low-energy photon-electron elastic scattering cross-section σ_T = (8π/3) r_e² ≈ 6.652 × 10⁻²⁹ m².' },
+            'L_{Edd}': { name: 'Eddington Luminosity', type: 'variable', unit: 'W', description: 'Hydrostatic radiative luminosity limit L_Edd = 4πGMm_p c / σ_T balancing outward radiation pressure against gravity.' },
+            'M_{BH}': { name: 'Black Hole Mass', type: 'variable', unit: 'kg', description: 'Gravitational mass M_BH of the black hole.' },
+            'S_{BH}': { name: 'Bekenstein-Hawking Black Hole Entropy', type: 'variable', unit: 'J/K', description: 'Thermodynamic black hole horizon entropy S_BH = k_B A c³ / (4Gℏ).' },
+            'M_{Ch}': { name: 'Chandrasekhar Mass Limit', type: 'constant', unit: 'kg', description: 'Maximum stable mass M_Ch ≈ 1.44 M_☉ of a relativistic electron-degenerate white dwarf.' },
+            '\\chi_m': { name: 'Magnetic Susceptibility', type: 'variable', unit: 'dimensionless', description: 'Dimensionless proportionality factor χ_m = M/H = μ_r - 1 characterizing magnetization response.' },
+            '\\chi_e': { name: 'Electric Susceptibility', type: 'variable', unit: 'dimensionless', description: 'Dimensionless proportionality factor χ_e = P/(ε₀E) = ε_r - 1 characterizing dielectric polarization response.' },
+            '\\Phi_m': /-\s*\\nabla\s*\\Phi_m/.test(latex || '')
+                ? { name: 'Magnetic Scalar Potential', type: 'variable', unit: 'A', description: 'Magnetostatic scalar potential Φ_m satisfying H = -∇Φ_m in current-free regions.' }
+                : { name: 'Magnetic Flux', type: 'variable', unit: 'Wb', description: 'Total magnetic flux Φ_m = ∫ B · dA passing through a surface.' },
+            'D_{KL}': { name: 'Kullback–Leibler Divergence', type: 'variable', unit: 'nats (or bits)', description: 'Relative entropy D_KL(P ∥ Q) measuring information lost when distribution Q approximates P.' },
+            'D_{LS}': { name: 'Lens-to-Source Angular Distance', type: 'variable', unit: 'm (or Mpc)', description: 'Angular-diameter distance separating foreground gravitational lens and background source.' },
+            'D_{ls}': { name: 'Lens-to-Source Angular Distance', type: 'variable', unit: 'm (or Mpc)', description: 'Angular-diameter distance separating foreground gravitational lens and background source.' },
+            'F_{HK}': { name: 'Hohenberg–Kohn Universal Functional', type: 'variable', unit: 'J', description: 'Universal kinetic-plus-interaction electron density functional F_HK[n] in DFT.' },
+            '\\rho_{vac}': { name: 'Vacuum Energy Density', type: 'variable', unit: 'J/m³ or kg/m³', description: 'Lorentz-invariant zero-point energy or mass density of the quantum vacuum.' },
+            'P_{vac}': { name: 'Vacuum Pressure', type: 'variable', unit: 'Pa', description: 'Negative isotropic vacuum equation-of-state pressure P_vac = -ρ_vac c².' },
+            'S_{EH}': { name: 'Einstein–Hilbert Action', type: 'variable', unit: 'J·s', description: 'Covariant gravitational action functional generating Einstein\'s field equations.' },
+            '\\mathcal{L}_{YM}': { name: 'Yang–Mills Lagrangian Density', type: 'variable', unit: 'J/m³', description: 'Non-Abelian gauge-field Lagrangian density -(1/4) F^a_μν F^{aμν}.' },
+            'E_{xc}': { name: 'Exchange–Correlation Energy', type: 'variable', unit: 'J (or eV)', description: 'Kohn–Sham DFT functional capturing quantum exchange and many-body correlation energy.' },
+            'V_{xc}': { name: 'Exchange–Correlation Potential', type: 'variable', unit: 'V (or J)', description: 'Functional derivative δE_xc[n]/δn(r) entering the single-particle Kohn–Sham equations.' },
         };
         if (CANONICAL_COMPOUNDS[normKey]) return CANONICAL_COMPOUNDS[normKey];
         if (CANONICAL_COMPOUNDS[symbol]) return CANONICAL_COMPOUNDS[symbol];
@@ -1101,8 +1184,12 @@ const ExplainerTokenizer = {
                 matchedAlt = dEntry.alternatives.find(alt => alt.domain === effectiveDomain);
             }
             const chosen = matchedAlt || dEntry;
+            const slashParts = String(chosen.name || base).split('/').map(p => p.trim()).filter(Boolean);
+            const cleanHeadName = (slashParts.length > 1 && !slashParts[0].includes(' ') && slashParts[1].includes(' '))
+                ? slashParts[1]
+                : (slashParts[0] || base);
             baseInfo = {
-                name: (chosen.name || base).split('/')[0].trim(),
+                name: cleanHeadName,
                 type: chosen.type || dEntry.type || 'variable',
                 unit: chosen.unit || dEntry.unit || 'dimensionless',
             };
@@ -1230,7 +1317,8 @@ const ExplainerTokenizer = {
             name: `${bName} ($${base}_{${sub}}$)`,
             type: baseInfo.type === 'operator' ? 'operator' : 'variable',
             unit: bUnit,
-            description: `Contextual ${bName.toLowerCase()} qualified by subscript ${sub}.`
+            description: `Contextual ${bName.toLowerCase()} qualified by subscript ${sub}.`,
+            isGenericCompoundEcho: true
         };
     },
 
@@ -1360,6 +1448,9 @@ const ExplainerTokenizer = {
         if (hasSymbol('\\hbar') && (hasSymbol('\\psi') || hasSymbol('\\Psi'))) {
             counts.quantum_mechanics += 5.0;
         }
+        if (/\\hat\{H\}/.test(latex) && /\\hat\{[pxH]\}/.test(latex)) {
+            counts.quantum_mechanics = (counts.quantum_mechanics || 0) + 6.0;
+        }
         if (hasSymbol('n') && hasSymbol('\\lambda')) {
             counts.optics += 3.0;
         }
@@ -1401,14 +1492,55 @@ const ExplainerTokenizer = {
                      .replace(/\\varsigma(?![a-zA-Z])/g, '\\sigma');
 
         const found = [];
+        const modifierMap = new Map();
         const seen = new Set();
         const seenNormalizedVars = new Set();
         const consumedSubtokens = new Set();
         const modGlossary = this.modifierGlossary || {};
         const physDict = this.physicsDictionary || {};
 
+        const cleanParentBase = (rawParent) => {
+            if (!rawParent) return '';
+            let p = rawParent.trim();
+            let prev = '';
+            while (prev !== p) {
+                prev = p;
+                p = p.replace(/\\(?:mathbf|mathsf|mathrm|text|textbf|textit|textrm|boldsymbol|vec|hat|bar|tilde|underline|overline)\{([^{}]*)\}/g, '$1');
+            }
+            p = p.replace(/[\^_](?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*]+)$/, '');
+            if (!p.startsWith('\\')) {
+                p = p.replace(/^[\{\(\[\s]+|[\}\)\]\s]+$/g, '');
+            }
+            return p.trim();
+        };
+
+        const addModifier = (symbol, pos = null, rawParent = '') => {
+            if (!symbol) return;
+            if (symbol !== '+' && symbol !== '-' && consumedSubtokens.has(symbol)) return;
+            const parentClean = cleanParentBase(rawParent);
+            let existing = modifierMap.get(symbol);
+            if (!existing) {
+                if (seen.has(symbol)) return;
+                seen.add(symbol);
+                existing = { symbol, type: 'modifier', positions: [], parents: [] };
+                modifierMap.set(symbol, existing);
+                found.push(existing);
+            }
+            if (pos && !existing.positions.includes(pos)) {
+                existing.positions.push(pos);
+            }
+            if (parentClean && !existing.parents.includes(parentClean)) {
+                existing.parents.push(parentClean);
+            }
+        };
+
         const addToken = (symbol, type, allowDistinctOfficial = false) => {
-            if (!symbol || seen.has(symbol)) return;
+            if (!symbol) return;
+            if (type === 'modifier') {
+                addModifier(symbol);
+                return;
+            }
+            if (seen.has(symbol)) return;
             const isVarLike = type !== 'modifier' && type !== 'integration_boundary' && type !== 'differential_operator';
             const normAlias = isVarLike ? this.normalizeTokenAlias(symbol) : '';
             if (!allowDistinctOfficial && isVarLike && normAlias && seenNormalizedVars.has(normAlias)) return;
@@ -1435,7 +1567,11 @@ const ExplainerTokenizer = {
         const matchedFunctionReplacements = [];
         if (officialVariables && typeof officialVariables === 'object') {
             let remainingOfficialLatex = latex;
-            const makeSingleCharCheckStr = (src) => src
+            const stripIndexScripts = (src) => src
+                .replace(/\\Gamma\^\{?[^{}\s_]+\}?_\{?[^{}\s]+\}?/g, ' ')
+                .replace(/([_^])\{[^{}]*\}/g, ' ')
+                .replace(/([_^])(\\[a-zA-Z]+|[a-zA-Z0-9])/g, ' ');
+            const makeSingleCharCheckStr = (src) => stripIndexScripts(src)
                 .replace(/\\(?:text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
                 .replace(/\\(?:mathrm|mathsf)\{[a-zA-Z\s\-\.]{2,}\}/g, ' ')
                 .replace(/\b(?:True|False|Outcome|Area|Vol|Max|Min|Ret|Adv|GHZ)\b/g, ' ')
@@ -1467,7 +1603,10 @@ const ExplainerTokenizer = {
                         present = makeSingleCharCheckStr(remainingOfficialLatex).includes(key);
                     } else if (/^\\[a-zA-Z]+$/.test(key)) {
                         const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                        present = new RegExp(escaped + '(?![a-zA-Z])').test(remainingOfficialLatex);
+                        const offObjCheck = officialVariables[key];
+                        const looksLikeIndexDef = offObjCheck && typeof offObjCheck === 'object' && (offObjCheck.type === 'modifier' || /\bIndex\b/i.test(offObjCheck.name || ''));
+                        const targetStr = looksLikeIndexDef ? remainingOfficialLatex : stripIndexScripts(remainingOfficialLatex);
+                        present = new RegExp(escaped + '(?![a-zA-Z])').test(targetStr);
                     } else {
                         const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
                         present = new RegExp(escaped).test(remainingOfficialLatex);
@@ -1476,7 +1615,14 @@ const ExplainerTokenizer = {
 
                 if (present) {
                     const offObj = officialVariables[key];
-                    const type = (offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || (key.startsWith('\\hat') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\mathbf{') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\boldsymbol{')) || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable');
+                    const isPureIndexEntry = /^(?:[a-zA-Z]|\\[a-zA-Z]+)$/.test(key)
+                        && offObj
+                        && typeof offObj === 'object'
+                        && /\b(?:Spacetime|Tensor|Lorentz|Summation|Coordinate)\b.*\bIndex\b/i.test(offObj.name || '')
+                        && !new RegExp((key.startsWith('\\') ? key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '(?![a-zA-Z])' : '\\b' + key + '\\b')).test(stripIndexScripts(remainingOfficialLatex));
+                    const type = isPureIndexEntry
+                        ? 'modifier'
+                        : ((offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || (key.startsWith('\\hat') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\mathbf{') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\boldsymbol{')) || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable'));
                     const normKeyAlias = this.normalizeTokenAlias(key);
                     const hasCoexistingOfficial = Boolean(normKeyAlias && normKeyAlias !== key && officialVariables[normKeyAlias])
                         || Boolean(Object.keys(officialVariables).some(k => k !== key && this.normalizeTokenAlias(k) === key));
@@ -1485,6 +1631,9 @@ const ExplainerTokenizer = {
                         const globalFnRegex = new RegExp(matchedFnRegex.source, 'g');
                         remainingOfficialLatex = remainingOfficialLatex.replace(globalFnRegex, ` (${matchedFnArgs}) `);
                         matchedFunctionReplacements.push({ regex: globalFnRegex, args: matchedFnArgs });
+                    } else if (key.length > 1 && /[\^_]/.test(key) && !key.startsWith('\\partial') && !key.startsWith('\\nabla')) {
+                        const escComp = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                        remainingOfficialLatex = remainingOfficialLatex.replace(new RegExp(escComp, 'g'), ' ');
                     }
                     if (/\\(?:text|mathrm|mathsf|textbf|textrm)\{/.test(key)) {
                         matchedCompoundTextKeys.push(key);
@@ -1505,38 +1654,79 @@ const ExplainerTokenizer = {
             });
         }
 
-        // Extract subscripts as modifiers from original raw latex
-        const subscriptModRegex = /_\{([^\}]+)\}|_([a-zA-Z\\]+)/g;
-        let subModMatch;
-        while ((subModMatch = subscriptModRegex.exec(latex)) !== null) {
-            let content = subModMatch[1] || subModMatch[2];
-            content = content.replace(/\\(text|mathrm|mathsf|mathrm)\{([^\}]+)\}/g, '$2').trim();
-            if ((/^[a-zA-Z]{2,}$/.test(content) || modGlossary[content]) && !consumedSubtokens.has(content)) {
-                addToken(content, 'modifier');
+        // Pre-scrub standalone prose annotations, nested text subscripts/superscripts vs prose words, integral/limit bounds,
+        // summation upper bounds, leading isotope pre-scripts, and indivisible atomic constants before scanning modifiers
+        const modScanLatex = latex
+            .replace(/(?:\\quad|\\qquad|\s+)*\(\s*\\(?:text|mathrm)\{[^{}]*\}[^()]*\)/g, ' ')
+            .replace(/([_^])\{\s*\\(?:text|mathrm|mathsf)\{\s*([A-Za-z0-9]+)\s*\}\s*\}/g, '$1{$2}')
+            .replace(/\\(?:text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
+            .replace(/\\(?:int|oint|iint|iiint|lim)(?:\s*\\limits)?(?:\s*[_^](?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-]+)){1,2}/g, ' ')
+            .replace(/(\\(?:sum|prod))(?:\s*\\limits)?\s*_\{\s*([a-zA-Z\\]+)\s*=[^}]*\}(?:\s*\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-]+))?/g, '$1_{$2}')
+            .replace(/(\\(?:sum|prod))(?:\s*\\limits)?(\s*_(?:\{[^{}]*\}|[a-zA-Z\\]+))\s*\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-]+)/g, '$1$2')
+            .replace(/(?:^|[\s(+\-=<>]|\\to|\\rightarrow)\{\}?(?:[_^](?:\{[^{}]*\}|[0-9A-Za-z]+)){1,2}(?=\s*(?:\\mathrm\{|\\text\{)?[A-Z])/g, ' ')
+            .replace(/(?:\\(?:varepsilon|epsilon|mu)_(?:0|\{0\})(?![a-zA-Z])|(?<![\\a-zA-Z])n?k_(?:B(?![a-z])|\{B\})|\bN_(?:A|\{A\})(?![a-zA-Z])|\ba_(?:0|\{0\})(?![a-zA-Z])|\bR_(?:\\infty|\{\\infty\}))/g, ' ');
+
+        // Extract multi-symbol summation/product subscripts (\sum_{i, I}, \sum_{i \neq j}, \sum_{\langle i, j \rangle}) before single-token scan
+        const multiSumRegex = /(\\(?:sum|prod))(?:\s*\\limits)?\s*_\{([^{}]+)\}/g;
+        let mSum;
+        while ((mSum = multiSumRegex.exec(modScanLatex)) !== null) {
+            const sumOp = mSum[1];
+            const rawSumSub = mSum[2]
+                .replace(/\\(?:neq|ne|lt|gt|le|ge|leq|geq|sim|approx|in|notin|langle|rangle|subset)\b/g, ',')
+                .replace(/[<>]/g, ',');
+            if (rawSumSub.includes(',')) {
+                for (const part of rawSumSub.split(',')) {
+                    const idxTok = part.replace(/=.*$/, '').trim();
+                    if (/^(?:[ijklnmpqrsIJK]|\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|tau|ell))$/.test(idxTok)) {
+                        addModifier(idxTok, 'sub', sumOp);
+                    }
+                }
             }
         }
 
-        // Extract superscripts as modifiers from original raw latex (whitelist word superscripts so exponents like e^{Ht} are never misclassified as modifiers)
+        // Extract subscripts as modifiers with structural parent provenance (unbraced _ takes exactly one TeX token so k_BT -> _B, E_nt -> _n, C_vT -> _v)
+        const subscriptModRegex = /(?:(\\(?:mathbf|boldsymbol|vec|hat|bar|tilde|dot|ddot|mathcal|mathbb)\{[^{}]+\}(?:\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*]+))?|\\[a-zA-Z]+(?:\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*]+))?|[a-zA-Z0-9\}\)](?:\^(?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*]+))?)\s*)?(?:_\{([^\}]+)\}|_(\\[a-zA-Z]+|[a-zA-Z0-9]))/g;
+        let subModMatch;
+        while ((subModMatch = subscriptModRegex.exec(modScanLatex)) !== null) {
+            const rawParent = subModMatch[1] || '';
+            let content = subModMatch[2] || subModMatch[3];
+            content = content.replace(/\\(text|mathrm|mathsf)\{([^\}]+)\}/g, '$2').trim();
+            if ((/^[a-zA-Z]{2,}$/.test(content) || modGlossary[content] || (content === 'I' && cleanParentBase(rawParent) === 'R')) && !consumedSubtokens.has(content)) {
+                addModifier(content, 'sub', rawParent);
+            }
+        }
+
+        // Extract superscripts as modifiers (restricting single letters to genuine postfix ops & contravariant indices so exponents like x^n stay variables)
         const SUPERSCRIPT_WORD_MODIFIERS = new Set([
             'int', 'ext', 'ret', 'adv', 'eff', 'tot', 'total', 'cl', 'eq', 'min', 'max',
             'obs', 'emit', 'rad', 'ad', 'crit', 'rel', 'in', 'out', 'sys', 'surr', 'avg', 'rms', 'CM', 'cm'
         ]);
-        const superscriptModRegex = /\^\{([^\}]+)\}|\^([a-zA-Z0-9+\-\*\\/]+|\*|\+|0|\-|\\dagger|\\circ|\\prime)/g;
+        const superscriptModRegex = /(?:(\\(?:mathbf|boldsymbol|vec|hat|bar|tilde|dot|ddot|mathcal|mathbb)\{[^{}]+\}(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|\\[a-zA-Z]+(?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?|[a-zA-Z0-9\}\)](?:_(?:\{[^{}]*\}|[a-zA-Z0-9\\]+))?)\s*)?(?:\^\{([^\}]+)\}|\^([a-zA-Z0-9+\-\*\\/]+|\*|\+|0|\-|\\dagger|\\circ|\\prime))/g;
         let superModMatch;
-        while ((superModMatch = superscriptModRegex.exec(latex)) !== null) {
-            let content = superModMatch[1] || superModMatch[2];
+        while ((superModMatch = superscriptModRegex.exec(modScanLatex)) !== null) {
+            const baseCtx = (superModMatch[1] || '').trim();
+            const cleanBase = cleanParentBase(baseCtx);
+            if (cleanBase === 'e') continue;
+            let content = superModMatch[2] || superModMatch[3];
             content = content.trim().replace(/^\\(?:text|mathrm|mathsf)\{([^{}]+)\}$/, '$1').trim();
-            const isStandardModifier = modGlossary[content] || 
-                                       content === '\'' || 
-                                       content === '\\prime' ||
-                                       /^(T|\top|\dagger|\circ|\*|\ast|\+|-|0)$/.test(content) ||
-                                       SUPERSCRIPT_WORD_MODIFIERS.has(content);
-            if (isStandardModifier) {
-                addToken(content, 'modifier');
+            const isPostfixOpOrMarker =
+                content === '\'' ||
+                content === '\\prime' ||
+                /^(T|\top|\dagger|\circ|\*|\ast|\+|-|0|\(0\)|\(1\)|\(2\))$/.test(content) ||
+                SUPERSCRIPT_WORD_MODIFIERS.has(content);
+            const isContravariantIndex =
+                content === 'i' ||
+                content === 'j' ||
+                (content === 'k' && !baseCtx.endsWith(')') && cleanBase !== 'M') ||
+                (/^(?:a|b|c|d|m|A|B|C)$/.test(content) && (/_/.test(baseCtx) || /^(?:Y|\\psi|\\nu|q|d|u|e|T|\\lambda|\\tau|\\sigma|\\gamma|F|A|g|\\eta|R|\\Gamma)$/.test(cleanBase))) ||
+                /^\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)$/.test(content) ||
+                /^(?:ij|ji|jk|kl|ik|mn|nm|ab|abc|ijk)$/.test(content);
+            if (isPostfixOpOrMarker || isContravariantIndex) {
+                addModifier(content, 'sup', baseCtx);
             } else if (/\\(dagger|circ|prime)\b/.test(content)) {
                 const cmdMatch = content.match(/\\(dagger|circ|prime)/);
                 if (cmdMatch) {
-                    addToken('\\' + cmdMatch[1], 'modifier');
+                    addModifier('\\' + cmdMatch[1], 'sup', baseCtx);
                 }
             }
         }
@@ -1550,7 +1740,7 @@ const ExplainerTokenizer = {
             text = text.replace(new RegExp(esc, 'g'), ' ');
         }
 
-        const constantSubscriptRegex = /(?:\\(epsilon|mu)_(?:0|\{0\})|\b(k)_(?:B|\{B\})|\b(m)_(?:e|\{e\}|p|\{p\}|n|\{n\})|\b(a)_(?:0|\{0\})|\b(N)_(?:A|\{A\})|\b(R)_(?:\\infty|\{\\infty\})|\b(r)_(?:s|\{s\}))(?![a-zA-Z])/g;
+        const constantSubscriptRegex = /(?:\\(epsilon|mu)_(?:0|\{0\})(?![a-zA-Z])|(?<![\\a-zA-Z])(k)_(?:B(?![a-z])|\{B\})|\b(m)_(?:e|\{e\}|p|\{p\}|n|\{n\})(?![a-zA-Z])|\b(a)_(?:0|\{0\})(?![a-zA-Z])|\b(N)_(?:A|\{A\})(?![a-zA-Z])|\b(R)_(?:\\infty|\{\\infty\})|\b(r)_(?:s|\{s\})(?![a-zA-Z]))/g;
         let constMatch;
         while ((constMatch = constantSubscriptRegex.exec(text)) !== null) {
             const fullMatch = constMatch[0];
@@ -1562,10 +1752,19 @@ const ExplainerTokenizer = {
         }
 
         // Extract canonical relativistic & field-theory indexed tensors BEFORE generic subscript stripping
-        const tensorRegex = /\\Gamma\^\{?\\[a-zA-Z]+\}?_\{[^}]+\}|\\gamma\^\{?\\(?:mu|nu|alpha|beta)\}?\b|(?:\\eta|\b(?:G|R|g|T|F))(_|\^)\{\s*\\(?:mu|nu|alpha|beta|rho|sigma)\s*\\(?:mu|nu|alpha|beta|rho|sigma)\s*\}/g;
+        const tensorRegex = /\\Gamma\^\{?\\[a-zA-Z]+\}?_\{[^}]+\}|\\gamma\^\{?\\(?:mu|nu|alpha|beta)\}?\b|(?:\\eta|\b(?:G|R|g|T|F))(_|\^)\{\s*\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)\s*\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)\s*\}/g;
         const tensorMatches = [...text.matchAll(tensorRegex)];
         for (const tMatch of tensorMatches) {
             const rawTensor = tMatch[0];
+            const tensorHead = rawTensor.startsWith('\\Gamma') ? '\\Gamma' : (rawTensor.startsWith('\\gamma') ? '\\gamma' : (rawTensor.startsWith('\\eta') ? '\\eta' : rawTensor[0]));
+            const supPart = rawTensor.match(/\^(\{[^{}]+\}|\\[a-zA-Z]+)/);
+            if (supPart) {
+                (supPart[1].match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || []).forEach(g => addModifier(g, 'sup', tensorHead));
+            }
+            const subPart = rawTensor.match(/_(\{[^{}]+\}|\\[a-zA-Z]+)/);
+            if (subPart) {
+                (subPart[1].match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || []).forEach(g => addModifier(g, 'sub', tensorHead));
+            }
             let canonicalTensor = rawTensor.replace(/\s+/g, '');
             if (canonicalTensor.startsWith('\\Gamma^')) {
                 canonicalTensor = '\\Gamma^\\lambda_{\\mu\\nu}';
@@ -1573,12 +1772,21 @@ const ExplainerTokenizer = {
                 canonicalTensor = '\\gamma^\\mu';
             } else {
                 canonicalTensor = canonicalTensor
-                    .replace(/([_^])\{\\(?:alpha|beta|mu|nu|rho|sigma)\\(?:alpha|beta|mu|nu|rho|sigma)\}/, '$1{\\mu\\nu}');
+                    .replace(/([_^])\{\\(?:alpha|beta|gamma|delta|mu|nu|rho|sigma|lambda|kappa|tau)\\(?:alpha|beta|gamma|delta|mu|nu|rho|sigma|lambda|kappa|tau)\}/, '$1{\\mu\\nu}');
             }
             addToken(canonicalTensor, canonicalTensor === '\\gamma^\\mu' ? 'operator' : 'variable');
             const escaped = rawTensor.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
+
+        // Handle paired single-letter uppercase integral endpoints (e.g. \int_A^B \mathbf{E}\cdot d\mathbf{l}) so B is not misread as Magnetic Field
+        const pairedEndpointIntRegex = /\\(int|oint|iint|iiint)(?:\s*\\limits)?\s*_\{?([A-Z])\}?\s*\^\{?([A-Z])\}?(?![a-zA-Z])/g;
+        let pairedMatch;
+        while ((pairedMatch = pairedEndpointIntRegex.exec(text)) !== null) {
+            addToken(pairedMatch[2], 'integration_boundary');
+            addToken(pairedMatch[3], 'integration_boundary');
+        }
+        text = text.replace(pairedEndpointIntRegex, '\\$1 ');
 
         const integralBoundaryRegex = /\\(int|oint|iint|iiint)_\{?([a-zA-Z0-9]+)\}?/g;
         let boundaryMatch;
@@ -1630,6 +1838,19 @@ const ExplainerTokenizer = {
             text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
 
+        // Preserve canonical physics subscript qualifiers written inside \text{...} / \mathrm{...} (e.g. L_{\text{Edd}}, M_{\text{BH}})
+        // while leaving arbitrary prose words like S_{\mathrm{future}} or P_{\text{Outcome}} to be stripped below
+        const CANONICAL_SUBSCRIPT_TEXT_TAGS = new Set([
+            'Edd', 'BH', 'Ch', 'Pl', 'eff', 'ext', 'int', 'net', 'tot', 'total', 'max', 'min',
+            'init', 'initial', 'final', 'fin', 'obs', 'emit', 'ret', 'adv', 'rad', 'ad', 'crit',
+            'rec', 'rel', 'enc', 'eq', 'CM', 'cm', 'cl', 'sph', 'QCD', 'QED', 'EW', 'GUT', 'SM',
+            'CP', 'kin', 'pot', 'th', 'rms', 'avg', 'esc', 'orb', 'rot', 'vib', 'deg', 'free',
+            'bound', 'pec', 'fict', 'cf', 'cor', 'QM', 'NR', 'UR', 'recoil', 'hot', 'cold'
+        ]);
+        text = text.replace(/_\{\s*\\(?:text|mathrm|mathsf)\{\s*([A-Za-z0-9]+)\s*\}\s*\}/g, (m, tag) => {
+            return (CANONICAL_SUBSCRIPT_TEXT_TAGS.has(tag) || Boolean(modGlossary[tag])) ? `_{${tag}}` : m;
+        });
+
         // Strip standalone prose \text{...} / \operatorname{...} and 3+-letter \mathrm{...} words before unwrapping style wrappers
         // so English annotations like \text{constant} or \text{if } are never shredded into single-letter physics variables
         text = text.replace(/\\(text|textbf|textit|textrm|operatorname)\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ');
@@ -1673,10 +1894,12 @@ const ExplainerTokenizer = {
             const derivType = fullMatch.startsWith('\\partial')
                 ? 'spacetime_derivative'
                 : (fullMatch.startsWith('\\nabla') ? 'covariant_derivative' : 'operator');
+            const derivHead = fullMatch.startsWith('\\partial') ? '\\partial' : (fullMatch.startsWith('\\nabla') ? '\\nabla' : 'D');
+            const derivPos = fullMatch.includes('^') ? 'sup' : 'sub';
             addToken(fullMatch.startsWith('D') ? 'D_\\mu' : fullMatch.replace(/[\{\}]/g, ''), derivType);
             const idxVar = spaceMatch[1] || spaceMatch[2] || spaceMatch[3] || spaceMatch[4];
             if (idxVar && idxVar.startsWith('\\')) {
-                addToken(idxVar, 'modifier');
+                addModifier(idxVar, derivPos, derivHead);
             }
         }
         text = text.replace(spacetimeDerivRegex, ' ');
@@ -1748,8 +1971,8 @@ const ExplainerTokenizer = {
             text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
 
-        // Infinitesimal differentials: dx, d^3 r, d^4 x, dx^\mu, d\tau, d\Omega, dt', dq_i, d\tau_\nu, d\mu_i
-        const differentialRegex = /\bd(?:\^(?:\{[0-9a-zA-Z]+\}|[0-9a-zA-Z])\s*|\s*)((?:\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?)(?:\^(?:\{\\[a-zA-Z]+\}|\\[a-zA-Z]+|[0-9]+)|'+)?/g;
+        // Infinitesimal differentials: dx, d^3 r, d^4 x, dx^\mu, dx^i, d\tau, d\Omega, dt', dq_i, d\tau_\nu, d\mu_i
+        const differentialRegex = /\bd(?:\^(?:\{[0-9a-zA-Z]+\}|[0-9a-zA-Z])\s*|\s*)((?:\\[a-zA-Z]+|[a-zA-Z])(?![a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?)(?:\^(?:\{\\[a-zA-Z]+\}|\\[a-zA-Z]+|\{[ijklmabc]\}|[ijklmabc]|[0-9]+)|'+)?/g;
         const diffMatches = [...text.matchAll(differentialRegex)];
         for (const diffMatch of diffMatches) {
             const fullMatch = diffMatch[0];
@@ -1780,7 +2003,10 @@ const ExplainerTokenizer = {
                 const normSym = this.normalizeTokenAlias(sym);
                 if (normSym && normSym !== sym) candidatesToStrip.push(normSym);
                 for (const cand of candidatesToStrip) {
-                    if (this.latexContainsSymbol(text, cand)) {
+                    const textNoScripts = /^(?:[a-zA-Z]|\\[a-zA-Z]+)$/.test(cand)
+                        ? text.replace(/([_^])\{[^{}]*\}/g, ' ').replace(/([_^])(\\[a-zA-Z]+|[a-zA-Z0-9])/g, ' ')
+                        : text;
+                    if (this.latexContainsSymbol(textNoScripts, cand)) {
                         if (cand === sym) {
                             const isOperator = physDict[sym] && physDict[sym].type === 'operator';
                             addToken(sym, isOperator ? 'operator' : 'variable');
@@ -1800,22 +2026,27 @@ const ExplainerTokenizer = {
             }
         }
 
-        // Strip contravariant Lorentz / gauge / tensor indices (e.g. R^\mu_{\nu\rho\sigma}, R^{\alpha\beta\gamma\delta}, A^a_\mu, f^{abc})
-        text = text.replace(/(?<!\be)\^\{([^{}]+)\}/g, (match, content) => {
+        // Strip contravariant Lorentz / gauge / tensor indices (e.g. R^\mu_{\nu\rho\sigma}, R^{\alpha\beta\gamma\delta}, A^a_\mu, f^{abc}, q^i),
+        // skipping complex phase exponentials like e^{i\delta} or E_{0y}e^{i\delta}
+        text = text.replace(/(\\[a-zA-Z]+|[a-zA-Z0-9])?\s*(?<!\be)\^\{([^{}]+)\}/g, (match, baseBefore, content) => {
+            if ((baseBefore === 'e' && /[+\-\s]*i\b/.test(content)) || /^\s*[+\-]?\s*i\s*\\/.test(content)) {
+                return match;
+            }
             const greekMatches = content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || [];
             if (greekMatches.length > 0) {
-                greekMatches.forEach(g => addToken(g, 'modifier'));
-                return ' ';
+                greekMatches.forEach(g => addModifier(g, 'sup', baseBefore || ''));
+                return (baseBefore || '') + ' ';
             }
             if (/^[a-e,\s\\mu\\nu\\alpha\\beta\\rho\\sigma]{2,}$/.test(content.trim())) {
-                return ' ';
+                return (baseBefore || '') + ' ';
             }
             return match;
         });
-        text = text.replace(/(?<!\be)\^(\\(?:mu|nu|alpha|beta|rho|sigma|lambda|kappa))(?![a-zA-Z])/g, (match, g) => {
-            addToken(g, 'modifier');
-            return ' ';
+        text = text.replace(/(\\[a-zA-Z]+|[a-zA-Z0-9])?\s*(?<!\be)\^(\\(?:mu|nu|alpha|beta|rho|sigma|lambda|kappa))(?![a-zA-Z])/g, (match, baseBefore, g) => {
+            addModifier(g, 'sup', baseBefore || '');
+            return (baseBefore || '') + ' ';
         });
+        text = text.replace(/(?<!\be)\^(?:\{[ij]\}|[ij])(?![a-zA-Z])/g, ' ');
         text = text.replace(/([A-Za-z])\^([a-e])(?=_(?:\{[^{}]+\}|\\[a-zA-Z]+|[a-zA-Z0-9]))/g, '$1');
 
         // Extract subscripted variables (v_F, m_D, p_F, \ell_P, V_{ud}, B_2) BEFORE stripping remaining subscripts
@@ -1841,10 +2072,10 @@ const ExplainerTokenizer = {
         }
 
         // Strip any remaining subscripts on operators/brackets, keeping only Greek tensor indices as modifiers
-        text = text.replace(/_\{([^\}]+)\}/g, (match, content) => {
+        text = text.replace(/(\\[a-zA-Z]+|[a-zA-Z0-9])?\s*_\{([^\}]+)\}/g, (match, baseBefore, content) => {
             const greekMatches = content.match(/\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)/g) || [];
-            greekMatches.forEach(g => addToken(g, 'modifier'));
-            return ' ';
+            greekMatches.forEach(g => addModifier(g, 'sub', baseBefore || ''));
+            return (baseBefore || '') + ' ';
         });
         text = text.replace(/_([a-zA-Z0-9])/g, ' ');
 
@@ -2453,6 +2684,554 @@ const ExplainerTokenizer = {
         }
 
         return { title, intro, summary, scenarios };
+    },
+
+    /**
+     * Deterministically resolves subscript, superscript, and tensor-index modifiers using
+     * structural provenance (positions: ['sub'|'sup'], parents: [...]), equation context, and domain.
+     */
+    resolveContextualModifier(tok, latex = '', effectiveDomain = 'classical_mechanics') {
+        if (!tok || !tok.symbol) return null;
+        const sym = tok.symbol;
+        const positions = Array.isArray(tok.positions) ? tok.positions : [];
+        const rawParents = Array.isArray(tok.parents) ? tok.parents : [];
+        const parents = rawParents.map(raw => {
+            if (!raw) return '';
+            let s = raw.trim();
+            s = s.replace(/[\^_](?:\{[^{}]*\}|\\[a-zA-Z]+|[a-zA-Z0-9+\-\*]+)$/, '');
+            s = s.replace(/^\\(?:mathbf|boldsymbol|vec|hat|bar|tilde)\{([^{}]+)\}?$/, '$1');
+            s = s.replace(/^\\(mathcal|mathbb|dot|ddot)\{([^{}]+)\}?$/, '\\$1{$2}');
+            return s.trim();
+        }).filter(Boolean);
+
+        const hasSub = positions.includes('sub');
+        const hasSup = positions.includes('sup');
+        const isSupOnly = hasSup && !hasSub;
+        const isSubOnly = hasSub && !hasSup;
+        const escSym = sym.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const hasSumOrProd =
+            parents.includes('\\sum') ||
+            parents.includes('\\prod') ||
+            (/\\(?:sum|prod)\s*_/.test(latex) && new RegExp(`\\\\(?:sum|prod)(?:\\s*\\\\limits)?\\s*_\\{?[^}^=]*${escSym}(?![a-zA-Z])`).test(latex));
+
+        const mk = (name, description) => ({
+            name,
+            type: 'modifier',
+            description,
+            unit: 'modifier',
+            source: 'contextual_modifier'
+        });
+
+        // 1. Strict Subscript vs. Superscript Partition for 'T' / '\top'
+        if (sym === '\\top') {
+            return mk('Matrix Transpose', 'Denotes the transpose operation exchanging rows and columns of a matrix, vector, or spinor.');
+        }
+        if (sym === 'T') {
+            if (isSupOnly) {
+                return mk('Matrix Transpose', 'Denotes the transpose operation on a matrix, vector, or multi-component spinor.');
+            }
+            if (parents.includes('\\nabla')) {
+                return mk('Thermal Gradient Subscript', 'Denotes the actual logarithmic temperature gradient ∇_T = (d ln T / d ln P) in radiative/convective transport.');
+            }
+            if (parents.includes('\\partial') && /\\partial_X|\\partial_Y/.test(latex)) {
+                return mk('Slow-Time Envelope Scale', 'Denotes differentiation with respect to the slow macroscopic time modulation variable T.');
+            }
+            if (parents.some(p => ['p', 'E', 'k', 'q', 'P'].includes(p)) || /miss|vis/i.test(latex)) {
+                return mk('Transverse Component', 'Component projected perpendicular to the collider beam axis or propagation direction (e.g., p_T, E_T).');
+            }
+            if (parents.includes('\\sigma')) {
+                return mk('Thomson Scattering Label', 'Identifies the classical low-energy Thomson electromagnetic scattering cross-section σ_T.');
+            }
+            if (parents.includes('D') && effectiveDomain === 'fluid_dynamics') {
+                return mk('Transverse Diffusion Label', 'Identifies diffusion or transport perpendicular to the local alignment or flow direction.');
+            }
+            return mk('Isothermal (Constant Temperature)', 'Indicates a thermodynamic derivative or response coefficient evaluated at constant temperature T.');
+        }
+
+        // 2. Postfix Superscript Operators (*, \ast, \dagger, \circ, ', \prime)
+        if (sym === '*' || sym === '\\ast') {
+            if (parents.includes('m') && !parents.includes('\\psi') && !parents.includes('\\phi') && effectiveDomain === 'condensed_matter') {
+                return mk('Effective Mass Marker', 'Denotes band-structure renormalization of carrier inertia (effective mass m*) inside a crystal.');
+            }
+            return mk('Complex Conjugate', 'Denotes complex conjugation reversing the sign of the imaginary part (i → -i).');
+        }
+        if (sym === '\\dagger') {
+            return mk('Hermitian Adjoint', 'Denotes the conjugate transpose (Hermitian adjoint) operator or creation ladder operator.');
+        }
+        if (sym === '\\circ') {
+            return mk('Standard Reference State', 'Plimsoll superscript denoting evaluation at standard thermodynamic reference conditions (e.g., 1 bar).');
+        }
+        if (sym === '\'' || sym === '\\prime') {
+            if (parents.includes('g') && /B_\mu|W_\mu|Y/.test(latex)) {
+                return mk('Hypercharge Coupling Label', 'Distinguishes the U(1)_Y weak hypercharge gauge coupling g′ from the SU(2)_L coupling g.');
+            }
+            return mk('Primed Reference Frame', 'Denotes coordinates, states, or post-transition quantities evaluated in a transformed or primed frame.');
+        }
+
+        // 3. '0' Disambiguation (Temporal 4-Vector Component vs. Neutral Particle vs. Zeroth-Order vs. Baseline Reference)
+        if (sym === '0') {
+            if (/\\omega_3\^0/.test(latex)) {
+                return mk('Lane–Emden Zero-Boundary Constant', 'Identifies the canonical n = 3 Lane–Emden polytropic derivative invariant ω₃⁰ ≈ 2.01824.');
+            }
+            if (/\(a\^\\dagger\)\^0/.test(latex)) {
+                return mk('Zeroth Operator Power', 'Zero exponent mapping an operator to the identity operator (Â⁰ = Î).');
+            }
+            if (isSubOnly) {
+                if (/\\oplus/.test(latex) && /_\{1\/6\}|_\{-2\/3\}/.test(latex)) {
+                    return mk('Zero Weak Hypercharge', 'Denotes vanishing U(1)_Y weak hypercharge quantum number (Y = 0) for a singlet representation.');
+                }
+                return mk('Initial or Ground-State Reference', 'Denotes baseline evaluation at initial time, rest configuration, vacuum, or ground state.');
+            }
+            const isNeutralParticle =
+                parents.some(p => ['\\pi', 'Z', 'D', 'n'].includes(p)) ||
+                (parents.includes('K') && /\\to|\\rightarrow|\\bar\{K\}|K_L|K_S|\|K\^0/.test(latex) && effectiveDomain !== 'relativity');
+            if (isNeutralParticle) {
+                return mk('Electrically Neutral State', 'Indicates zero net electric charge (Q = 0) on the hadron or gauge boson.');
+            }
+            if (parents.some(p => ['H', '\\mathcal{L}', 'G', 'S'].includes(p)) && !/d\^3x|d\^4x|\\eta_\{00\}/.test(latex)) {
+                return mk('Unperturbed Zeroth-Order Term', 'Denotes the baseline non-interacting (zeroth-order) operator prior to perturbation corrections.');
+            }
+            return mk('Temporal Four-Vector Component', 'Zeroth contravariant spacetime index (μ = 0) representing the timelike component (e.g., x⁰ = ct, P⁰ = E/c, J⁰ = cρ).');
+        }
+
+        // 4. '+' and '-' Disambiguation (Causal Cones, Parity, One-Sided Limits, Bell States, Horizons/Ladders, Electric Charge)
+        if (sym === '+' || sym === '-') {
+            const isPlus = sym === '+';
+            if (isSubOnly) {
+                if (parents.includes('r')) {
+                    return mk(
+                        isPlus ? 'Outer Event Horizon' : 'Inner Cauchy Horizon',
+                        isPlus ? 'Identifies the outer black hole event horizon radius r_+.' : 'Identifies the inner Kerr / Reissner–Nordström Cauchy horizon radius r_-.'
+                    );
+                }
+                return mk(
+                    isPlus ? 'Raising Ladder Label' : 'Lowering Ladder Label',
+                    isPlus ? 'Identifies a spin, angular-momentum, or helicity raising operator.' : 'Identifies a spin, angular-momentum, or helicity lowering operator.'
+                );
+            }
+            if (parents.some(p => ['I', 'J', '\\dot{J}'].includes(p)) || /\\(?:prec|ll)\b|J\^\+\(|I\^\+\(|J\^-\(|I\^-\(/.test(latex)) {
+                return mk(
+                    isPlus ? 'Causal Future Cone' : 'Causal Past Cone',
+                    isPlus
+                        ? 'Denotes the chronological (I⁺) or causal (J⁺) future domain of influence of a spacetime event.'
+                        : 'Denotes the chronological (I⁻) or causal (J⁻) past domain of dependence of a spacetime event.'
+                );
+            }
+            if (/J\^\{?P/.test(latex)) {
+                return mk(
+                    isPlus ? 'Even Intrinsic Parity' : 'Odd Intrinsic Parity',
+                    isPlus ? 'Indicates positive spatial inversion parity eigenvalue (P = +1).' : 'Indicates negative spatial inversion parity eigenvalue (P = -1).'
+                );
+            }
+            const isNumericOneSided = /\b[01]\^\s*\{?[+\-]\}?/.test(latex);
+            const limitArrowMatch = latex.match(/([A-Za-z\\]+)\s*\\(?:to|rightarrow)\s*([A-Za-z0-9\\]+)(?:_(?:\{[^{}]+\}|[A-Za-z0-9\\]+))?\^\s*\{?[+\-]\}?/);
+            const isMatchedVarLimit = Boolean(
+                limitArrowMatch &&
+                !['\\pi', '\\mu', '\\tau', 'e', 'W'].includes(limitArrowMatch[2]) &&
+                (limitArrowMatch[1] === limitArrowMatch[2] || /^[01]$/.test(limitArrowMatch[2]))
+            );
+            if (isNumericOneSided || isMatchedVarLimit) {
+                return mk(
+                    isPlus ? 'Upper One-Sided Limit' : 'Lower One-Sided Limit',
+                    isPlus ? 'Indicates asymptotic approach from above (positive side, ε → 0⁺).' : 'Indicates asymptotic approach from below (negative side, ε → 0⁻).'
+                );
+            }
+            if (parents.some(p => ['\\Phi', '\\Psi'].includes(p)) || /\|\s*\\(?:Psi|Phi)\^[+\-]/.test(latex)) {
+                return mk(
+                    isPlus ? 'Symmetric Bell State' : 'Antisymmetric Bell State',
+                    isPlus ? 'Selects the even-relative-phase maximally entangled Bell basis state.' : 'Selects the odd-relative-phase singlet/entangled Bell basis state.'
+                );
+            }
+            return mk(
+                isPlus ? 'Positive Electric Charge' : 'Negative Electric Charge',
+                isPlus ? 'Denotes positive elementary electric charge (+e) carried by a particle or ion.' : 'Denotes negative elementary electric charge (-e) carried by a particle or ion.'
+            );
+        }
+
+        // 5. 'B' Disambiguation
+        if (sym === 'B') {
+            if (
+                /_A(?![a-zA-Z])|_\{A\}|\^A(?![a-zA-Z])|\^\{A\}|_\{AB\}|\(A,\s*B\)|\[A,\s*B\]/.test(latex) ||
+                /(?:\\text|\\mathrm|\\operatorname)?\{?Tr\}?\s*_\{?B\}?/.test(latex) ||
+                parents.includes('\\mathcal{H}')
+            ) {
+                return mk('Subsystem or Endpoint B', 'Labels component subsystem B in a quantum Hilbert space or terminal endpoint B paired with A.');
+            }
+            if (parents.some(p => ['J', 'j', 'Y', 'n', '\\rho', 'Q'].includes(p)) || /\\bar\{B\}|J\^\\mu_B|j\^\\mu_B|J\^0_B|Baryon|baryon/.test(latex)) {
+                return mk('Baryon Number Label', 'Identifies conserved or anomalous baryon-number density, current (J_B^μ), or abundance ratio (Y_B).');
+            }
+            if (parents.some(p => ['U', '\\Phi', '\\theta', '\\mu', '\\omega'].includes(p)) || /d\\Phi_B|\\Phi_B/.test(latex)) {
+                return mk('Magnetic Field Label', 'Associates magnetic energy density (U_B), flux (Φ_B), Bohr magneton, or cyclotron frequency with B.');
+            }
+            if ((effectiveDomain === 'astrophysics' && /m_B|M_B|A_B/.test(latex)) || (/m_B|M_B/.test(latex) && /\\log_\{?10\}?|d_L|Mpc|\bpc\b|-\s*19\./.test(latex))) {
+                return mk('Photometric B-Band Filter', 'Denotes apparent or absolute astronomical magnitude measured in the blue (B) optical passband.');
+            }
+            if (parents.includes('m') && /m_f/.test(latex)) {
+                return mk('Bosonic Sector Label', 'Identifies bosonic mass contributions (m_B) contrasted against fermionic contributions (m_f).');
+            }
+            if (parents.includes('D') && (effectiveDomain === 'fluid_dynamics' || /D_T|\\nabla\s*\\cdot\s*\\mathbf\{v\}/.test(latex))) {
+                return mk('Bulk Longitudinal Mode', 'Identifies compressional bulk diffusion (D_B) along the velocity/polarization divergence.');
+            }
+            return mk('Boltzmann Thermal Label', 'Associates the quantity with Ludwig Boltzmann and microscopic thermal scaling.');
+        }
+
+        // 6. 'p' Disambiguation
+        if (sym === 'p') {
+            if (/g_s/.test(latex) && parents.some(p => ['M', 'T', 'V'].includes(p))) {
+                return mk('p-Brane Spatial Dimension', 'Specifies the spatial dimensionality p of an extended Dp-brane or p-brane object in string theory.');
+            }
+            if (parents.some(p => ['l', '\\ell', 't', 'V'].includes(p)) && (/\\hbar/.test(latex) || /l_p/.test(latex))) {
+                return mk('Planck Scale Label', 'Evaluates characteristic length, time, or four-volume at the quantum-gravitational Planck scale.');
+            }
+            if (parents.some(p => ['c', 'C', 'H'].includes(p)) && (/C_v|c_v|F_\{?\\mathrm\{conv\}\}?|\\nabla_T|H_p/.test(latex) || parents.includes('H'))) {
+                return mk('Isobaric Pressure Label', 'Denotes heat capacity at constant pressure (C_p, c_p) or pressure scale height (H_p).');
+            }
+            if (parents.includes('\\omega')) {
+                return mk('Plasma Frequency Label', 'Identifies collective electrostatic plasma oscillation frequency ω_p.');
+            }
+            if (parents.includes('v')) {
+                return mk('Phase Velocity Label', 'Identifies constant-phase wavefront propagation speed v_p = ω/k.');
+            }
+            if (parents.some(p => ['\\sigma', '\\partial', 'a', 'P'].includes(p)) && /\\sigma_x|\\partial_q|a_k|d\^4p/.test(latex)) {
+                return mk('Momentum Space Label', 'Indexes conjugate momentum uncertainty (σ_p), symplectic momentum derivative (∂_p), or mode momentum.');
+            }
+            if (parents.includes('d') && /\\int.*\\frac\{c\}\{H\}/.test(latex)) {
+                return mk('Proper Distance Label', 'Identifies cosmological proper radial distance d_p evaluated on a constant-time hypersurface.');
+            }
+            if (/X_p.*Y_p/.test(latex)) {
+                return mk('Primordial Nucleosynthesis Label', 'Denotes primordial Big Bang Nucleosynthesis mass fractions (X_p, Y_p) prior to stellar processing.');
+            }
+            if (/\\epsilon_\{ipk\}|\\epsilon_\{jpk\}/.test(latex)) {
+                return mk('Spatial Tensor Index', 'Dummy spatial coordinate index summed over three-dimensional axes {1, 2, 3}.');
+            }
+            if (parents.includes('\\Delta') && effectiveDomain === 'astrophysics') {
+                return mk('Perturbation Amplitude Label', 'Labels the dimensionless primordial curvature or density perturbation spectrum Δ_p.');
+            }
+            return mk('Proton Subscript', 'Associates mass (m_p), number density (n_p), lifetime (τ_p), or g-factor with the proton.');
+        }
+
+        // 7. 'e' Disambiguation
+        if (sym === 'e') {
+            if (/\\nu_\{?\\text\{obs\}\}?|a_e\s*\/\s*a_d/.test(latex)) {
+                return mk('Emission Epoch Label', 'Denotes source-frame photon frequency or cosmic scale factor at the instant of emission.');
+            }
+            if (/p_a.*A_e|\\dot\{m\}/.test(latex) && parents.includes('v')) {
+                return mk('Nozzle Exit Label', 'Evaluates rocket exhaust velocity (v_e), pressure (p_e), and area (A_e) at the nozzle exit plane.');
+            }
+            if (/\\omega_e\s*x_e/.test(latex)) {
+                return mk('Equilibrium Potential Minimum', 'Evaluates harmonic vibrational frequency (ω_e) and anharmonicity (x_e) about the molecular bond minimum.');
+            }
+            if (/R_e.*I_e/.test(latex)) {
+                return mk('Effective Half-Light Scale', 'Denotes galactic effective half-light radius (R_e) and surface brightness (I_e).');
+            }
+            if (/\\prod_f.*\\prod_e.*\\prod_v/.test(latex)) {
+                return mk('2-Complex Edge Index', 'Enumerates 1-dimensional internal edges (e) of a spin-foam 2-complex.');
+            }
+            return mk('Electron Subscript', 'Associates mass (m_e), density (n_e), degeneracy pressure (P_e), or lepton number (L_e) with the electron.');
+        }
+
+        // 8. 'm', 'l', 'i', 'j', 'k', 'n' Disambiguation
+        if (sym === 'm') {
+            if (isSupOnly && parents.includes('Y')) {
+                return mk('Magnetic Quantum Number', 'Azimuthal angular-momentum projection integer m ∈ {-ℓ, ..., +ℓ} indexing spherical harmonics Y_ℓ^m.');
+            }
+            if (parents.some(p => ['\\chi', '\\Phi'].includes(p)) && effectiveDomain === 'electromagnetism') {
+                return mk('Magnetic Label', 'Identifies magnetic susceptibility (χ_m) or magnetic flux (Φ_m).');
+            }
+            if (parents.some(p => ['\\rho', '\\dot{\\rho}', '\\Omega'].includes(p)) && effectiveDomain === 'astrophysics') {
+                return mk('Matter Component Label', 'Identifies non-relativistic baryonic plus cold dark matter density (ρ_m, Ω_m).');
+            }
+            if (/\\lambda_m|\\tau_m|R_m|V_m|C_m/.test(latex) && effectiveDomain === 'thermodynamics') {
+                return mk('Membrane Label', 'Associates electrotonic length (λ_m), time constant (τ_m), or potential (V_m) with a cell membrane.');
+            }
+            if (hasSumOrProd) {
+                return mk('Summation Index', 'Dummy discrete summation index enumerating eigenstates or microstates.');
+            }
+            return mk('Discrete Eigenstate Index', 'Integer index enumerating stationary quantum eigenstates, modes, or Markov states.');
+        }
+        if (sym === 'l') {
+            if (/D_\{ls\}|z_l/.test(latex)) {
+                return mk('Gravitational Lens Label', 'Evaluates angular-diameter distance (D_l) or cosmological redshift (z_l) at the foreground gravitational lens.');
+            }
+            if (effectiveDomain === 'quantum_mechanics' && parents.some(p => ['a', 'g', 'm', 'y'].includes(p))) {
+                return mk('Charged Lepton Label', 'Indexes properties (mass m_l, Yukawa coupling y_l, magnetic anomaly a_l) of a charged lepton.');
+            }
+            return mk('Spatial Tensor Index', 'Coordinate index enumerating manifold or metric tensor components.');
+        }
+        if (sym === 'I') {
+            if (hasSumOrProd || parents.includes('R') || parents.includes('Z') || parents.includes('M')) {
+                return mk('Nuclear or Ion Center Index', 'Uppercase summation index (I) enumerating nuclei, lattice ions, or subsystem centers.');
+            }
+            return mk('Subsystem or Block Index (I)', 'Uppercase index enumerating composite blocks or nuclear sites.');
+        }
+        if (sym === 'i') {
+            if (isSubOnly && parents.includes('m') && /m_g/.test(latex)) {
+                return mk('Inertial Mass Label', 'Distinguishes inertial resistance to acceleration (m_i) from gravitational mass (m_g).');
+            }
+            if (isSubOnly && !hasSumOrProd && /_f\b|_\{f\}|_\{fi\}|_\{if\}/.test(latex)) {
+                return mk('Initial State Label', 'Evaluates the quantity in the initial pre-transition or incoming state (paired with final state f).');
+            }
+        }
+        if (sym === 'i' || sym === 'j') {
+            if (isSupOnly) {
+                return mk('Contravariant Spatial Index', `Contravariant coordinate or tangent-space component index (${sym} ∈ {1, 2, 3} or {1, ..., n}).`);
+            }
+            if (hasSumOrProd) {
+                return mk('Summation Index', `Discrete summation index (${sym}) running over degrees of freedom, particles, or basis states.`);
+            }
+            return mk('Component or Particle Index', `Discrete index (${sym}) enumerating vector/tensor components, generalized coordinates, or particles.`);
+        }
+        if (sym === 'k') {
+            if (isSupOnly) {
+                return mk('Contravariant Coordinate Index', 'Contravariant coordinate or tensor index enumerating manifold components.');
+            }
+            if (hasSumOrProd) {
+                return mk('Summation Index', 'Dummy summation index running over modes, Kraus/Lindblad channels, or degrees of freedom.');
+            }
+            if (parents.some(p => ['\\epsilon', 'n', 'a', 'c', 'u', '\\omega'].includes(p)) && !parents.includes('q') && !parents.includes('\\dot{q}')) {
+                return mk('Wavevector or Mode Index', 'Labels discrete eigenmodes, Bloch/quasiparticle momentum states, or principal axes.');
+            }
+            return mk('Generalized Coordinate Index', 'Discrete index enumerating generalized coordinates, momenta, or coupled degrees of freedom.');
+        }
+        if (sym === 'n') {
+            if (/p_\{n\+1\}|\\theta_\{n\+1\}|x_\{n\+1\}/.test(latex)) {
+                return mk('Discrete Iteration Step', 'Integer step index enumerating successive iterations of a discrete dynamical map.');
+            }
+            if (hasSumOrProd) {
+                return mk('Summation Index', 'Dummy summation index enumerating discrete energy eigenstates, perturbative orders, or modes.');
+            }
+            return mk('Quantum Eigenstate Index', 'Principal or discrete state quantum number enumerating stationary eigenstates and energy levels.');
+        }
+
+        // 9. Greek Modifiers (\mu, \nu, \alpha, \beta, \gamma, \delta, \rho, \sigma, \lambda, \kappa, \tau)
+        if (sym === '\\gamma') {
+            if (parents.some(p => ['m', 'n', '\\rho', 'E', '\\Gamma'].includes(p))) {
+                return mk('Photon Subscript', 'Associates mass bound (m_γ), cosmological number density (n_γ), or energy density with photons.');
+            }
+            return mk('Spacetime Tensor Index', 'Covariant or contravariant coordinate index enumerating 4D spacetime dimensions (0, 1, 2, 3).');
+        }
+        if (sym === '\\delta') {
+            if (parents.includes('\\mu') && effectiveDomain === 'astrophysics') {
+                return mk('Declination Coordinate Label', 'Denotes astrometric proper motion (μ_δ) projected along celestial declination δ.');
+            }
+            return mk('Spacetime Tensor Index', 'Coordinate index enumerating four-dimensional spacetime curvature or tensor components.');
+        }
+        if (sym === '\\tau') {
+            if (/\\ell\s*=|L_\{?\\tau\}?|\\nu_\\tau/.test(latex) || parents.includes('L')) {
+                return mk('Tau Lepton Flavour', 'Identifies the third-generation tau lepton flavour sector (τ).');
+            }
+            return mk('Spacetime Tensor Index', 'Covariant or contravariant coordinate index enumerating spacetime tensor components.');
+        }
+        if (sym === '\\sigma') {
+            if (/c_\{i\\sigma\}|c_\{j\\sigma\}|\\uparrow|\\downarrow/.test(latex) || effectiveDomain === 'condensed_matter') {
+                return mk('Spin Projection Index', 'Discrete electronic spin index (σ ∈ {↑, ↓}) enumerating spin-up and spin-down states.');
+            }
+            return mk('Spacetime Tensor Index', 'Lorentz or Riemannian coordinate index enumerating spacetime dimensions (0, 1, 2, 3).');
+        }
+        if (sym === '\\mu' || sym === '\\nu') {
+            if (/\\Delta L_\{?\\mu\}?|\\nu_\\mu/.test(latex) && !parents.includes('\\partial') && !parents.includes('D')) {
+                return mk('Muon Lepton Flavour', 'Identifies the second-generation muon lepton flavour sector (μ).');
+            }
+            return mk('Lorentz Spacetime Index', `Four-dimensional spacetime coordinate index (${sym} ∈ {0, 1, 2, 3}) summed under the Einstein convention.`);
+        }
+        if (sym === '\\alpha' || sym === '\\beta') {
+            if (sym === '\\alpha' && parents.includes('H') && effectiveDomain === 'astrophysics') {
+                return mk('Balmer-Alpha Line Label', 'Identifies the n = 3 → 2 hydrogen Balmer-α optical spectral transition (656.28 nm).');
+            }
+            if (parents.includes('h') && /e\^\{2\\omega\}/.test(latex)) {
+                return mk('Worldsheet Coordinate Index', `Two-dimensional string worldsheet tangent coordinate index (${sym} ∈ {0, 1}).`);
+            }
+            if (hasSumOrProd && sym === '\\alpha') {
+                return mk('Discrete Species or Label Index', 'Summation index enumerating constituent particle species, subsystems, or basis generators.');
+            }
+            return mk('Spacetime Tensor Index', `Covariant or contravariant coordinate index (${sym} ∈ {0, 1, 2, 3}) in tensor calculus and relativity.`);
+        }
+        if (sym === '\\rho' || sym === '\\lambda' || sym === '\\kappa') {
+            return mk('Spacetime Tensor Index', `Lorentz or affine-connection coordinate index (${sym} ∈ {0, 1, 2, 3}) enumerating spacetime dimensions.`);
+        }
+
+        // 10. Single-letter internal/fermion superscripts & subsystem labels (a, b, c, d, r, s, A, C, M, N)
+        if (sym === 'c' || sym === 'C') {
+            if (sym === 'C' || parents.some(p => ['u', 'd', 'e', '\\psi', '\\nu', 'q', 'l'].includes(p))) {
+                return mk('Charge Conjugation Marker', 'Denotes the charge-conjugated spinor field mapping particles to antiparticles (ψ^c = C ψ̄^T).');
+            }
+            return mk('Adjoint Gauge Index', 'Internal Lie-algebra generator index (e.g., c ∈ {1, ..., 8} for SU(3) gluons) in non-Abelian gauge theory.');
+        }
+        if (sym === 'a' || sym === 'b') {
+            if (parents.some(p => ['A', 'F', 'G', 'W', 'T', '\\lambda', '\\tau', 'X'].includes(p)) || /f\^\{abc\}/.test(latex)) {
+                return mk('Adjoint Gauge Index', `Internal Lie-algebra generator or color index (${sym}) enumerating non-Abelian gauge fields.`);
+            }
+            return mk('Internal Tensor Index', `Tangent-space, frame, or internal symmetry index (${sym}).`);
+        }
+        if (sym === 'd') {
+            if (parents.includes('Y') || /Y\^u|Y_\{ij\}\^d/.test(latex)) {
+                return mk('Down-Quark Sector Label', 'Identifies the Yukawa coupling matrix (Y^d) governing down-type quark masses.');
+            }
+            return mk('Adjoint Gauge Index', 'Internal Lie-algebra generator index in non-Abelian gauge interactions.');
+        }
+        if (sym === 'A') {
+            if (/_B|\^B/.test(latex)) {
+                return mk('Subsystem A Label', 'Labels component subsystem A in a composite bipartite quantum state or initial endpoint A.');
+            }
+            return mk('Internal Subsystem Label', 'Indexes subsystem or representation sector A.');
+        }
+        if (/^[rsMN]$/.test(sym)) {
+            return mk(`Internal Mode or Sector Index (${sym})`, `Discrete index (${sym}) enumerating normal modes, helicity states, or internal symmetry sectors.`);
+        }
+
+        // 11. Parenthesized superscripts (0), (1), (2), ...
+        if (/^\(([0-9]+)\)$/.test(sym)) {
+            const ord = sym.slice(1, -1);
+            if (ord === '0') {
+                return mk('Unperturbed Zeroth-Order Label', 'Denotes the baseline unperturbed reference quantity prior to interaction corrections.');
+            }
+            if (parents.includes('g') && /\\tau|\(0\)/.test(latex)) {
+                return mk(`${ord === '1' ? 'First' : 'Second'}-Order Coherence Degree`, `Specifies the ${ord}-photon intensity/field correlation order g^(${ord})(τ) in quantum optics.`);
+            }
+            if (parents.includes('H') && /\(x\)/.test(latex)) {
+                return mk(`Hankel Function Kind (${ord})`, `Selects the Hankel cylindrical wave function of the ${ord === '1' ? 'first' : 'second'} kind H_ν^(${ord})(x).`);
+            }
+            if (parents.includes('\\sigma') || /GHZ|\\sigma_/.test(latex)) {
+                return mk(`Qubit Subsystem Label (${ord})`, `Identifies the ${ord}-th spin-½ particle or qubit register on which the Pauli operator acts.`);
+            }
+            return mk(`Perturbation Order (${ord})`, `Labels the ${ord}-th order term in a perturbative or nonlinear susceptibility expansion.`);
+        }
+
+        // 12. Multi-letter hedged qualifiers & homogeneous tensor index tuples
+        if (sym === 'rec') {
+            if (parents.some(p => ['v', 'u'].includes(p))) {
+                return mk('Cosmological Recession', 'Denotes Hubble-flow recession velocity v_rec = H₀ d of an extragalactic source.');
+            }
+            if (/I_\{sf\}/.test(latex)) {
+                return mk('Post-Glitch Recovery', 'Denotes pulsar crust-superfluid relaxation recovery timescale τ_rec.');
+            }
+            return mk('Cosmic Recombination', 'Evaluated at the cosmological recombination epoch (z_rec ≈ 1100) when neutral hydrogen formed.');
+        }
+        if (sym === 'rel') {
+            if (/\\tanh|c\^2|\\gamma/.test(latex)) {
+                return mk('Relativistic Regime', 'Includes special-relativistic Lorentz invariance (v/c comparable to unity).');
+            }
+            return mk('Relative Motion', 'Evaluated between two interacting bodies or frames (e.g., v_rel = v₁ - v₂).');
+        }
+        if (sym === 'eq') {
+            if (/\\Omega_m|\\Omega_r|z_\{?eq\}?/.test(latex)) {
+                return mk('Matter–Radiation Equality', 'Evaluated at the cosmological epoch z_eq where matter and radiation energy densities were equal.');
+            }
+            return mk('Thermal or Chemical Equilibrium', 'Evaluated in detailed-balance thermodynamic, mechanical, or chemical equilibrium.');
+        }
+        if (sym === 'sph') {
+            if (/\\Gamma|M_W|\\alpha_w|T/.test(latex) && effectiveDomain === 'quantum_mechanics') {
+                return mk('Electroweak Sphaleron', 'Identifies non-perturbative SU(2)_L electroweak sphaleron barrier transitions.');
+            }
+            return mk('Spherical Geometry', 'Evaluated for a spherically symmetric volume, radius, or harmonic configuration.');
+        }
+        if (sym === 'in') {
+            if (/\(d\/dt\)_\{in\}|\(d\/dt\)_\{rot\}/.test(latex)) {
+                return mk('Inertial Reference Frame', 'Evaluates time derivatives or forces with respect to a non-rotating inertial frame.');
+            }
+            return mk('Input or Incoming State', 'Denotes incoming asymptotic scattering states or input work/flux entering a system.');
+        }
+        if (sym === 'out') {
+            return mk('Outgoing or Output State', 'Denotes outgoing asymptotic scattering states or output power leaving a system.');
+        }
+        if (sym === 'LS') {
+            if (parents.includes('D') || /D_L\s*D_S/.test(latex)) {
+                return mk('Lens-to-Source Angular Distance', 'Cosmological angular-diameter distance D_LS separating foreground gravitational lens and background source.');
+            }
+            return mk('Spin–Orbit Coupling', 'Relativistic or nuclear interaction coupling orbital angular momentum L to intrinsic spin S (L · S).');
+        }
+        if (sym === 'rev') {
+            if (/\\gamma\^4|\\epsilon_0\s*R|\\varepsilon_0\s*R/.test(latex) && parents.includes('E')) {
+                return mk('Per Orbital Revolution', 'Evaluates radiative synchrotron energy loss ΔE_rev per complete circular turn.');
+            }
+            return mk('Reversible Thermodynamic Transfer', 'Quasi-static equilibrium heat transfer δQ_rev = T dS with zero internal entropy generation.');
+        }
+        if (sym === 'red') {
+            if (parents.includes('\\chi') || /\\chi\^2/.test(latex)) {
+                return mk('Reduced Chi-Squared (Per DOF)', 'Goodness-of-fit statistic normalized by degrees of freedom ν.');
+            }
+            return mk('Reduced Subsystem State', 'Obtained by tracing out environmental degrees of freedom or quotienting by a symmetry group.');
+        }
+        if (sym === 'cf') {
+            if (/\\tilde\{\\Phi\}|\\mathbf\{g\}_\{cf\}|\\Phi_\{cf\}/.test(latex) && !/\\omega\s*\\times/.test(latex)) {
+                return mk('Conformal Metric Sector', 'Evaluates rescaled gravitational potential or field in conformal geometry.');
+            }
+            return mk('Centrifugal Frame Term', 'Identifies outward inertial force or potential in a rotating reference frame.');
+        }
+        if (sym === 'sym') {
+            if (parents.includes('S') && /\\delta\^2/.test(latex)) {
+                return mk('Nuclear Symmetry Energy', 'Isospin-asymmetry energy cost S_sym(ρ) penalizing neutron–proton imbalance δ = (N - Z)/A.');
+            }
+            return mk('Symmetric Unbroken Sector', 'Identifies the symmetry-preserving part of a Lagrangian, state, or tensor.');
+        }
+        if (sym === 'BC' || sym === 'AC') {
+            if (parents.some(p => ['d', '\\tau', 's', 'L'].includes(p)) && /_\{AB\}/.test(latex)) {
+                return mk(`Endpoint Interval (${sym})`, `Evaluates metric distance or proper-time interval along the segment connecting ${sym[0]} and ${sym[1]}.`);
+            }
+            if (sym === 'AC' && effectiveDomain === 'electromagnetism' && !/_\{AB\}|_\{BC\}/.test(latex)) {
+                return mk('Alternating Current (AC)', 'Time-periodic sinusoidal steady-state electrical regime.');
+            }
+            return mk(`Bipartite Subsystem Pair (${sym})`, `Joint Hilbert space or quantum correlation shared between subsystems ${sym[0]} and ${sym[1]}.`);
+        }
+        if (/^(?:Li|Rj|Lj|Ri|iL|jR|iR|jL)$/.test(sym)) {
+            const isLeft = sym.includes('L');
+            const genIdx = sym.replace(/[LR]/, '');
+            if (sym === 'Li' && !/\\psi|\\bar|Rj|y_\{ij\}/.test(latex) && /X_\{Li\}|He|H/.test(latex)) {
+                return mk('Lithium Isotope Label', 'Associates abundance or nuclear cross-section with lithium (Z = 3).');
+            }
+            return mk(
+                `${isLeft ? 'Left' : 'Right'}-Handed Generation Index (${sym})`,
+                `Composite chiral (${isLeft ? 'L' : 'R'}) and fermion family index (${genIdx}) in Yukawa interactions.`
+            );
+        }
+        if (sym === 'ij' || sym === 'ji' || sym === 'jk' || sym === 'kl' || sym === 'ik') {
+            if (parents.some(p => ['r', 'd', 'V', 'W'].includes(p)) && !parents.includes('\\delta') && !parents.includes('g')) {
+                return mk(`Pairwise Particle Indices (${sym})`, `Enumerates interacting particle or state pairs (${sym[0]}, ${sym[1]}).`);
+            }
+            if (parents.some(p => ['Y', 'V', 'U'].includes(p)) && effectiveDomain === 'quantum_mechanics') {
+                return mk(`Flavour Matrix Indices (${sym})`, `Enumerates generation row and column entries (${sym[0]}, ${sym[1]}) of a Yukawa or mixing matrix.`);
+            }
+            return mk(`Rank-2 Tensor Indices (${sym})`, `Enumerates matrix or rank-2 spatial tensor components (${sym[0]}, ${sym[1]}).`);
+        }
+        if (sym === 'mn' || sym === 'nm') {
+            return mk(`State Transition Indices (${sym})`, `Enumerates discrete quantum eigenstates or Markov transition rates between state ${sym[0]} and state ${sym[1]}.`);
+        }
+        if (sym === 'ab') {
+            if (/f\^\{a|\\delta\^\{ab\}|D_\\mu\^\{ab\}/.test(latex)) {
+                return mk('Adjoint Lie-Algebra Indices (ab)', 'Enumerates internal non-Abelian gauge-group generator components (a, b).');
+            }
+            if (/\\omega_\\mu\^\{ab\}|\\gamma_a\\gamma_b/.test(latex)) {
+                return mk('Local Lorentz Frame Indices (ab)', 'Enumerates orthonormal tetrad / tangent-space spinor frame components (a, b).');
+            }
+            return mk('Induced Manifold Tensor Indices (ab)', 'Enumerates tangent-space or worldsheet metric/field components (a, b).');
+        }
+        if (sym === 'ijk') {
+            if (/\\epsilon|\\varepsilon/.test(latex)) {
+                return mk('Levi-Civita Permutation Indices (ijk)', 'Three-dimensional antisymmetric permutation indices (i, j, k ∈ {1, 2, 3}).');
+            }
+            return mk('Rank-3 Tensor Indices (ijk)', 'Enumerates third-rank tensor or nonlinear susceptibility components (i, j, k).');
+        }
+        if (sym === 'lm') {
+            return mk('Spherical Harmonic Indices (lm)', 'Degree l and azimuthal order m indexing spherical harmonic multipole modes Y_lm(θ, φ).');
+        }
+        if (sym === 'qp' || sym === 'pq') {
+            return mk(`Phase-Space Coordinates (${sym})`, 'Canonical configuration (q) and conjugate momentum (p) phase-space variables.');
+        }
+        const REAL_TENSOR_INDEX_TUPLES = new Set([
+            'ij', 'ji', 'ik', 'ki', 'jk', 'kj', 'kl', 'lk', 'il', 'li', 'jl', 'lj',
+            'ii', 'jj', 'kk', 'll', 'mm', 'nn', 'pp', 'qq', 'rr', 'ss',
+            'lm', 'ml', 'mn', 'nm', 'pq', 'qp', 'rs', 'sr', 'kq', 'qk',
+            'ab', 'ba', 'bc', 'cb', 'ac', 'ca', 'cd', 'dc', 'ad', 'da', 'bd', 'db',
+            'ijk', 'jki', 'kij', 'ikj', 'jik', 'kji', 'jpk', 'ipk', 'ijkl', 'abcd', 'ade'
+        ]);
+        if (REAL_TENSOR_INDEX_TUPLES.has(sym)) {
+            if (/^([ijklmnpqrsabcd])\1$/.test(sym)) {
+                return mk(`Contracted Diagonal Indices (${sym})`, `Repeated index pair (${sym[0]}, ${sym[0]}) denoting diagonal elements or Einstein trace summation.`);
+            }
+            return mk(`Tensor Component Indices (${sym})`, `Composite index tuple (${sym.split('').join(', ')}) enumerating tensor, spinor, or matrix components.`);
+        }
+
+        return null;
     }
 };
 

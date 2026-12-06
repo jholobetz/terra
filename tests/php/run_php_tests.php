@@ -458,6 +458,15 @@ $runner->run('PhysicsServiceTest', 'testLayer4NotationVariantsAndCuratedPlatinum
         $hit = $svc->searchFormulaByLatex($tex);
         $t->assertSame($expectedId, $hit['id'] ?? null, "Part 4B card '{$tex}' must resolve to {$expectedId}");
     }
+
+    // Standalone single symbols must NOT hijack indexed/subscripted shard formulas (r_-, A^\mu, \ell_P)
+    foreach (['r', '\\mathbf{r}', '\\hat{\\mathbf{r}}', 'a', '\\mathbf{a}', 'p', 'q', '\\dot{q}', '\\hbar'] as $singleSym) {
+        $t->assertTrue($svc->isStandaloneSingleSymbol($singleSym), "Expected '{$singleSym}' to be classified as standalone single symbol");
+        $t->assertSame(null, $svc->searchFormulaByLatex($singleSym), "Standalone single symbol '{$singleSym}' must return null from searchFormulaByLatex");
+    }
+    $t->assertFalse($svc->isStandaloneSingleSymbol('r_-'), 'Subscripted symbol r_- must remain formula-searchable');
+    $t->assertSame('kerr-black-hole-inner-horizon-radius-8a148ccb', $svc->searchFormulaByLatex('r_-')['id'] ?? null);
+    $t->assertSame('planck-length-207ebf10', $svc->searchFormulaByLatex('\\ell_P')['id'] ?? null);
 });
 
 // ============================================================================

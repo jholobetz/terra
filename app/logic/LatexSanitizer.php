@@ -615,6 +615,27 @@ class LatexSanitizer
         return array_values(array_unique($out));
     }
 
+    /**
+     * Returns true when $latex is a bare single symbol (optionally wrapped in vector/hat/dot/bar styles,
+     * with no relational/binary operators, arguments, subscripts, or superscripts), such as `r`, `\mathbf{r}`,
+     * `\hat{\mathbf{r}}`, `a`, `\mathbf{a}`, `p`, `q`, `\dot{q}`, or `\hbar`.
+     */
+    public function isStandaloneSingleSymbol(string $latex): bool
+    {
+        $s = trim($latex);
+        if ($s === '') {
+            return false;
+        }
+        $s = preg_replace('/^(?:\\\\\[|\\\\\(|\$\$|\$)|(?:\\\\\]|\\\\\)|\$\$|\$)$/', '', $s) ?? $s;
+        $s = trim($s);
+        $prev = null;
+        while ($prev !== $s) {
+            $prev = $s;
+            $s = preg_replace('/\\\\(?:mathbf|vec|hat|bar|dot|ddot|tilde|boldsymbol|mathrm|mathsf|mathcal|mathbb)\{\s*([^{}]+?)\s*\}/', '$1', $s) ?? $s;
+        }
+        return (bool)preg_match('/^(?:[a-zA-Z]|\\\\[a-zA-Z]+)$/', trim($s));
+    }
+
     private function mapWavefunctionBilinearNorms(string $s): string
     {
         // Restrict X^\dagger X / X^* X -> |X|^2 to state/field symbols (excluding unitary/identity operators U, S, I, M)

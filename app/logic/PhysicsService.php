@@ -1646,6 +1646,9 @@ class PhysicsService
      */
     public function searchFormulaByLatex(string $latex): ?array
     {
+        if ($this->sanitizer->isStandaloneSingleSymbol($latex)) {
+            return null;
+        }
         $targetLatex = $this->normalizeLatex($latex);
         if (empty($targetLatex)) {
             return null;
@@ -1748,6 +1751,11 @@ class PhysicsService
         }
 
         return null;
+    }
+
+    public function isStandaloneSingleSymbol(string $latex): bool
+    {
+        return $this->sanitizer->isStandaloneSingleSymbol($latex);
     }
 
     /**

@@ -702,6 +702,94 @@ def test_layer3_dynamic_pairings_and_function_head_overrides():
     assert "LAYER3_DYNAMIC_OK" in proc.stdout
 
 
+def test_radiation_unit_vectors_and_legendre_tuple_inheritance():
+    """
+    Verifies:
+    1. Radiation field equations preserve \\hat{\\mathbf{r}} distinct from scalar r and lock r, \\hat{\\mathbf{r}}, and a
+       authoritatively (eliminating dictionary fallback / Context overrides clutter).
+    2. Legendre-transform / Lagrangian-Hamiltonian equations resolve bare tuple arguments q, \\dot{q}, and p
+       to Generalized Coordinates, Generalized Velocities, and Canonical Conjugate Momentum (both via
+       indexed-to-tuple inheritance from q_i/p_i/\\dot{q}_i and via getDynamicOverrides).
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const ctx = {
+        window: { PHYSICS_CONSTANTS: {} },
+        document: { readyState: 'loading', addEventListener: () => {}, getElementById: () => null },
+        localStorage: { length: 0, key: () => null, getItem: () => null },
+        console,
+        URLSearchParams,
+        URL,
+        setTimeout: () => {},
+        clearTimeout: () => {},
+    };
+    ctx.global = ctx;
+    vm.createContext(ctx);
+    for (const rel of ['public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), ctx, { filename: rel });
+    }
+    vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); this.EE = EquationExplainer;', ctx);
+    const EE = ctx.EE;
+
+    function captureRows(latex, officialVars = {}) {
+        const rows = {};
+        EE.symbolsList = { innerHTML: '', appendChild: () => {} };
+        EE.operatorsList = { innerHTML: '', appendChild: () => {} };
+        EE.modifiersList = { innerHTML: '', appendChild: () => {} };
+        EE.userCustomizations = {};
+        EE.proseVariableHints = {};
+        EE.currentLatex = latex;
+        EE.renderVariableRow = (sym, info) => { rows[sym] = info; };
+        EE.renderElementsBreakdown(latex, officialVars);
+        return rows;
+    }
+
+    // Case 1: Radiation Electric Field (unregistered / zero officialVariables test)
+    const radLatex = '\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r} [\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]';
+    const radRows = captureRows(radLatex, {});
+    if (!radRows['\\hat{\\mathbf{r}}'] || !radRows['\\hat{\\mathbf{r}}'].name.includes('Unit Vector')) {
+        throw new Error('Expected preserved \\hat{\\mathbf{r}} unit vector row, got: ' + JSON.stringify(radRows));
+    }
+    if (!radRows['r'] || radRows['r'].source !== 'dynamic' || !radRows['r'].name.includes('Radial Distance')) {
+        throw new Error('Expected locked dynamic Radial Distance row for r, got: ' + JSON.stringify(radRows['r']));
+    }
+    if (!radRows['a'] || radRows['a'].source !== 'dynamic' || !radRows['a'].name.includes('Retarded Charge Acceleration')) {
+        throw new Error('Expected locked dynamic Retarded Charge Acceleration row for a, got: ' + JSON.stringify(radRows['a']));
+    }
+
+    // Case 2: Hamiltonian Legendre Transform with indexed-only officialVariables (testing q_i -> q, p_i -> p, \dot{q}_i -> \dot{q} inheritance)
+    const hamLatex = 'H(q, p, t) = \\sum_i p_i \\dot{q}_i - L(q, \\dot{q}, t)';
+    const hamRows = captureRows(hamLatex, {
+        'q_i': { name: 'Generalized Coordinate', type: 'variable', unit: 'varies', description: 'Coordinate for i-th DOF' },
+        'p_i': { name: 'Canonical Conjugate Momentum', type: 'variable', unit: 'varies', description: 'Conjugate momentum for i-th DOF' },
+        '\\dot{q}_i': { name: 'Generalized Velocity', type: 'variable', unit: 'varies', description: 'Velocity for i-th DOF' },
+    });
+    if (!hamRows['q'] || hamRows['q'].source !== 'database' || hamRows['q'].name.includes('Charge')) {
+        throw new Error('Expected q to inherit Generalized Coordinate from q_i (never Electric Charge), got: ' + JSON.stringify(hamRows['q']));
+    }
+    if (!hamRows['p'] || hamRows['p'].source !== 'database' || !hamRows['p'].name.includes('Momentum')) {
+        throw new Error('Expected p to inherit Canonical Conjugate Momentum from p_i, got: ' + JSON.stringify(hamRows['p']));
+    }
+    if (!hamRows['\\dot{q}'] || hamRows['\\dot{q}'].source !== 'database' || hamRows['\\dot{q}'].name.includes('Charge')) {
+        throw new Error('Expected \\dot{q} to inherit Generalized Velocity from \\dot{q}_i, got: ' + JSON.stringify(hamRows['\\dot{q}']));
+    }
+    console.log('RAD_HAM_DISAMBIG_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Radiation/Legendre disambiguation test failed: {proc.stderr}\n{proc.stdout}"
+    assert "RAD_HAM_DISAMBIG_OK" in proc.stdout
+
+
+
 
 
 

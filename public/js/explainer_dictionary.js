@@ -88,6 +88,21 @@ const ExplainerDictionary = {
                 { name: "Torque Definition", latex: "\\boldsymbol{\\tau} = \\mathbf{r} \\times \\mathbf{F}" }
             ]
         },
+        '\\hat{\\mathbf{r}}': {
+            name: 'Radial Unit Vector',
+            defaultUnit: 'dimensionless',
+            description: 'Dimensionless unit vector r̂ = r/r pointing radially outward from the source or coordinate origin toward the observation point.',
+            featuredEquations: [
+                { name: "Coulomb's Law (Vector Form)", latex: "\\mathbf{E}(\\mathbf{r}) = \\frac{q}{4\\pi\\varepsilon_0 r^2}\\hat{\\mathbf{r}}" },
+                { name: "Radiation Electric Field", latex: "\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r}[\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]" }
+            ]
+        },
+        '\\hat{\\mathbf{n}}': {
+            name: 'Unit Normal / Propagation Vector',
+            defaultUnit: 'dimensionless',
+            description: 'Dimensionless unit vector n̂ specifying surface normal orientation or wave/radiation propagation direction.',
+            featuredEquations: []
+        },
         'v': {
             name: 'Speed / Velocity Magnitude',
             defaultUnit: 'm/s',
@@ -1381,7 +1396,17 @@ const ExplainerDictionary = {
         'Bi': { name: 'Biot Number', type: 'variable', unit: 'dimensionless', desc: 'Ratio Bi = hL/k_s of internal conductive thermal resistance to surface convective transfer.' },
         'Fo': { name: 'Fourier Number', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless transient conduction time Fo = αt/L².' },
         'Gr': { name: 'Grashof Number', type: 'variable', unit: 'dimensionless', desc: 'Ratio of thermal buoyancy force to viscous force acting on a fluid.' },
-        'Da': { name: 'Damköhler Number', type: 'variable', unit: 'dimensionless', desc: 'Ratio of chemical/nuclear reaction rate to convective or diffusive transport rate.' }
+        'Da': { name: 'Damköhler Number', type: 'variable', unit: 'dimensionless', desc: 'Ratio of chemical/nuclear reaction rate to convective or diffusive transport rate.' },
+
+        // Dimensionless Spatial Unit Vectors (preserved distinct from scalar magnitudes r, n, x, y, z, k)
+        '\\hat{\\mathbf{r}}': { name: 'Radial Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Unit direction vector r̂ = r/r pointing radially from the source or origin toward the observation point.' },
+        '\\hat{\\mathbf{n}}': { name: 'Unit Normal / Propagation Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector n̂ specifying surface normal orientation or wave propagation direction.' },
+        '\\hat{\\mathbf{x}}': { name: 'Cartesian x-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive x-axis.' },
+        '\\hat{\\mathbf{y}}': { name: 'Cartesian y-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive y-axis.' },
+        '\\hat{\\mathbf{z}}': { name: 'Cartesian z-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive z-axis.' },
+        '\\hat{\\mathbf{k}}': { name: 'Axial / Wavevector Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector k̂ along the z-axis or wave propagation vector k/|k|.' },
+        '\\hat{\\boldsymbol{\\theta}}': { name: 'Polar Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector θ̂ pointing in the direction of increasing polar angle θ.' },
+        '\\hat{\\boldsymbol{\\phi}}': { name: 'Azimuthal Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector φ̂ pointing in the direction of increasing azimuthal angle φ.' }
     },
 };
 

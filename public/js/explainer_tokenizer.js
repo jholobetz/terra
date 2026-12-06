@@ -181,6 +181,107 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Analytical Mechanics Phase-Space & Tangent-Bundle Signatures:
+        // H(q, p, t), L(q, \dot{q}, t), \dot{q}, \ddot{q}, \partial L / \partial \dot{q}, \partial H / \partial p
+        const hasAnalyticalMechanicsCoords =
+            /\b[HL]\s*\(\s*q(?:_[a-zA-Z0-9]+)?\s*,/.test(latex) ||
+            /\\(?:dot|ddot)\{q\}|\\(?:dot|ddot)\s*q(?![a-zA-Z])/.test(latex) ||
+            /\\partial\s*[HL]\s*\}\s*\{\s*\\partial\s*(?:\\dot\{q\}|q|p)/.test(latex);
+        if (hasAnalyticalMechanicsCoords && !/4\s*\\pi\s*\\(?:varepsilon|epsilon)_0/.test(latex)) {
+            overrides['q'] = {
+                name: 'Generalized Coordinates',
+                type: 'variable',
+                unit: 'varies',
+                description: 'Configuration-space generalized coordinate(s) q = (q₁, …, qₙ) parameterizing the mechanical degrees of freedom.'
+            };
+            overrides['q_i'] = {
+                name: 'Generalized Coordinate',
+                type: 'variable',
+                unit: 'varies',
+                description: 'Configuration-space coordinate q_i indexing the i-th degree of freedom.'
+            };
+            overrides['\\dot{q}'] = {
+                name: 'Generalized Velocities',
+                type: 'variable',
+                unit: 'varies',
+                description: 'Time derivative q̇ = dq/dt of the generalized coordinates on the configuration tangent bundle.'
+            };
+            overrides['\\dot{q}_i'] = {
+                name: 'Generalized Velocity',
+                type: 'variable',
+                unit: 'varies',
+                description: 'Time derivative q̇_i = dq_i/dt of the i-th generalized coordinate.'
+            };
+            if (/(?<![a-zA-Z\\])p(?:_[ijknm]|\b)/.test(latex)) {
+                overrides['p'] = {
+                    name: 'Canonical Conjugate Momentum',
+                    type: 'variable',
+                    unit: 'varies (kg·m/s)',
+                    description: 'Phase-space canonical momentum p = ∂L/∂q̇ conjugate to the generalized coordinates q.'
+                };
+                overrides['p_i'] = {
+                    name: 'Canonical Conjugate Momentum',
+                    type: 'variable',
+                    unit: 'varies (kg·m/s)',
+                    description: 'Canonical conjugate momentum p_i = ∂L/∂q̇_i associated with generalized coordinate q_i.'
+                };
+            }
+            if (/\bH\s*\(|(?<![a-zA-Z\\])H\s*=/.test(latex)) {
+                overrides['H'] = {
+                    name: 'Hamiltonian Function',
+                    type: 'variable',
+                    unit: 'J',
+                    description: 'Total energy and phase-space generator of time evolution obtained via Legendre transformation of L.'
+                };
+            }
+            if (/\bL\s*\(|(?<![a-zA-Z\\])L\s*=|-?\s*L\s*\(/.test(latex)) {
+                overrides['L'] = {
+                    name: 'Lagrangian Function',
+                    type: 'variable',
+                    unit: 'J',
+                    description: 'Action integrand L(q, q̇, t) = T - V defined on configuration tangent space.'
+                };
+            }
+        }
+
+        // Electrodynamic Radiation & Larmor / Liénard-Wiechert Field Signatures:
+        // \mathbf{E}_{rad}, \mathbf{B}_{rad}, \hat{\mathbf{r}} \times (\hat{\mathbf{r}} \times \mathbf{a}), q^2 a^2 / (6 \pi \varepsilon_0 c^3)
+        const hasRadiationAcceleration =
+            /(?:E|B)_(?:\{\s*(?:\\text\{|\\mathrm\{)?rad\}?|rad)\b/.test(latex) ||
+            /(?:\\hat\{\\mathbf\{[rn]\}\}|\\mathbf\{\\hat\{[rn]\}\})\s*\\times\s*\([\s\S]*?\\times\s*(?:\\mathbf\{a\}|\\vec\{a\}|\\dot\{\\boldsymbol\{\\beta\}\}|\ba\b)/.test(latex) ||
+            /q\^2\s*(?:\\mathbf\{a\}|a)\^2[\s\S]*?6\s*\\pi\s*\\(?:varepsilon|epsilon)_0\s*c\^3/.test(latex);
+        if (hasRadiationAcceleration) {
+            const radDistDef = {
+                name: 'Source-to-Observer Radial Distance',
+                type: 'variable',
+                unit: 'm',
+                description: 'Spatial separation distance r = |r - r₀| from the radiating charge to the observation point.'
+            };
+            const obsPosDef = {
+                name: 'Field Observation Position Vector',
+                type: 'variable',
+                unit: 'm',
+                description: 'Spatial position vector r at which the radiated electromagnetic field is evaluated.'
+            };
+            const unitRadDef = {
+                name: 'Radiation Propagation Unit Vector',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Dimensionless line-of-sight unit vector r̂ = r/r pointing from the retarded charge position toward the observer.'
+            };
+            const retAccDef = {
+                name: 'Retarded Charge Acceleration',
+                type: 'variable',
+                unit: 'm/s²',
+                description: 'Instantaneous acceleration vector a of the charged particle evaluated at the retarded time t_r = t - r/c.'
+            };
+            overrides['r'] = radDistDef;
+            overrides['\\mathbf{r}'] = obsPosDef;
+            overrides['\\hat{\\mathbf{r}}'] = unitRadDef;
+            overrides['a'] = retAccDef;
+            overrides['\\mathbf{a}'] = retAccDef;
+        }
+
         // Canonical Symplectic Two-Form: \omega = \sum dq_i \wedge dp_i (or dp \wedge dq)
         if (/d[qp](?:_[a-zA-Z0-9]+|\{[^{}]*\})?\s*\\wedge\s*d[pq]/.test(latex) && /\\omega(?![a-zA-Z])/.test(latex)) {
             overrides['\\omega'] = {
@@ -487,7 +588,7 @@ const ExplainerTokenizer = {
         };
 
         // Pattern A: "$T$ is [the] thermodynamic temperature" / "$\nu$ denotes the radiation frequency"
-        const defRegex = /(?:\$|\\\()\s*([^\$()\n]{1,22}?)\s*(?:\$|\\\))\s*,?\s*(?:is|denotes|represents|measures|signifies|gives)\s+(?:the\s+|an?\s+)?([a-zA-Z][a-zA-Z0-9\s\-']{2,55}?)(?=[,.;:(\n]|$|\s+(?:in|of|for|at|with|per|where|and|which|that)\b)/gi;
+        const defRegex = /(?:\$|\\\()\s*([^\$()\n]{1,22}?)\s*(?:\$|\\\))\s*,?\s*(?:is|denotes|represents|measures|signifies|gives)\s+(?:the\s+|an?\s+)?([a-zA-Z][a-zA-Z0-9\s\-']{2,55}?)(?=[,.;:(\n]|$|\s+(?:in|of|for|at|with|per|where|and|which|that|evaluated|measured|taken|defined|calculated|computed)\b)/gi;
         let m;
         while ((m = defRegex.exec(corpus)) !== null) {
             recordPhrase(m[1], m[2], true);
@@ -509,7 +610,8 @@ const ExplainerTokenizer = {
         });
 
         for (const [sym, entries] of Object.entries(symPhrases)) {
-            const dictEntry = physDict[sym];
+            const aliasSym = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(sym) : sym;
+            const dictEntry = physDict[sym] || (aliasSym ? physDict[aliasSym] : null);
             const allWords = entries.flatMap(e => e.words);
 
             if (dictEntry) {
@@ -550,24 +652,32 @@ const ExplainerTokenizer = {
 
                 // Require at least one direct keyword hit on a candidate name (score >= 4)
                 if (bestCand && bestScore >= 4) {
-                    hints[sym] = {
+                    const hintObj = {
                         name: bestCand.name,
                         type: bestCand.type,
                         unit: bestCand.unit,
                         description: bestCand.description,
                         source: 'prose'
                     };
+                    hints[sym] = hintObj;
+                    if (aliasSym && !hints[aliasSym]) {
+                        hints[aliasSym] = hintObj;
+                    }
                 }
             } else {
                 const defEntry = entries.find(e => e.isDefinitional && e.phrase.length <= 42);
                 if (defEntry) {
-                    hints[sym] = {
+                    const hintObj = {
                         name: toTitleCase(defEntry.phrase),
                         type: 'variable',
                         unit: 'dimensionless',
                         description: `Defined in the formula explanation as the ${defEntry.phrase.toLowerCase()}.`,
                         source: 'prose'
                     };
+                    hints[sym] = hintObj;
+                    if (aliasSym && !hints[aliasSym]) {
+                        hints[aliasSym] = hintObj;
+                    }
                 }
             }
         }
@@ -577,6 +687,9 @@ const ExplainerTokenizer = {
 
     isSingleSymbol(latex) {
         const cleaned = latex.trim().replace(/^\\\[/, '').replace(/\\\]$/, '').replace(/^\$\$/, '').replace(/\$\$/, '').replace(/^\$/, '').replace(/\$/, '').trim();
+        if (/^(?:\\hat\{\s*\\(?:mathbf|boldsymbol|vec)\{\s*(?:[a-zA-Z]|\\[a-zA-Z]+)\s*\}\s*\}|\\(?:mathbf|boldsymbol|vec)\{\s*\\hat\{\s*(?:[a-zA-Z]|\\[a-zA-Z]+)\s*\}\s*\})$/.test(cleaned)) {
+            return true;
+        }
         const innerMatch = cleaned.match(/^\\(mathbf|vec|hat|bar|dot|ddot|tilde|boldsymbol)\{([a-zA-Z\\]+)\}$/);
         if (innerMatch) {
             return innerMatch[2].length <= 10;
@@ -586,8 +699,23 @@ const ExplainerTokenizer = {
     },
 
     resolveSymbolInfo(symbol, type = null) {
-        let cleanSymbol = symbol.trim().replace(/^\\(mathbf|vec|hat|bar|dot|ddot|tilde|boldsymbol)\{([a-zA-Z\\]+)\}$/, '$2').replace(/[\{\}]/g, '');
+        const normUnitVec = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(symbol) : '';
+        const isSpatialUnitVec = normUnitVec.startsWith('\\hat{\\mathbf{') || normUnitVec.startsWith('\\hat{\\boldsymbol{');
+        let cleanSymbol = isSpatialUnitVec
+            ? normUnitVec
+            : symbol.trim().replace(/^\\(mathbf|vec|hat|bar|dot|ddot|tilde|boldsymbol)\{([a-zA-Z\\]+)\}$/, '$2').replace(/[\{\}]/g, '');
         const effectiveDomain = this.activeDomain || (this.currentLatex ? this.detectDomainFromLatex(this.currentLatex) : null) || 'classical_mechanics';
+
+        if (type === 'modifier' && this.modifierGlossary && this.modifierGlossary[symbol]) {
+            const g = this.modifierGlossary[symbol];
+            return {
+                name: g.name,
+                type: 'modifier',
+                description: g.desc,
+                unit: 'dimensionless',
+                featuredEquations: []
+            };
+        }
         
         // 0. Check active fallback binder overrides
         if (this.activeBinder && this.activeBinder.variableOverrides) {
@@ -725,8 +853,24 @@ const ExplainerTokenizer = {
             };
         }
 
-        // 4.5. Compositional Base + Subscript Grammar
-        const compInfo = this.resolveCompositionalVariable(symbol, effectiveDomain, this.currentLatex || '');
+        // 4.5. Compositional Base + Subscript Grammar & Time-Derivative Unwrapping
+        const dotMatch = symbol.trim().match(/^\\(dot|ddot)\{([a-zA-Z\\]+)\}(?:_(?:\{([^{}]+)\}|([a-zA-Z0-9\\]+)))?$/);
+        if (dotMatch) {
+            const isSecond = dotMatch[1] === 'ddot';
+            const baseSym = dotMatch[2] + (dotMatch[3] || dotMatch[4] ? `_${dotMatch[3] || dotMatch[4]}` : '');
+            const baseInfo = this.resolveSymbolInfo(baseSym);
+            const bLabel = (baseInfo && baseInfo.name) ? baseInfo.name.replace(/\s*\(\$[^$]+\$\)$/, '') : baseSym;
+            return {
+                name: `${isSecond ? 'Second' : 'First'} Time Derivative of ${bLabel}`,
+                type: 'variable',
+                description: `Instantaneous ${isSecond ? 'second' : 'first'} derivative of ${bLabel.toLowerCase()} with respect to time.`,
+                unit: 'varies',
+                featuredEquations: []
+            };
+        }
+        const compSym = (normUnitVec && !isSpatialUnitVec) ? normUnitVec : symbol;
+        const compInfo = this.resolveCompositionalVariable(symbol, effectiveDomain, this.currentLatex || '')
+            || (compSym !== symbol ? this.resolveCompositionalVariable(compSym, effectiveDomain, this.currentLatex || '') : null);
         if (compInfo) {
             return {
                 name: compInfo.name,
@@ -761,6 +905,12 @@ const ExplainerTokenizer = {
             .replace(/\\(?:vartheta)(?![a-zA-Z])/g, '\\theta')
             .replace(/\\(?:varphi)(?![a-zA-Z])/g, '\\phi')
             .replace(/\\(?:varrho)(?![a-zA-Z])/g, '\\rho');
+        // Preserve bold spatial unit vectors (\hat{\mathbf{r}}, \mathbf{\hat{r}}, \hat{\boldsymbol{\theta}}) distinct from scalar r, n, \theta
+        const unitVecMatch = s.match(/^(?:\\hat\{\s*\\(?:mathbf|boldsymbol|vec)\{\s*([rnxzyk]|\\theta|\\phi)\s*\}\s*\}|\\(?:mathbf|boldsymbol|vec)\{\s*\\hat\{\s*([rnxzyk]|\\theta|\\phi)\s*\}\s*\})$/);
+        if (unitVecMatch) {
+            const uInner = unitVecMatch[1] || unitVecMatch[2];
+            return uInner.startsWith('\\') ? `\\hat{\\boldsymbol{${uInner}}}` : `\\hat{\\mathbf{${uInner}}}`;
+        }
         let prev = '';
         while (prev !== s) {
             prev = s;
@@ -1257,11 +1407,11 @@ const ExplainerTokenizer = {
         const modGlossary = this.modifierGlossary || {};
         const physDict = this.physicsDictionary || {};
 
-        const addToken = (symbol, type) => {
+        const addToken = (symbol, type, allowDistinctOfficial = false) => {
             if (!symbol || seen.has(symbol)) return;
             const isVarLike = type !== 'modifier' && type !== 'integration_boundary' && type !== 'differential_operator';
             const normAlias = isVarLike ? this.normalizeTokenAlias(symbol) : '';
-            if (isVarLike && normAlias && seenNormalizedVars.has(normAlias)) return;
+            if (!allowDistinctOfficial && isVarLike && normAlias && seenNormalizedVars.has(normAlias)) return;
             seen.add(symbol);
             if (isVarLike && normAlias) {
                 seenNormalizedVars.add(normAlias);
@@ -1326,8 +1476,11 @@ const ExplainerTokenizer = {
 
                 if (present) {
                     const offObj = officialVariables[key];
-                    const type = (offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || key.startsWith('\\hat') || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable');
-                    addToken(key, type);
+                    const type = (offObj && typeof offObj === 'object' && offObj.type) ? offObj.type : ((typeof offObj === 'string' && /operator/i.test(offObj)) || (key.startsWith('\\hat') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\mathbf{') && !this.normalizeTokenAlias(key).startsWith('\\hat{\\boldsymbol{')) || key.includes('\\partial') || key.includes('\\nabla') ? 'operator' : 'variable');
+                    const normKeyAlias = this.normalizeTokenAlias(key);
+                    const hasCoexistingOfficial = Boolean(normKeyAlias && normKeyAlias !== key && officialVariables[normKeyAlias])
+                        || Boolean(Object.keys(officialVariables).some(k => k !== key && this.normalizeTokenAlias(k) === key));
+                    addToken(key, type, hasCoexistingOfficial);
                     if (matchedFnRegex) {
                         const globalFnRegex = new RegExp(matchedFnRegex.source, 'g');
                         remainingOfficialLatex = remainingOfficialLatex.replace(globalFnRegex, ` (${matchedFnArgs}) `);
@@ -1461,6 +1614,19 @@ const ExplainerTokenizer = {
             const fullMatch = sfMatch[0];
             addToken(fullMatch, fullMatch === '\\mathbb{E}' ? 'operator' : 'variable');
             const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            text = text.replace(new RegExp(escaped, 'g'), ' ');
+        }
+
+        // Extract bold spatial unit vectors (\hat{\mathbf{r}}, \mathbf{\hat{r}}, \hat{\mathbf{n}}, \hat{\boldsymbol{\theta}}) BEFORE style unwrapping
+        // so unit direction vectors are never collapsed into scalar radial distance r or integer n
+        const unitVecRegex = /(?:\\hat\{\s*\\(?:mathbf|boldsymbol|vec)\{\s*([rnxzyk]|\\theta|\\phi)\s*\}\s*\}|\\(?:mathbf|boldsymbol|vec)\{\s*\\hat\{\s*([rnxzyk]|\\theta|\\phi)\s*\}\s*\})(?!\s*_)/g;
+        const unitVecMatches = [...text.matchAll(unitVecRegex)];
+        for (const uvMatch of unitVecMatches) {
+            const rawUv = uvMatch[0];
+            const uvInner = uvMatch[1] || uvMatch[2];
+            const canonUv = uvInner.startsWith('\\') ? `\\hat{\\boldsymbol{${uvInner}}}` : `\\hat{\\mathbf{${uvInner}}}`;
+            addToken(canonUv, 'variable');
+            const escaped = rawUv.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             text = text.replace(new RegExp(escaped, 'g'), ' ');
         }
 

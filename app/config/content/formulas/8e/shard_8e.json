@@ -3237,19 +3237,67 @@
     "lineage_confidence": "heuristic"
   },
   "larmor-formula-identity-899d630d": {
-    "title": "Radiation Electric Field (The Larmor Formula)",
+    "title": "Non-Relativistic Radiation Electric Field",
     "equation": "\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r} [\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]",
-    "conceptual_definition": "The radiation electric field is given by $\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r} [\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]$, where $\\mathbf{a}$ is the acceleration evaluated at the retarded time.",
-    "intuitive_summary": "The total power radiated by a non-relativistic point charge is strictly proportional to the square of its proper acceleration, a relationship universally defined by the Larmor formula.",
-    "interpretation": "The corresponding magnetic field is $\\mathbf{B}_{rad} = \\frac{1}{c} \\hat{\\mathbf{r}} \\times \\mathbf{E}_{rad}$. In $\\mathbf{E}_{rad}(\\mathbf{r}, t) = \\frac{q}{4\\pi\\varepsilon_0 c^2 r} [\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})]$, $t$ represents the time parameter ($\\text{s}$).",
-    "symmetry_origin": "When the charged particle accelerates to ultra-relativistic speeds, the geometry of the spatial manifold transforms profoundly due to Lorentz contraction.",
-    "limits_and_boundary": "The structural limitation of this standard formulation lies entirely within its assumption of a non-relativistic velocity profile, requiring that the magnitude of the velocity vector remains insignificantly small compared to the speed of light.",
+    "conceptual_definition": "Isolates the long-range $r^{-1}$ acceleration term of the Liénard-Wiechert electric field in the low-velocity limit ($v \\ll c$), showing through the double cross product $\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a}) = (\\hat{\\mathbf{r}}\\cdot\\mathbf{a})\\hat{\\mathbf{r}} - \\mathbf{a}$ that radiated electric waves are strictly transverse to the propagation vector $\\hat{\\mathbf{r}}$.",
+    "intuitive_summary": "Unlike the static Coulomb field ($r^{-2}$), an accelerated charge shakes off a transverse $r^{-1}$ electric wave pulse proportional to the projection of its retarded acceleration $\\mathbf{a}$ perpendicular to the observer's line of sight $\\hat{\\mathbf{r}}$.",
+    "interpretation": "Evaluated with acceleration $\\mathbf{a}(t_r)$ at the retarded time $t_r = t - r/c$, the companion radiation magnetic field is $\\mathbf{B}_{rad} = \\frac{1}{c}\\hat{\\mathbf{r}} \\times \\mathbf{E}_{rad}$, yielding outward Poynting flux $\\mathbf{S} = \\varepsilon_0 c |\\mathbf{E}_{rad}|^2 \\hat{\\mathbf{r}} \\propto \\frac{\\sin^2\\theta}{r^2}$ whose spherical surface integral recovers Larmor's total radiated power $P = \\frac{q^2 a^2}{6\\pi\\varepsilon_0 c^3}$.",
+    "symmetry_origin": "Inherits azimuthal $\\mathrm{SO}(2)$ dipole radiation symmetry ($\\sin^2\\theta$ torus pattern with nodal zeros along $\\pm\\mathbf{a}$) from classical Lorentz-covariant Maxwell electrodynamics in the $v/c \\to 0$ frame.",
+    "limits_and_boundary": "Valid in the radiation far zone ($r \\gg \\lambda$) for non-relativistic charge speeds ($v \\ll c$); at relativistic speeds ($\\beta = v/c \\to 1$), forward Doppler beaming replaces $\\hat{\\mathbf{r}} \\times (\\hat{\\mathbf{r}} \\times \\mathbf{a})$ with $(\\hat{\\mathbf{r}} - \\boldsymbol{\\beta})$ factors divided by $(1 - \\hat{\\mathbf{r}}\\cdot\\boldsymbol{\\beta})^3$.",
     "semantic_variables": {
+      "\\mathbf{E}_{rad}": {
+        "name": "Radiative Electric Field",
+        "type": "variable",
+        "unit": "V/m",
+        "description": "Far-zone transverse electric field vector radiated by the accelerated point charge."
+      },
+      "\\mathbf{r}": {
+        "name": "Field Observation Position Vector",
+        "type": "variable",
+        "unit": "m",
+        "description": "Spatial position vector of the observer relative to the retarded charge location."
+      },
       "t": {
-        "name": "Time Parameter",
-        "type": "scalar",
+        "name": "Observation Time",
+        "type": "variable",
         "unit": "s",
-        "description": "Temporal coordinate."
+        "description": "Coordinate time at the field observation point (coupled to retarded source time $t_r = t - r/c$)."
+      },
+      "q": {
+        "name": "Point Electric Charge",
+        "type": "variable",
+        "unit": "C",
+        "description": "Net electric charge carried by the radiating particle."
+      },
+      "\\varepsilon_0": {
+        "name": "Vacuum Electric Permittivity",
+        "type": "constant",
+        "unit": "F/m",
+        "description": "Fundamental electromagnetic constant relating charge to electric flux in free space."
+      },
+      "c": {
+        "name": "Speed of Light in Vacuum",
+        "type": "constant",
+        "unit": "m/s",
+        "description": "Propagation speed of electromagnetic radiation in vacuum."
+      },
+      "r": {
+        "name": "Source-to-Observer Radial Distance",
+        "type": "variable",
+        "unit": "m",
+        "description": "Scalar distance $r = |\\mathbf{r}|$ separating the retarded source charge from the observation point."
+      },
+      "\\hat{\\mathbf{r}}": {
+        "name": "Radiation Propagation Unit Vector",
+        "type": "variable",
+        "unit": "dimensionless",
+        "description": "Dimensionless radial unit vector $\\hat{\\mathbf{r}} = \\mathbf{r}/r$ pointing from the retarded charge toward the observer."
+      },
+      "\\mathbf{a}": {
+        "name": "Retarded Charge Acceleration",
+        "type": "variable",
+        "unit": "m/s^2",
+        "description": "Instantaneous linear acceleration vector of the charge evaluated at the retarded time $t_r = t - r/c$."
       }
     },
     "derivation_type": "THEORETICAL_DERIVATION",
@@ -3261,7 +3309,7 @@
     ],
     "category": "electromagnetism",
     "record_type": "equation",
-    "description": "Formulates the mathematical identity for Radiation Electric Field (The Larmor Formula) by coupling time Parameter ($t$).",
+    "description": "Gives the far-zone radiative electric field $\\mathbf{E}_{rad}(\\mathbf{r}, t)$ produced by a non-relativistically accelerated point charge $q$ at distance $r$ along line-of-sight unit vector $\\hat{\\mathbf{r}}$.",
     "lineage_confidence": "heuristic",
     "cas_validation": {
       "status": "OPERATOR_OR_TENSOR",

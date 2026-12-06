@@ -721,7 +721,7 @@ class PhysicsController
             }
         }
         
-        if (!$formula && !empty($latex)) {
+        if (!$formula && !empty($latex) && !$this->service()->isStandaloneSingleSymbol($latex)) {
             $formula = $this->service()->searchFormulaByLatex($latex);
             if ($formula && !empty($formula['id'])) {
                 $formula = $this->service()->getFormulaWithHierarchy($formula['id']);

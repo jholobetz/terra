@@ -176,7 +176,7 @@ const EquationExplainer = {
             this.latexInput.value = symbol;
         }
         this.compileMathJax(symbol);
-        this.renderSymbolExplanation(symbol, info ? (info.tokenType || info.type) : null);
+        this.renderSymbolExplanation(symbol, info ? (info.tokenType || info.type) : null, info || null);
     },
 
     pushToNavigationStack() {
@@ -307,7 +307,7 @@ const EquationExplainer = {
         }
     },
 
-    renderSymbolExplanation(latex, type = null) {
+    renderSymbolExplanation(latex, type = null, preResolvedInfo = null) {
         this.currentFormula = null;
         this.currentSubtopics = [];
 
@@ -328,6 +328,15 @@ const EquationExplainer = {
         if (this.solverRedirectContainer) this.solverRedirectContainer.style.display = 'none';
 
         let symbolInfo = this.resolveSymbolInfo(symbol, type);
+        if (preResolvedInfo && preResolvedInfo.name && preResolvedInfo.source !== 'fallback') {
+            symbolInfo = {
+                ...symbolInfo,
+                name: preResolvedInfo.name,
+                type: preResolvedInfo.type || symbolInfo.type,
+                description: preResolvedInfo.description || preResolvedInfo.desc || symbolInfo.description,
+                unit: preResolvedInfo.unit || symbolInfo.unit
+            };
+        }
 
         const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         this.formulaTitle.innerHTML = `${esc(symbolInfo.name)} (\\( ${esc(symbol)} \\))`;
@@ -1458,7 +1467,17 @@ const EquationExplainer = {
         }
 
         const dynamicOverrides = this.getDynamicOverrides(latex);
-        const proseHints = this.proseVariableHints || {};
+        const rawProseHints = this.proseVariableHints || {};
+        const proseHints = {};
+        for (const [pKey, pVal] of Object.entries(rawProseHints)) {
+            proseHints[pKey] = pVal;
+            if (typeof this.normalizeTokenAlias === 'function') {
+                const pAlias = this.normalizeTokenAlias(pKey);
+                if (pAlias && !proseHints[pAlias]) {
+                    proseHints[pAlias] = pVal;
+                }
+            }
+        }
         const extractLookupHeads = (sym) => {
             const heads = [sym];
             if (typeof this.normalizeTokenAlias === 'function') {
@@ -1503,6 +1522,15 @@ const EquationExplainer = {
                     if (normBareHead && !this.officialVariables[normBareHead] && !officialAliasMap[normBareHead]) {
                         officialAliasMap[normBareHead] = oVal;
                     }
+                }
+            }
+            // Inherit indexed coordinate/momentum/velocity family definitions (e.g. q_i -> q, p_i -> p, \dot{q}_i -> \dot{q})
+            // onto unindexed tuple arguments when the unindexed symbol is not separately defined
+            const idxFamMatch = oKey.match(/^(\\(?:dot|ddot)\{[a-zA-Z\\]+\}|\\[a-zA-Z]+|[a-zA-Z])_(?:[ijknm]|\{[ijknm]\})$/);
+            if (idxFamMatch) {
+                const tupleBase = idxFamMatch[1];
+                if (!this.officialVariables[tupleBase] && !officialAliasMap[tupleBase]) {
+                    officialAliasMap[tupleBase] = oVal;
                 }
             }
         }
@@ -1711,10 +1739,14 @@ const EquationExplainer = {
                     unit: 'dimensionless',
                     source: 'heuristic'
                 };
+            } else if (findByHeads(dynamicOverrides, symbol)) {
+                info = { ...findByHeads(dynamicOverrides, symbol), source: 'dynamic' };
+            } else if (findByHeads(proseHints, symbol)) {
+                info = { ...findByHeads(proseHints, symbol), source: 'prose' };
             } else if (/\\(dot|ddot)/.test(symbol)) {
                 const isSecond = symbol.includes('\\ddot');
                 const innerVar = symbol.replace(/^\\(?:dot|ddot)\{?([^\}]+)\}?$/, '$1').trim();
-                const baseEntry = this.officialVariables[innerVar] || this.physicsDictionary[innerVar];
+                const baseEntry = this.officialVariables[innerVar] || officialAliasMap[innerVar] || dynamicOverrides[innerVar] || this.physicsDictionary[innerVar];
                 const baseLabel = baseEntry && baseEntry.name ? baseEntry.name.split('/')[0].trim() : innerVar;
                 info = {
                     name: `${isSecond ? 'Second' : 'First'} Time Derivative (${baseLabel})`,
@@ -1725,10 +1757,6 @@ const EquationExplainer = {
                     unit: 'time derivative',
                     source: 'heuristic'
                 };
-            } else if (findByHeads(proseHints, symbol)) {
-                info = { ...findByHeads(proseHints, symbol), source: 'prose' };
-            } else if (findByHeads(dynamicOverrides, symbol)) {
-                info = { ...findByHeads(dynamicOverrides, symbol), source: 'dynamic' };
             } else if (window.SUBTOPIC_VARIABLES && window.SUBTOPIC_VARIABLES[symbol]) {
                 const local = window.SUBTOPIC_VARIABLES[symbol];
                 info = {

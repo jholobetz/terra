@@ -583,6 +583,65 @@ const ExplainerTokenizer = {
             };
         }
 
+        // Relativistic String Worldsheet / Polyakov / Sigma-Model Signature (\alpha', d^2\sigma, \sqrt{-h}, X^\mu)
+        const isWorldsheetString = /\\alpha'/.test(latex) && (/d\^2\s*\\sigma|X\^\\mu|\\sqrt\{-h\}/.test(latex));
+        if (/\\alpha'/.test(latex)) {
+            overrides["\\alpha'"] = {
+                name: 'Regge Slope Parameter',
+                type: 'constant',
+                unit: 'm² (or GeV⁻²)',
+                description: 'Fundamental string slope parameter α\' = ℓ_s² = 1/(2π T_s) setting the squared string length scale.'
+            };
+        }
+        if (isWorldsheetString) {
+            overrides['I_\\sigma'] = {
+                name: 'Polyakov / Nonlinear Sigma-Model Action',
+                type: 'variable',
+                unit: 'J·s (or ℏ)',
+                description: 'Two-dimensional worldsheet action functional governing string propagation in background target-space fields.'
+            };
+            overrides['\\sigma'] = {
+                name: 'Worldsheet Coordinates',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Two-dimensional worldsheet parameters σ^a = (τ, σ) parametrizing the string trajectory.'
+            };
+            overrides['h'] = {
+                name: 'Worldsheet Metric Determinant',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Determinant h = det(h_{ab}) of the auxiliary intrinsic worldsheet metric tensor.'
+            };
+            overrides['X'] = {
+                name: 'Target-Space String Embedding Coordinate',
+                type: 'variable',
+                unit: 'm',
+                description: 'Worldsheet scalar fields X^μ(τ, σ) embedding the string into D-dimensional target spacetime.'
+            };
+            overrides['X^\\mu'] = overrides['X'];
+            overrides['B_{\\mu\\nu}'] = {
+                name: 'Kalb–Ramond Antisymmetric Tensor Field',
+                type: 'variable',
+                unit: 'dimensionless',
+                description: 'Antisymmetric two-form gauge field B_{μν} in target spacetime coupling topologically to the string worldsheet.'
+            };
+            if (/R\^\{\(2\)\}\s*\\Phi/.test(latex)) {
+                overrides['\\Phi'] = {
+                    name: 'Dilaton Scalar Field',
+                    type: 'variable',
+                    unit: 'dimensionless',
+                    description: 'Target-space scalar dilaton field Φ coupling to worldsheet scalar curvature R^{(2)} and setting the string coupling g_s = e^{⟨Φ⟩}.'
+                };
+            }
+        } else if (/B_\{?\\mu\\nu\}?/.test(latex)) {
+            overrides['B_{\\mu\\nu}'] = {
+                name: 'U(1) Weak Hypercharge Field Strength Tensor',
+                type: 'variable',
+                unit: 'T (or GeV²)',
+                description: 'Abelian U(1)_Y gauge field strength two-form B_{μν} = ∂_μ B_ν - ∂_ν B_μ in electroweak theory.'
+            };
+        }
+
         return overrides;
     },
 
@@ -1634,6 +1693,20 @@ const ExplainerTokenizer = {
                     } else if (key.length > 1 && /[\^_]/.test(key) && !key.startsWith('\\partial') && !key.startsWith('\\nabla')) {
                         const escComp = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
                         remainingOfficialLatex = remainingOfficialLatex.replace(new RegExp(escComp, 'g'), ' ');
+                        const greekVecMatch = key.match(/^(\\(?:dot|ddot|bar|tilde|hat|vec|mathbf|boldsymbol)\{[A-Za-z\\]+\}|\\[a-zA-Z]+|[A-Za-z])(\^|_)\{?(\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau))\}?$/);
+                        if (greekVecMatch && greekVecMatch[1] !== 'e' && !officialVariables[greekVecMatch[1]]) {
+                            const gBase = greekVecMatch[1];
+                            const escGBase = gBase.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                            const sibRe = new RegExp((/^[A-Za-z]$/.test(gBase) ? '(?<![a-zA-Z\\\\])' : '') + escGBase + '([\\^_])\\{?(\\\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau))\\}?(?![a-zA-Z])', 'g');
+                            remainingOfficialLatex = remainingOfficialLatex.replace(sibRe, (mSib, sOp, sG) => {
+                                const bareForm = gBase + sOp + sG;
+                                const bracedForm = gBase + sOp + '{' + sG + '}';
+                                if (officialVariables[mSib] || officialVariables[bareForm] || officialVariables[bracedForm]) {
+                                    return mSib;
+                                }
+                                return ' ';
+                            });
+                        }
                     }
                     if (/\\(?:text|mathrm|mathsf|textbf|textrm)\{/.test(key)) {
                         matchedCompoundTextKeys.push(key);
@@ -1749,6 +1822,34 @@ const ExplainerTokenizer = {
             const escaped = fullMatch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             const regex = new RegExp(escaped, 'g');
             text = text.replace(regex, ' ');
+        }
+
+        // Extract primed fundamental constants (\alpha' Regge slope), worldsheet I_\sigma, and intrinsic d-dimensional Ricci scalars R^{(2)}, R^{(3)}, R^{(4)}
+        if (/\\alpha'/.test(text)) {
+            addToken("\\alpha'", 'constant');
+            text = text.replace(/\\alpha'/g, ' ');
+        }
+        if (/\bI_\\sigma(?![a-zA-Z])/.test(text) && /\\alpha'|d\^2\s*\\sigma/.test(latex)) {
+            addToken('I_\\sigma', 'variable');
+            text = text.replace(/\bI_\\sigma(?![a-zA-Z])/g, ' ');
+        }
+        const dimRicciMatches = [...text.matchAll(/\bR\^\{\(([234])\)\}/g)];
+        for (const drm of dimRicciMatches) {
+            addToken(drm[0], 'variable');
+            addModifier('(' + drm[1] + ')', 'sup', 'R');
+            text = text.replace(new RegExp(drm[0].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), ' ');
+        }
+        const worldsheetTensorMatches = [...text.matchAll(/(?:\\epsilon|\\varepsilon)\^\{ab\}|\bh(?:\^|_)\{ab\}|\bB_\{\\mu\\nu\}/g)];
+        for (const wtm of worldsheetTensorMatches) {
+            const rawWt = wtm[0].replace(/^\\varepsilon/, '\\epsilon');
+            if (rawWt.includes('{ab}')) {
+                addModifier('ab', rawWt.includes('^') ? 'sup' : 'sub', rawWt.startsWith('\\') ? '\\epsilon' : 'h');
+            } else {
+                addModifier('\\mu', 'sub', 'B');
+                addModifier('\\nu', 'sub', 'B');
+            }
+            addToken(rawWt, rawWt.startsWith('\\epsilon') ? 'constant' : 'variable');
+            text = text.replace(new RegExp(wtm[0].replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), ' ');
         }
 
         // Extract canonical relativistic & field-theory indexed tensors BEFORE generic subscript stripping
@@ -1882,6 +1983,9 @@ const ExplainerTokenizer = {
         // Collapse any remaining empty subscript/superscript braces, strip prose words in superscripts (e.g. H_0^{Local}), and space-separate [ ] / ( ) brackets inside index groups
         text = text.replace(/\^\{[a-zA-Z]{3,}\}/g, ' ');
         text = text.replace(/([_^])\{([^{}]*)\}/g, (m, op, inner) => {
+            if (op === '^' && /^\([0-9a-zA-Z+\-]+\)$/.test(inner.trim())) {
+                return `^{${inner.trim()}}`;
+            }
             const cleaned = inner.replace(/[\[\]\(\)]/g, ' ').replace(/\s+/g, ' ').trim();
             return cleaned ? `${op}{${cleaned}}` : '';
         });
@@ -1903,6 +2007,15 @@ const ExplainerTokenizer = {
             }
         }
         text = text.replace(spacetimeDerivRegex, ' ');
+        const hasCompoundTangentDerivKey = officialVariables && Object.keys(officialVariables).some(k => /\\partial_(?:\{?[ab]\}?)\s*[A-Za-z\\]/.test(k));
+        if (!hasCompoundTangentDerivKey && /(?:h|g|\\eta|\\epsilon|\\varepsilon|\\gamma)[_^]\{ab\}|\\partial_a\s*X\^/.test(latex)) {
+            const tangentDerivRegex = /\\partial_(?:\{([ab])\}|([ab]))(?![a-zA-Z])/g;
+            for (const tdm of text.matchAll(tangentDerivRegex)) {
+                const tIdx = tdm[1] || tdm[2];
+                addToken('\\partial_' + tIdx, 'spacetime_derivative');
+            }
+            text = text.replace(tangentDerivRegex, ' ');
+        }
 
         const partialRegex = /\\frac\{\\(?:partial|delta)\^?[0-9]*\s*([a-zA-Z\\]+(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?(?:\^(?:\{[^{}]+\}|[a-zA-Z0-9]))?)?\}\{\\(?:partial|delta)\s*([a-zA-Z\\]+)(?:\([^()]+\))?(?:\^[0-9]+)?\}/g;
         const partMatches = [...text.matchAll(partialRegex)];
@@ -1956,8 +2069,10 @@ const ExplainerTokenizer = {
             const denVar = totMatch[2];
             addToken(fullMatch, 'operator');
             if (numVar) {
+                const hasGreekSup = /\^\{?\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau)\}?$/.test(numVar.trim());
                 const cleanNum = numVar.replace(/\^(?:\{[^{}]+\}|[a-zA-Z0-9\\]+)$/, '').trim();
-                if (/^(?:\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?$/.test(cleanNum)) {
+                const hasOfficialGreekVec = hasGreekSup && officialVariables && Object.keys(officialVariables).some(k => k.startsWith(cleanNum + '^'));
+                if (!hasOfficialGreekVec && /^(?:\\[a-zA-Z]+|[a-zA-Z])(?:_(?:\{[^{}]+\}|[a-zA-Z0-9]))?$/.test(cleanNum)) {
                     addToken(cleanNum, 'variable');
                 }
             }
@@ -2023,8 +2138,28 @@ const ExplainerTokenizer = {
                         text = text.replace(new RegExp(pattern, 'g'), ' ');
                     }
                 }
+                const greekVecMatch = sym.match(/^(\\(?:dot|ddot|bar|tilde|hat|vec|mathbf|boldsymbol)\{[A-Za-z\\]+\}|\\[a-zA-Z]+|[A-Za-z])(\^|_)\{?(\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau))\}?$/);
+                if (greekVecMatch && greekVecMatch[1] !== 'e' && !officialVariables[greekVecMatch[1]] && !sym.startsWith('\\partial') && !sym.startsWith('\\nabla') && greekVecMatch[1] !== 'D') {
+                    const gBase = greekVecMatch[1];
+                    const normGBase = this.normalizeTokenAlias(gBase);
+                    for (const bCand of new Set([gBase, normGBase].filter(Boolean))) {
+                        const escB = bCand.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                        const sibRegex = new RegExp((/^[A-Za-z]$/.test(bCand) ? '(?<![a-zA-Z\\\\_])' : '') + escB + '(\\^|_)\\{?(\\\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa|tau))\\}?(?![a-zA-Z])', 'g');
+                        text = text.replace(sibRegex, (mSib, posOp, gSym) => {
+                            const bareForm = gBase + posOp + gSym;
+                            const bracedForm = gBase + posOp + '{' + gSym + '}';
+                            if (officialVariables[mSib] || officialVariables[bareForm] || officialVariables[bracedForm]) {
+                                return mSib;
+                            }
+                            addModifier(gSym, posOp === '^' ? 'sup' : 'sub', bCand);
+                            return ' ';
+                        });
+                    }
+                }
             }
         }
+        // Unwrap any remaining parenthesized superscript order/dimension markers (e.g. E_n^{(1)} -> E_n) now that officialVariables have matched
+        text = text.replace(/\^\{\([0-9a-zA-Z+\-]+\)\}/g, ' ');
 
         // Strip contravariant Lorentz / gauge / tensor indices (e.g. R^\mu_{\nu\rho\sigma}, R^{\alpha\beta\gamma\delta}, A^a_\mu, f^{abc}, q^i),
         // skipping complex phase exponentials like e^{i\delta} or E_{0y}e^{i\delta}
@@ -3084,6 +3219,9 @@ const ExplainerTokenizer = {
             const ord = sym.slice(1, -1);
             if (ord === '0') {
                 return mk('Unperturbed Zeroth-Order Label', 'Denotes the baseline unperturbed reference quantity prior to interaction corrections.');
+            }
+            if (parents.includes('R') && (ord === '2' || ord === '3' || ord === '4')) {
+                return mk(`Intrinsic Manifold Dimension (${ord})`, `Specifies the ${ord}-dimensional worldsheet, hypersurface, or spacetime manifold on which the intrinsic Ricci curvature R^(${ord}) is evaluated.`);
             }
             if (parents.includes('g') && /\\tau|\(0\)/.test(latex)) {
                 return mk(`${ord === '1' ? 'First' : 'Second'}-Order Coherence Degree`, `Specifies the ${ord}-photon intensity/field correlation order g^(${ord})(τ) in quantum optics.`);

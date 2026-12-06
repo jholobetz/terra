@@ -1600,7 +1600,58 @@ const ExplainerDictionary = {
         '\\hat{\\mathbf{z}}': { name: 'Cartesian z-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive z-axis.' },
         '\\hat{\\mathbf{k}}': { name: 'Axial / Wavevector Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector k̂ along the z-axis or wave propagation vector k/|k|.' },
         '\\hat{\\boldsymbol{\\theta}}': { name: 'Polar Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector θ̂ pointing in the direction of increasing polar angle θ.' },
-        '\\hat{\\boldsymbol{\\phi}}': { name: 'Azimuthal Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector φ̂ pointing in the direction of increasing azimuthal angle φ.' }
+        '\\hat{\\boldsymbol{\\phi}}': { name: 'Azimuthal Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector φ̂ pointing in the direction of increasing azimuthal angle φ.' },
+
+        // String Worldsheet & Intrinsic Manifold Curvature Scalars
+        '\\alpha\'': {
+            name: 'Regge Slope Parameter',
+            type: 'constant',
+            unit: 'm² (or GeV⁻²)',
+            domain: 'quantum_mechanics',
+            desc: 'Fundamental string-theory slope parameter α\' = ℓ_s² = 1/(2π T_s) setting the squared string length scale and inverse string tension.'
+        },
+        'R^{(2)}': {
+            name: 'Two-Dimensional Ricci Scalar Curvature',
+            type: 'variable',
+            unit: 'm⁻²',
+            domain: 'relativity',
+            desc: 'Intrinsic scalar curvature R^{(2)} of a two-dimensional worldsheet or surface metric.'
+        },
+        'R^{(3)}': {
+            name: 'Three-Dimensional Spatial Ricci Scalar',
+            type: 'variable',
+            unit: 'm⁻²',
+            domain: 'relativity',
+            desc: 'Intrinsic scalar curvature R^{(3)} of a three-dimensional spatial hypersurface.'
+        },
+        'R^{(4)}': {
+            name: 'Four-Dimensional Spacetime Ricci Scalar',
+            type: 'variable',
+            unit: 'm⁻²',
+            domain: 'relativity',
+            desc: 'Intrinsic four-dimensional Lorentzian spacetime scalar curvature R^{(4)}.'
+        },
+        'h^{ab}': {
+            name: 'Inverse Worldsheet / Induced Metric Tensor',
+            type: 'variable',
+            unit: 'dimensionless',
+            domain: 'relativity',
+            desc: 'Contravariant inverse h^{ab} of the intrinsic metric tensor on a worldsheet or embedded submanifold.'
+        },
+        'h_{ab}': {
+            name: 'Worldsheet / Induced Metric Tensor',
+            type: 'variable',
+            unit: 'dimensionless',
+            domain: 'relativity',
+            desc: 'Intrinsic metric tensor h_{ab} measuring proper intervals on a worldsheet or submanifold.'
+        },
+        '\\epsilon^{ab}': {
+            name: 'Two-Dimensional Levi-Civita Tensor Density',
+            type: 'constant',
+            unit: 'dimensionless',
+            domain: 'relativity',
+            desc: 'Antisymmetric 2D Levi-Civita symbol ε^{ab} on the worldsheet or tangent plane.'
+        }
     },
 };
 

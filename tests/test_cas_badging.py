@@ -1371,6 +1371,166 @@ def test_three_user_reported_explainer_urls_zero_override_leaks():
     assert "THREE_USER_URLS_VERIFIED_OK" in proc.stdout
 
 
+def test_polyakov_worldsheet_paren_superscripts_and_sibling_contractions():
+    """
+    Verifies the Polyakov worldsheet action (`polyako-action`) and systemic catalog fixes:
+    1. `polyako-action` (both 0ms Instant and DB-Matched):
+       - Zero phantom bare `R` ("Spatial Radius / Distance" / "Ricci Scalar Curvature") alongside `R^{(2)}`
+       - Zero phantom bare `X` ("Reactance / General Coordinate") alongside `X^\\mu`
+       - Paired `\\partial_a` and `\\partial_b` worldsheet partial derivatives (zero bare `\\partial`)
+       - `(2)` modifier labeled "Intrinsic Manifold Dimension (2)" (not "Perturbation Order (2)")
+    2. Parenthesized superscript `^{(...)}` preservation across `operator-action-ghz-state` and `callan-symanzik-equation`
+       (zero phantom `\\sigma_x` Stefan-Boltzmann or `\\Gamma` Christoffel leaks).
+    3. Explicit covariant + contravariant dual preservation (`proca-mass-term` `A_\\mu` + `A^\\mu`),
+       compound derivative guard (`induced-metric-world-sheet`), and `B_{\\mu\\nu}` electroweak vs. Kalb-Ramond split.
+    """
+    import subprocess
+
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+
+    function makeEl(tag = 'div') {
+        const attrs = {};
+        const children = [];
+        let _innerHTML = '';
+        const el = {
+            tagName: tag.toUpperCase(),
+            className: '',
+            style: {},
+            children,
+            parentNode: null,
+            get innerHTML() {
+                return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML;
+            },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() {
+                const cls = el.className ? ` class="${el.className}"` : '';
+                const d = Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('');
+                return `<${tag}${cls}${d}>${el.innerHTML}</${tag}>`;
+            },
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { c.parentNode = el; children.push(c); return c; },
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            addEventListener() {}
+        };
+        return el;
+    }
+
+    const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    sandbox.window = sandbox;
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
+    sandbox.window.PHYSICS_CONSTANTS = rawConstants;
+    sandbox.document = {
+        readyState: 'loading', referrer: '', addEventListener: () => {},
+        createElement: makeEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => []
+    };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+    vm.createContext(sandbox);
+
+    for (const rel of ['public/js/math_prose_formatter.js', 'public/js/explainer_dictionary.js', 'public/js/explainer_tokenizer.js', 'public/js/equation_explainer.js']) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox, { filename: rel });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    EE.triggerTypeset = () => {};
+    EE.userCustomizations = {};
+
+    const UMBRELLA = new Set(['theoretical-physics', 'philosophy-of-physics', 'mathematical-methods']);
+    function runCard(latex, fm = null) {
+        EE.symbolsList = makeEl('div');
+        EE.operatorsList = makeEl('div');
+        EE.modifiersList = makeEl('div');
+        EE.activeDomain = '';
+        EE.formulaDomain = fm ? EE.mapCategoryToDomain(fm.category) : '';
+        EE.isUmbrellaCategory = fm ? UMBRELLA.has(fm.category || '') : false;
+        EE.proseVariableHints = fm ? EE.extractProseVariableHints(fm) : {};
+        EE.currentLatex = latex;
+        EE.renderElementsBreakdown(latex, fm ? (fm.semantic_variables || {}) : {});
+        const parse = (el) => el.children.map(r => ({
+            sym: r.getAttribute('data-symbol'),
+            name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+            btns: [...r.innerHTML.matchAll(/class="alt-disambig-btn"[^>]*>([\s\S]*?)<\/button>/g)].map(m => m[1].trim())
+        }));
+        return { base: parse(EE.symbolsList), ops: parse(EE.operatorsList), mods: parse(EE.modifiersList) };
+    }
+
+    const polyako = JSON.parse(fs.readFileSync('app/config/content/formulas/51/shard_51.json', 'utf8'))['polyako-action'];
+    const ghz = JSON.parse(fs.readFileSync('app/config/content/formulas/12/shard_12.json', 'utf8'))['operator-action-ghz-state'];
+    const cs = JSON.parse(fs.readFileSync('app/config/content/formulas/13/shard_13.json', 'utf8'))['callan-symanzik-equation-5a23fdb1-365ae739'];
+    const proca = JSON.parse(fs.readFileSync('app/config/content/formulas/0a/shard_0a.json', 'utf8'))['proca-mass-term-for-photon-field-2d1552f7'];
+    const indWs = JSON.parse(fs.readFileSync('app/config/content/formulas/04/shard_04.json', 'utf8'))['induced-metric-world-sheet'];
+
+    // 1. polyako-action DB-Matched
+    const pDb = runCard(polyako.equation, polyako);
+    if (pDb.base.some(r => r.sym === 'R' || r.sym === 'X')) {
+        throw new Error('polyako-action DB leaked phantom bare R or X: ' + JSON.stringify(pDb.base));
+    }
+    if (!pDb.base.some(r => r.sym === 'R^{(2)}') || !pDb.base.some(r => r.sym === 'X^\\mu')) {
+        throw new Error('polyako-action DB missing R^{(2)} or X^\\mu: ' + JSON.stringify(pDb.base));
+    }
+    if (!pDb.ops.some(r => r.sym === '\\partial_a') || !pDb.ops.some(r => r.sym === '\\partial_b') || pDb.ops.some(r => r.sym === '\\partial')) {
+        throw new Error('polyako-action DB expected paired \\partial_a & \\partial_b without bare \\partial: ' + JSON.stringify(pDb.ops));
+    }
+    const dimMod = pDb.mods.find(r => r.sym === '(2)');
+    if (!dimMod || !dimMod.name.includes('Intrinsic Manifold Dimension (2)')) {
+        throw new Error('polyako-action expected (2) -> Intrinsic Manifold Dimension (2), got: ' + JSON.stringify(pDb.mods));
+    }
+
+    // 2. polyako-action 0ms Instant (unmatched)
+    const pInst = runCard(polyako.equation, null);
+    if (pInst.base.some(r => r.sym === 'R' || r.sym === '\\alpha' || r.sym === 'B')) {
+        throw new Error('polyako-action Instant leaked bare R, \\alpha, or B: ' + JSON.stringify(pInst.base));
+    }
+    const bKr = pInst.base.find(r => r.sym === 'B_{\\mu\\nu}');
+    if (!bKr || !bKr.name.includes('Kalb')) {
+        throw new Error('polyako-action Instant expected B_{\\mu\\nu} -> Kalb-Ramond, got: ' + JSON.stringify(pInst.base));
+    }
+
+    // 3. Electroweak B_{\mu\nu} (must resolve to U(1) Weak Hypercharge, NOT Kalb-Ramond)
+    const ewInst = runCard('\\mathcal{L} = -\\frac{1}{4} B_{\\mu\\nu} B^{\\mu\\nu}', null);
+    const bEw = ewInst.base.find(r => r.sym === 'B_{\\mu\\nu}');
+    if (!bEw || !bEw.name.includes('Hypercharge')) {
+        throw new Error('Electroweak Instant expected B_{\\mu\\nu} -> Hypercharge, got: ' + JSON.stringify(ewInst.base));
+    }
+
+    // 4. GHZ & Callan-Symanzik ^{(...)} phantom-leak elimination
+    const ghzRes = runCard(ghz.equation, ghz);
+    if (ghzRes.base.some(r => r.sym === '\\sigma_x' || r.sym === '\\sigma_y')) {
+        throw new Error('GHZ leaked phantom Stefan-Boltzmann \\sigma_x/\\sigma_y: ' + JSON.stringify(ghzRes.base));
+    }
+    const csRes = runCard(cs.equation, cs);
+    if (csRes.base.some(r => r.sym === '\\Gamma')) {
+        throw new Error('Callan-Symanzik leaked phantom bare \\Gamma alongside \\Gamma^{(n)}: ' + JSON.stringify(csRes.base));
+    }
+
+    // 5. Explicit covariant + contravariant pair preservation & compound worldsheet derivative guard
+    const procaRes = runCard(proca.equation, proca);
+    if (!procaRes.base.some(r => r.sym === 'A_\\mu') || !procaRes.base.some(r => r.sym === 'A^\\mu')) {
+        throw new Error('Proca failed to preserve both explicit A_\\mu and A^\\mu: ' + JSON.stringify(procaRes.base));
+    }
+    const indWsRes = runCard(indWs.equation, indWs);
+    if (indWsRes.ops.some(r => r.sym === '\\partial_a' || r.sym === '\\partial_b')) {
+        throw new Error('induced-metric-world-sheet emitted redundant \\partial_a/b alongside \\partial_a X^\\mu: ' + JSON.stringify(indWsRes.ops));
+    }
+
+    console.log('POLYAKOV_AND_CONTRACTIONS_OK');
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Polyakov & contractions regression test failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "POLYAKOV_AND_CONTRACTIONS_OK" in proc.stdout
+
+
+
 
 
 

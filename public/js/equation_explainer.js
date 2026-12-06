@@ -1542,6 +1542,9 @@ const EquationExplainer = {
             }
             // Inherit indexed coordinate/momentum/velocity/position family definitions (e.g. q_i -> q, p_i -> p, \dot{q}_i -> \dot{q}, \mathbf{r}_i -> r_j)
             // onto unindexed tuple arguments or pairwise sibling indices when not separately defined
+            if (oKey === '\\partial_a' && !this.officialVariables['\\partial_b']) {
+                officialAliasMap['\\partial_b'] = oVal;
+            }
             const idxFamMatch = oKey.match(/^(\\(?:dot|ddot|mathbf|boldsymbol|vec|hat)\{[a-zA-Z\\]+\}|\\[a-zA-Z]+|[a-zA-Z])_(?:[ijknm]|\{[ijknm]\})$/);
             if (idxFamMatch) {
                 const tupleBase = idxFamMatch[1];
@@ -1583,7 +1586,7 @@ const EquationExplainer = {
 
         const recordDecodedCompound = (rawSym) => {
             if (!rawSym || typeof rawSym !== 'string') return;
-            const strippedFn = rawSym.replace(/\s*\([^()]+\)$/, '').trim();
+            const strippedFn = rawSym.replace(/\s*\([^()]+\)$/, '').replace(/\^\{\([^{}]+\)\}$/, '').trim();
             const norm = typeof this.normalizeTokenAlias === 'function' ? this.normalizeTokenAlias(strippedFn) : strippedFn;
             for (const cand of [strippedFn, norm]) {
                 if (!cand || !cand.includes('_')) continue;
@@ -1681,10 +1684,27 @@ const EquationExplainer = {
                         source: 'heuristic'
                     };
                 }
+            } else if (tok.type === 'spacetime_derivative' && (this.officialVariables[symbol] || officialAliasMap[symbol]) && (() => {
+                const od = this.officialVariables[symbol] || officialAliasMap[symbol];
+                const odName = typeof od === 'string' ? od : (od && od.name ? od.name : '');
+                return /^\\partial_[ab]$/.test(symbol) || (odName && !/^Partial Derivative(?:\s+Operator)?$/i.test(odName.trim()));
+            })()) {
+                const offDeriv = this.officialVariables[symbol] || officialAliasMap[symbol];
+                const offName = typeof offDeriv === 'string' ? offDeriv : (offDeriv.name || symbol);
+                info = {
+                    name: this.formatVariableName(offName, symbol),
+                    type: 'operator',
+                    description: offDeriv.description || 'Coordinate partial derivative operator.',
+                    unit: offDeriv.unit || 'm⁻¹',
+                    source: 'database'
+                };
             } else if (tok.type === 'spacetime_derivative') {
+                const isWorldsheetTangent = /^\\partial_[ab]$/.test(symbol);
                 const isContravariant = symbol.includes('^');
                 info = {
-                    name: isContravariant ? 'Contravariant Spacetime Derivative' : 'Covariant Spacetime Derivative',
+                    name: isWorldsheetTangent
+                        ? 'Worldsheet / Tangent Partial Derivative'
+                        : (isContravariant ? 'Contravariant Spacetime Derivative' : 'Covariant Spacetime Derivative'),
                     type: 'operator',
                     description: isContravariant 
                         ? 'Partial derivative with respect to a contravariant coordinate index, raising the coordinate index in tensor calculus.' 

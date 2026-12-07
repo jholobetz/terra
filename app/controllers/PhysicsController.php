@@ -1656,6 +1656,27 @@ class PhysicsController
             }
         }
 
+        // Resolve topic-level landmark formula_ids for Key Theoretical Identities drawer
+        $topicFormulaIds = !empty($topic['formula_ids']) && is_array($topic['formula_ids'])
+            ? $topic['formula_ids']
+            : ($content['topics'][$slug]['formula_ids'] ?? []);
+        $topicFormulas = [];
+        if (is_array($topicFormulaIds)) {
+            foreach ($topicFormulaIds as $rawFid) {
+                if (!is_string($rawFid) || trim($rawFid) === '') continue;
+                $loadedFormula = $this->service()->loadFormula($rawFid);
+                if ($loadedFormula && !empty($loadedFormula['id'])) {
+                    if (!empty($loadedFormula['equation']) && str_starts_with(trim((string)$loadedFormula['equation']), '<svg')) {
+                        $loadedFormula['equation'] = $inlineSvgFunc((string)$loadedFormula['equation']);
+                    }
+                    $topicFormulas[] = $loadedFormula;
+                }
+            }
+        }
+
+        require_once PROJECT_ROOT . '/app/logic/LabToolsLauncher.php';
+        $featuredLab = \app\logic\LabToolsLauncher::resolve($slug . '-overview', $slug);
+
         // Build topic variable metadata dictionary using unified VariableAggregator scoped to topic subtopics
         $fetchSubtopicFunc = function(string $sSlug) {
             return $this->service()->fetchAndPrepare('subtopics', $sSlug);
@@ -1667,6 +1688,8 @@ class PhysicsController
             'subtopics_map' => $subtopicsMap,
             'pillars' => $pillars,
             'bridges' => $resolvedBridges,
+            'formulas' => $topicFormulas,
+            'featuredLab' => $featuredLab,
             'intro' => $intro,
             'field' => $topic['field'] ?? null,
             'density' => $topic['density'] ?? null,
@@ -2072,6 +2095,7 @@ class PhysicsController
             PROJECT_ROOT . '/public/js/topic_constellation.js',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
+            PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/config/variable_registry.json',
             PROJECT_ROOT . '/app/config/content/formula_aliases.json',
             PROJECT_ROOT . '/app/config/content/categories.json',
@@ -2100,6 +2124,7 @@ class PhysicsController
             PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
+            PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/config/variable_registry.json',
             PROJECT_ROOT . '/app/config/content/constants.json',

@@ -1,634 +1,324 @@
-(function() {
-    // 1. Parse Constellation Data
-    let constData = {};
+(function () {
+    'use strict';
+
+    const dataEl = document.getElementById('constellation-data');
+    if (!dataEl) return;
+
+    let atlasData = {};
     try {
-        constData = JSON.parse(document.getElementById('constellation-data').textContent || '{}');
-    } catch(e) {
-        console.error('Failed to parse constellation data:', e);
+        atlasData = JSON.parse(dataEl.textContent || '{}');
+    } catch (err) {
+        console.error('Failed to parse topic atlas data:', err);
         return;
     }
 
-    const concepts = constData.concepts || {};
-    const pillars = constData.pillars || [];
-    const svgPlane = document.getElementById('constellation-svg');
-    const svgTracksGroup = document.getElementById('svg-orbital-tracks-group');
-    const svgNodesGroup = document.getElementById('svg-planetary-nodes-group');
-    const gravityRay = document.getElementById('svg-gravitational-ray');
+    const topicSlug = atlasData.slug || '';
+    const concepts = atlasData.concepts || {};
+    const orderedSlugs = Array.isArray(atlasData.orderedSlugs) ? atlasData.orderedSlugs : Object.keys(concepts);
+    let activeSlug = atlasData.firstSlug || orderedSlugs[0] || null;
+    let activeTrackFilter = 'all';
 
-    // HUD Elements
-    const hudDeck = document.getElementById('constellation-hud-deck');
+    // Inspector DOM references
     const hudOrbitLabel = document.getElementById('hud-orbit-label');
     const hudLevelTag = document.getElementById('hud-level-tag');
-    const hudConceptTitle = document.getElementById('hud-concept-title');
     const hudConceptLink = document.getElementById('hud-concept-link');
-    const hudPillarNarrative = document.getElementById('hud-pillar-narrative');
-    const hudNarrativeText = document.getElementById('hud-narrative-text');
-    const hudEquationBox = document.getElementById('hud-equation-box');
     const hudEquationDisplay = document.getElementById('hud-equation-display');
     const hudAbstractBody = document.getElementById('hud-abstract-body');
+    const hudPillarNarrative = document.getElementById('hud-pillar-narrative');
+    const hudNarrativeText = document.getElementById('hud-narrative-text');
     const hudBtnPrimary = document.getElementById('hud-btn-primary');
     const hudBtnExplainer = document.getElementById('hud-btn-explainer');
-    const universeCornerTitle = document.getElementById('universe-corner-title');
+    const hudBtnExplainerInline = document.getElementById('hud-btn-explainer-inline');
+    const positionLbl = document.getElementById('inspector-position-lbl');
+    const prevBtn = document.getElementById('inspector-prev-btn');
+    const nextBtn = document.getElementById('inspector-next-btn');
 
-    // View Mode Toggles
-    const btnModeOrbit = document.getElementById('btn-mode-orbit');
+    // Mode, Track & Search controls
+    const btnModeAtlas = document.getElementById('btn-mode-atlas');
     const btnModeDirectory = document.getElementById('btn-mode-directory');
-    const stageConstellation = document.getElementById('stage-constellation-mode');
+    const stageAtlas = document.getElementById('stage-atlas-mode');
     const stageDirectory = document.getElementById('stage-directory-mode');
-    const btnOrbitPause = document.getElementById('btn-orbit-pause');
-    const orbitPauseIcon = document.getElementById('orbit-pause-icon');
+    const filterInput = document.getElementById('directory-filter-input');
+    const matchCounter = document.getElementById('directory-match-counter');
+    const trackChips = Array.from(document.querySelectorAll('.track-filter-chip'));
+    const conceptRows = Array.from(document.querySelectorAll('.atlas-concept-row'));
+    const trackGroups = Array.from(document.querySelectorAll('.atlas-track-group'));
+    const dirColumns = Array.from(document.querySelectorAll('.directory-pillar-column'));
+    const dirCards = Array.from(document.querySelectorAll('.directory-card'));
 
-    // 2. Adaptive Bounded Orbital Geometry Setup
-    // Center point of the solar sun in SVG viewBox (1100 x 580)
-    const VIEW_W = 1100;
-    const VIEW_H = 580;
-    const cx = VIEW_W / 2;
-    const cy = VIEW_H / 2;
-
-    // Dynamically scale elliptical radii so ALL pillar tracks fit cleanly inside 1100x580
-    // with margin for planetary nodes and capsule labels (zero viewport clipping on dense hubs).
-    const orbitCount = pillars.length;
-    const baseRx = orbitCount <= 4 ? 145 : 108;
-    const maxRx = 450;
-    const baseRy = orbitCount <= 4 ? 82 : 62;
-    const maxRy = 248;
-    const stepRx = orbitCount <= 1 ? 0 : Math.min(80, (maxRx - baseRx) / (orbitCount - 1));
-    const stepRy = orbitCount <= 1 ? 0 : Math.min(45, (maxRy - baseRy) / (orbitCount - 1));
-
-    const orbitConfigs = pillars.map((p, idx) => ({
-        rx: baseRx + idx * stepRx,
-        ry: baseRy + idx * stepRy,
-        title: p.title,
-        narrative: p.narrative || '',
-        slugs: p.slugs || [],
-        speed: 0.0012 / (1 + idx * 0.4) // Keplerian: inner orbits move faster
-    }));
-
-    // Smooth SVG viewBox camera state for Track-Focus framing
-    let currentVB = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
-    let vbAnimId = null;
-    let activeOrbitFilter = 'all';
-
-    function animateViewBox(targetVB) {
-        if (!svgPlane) return;
-        if (vbAnimId !== null) {
-            cancelAnimationFrame(vbAnimId);
-            vbAnimId = null;
-        }
-        const startVB = { ...currentVB };
-        const duration = 320;
-        const startTime = performance.now();
-
-        function step(now) {
-            const t = Math.min(1, (now - startTime) / duration);
-            const ease = 1 - Math.pow(1 - t, 3); // cubic ease-out
-            currentVB = {
-                x: startVB.x + (targetVB.x - startVB.x) * ease,
-                y: startVB.y + (targetVB.y - startVB.y) * ease,
-                w: startVB.w + (targetVB.w - startVB.w) * ease,
-                h: startVB.h + (targetVB.h - startVB.h) * ease
-            };
-            svgPlane.setAttribute(
-                'viewBox',
-                `${currentVB.x.toFixed(1)} ${currentVB.y.toFixed(1)} ${currentVB.w.toFixed(1)} ${currentVB.h.toFixed(1)}`
-            );
-            if (t < 1) {
-                vbAnimId = requestAnimationFrame(step);
-            } else {
-                vbAnimId = null;
-            }
-        }
-        vbAnimId = requestAnimationFrame(step);
+    function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
     }
 
-    function frameOrbitTrack(target) {
-        if (target === 'all') {
-            animateViewBox({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
-            return;
+    function buildExplainerHref(data, slug) {
+        if (data.hero_formula_id) {
+            return `/physics/equation-explainer?id=${encodeURIComponent(data.hero_formula_id)}&subtopic=${encodeURIComponent(slug)}&domain=${encodeURIComponent(topicSlug)}`;
         }
-        const idx = parseInt(target, 10);
-        const cfg = orbitConfigs[idx];
-        if (!cfg) {
-            animateViewBox({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
-            return;
+        if (data.hero_tex) {
+            return `/physics/equation-explainer?latex=${encodeURIComponent(data.hero_tex)}&subtopic=${encodeURIComponent(slug)}&domain=${encodeURIComponent(topicSlug)}`;
         }
-        const aspect = VIEW_W / VIEW_H;
-        const neededW = Math.max(540, (cfg.rx + 135) * 2);
-        const neededH = Math.max(285, (cfg.ry + 55) * 2);
-        const targetW = Math.min(VIEW_W, Math.max(neededW, neededH * aspect));
-        const targetH = targetW / aspect;
-        animateViewBox({
-            x: cx - targetW / 2,
-            y: cy - targetH / 2,
-            w: targetW,
-            h: targetH
-        });
+        return `/physics/equation-explainer?id=${encodeURIComponent(slug)}&domain=${encodeURIComponent(topicSlug)}`;
     }
 
-    // 3. Render Orbital Tracks in SVG
-    if (svgTracksGroup) {
-        orbitConfigs.forEach((cfg, idx) => {
-            const track = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-            track.setAttribute('cx', cx);
-            track.setAttribute('cy', cy);
-            track.setAttribute('rx', cfg.rx);
-            track.setAttribute('ry', cfg.ry);
-            track.setAttribute('fill', 'none');
-            track.setAttribute('stroke', 'rgba(255, 255, 255, 0.12)');
-            track.setAttribute('stroke-width', '1.2');
-            track.setAttribute('stroke-dasharray', '5, 8');
-            track.setAttribute('class', `orbit-track-ring orbit-ring-${idx}`);
-            track.setAttribute('data-orbit-idx', idx);
-            svgTracksGroup.appendChild(track);
-
-            // Track Label along the ellipse curve
-            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            label.setAttribute('x', cx - cfg.rx + 10);
-            label.setAttribute('y', cy - 6);
-            label.setAttribute('class', 'orbit-track-label');
-            label.setAttribute('data-orbit-idx', idx);
-            label.setAttribute('fill', 'rgba(148, 163, 184, 0.6)');
-            label.setAttribute('font-family', "'Space Grotesk', sans-serif");
-            label.setAttribute('font-size', orbitCount >= 7 ? '7' : '8');
-            label.setAttribute('font-weight', '600');
-            label.setAttribute('letter-spacing', '1');
-            label.textContent = `ORBIT ${idx + 1}`;
-            svgTracksGroup.appendChild(label);
-        });
+    function getVisibleSlugs() {
+        return conceptRows
+            .filter(row => row.style.display !== 'none' && row.closest('.atlas-track-group')?.style.display !== 'none')
+            .map(row => row.getAttribute('data-slug'))
+            .filter(Boolean);
     }
 
-    // 4. Build Planetary Concept Nodes
-    let nodes = [];
-    let activeSlug = constData.firstSlug || null;
-
-    orbitConfigs.forEach((cfg, pIdx) => {
-        const count = cfg.slugs.length;
-        if (count === 0) return;
-
-        cfg.slugs.forEach((slug, sIdx) => {
-            const data = concepts[slug];
-            if (!data) return;
-
-            const initialAngle = (sIdx / count) * Math.PI * 2 + (pIdx * 0.55);
-            const nodeG = document.createElementNS('http://www.w3.org/2000/svg', 'a');
-            const subtopicUrl = `/physics/subtopic/${slug}`;
-            nodeG.setAttribute('href', subtopicUrl);
-            nodeG.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', subtopicUrl);
-            nodeG.setAttribute('class', 'celestial-node');
-            nodeG.setAttribute('data-slug', slug);
-            nodeG.setAttribute('data-pillar-idx', pIdx);
-            nodeG.setAttribute('aria-label', `${data.title} (Open treatise)`);
-            nodeG.style.cursor = 'pointer';
-
-            // Native SVG Tooltip
-            const nodeTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-            nodeTitle.textContent = `${data.title} — Click to open treatise`;
-            nodeG.appendChild(nodeTitle);
-
-            // Outer Glow Ring
-            const aura = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            aura.setAttribute('r', '14');
-            aura.setAttribute('class', 'node-aura');
-            aura.setAttribute('fill', 'transparent');
-            aura.setAttribute('stroke', getTierColor(data.level));
-            aura.setAttribute('stroke-width', '1.5');
-            aura.setAttribute('opacity', '0.4');
-
-            // Inner Core Body (glow filter applied selectively to active node only)
-            const core = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            core.setAttribute('r', '6');
-            core.setAttribute('class', 'node-core');
-            core.setAttribute('fill', getTierColor(data.level));
-
-            // Label Text (Capsule badge — static geometry initialized once)
-            const textBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-            textBg.setAttribute('class', 'node-label-bg');
-            textBg.setAttribute('rx', '4');
-            textBg.setAttribute('ry', '4');
-            textBg.setAttribute('x', '14');
-            textBg.setAttribute('y', '-10');
-            textBg.setAttribute('height', '16');
-            textBg.setAttribute('fill', 'rgba(11, 17, 32, 0.85)');
-            textBg.setAttribute('stroke', 'rgba(255, 255, 255, 0.1)');
-            textBg.setAttribute('stroke-width', '0.8');
-
-            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            text.setAttribute('class', 'node-label-text');
-            text.setAttribute('x', '20');
-            text.setAttribute('y', '2');
-            text.setAttribute('font-family', "'Space Grotesk', sans-serif");
-            text.setAttribute('font-size', '9');
-            text.setAttribute('font-weight', '600');
-            text.setAttribute('fill', '#e2e8f0');
-            text.textContent = data.title;
-
-            nodeG.appendChild(aura);
-            nodeG.appendChild(core);
-            nodeG.appendChild(textBg);
-            nodeG.appendChild(text);
-            svgNodesGroup.appendChild(nodeG);
-
-            nodes.push({
-                slug: slug,
-                data: data,
-                pillarIdx: pIdx,
-                element: nodeG,
-                aura: aura,
-                core: core,
-                textBg: textBg,
-                text: text,
-                angle: initialAngle,
-                cfg: cfg
-            });
-        });
-    });
-
-    // Measure text bounding boxes in a single batch once after DOM insertion (avoids per-frame layout thrashing)
-    nodes.forEach(n => {
-        let labelWidth = 60;
-        try {
-            const bbox = n.text.getBBox();
-            if (bbox && bbox.width > 0) {
-                labelWidth = bbox.width;
-            } else {
-                labelWidth = (n.data.title || '').length * 5.2;
-            }
-        } catch (e) {
-            labelWidth = (n.data.title || '').length * 5.2;
-        }
-        n.textBg.setAttribute('width', Math.max(50, Math.round(labelWidth + 12)));
-    });
-
-    const isDenseHub = orbitCount >= 6 || nodes.length >= 40;
-
-    function applyLabelDensity() {
-        const denseAllMode = isDenseHub && activeOrbitFilter === 'all';
-        nodes.forEach(n => {
-            const isActive = n.slug === activeSlug;
-            const onFocusedTrack = activeOrbitFilter !== 'all' && String(n.pillarIdx) === activeOrbitFilter;
-            const labelOpacity = (isActive || onFocusedTrack || !denseAllMode) ? '1' : '0.28';
-            n.textBg.setAttribute('opacity', labelOpacity);
-            n.text.setAttribute('opacity', labelOpacity);
-        });
-    }
-
-    function getTierColor(level) {
-        const l = (level || '').toLowerCase();
-        if (l === 'foundational') return '#10b981'; // Emerald
-        if (l === 'frontier') return '#d946ef';     // Violet
-        return '#00d2ff';                           // Analytical Cyan
-    }
-
-    let activeNodeRef = null;
-
-    // 5. Update HUD Inspector Deck with Concept Data
-    function updateHUD(slug) {
+    function updateInspector(slug, scrollRowIntoView = false) {
         const data = concepts[slug];
         if (!data) return;
-
         activeSlug = slug;
 
-        // Context header
-        hudOrbitLabel.textContent = `ORBIT ${sprintf2(data.pillar_idx + 1)} // ${data.pillar_title.toUpperCase()}`;
-        hudLevelTag.textContent = `${data.level} Level`;
-        hudLevelTag.className = `hud-level-tag level-${data.level.toLowerCase()}`;
+        const treatiseHref = `/physics/subtopic/${encodeURIComponent(slug)}`;
 
-        // Title and Link
-        hudConceptTitle.innerHTML = `<a href="/physics/subtopic/${slug}" class="hud-title-link">${data.title}</a>`;
-        hudBtnPrimary.href = `/physics/subtopic/${slug}`;
-
-        if (universeCornerTitle) {
-            universeCornerTitle.innerHTML = data.title;
-            universeCornerTitle.href = `/physics/subtopic/${slug}`;
-            if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
-                MathJax.typesetPromise([universeCornerTitle]).catch(() => {});
+        if (hudOrbitLabel) {
+            hudOrbitLabel.textContent = `TRACK ${pad2(data.pillar_idx + 1)} · ${String(data.pillar_title || '').toUpperCase()}`;
+        }
+        if (hudLevelTag) {
+            hudLevelTag.textContent = data.level || 'Core Theory';
+            hudLevelTag.className = `hud-level-tag level-${data.level_key || 'analytical'}`;
+        }
+        if (hudConceptLink) {
+            hudConceptLink.innerHTML = data.title;
+            hudConceptLink.href = treatiseHref;
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise([hudConceptLink]).catch(() => {});
             }
         }
-
-        // Pillar Narrative
-        if (data.pillar_narrative) {
-            hudNarrativeText.textContent = data.pillar_narrative;
-            hudPillarNarrative.style.display = 'flex';
-        } else {
-            hudPillarNarrative.style.display = 'none';
+        if (hudBtnPrimary) {
+            hudBtnPrimary.href = treatiseHref;
         }
 
-        // Hero Math
-        if (data.hero_math) {
-            hudEquationDisplay.innerHTML = data.hero_math;
-            if (data.hero_formula_id) {
-                hudBtnExplainer.href = `/physics/equation-explainer?id=${encodeURIComponent(data.hero_formula_id)}&subtopic=${encodeURIComponent(slug)}`;
-            } else if (data.hero_tex) {
-                hudBtnExplainer.href = `/physics/equation-explainer?latex=${encodeURIComponent(data.hero_tex)}&subtopic=${encodeURIComponent(slug)}`;
+        if (hudEquationDisplay) {
+            if (data.hero_math) {
+                hudEquationDisplay.innerHTML = data.hero_math;
+                const explainHref = buildExplainerHref(data, slug);
+                if (hudBtnExplainer) {
+                    hudBtnExplainer.href = explainHref;
+                    hudBtnExplainer.style.display = 'inline-flex';
+                }
+                if (hudBtnExplainerInline) {
+                    hudBtnExplainerInline.href = explainHref;
+                    hudBtnExplainerInline.style.display = 'inline';
+                }
+                if (window.MathJax && window.MathJax.typesetPromise && !data.hero_math.trim().startsWith('<svg')) {
+                    window.MathJax.typesetPromise([hudEquationDisplay]).catch(() => {});
+                }
             } else {
-                hudBtnExplainer.href = `/physics/equation-explainer?id=${encodeURIComponent(slug)}`;
+                hudEquationDisplay.innerHTML = '<span class="equation-empty-note">Conceptual Physical Principle</span>';
+                if (hudBtnExplainer) hudBtnExplainer.style.display = 'none';
+                if (hudBtnExplainerInline) hudBtnExplainerInline.style.display = 'none';
             }
-            hudBtnExplainer.style.display = 'inline-flex';
-            if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
-                MathJax.typesetPromise([hudEquationDisplay]);
-            }
-        } else {
-            hudEquationDisplay.innerHTML = `<span style="font-size: 0.8rem; color: #64748b; font-style: italic;">Conceptual Physical Principle</span>`;
-            hudBtnExplainer.style.display = 'none';
         }
 
-        // Abstract
-        if (data.snippet_svg) {
-            hudAbstractBody.innerHTML = data.snippet_svg;
-        } else if (data.snippet) {
-            hudAbstractBody.innerHTML = `<p>${data.snippet}</p>`;
-        } else {
-            hudAbstractBody.innerHTML = `<p>Comprehensive monograph detailing ${data.title} inside the physics manifold.</p>`;
+        if (hudAbstractBody) {
+            if (data.snippet_svg) {
+                hudAbstractBody.innerHTML = data.snippet_svg;
+            } else if (data.snippet) {
+                hudAbstractBody.textContent = '';
+                const p = document.createElement('p');
+                p.textContent = data.snippet;
+                hudAbstractBody.appendChild(p);
+            }
         }
 
-        // Highlight active node in SVG & scope GPU glow filter strictly to active node
-        activeNodeRef = null;
-        nodes.forEach(n => {
-            if (n.slug === slug) {
-                activeNodeRef = n;
-                n.element.classList.add('is-active');
-                n.aura.setAttribute('r', '18');
-                n.aura.setAttribute('opacity', '0.9');
-                n.core.setAttribute('r', '8');
-                n.core.setAttribute('filter', 'url(#glow-filter)');
+        if (hudPillarNarrative && hudNarrativeText) {
+            if (data.pillar_narrative) {
+                hudNarrativeText.textContent = data.pillar_narrative;
+                hudPillarNarrative.style.display = 'block';
             } else {
-                n.element.classList.remove('is-active');
-                n.aura.setAttribute('r', '14');
-                n.aura.setAttribute('opacity', '0.4');
-                n.core.setAttribute('r', '6');
-                n.core.removeAttribute('filter');
+                hudPillarNarrative.style.display = 'none';
             }
-        });
-
-        // Update gravitational connector ray
-        if (activeNodeRef && gravityRay) {
-            gravityRay.setAttribute('x1', cx);
-            gravityRay.setAttribute('y1', cy);
-            gravityRay.setAttribute('x2', activeNodeRef.currentX || cx);
-            gravityRay.setAttribute('y2', activeNodeRef.currentY || cy);
-            gravityRay.setAttribute('opacity', '0.75');
         }
 
-        applyLabelDensity();
-    }
-
-    function sprintf2(n) {
-        return n < 10 ? '0' + n : '' + n;
-    }
-
-    // 6. Bind Node Hover and Focus Events (Navigation handled natively by SVG <a href>)
-    nodes.forEach(n => {
-        n.element.addEventListener('mouseenter', () => {
-            updateHUD(n.slug);
-        });
-
-        n.element.addEventListener('focus', () => {
-            updateHUD(n.slug);
-        });
-    });
-
-    // 7. Continuous Orbital Animation Loop (Capped at 30 FPS with Lifecycle & Visibility Gating)
-    let isPaused = false;
-    let isOrbitMode = true;
-    let isInViewport = true;
-    let isWindowFocused = document.hasFocus ? document.hasFocus() : true;
-    let rafId = null;
-    let lastFrameTime = 0;
-    const frameInterval = 1000 / 30; // Cap at 30fps
-    const baseTickMs = 1000 / 60;    // Reference 60Hz tick for cfg.speed
-
-    function shouldAnimate() {
-        return !isPaused && isOrbitMode && !document.hidden && isWindowFocused && isInViewport;
-    }
-
-    function renderOrbitPositions() {
-        for (let i = 0, len = nodes.length; i < len; i++) {
-            const n = nodes[i];
-            const x = cx + Math.cos(n.angle) * n.cfg.rx;
-            const y = cy + Math.sin(n.angle) * n.cfg.ry;
-            n.currentX = x;
-            n.currentY = y;
-            n.element.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+        if (positionLbl) {
+            const idx = orderedSlugs.indexOf(slug);
+            positionLbl.textContent = `${idx >= 0 ? idx + 1 : 1} / ${Math.max(1, orderedSlugs.length)}`;
         }
 
-        // Update gravitational connector ray to follow active node in real time
-        if (activeNodeRef && gravityRay) {
-            gravityRay.setAttribute('x2', (activeNodeRef.currentX || cx).toFixed(1));
-            gravityRay.setAttribute('y2', (activeNodeRef.currentY || cy).toFixed(1));
-        }
-    }
-
-    function animateOrbits(timestamp) {
-        if (!shouldAnimate()) {
-            rafId = null;
-            return;
-        }
-
-        if (!lastFrameTime) lastFrameTime = timestamp;
-        const elapsed = timestamp - lastFrameTime;
-
-        if (elapsed >= frameInterval) {
-            const tickScale = Math.min(elapsed / baseTickMs, 3.0);
-            lastFrameTime = timestamp - (elapsed % frameInterval);
-
-            for (let i = 0, len = nodes.length; i < len; i++) {
-                nodes[i].angle += nodes[i].cfg.speed * tickScale;
-            }
-            renderOrbitPositions();
-        }
-
-        rafId = requestAnimationFrame(animateOrbits);
-    }
-
-    function startLoop() {
-        if (rafId === null && shouldAnimate()) {
-            lastFrameTime = 0;
-            rafId = requestAnimationFrame(animateOrbits);
-        }
-    }
-
-    function stopLoop() {
-        if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-        }
-    }
-
-    // Initial static layout + HUD activation + start loop
-    renderOrbitPositions();
-    if (activeSlug) {
-        updateHUD(activeSlug);
-    }
-    startLoop();
-
-    // Lifecycle & Visibility Listeners
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stopLoop();
-        else startLoop();
-    });
-
-    window.addEventListener('focus', () => {
-        isWindowFocused = true;
-        startLoop();
-    });
-
-    window.addEventListener('blur', () => {
-        isWindowFocused = false;
-        stopLoop();
-    });
-
-    const constellationViewport = document.getElementById('constellation-viewport');
-    if ('IntersectionObserver' in window && constellationViewport) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                isInViewport = entry.isIntersecting;
-                if (isInViewport) startLoop();
-                else stopLoop();
-            });
-        }, { threshold: 0.05 });
-        observer.observe(constellationViewport);
-    }
-
-    // 8. Orbit Pause / Play Toggle
-    if (btnOrbitPause) {
-        btnOrbitPause.addEventListener('click', () => {
-            isPaused = !isPaused;
-            if (isPaused) {
-                stopLoop();
-                btnOrbitPause.classList.add('is-paused');
-                btnOrbitPause.innerHTML = '<span id="orbit-pause-icon">▶</span> Resume Drift';
-            } else {
-                btnOrbitPause.classList.remove('is-paused');
-                btnOrbitPause.innerHTML = '<span id="orbit-pause-icon">⏸</span> Pause Drift';
-                startLoop();
+        conceptRows.forEach(row => {
+            const isMatch = row.getAttribute('data-slug') === slug;
+            row.classList.toggle('is-active', isMatch);
+            row.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            if (isMatch && scrollRowIntoView) {
+                row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             }
         });
     }
 
-    // 9. Orbit Filter Chips (Focus & smoothly frame specific orbital track)
-    const filterChips = document.querySelectorAll('.orbit-filter-chip');
-    filterChips.forEach(chip => {
-        chip.addEventListener('click', function() {
-            filterChips.forEach(c => c.classList.remove('active'));
-            this.classList.add('active');
+    // Bind interactive hover, click, double-click, and keyboard navigation on concept rows
+    let hoverTimer = null;
+    conceptRows.forEach(row => {
+        const slug = row.getAttribute('data-slug');
+        if (!slug) return;
 
-            const target = this.getAttribute('data-orbit-target');
-            activeOrbitFilter = target;
+        row.addEventListener('mouseenter', () => {
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => updateInspector(slug, false), 45);
+        });
 
-            nodes.forEach(n => {
-                if (target === 'all' || target === String(n.pillarIdx)) {
-                    n.element.style.opacity = '1';
-                    n.element.style.pointerEvents = 'auto';
+        row.addEventListener('mouseleave', () => {
+            clearTimeout(hoverTimer);
+        });
+
+        row.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('.concept-row-open')) {
+                return;
+            }
+            updateInspector(slug, false);
+        });
+
+        row.addEventListener('dblclick', () => {
+            window.location.href = `/physics/subtopic/${encodeURIComponent(slug)}`;
+        });
+
+        row.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (activeSlug === slug) {
+                    window.location.href = `/physics/subtopic/${encodeURIComponent(slug)}`;
                 } else {
-                    n.element.style.opacity = '0.12';
-                    n.element.style.pointerEvents = 'none';
+                    updateInspector(slug, false);
+                }
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                updateInspector(slug, false);
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const visible = getVisibleSlugs();
+                const pos = visible.indexOf(slug);
+                if (pos === -1) return;
+                const nextSlug = e.key === 'ArrowDown'
+                    ? visible[(pos + 1) % visible.length]
+                    : visible[(pos - 1 + visible.length) % visible.length];
+                updateInspector(nextSlug, true);
+                const nextRow = conceptRows.find(r => r.getAttribute('data-slug') === nextSlug);
+                if (nextRow) nextRow.focus();
+            }
+        });
+    });
+
+    // Prev / Next stepper buttons in Inspector
+    function stepConcept(delta) {
+        const visible = getVisibleSlugs();
+        const pool = visible.length > 0 ? visible : orderedSlugs;
+        if (pool.length === 0) return;
+        const currIdx = pool.indexOf(activeSlug);
+        const nextIdx = currIdx === -1 ? 0 : (currIdx + delta + pool.length) % pool.length;
+        updateInspector(pool[nextIdx], true);
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => stepConcept(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => stepConcept(1));
+
+    // Unified Track + Text Search Filtering across both Atlas and Full Grid views
+    function applyFilters() {
+        const query = filterInput ? filterInput.value.trim().toLowerCase() : '';
+        let visibleCount = 0;
+        let firstVisibleSlug = null;
+
+        trackGroups.forEach(group => {
+            const pIdx = group.getAttribute('data-pillar-idx');
+            const trackAllowed = activeTrackFilter === 'all' || activeTrackFilter === pIdx;
+            if (!trackAllowed) {
+                group.style.display = 'none';
+                return;
+            }
+            let groupMatches = 0;
+            group.querySelectorAll('.atlas-concept-row').forEach(row => {
+                const text = row.getAttribute('data-title') || '';
+                const slug = row.getAttribute('data-slug') || '';
+                const lvl = row.getAttribute('data-level') || '';
+                const matches = !query || text.includes(query) || slug.includes(query) || lvl.includes(query);
+                row.style.display = matches ? 'flex' : 'none';
+                if (matches) {
+                    groupMatches++;
+                    visibleCount++;
+                    if (!firstVisibleSlug) firstVisibleSlug = slug;
                 }
             });
+            group.style.display = groupMatches > 0 ? 'block' : 'none';
+        });
 
-            const rings = document.querySelectorAll('.orbit-track-ring');
-            rings.forEach(r => {
-                const idx = r.getAttribute('data-orbit-idx');
-                if (target === 'all') {
-                    r.setAttribute('stroke', 'rgba(255, 255, 255, 0.12)');
-                    r.setAttribute('stroke-width', '1.2');
-                } else if (target === idx) {
-                    r.setAttribute('stroke', 'rgba(100, 255, 218, 0.5)');
-                    r.setAttribute('stroke-width', '1.8');
-                } else {
-                    r.setAttribute('stroke', 'rgba(255, 255, 255, 0.04)');
-                    r.setAttribute('stroke-width', '0.8');
-                }
+        dirColumns.forEach(col => {
+            const pIdx = col.getAttribute('data-pillar-idx');
+            const trackAllowed = activeTrackFilter === 'all' || activeTrackFilter === pIdx;
+            if (!trackAllowed) {
+                col.style.display = 'none';
+                return;
+            }
+            let colMatches = 0;
+            col.querySelectorAll('.directory-card').forEach(card => {
+                const text = card.getAttribute('data-title') || '';
+                const slug = card.getAttribute('data-subtopic-slug') || '';
+                const lvl = card.getAttribute('data-level') || '';
+                const matches = !query || text.includes(query) || slug.includes(query) || lvl.includes(query);
+                card.style.display = matches ? 'block' : 'none';
+                if (matches) colMatches++;
             });
+            col.style.display = colMatches > 0 ? 'flex' : 'none';
+        });
 
-            const trackLabels = document.querySelectorAll('.orbit-track-label');
-            trackLabels.forEach(lbl => {
-                const idx = lbl.getAttribute('data-orbit-idx');
-                lbl.setAttribute('opacity', (target === 'all' || target === idx) ? '1' : '0.15');
-            });
+        if (matchCounter) {
+            matchCounter.textContent = (query || activeTrackFilter !== 'all')
+                ? `${visibleCount} / ${orderedSlugs.length}`
+                : '';
+        }
 
-            // Smoothly frame the selected orbit (or pull back to full constellation on 'all')
-            frameOrbitTrack(target);
-            applyLabelDensity();
+        const visibleSlugs = getVisibleSlugs();
+        if (firstVisibleSlug && !visibleSlugs.includes(activeSlug)) {
+            updateInspector(firstVisibleSlug, false);
+        }
+    }
+
+    trackChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            trackChips.forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            activeTrackFilter = chip.getAttribute('data-track-target') || 'all';
+            applyFilters();
         });
     });
 
-    // 10. View Mode Switcher (Constellation vs Directory)
-    if (btnModeOrbit && btnModeDirectory) {
-        btnModeOrbit.addEventListener('click', () => {
-            isOrbitMode = true;
-            btnModeOrbit.classList.add('active');
+    if (filterInput) {
+        filterInput.addEventListener('input', applyFilters);
+        filterInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && filterInput.value) {
+                filterInput.value = '';
+                applyFilters();
+            }
+        });
+    }
+
+    // View Mode Switcher (Interactive Atlas vs Full Curriculum Grid)
+    if (btnModeAtlas && btnModeDirectory && stageAtlas && stageDirectory) {
+        btnModeAtlas.addEventListener('click', () => {
+            btnModeAtlas.classList.add('active');
+            btnModeAtlas.setAttribute('aria-selected', 'true');
             btnModeDirectory.classList.remove('active');
-            stageConstellation.style.display = 'block';
+            btnModeDirectory.setAttribute('aria-selected', 'false');
+            stageAtlas.style.display = 'grid';
             stageDirectory.style.display = 'none';
-            startLoop();
         });
 
         btnModeDirectory.addEventListener('click', () => {
-            isOrbitMode = false;
-            stopLoop();
             btnModeDirectory.classList.add('active');
-            btnModeOrbit.classList.remove('active');
-            stageConstellation.style.display = 'none';
+            btnModeDirectory.setAttribute('aria-selected', 'true');
+            btnModeAtlas.classList.remove('active');
+            btnModeAtlas.setAttribute('aria-selected', 'false');
+            stageAtlas.style.display = 'none';
             stageDirectory.style.display = 'block';
         });
     }
 
-    // 11. Real-Time Search Filtering across both views
-    const filterInput = document.getElementById('directory-filter-input');
-    const matchCounter = document.getElementById('directory-match-counter');
-
-    if (filterInput) {
-        filterInput.addEventListener('input', function() {
-            const query = this.value.trim().toLowerCase();
-            let matchCount = 0;
-            let firstMatch = null;
-
-            // Filter celestial nodes in Constellation view
-            nodes.forEach(n => {
-                const title = (n.data.title || '').toLowerCase();
-                const slug = n.slug.toLowerCase();
-                const level = (n.data.level || '').toLowerCase();
-
-                if (!query || title.includes(query) || slug.includes(query) || level.includes(query)) {
-                    n.element.style.display = 'block';
-                    n.element.style.opacity = '1';
-                    matchCount++;
-                    if (!firstMatch) firstMatch = n.slug;
-                } else {
-                    n.element.style.opacity = '0.08';
-                }
-            });
-
-            // Filter cards in Directory view
-            const dirCards = document.querySelectorAll('.directory-card');
-            dirCards.forEach(card => {
-                const title = card.getAttribute('data-title') || '';
-                const slug = card.getAttribute('data-subtopic-slug') || '';
-                const level = card.getAttribute('data-level') || '';
-
-                if (!query || title.includes(query) || slug.includes(query) || level.includes(query)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-
-            if (matchCounter) {
-                matchCounter.textContent = query ? `${matchCount}/${nodes.length}` : '';
-            }
-
-            if (query && firstMatch) {
-                updateHUD(firstMatch);
-            }
-        });
-    }
-
-    // 12. Lazy Typeset Equations when Drawer is Toggled Open
+    // Lazy MathJax typeset when Key Theoretical Identities drawer opens
     const eqDrawer = document.getElementById('topic-equations-drawer');
     if (eqDrawer) {
-        eqDrawer.addEventListener('toggle', function() {
+        eqDrawer.addEventListener('toggle', function () {
             if (this.open && window.MathJax && window.MathJax.typesetPromise) {
-                window.MathJax.typesetPromise([this]);
+                window.MathJax.typesetPromise([this]).catch(() => {});
             }
         });
     }

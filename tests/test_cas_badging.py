@@ -1261,7 +1261,14 @@ def test_three_user_reported_explainer_urls_zero_override_leaks():
         return el;
     }
 
-    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    const rayleighCard = JSON.parse(fs.readFileSync('app/config/content/formulas/42/shard_42.json', 'utf8'))['rayleigh-centrifugal-stability-criterion'];
+    const mockFetch = (url) => {
+        if (String(url).includes('/physics/api/explain?id=rayleigh-centrifugal-stability-criterion')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, formula: { id: 'rayleigh-centrifugal-stability-criterion', ...rayleighCard } }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: false }) });
+    };
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams, fetch: mockFetch };
     sandbox.window = sandbox;
     sandbox.window.addEventListener = () => {};
     sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
@@ -1420,7 +1427,14 @@ def test_polyakov_worldsheet_paren_superscripts_and_sibling_contractions():
     }
 
     const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
-    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    const rayleighCard = JSON.parse(fs.readFileSync('app/config/content/formulas/42/shard_42.json', 'utf8'))['rayleigh-centrifugal-stability-criterion'];
+    const mockFetch = (url) => {
+        if (String(url).includes('/physics/api/explain?id=rayleigh-centrifugal-stability-criterion')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, formula: { id: 'rayleigh-centrifugal-stability-criterion', ...rayleighCard } }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: false }) });
+    };
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams, fetch: mockFetch };
     sandbox.window = sandbox;
     sandbox.window.addEventListener = () => {};
     sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
@@ -1568,7 +1582,14 @@ def test_modifiers_section_deep_cleanup_invariants():
     }
 
     const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
-    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    const rayleighCard = JSON.parse(fs.readFileSync('app/config/content/formulas/42/shard_42.json', 'utf8'))['rayleigh-centrifugal-stability-criterion'];
+    const mockFetch = (url) => {
+        if (String(url).includes('/physics/api/explain?id=rayleigh-centrifugal-stability-criterion')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, formula: { id: 'rayleigh-centrifugal-stability-criterion', ...rayleighCard } }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: false }) });
+    };
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams, fetch: mockFetch };
     sandbox.window = sandbox; sandbox.window.addEventListener = () => {};
     sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
     sandbox.window.PHYSICS_CONSTANTS = rawConstants;
@@ -1705,7 +1726,14 @@ def test_operators_and_unified_3section_invariants():
     }
 
     const rawConstants = JSON.parse(fs.readFileSync('app/config/content/constants.json', 'utf8'));
-    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams };
+    const rayleighCard = JSON.parse(fs.readFileSync('app/config/content/formulas/42/shard_42.json', 'utf8'))['rayleigh-centrifugal-stability-criterion'];
+    const mockFetch = (url) => {
+        if (String(url).includes('/physics/api/explain?id=rayleigh-centrifugal-stability-criterion')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, formula: { id: 'rayleigh-centrifugal-stability-criterion', ...rayleighCard } }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: false }) });
+    };
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams, fetch: mockFetch };
     sandbox.window = sandbox; sandbox.window.addEventListener = () => {};
     sandbox.window.location = { href: 'http://localhost:8000/physics/equation-explainer', search: '' };
     sandbox.window.PHYSICS_CONSTANTS = rawConstants;
@@ -1818,6 +1846,190 @@ def test_operators_and_unified_3section_invariants():
     )
     assert proc.returncode == 0, f"Operators 3-section regression test failed:\n{proc.stdout}\n{proc.stderr}"
     assert "OPERATORS_3SECTION_OK" in proc.stdout
+
+
+def test_zero_inline_pills_rotational_omega_and_parent_context_inheritance():
+    """Verify Option 1 (zero inline pills anywhere), rotational L^2=(r^2\\Omega)^2 disambiguation,
+    parent context forwarding on prose-math clicks, and zero slash-hedged dictionary names."""
+    import subprocess
+    node_script = r"""
+    const fs = require('fs');
+    const vm = require('vm');
+
+    function makeEl(tag = 'div') {
+        const attrs = {};
+        const children = [];
+        let _innerHTML = '';
+        let _value = '';
+        const el = {
+            tagName: tag.toUpperCase(),
+            className: '',
+            style: {},
+            children,
+            get value() { return _value; },
+            set value(v) { _value = String(v ?? ''); },
+            get innerHTML() { return children.length > 0 ? children.map(c => c.outerHTML).join('') : _innerHTML; },
+            set innerHTML(v) { _innerHTML = String(v ?? ''); children.length = 0; },
+            get outerHTML() { return `<${tag}>${el.innerHTML}</${tag}>`; },
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return attrs[k] ?? null; },
+            appendChild(c) { children.push(c); return c; },
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            addEventListener() {}
+        };
+        return el;
+    }
+
+    const rayleighCard = JSON.parse(fs.readFileSync('app/config/content/formulas/42/shard_42.json', 'utf8'))['rayleigh-centrifugal-stability-criterion'];
+    const mockFetch = (url) => {
+        if (String(url).includes('/physics/api/explain?id=rayleigh-centrifugal-stability-criterion')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true, formula: { id: 'rayleigh-centrifugal-stability-criterion', ...rayleighCard } }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: false }) });
+    };
+    const sandbox = { console, setTimeout, clearTimeout, URL, URLSearchParams, fetch: mockFetch };
+    sandbox.window = sandbox;
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.location = {
+        href: 'http://localhost:8000/physics/equation-explainer?latex=L%5E2%20%3D%20(r%5E2%20%5COmega)%5E2&context_id=rayleigh-centrifugal-stability-criterion&domain=fluids-nonlinear',
+        search: '?latex=L%5E2%20%3D%20(r%5E2%20%5COmega)%5E2&context_id=rayleigh-centrifugal-stability-criterion&domain=fluids-nonlinear'
+    };
+    sandbox.window.history = { replaceState: () => {} };
+    sandbox.window.PHYSICS_CONSTANTS = {};
+    sandbox.document = {
+        readyState: 'loading',
+        referrer: '',
+        addEventListener: () => {},
+        createElement: makeEl,
+        getElementById: () => null,
+        querySelector: () => null,
+        querySelectorAll: () => []
+    };
+    sandbox.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 };
+    vm.createContext(sandbox);
+
+    for (const rel of [
+        'public/js/math_prose_formatter.js',
+        'public/js/explainer_dictionary.js',
+        'public/js/explainer_tokenizer.js',
+        'public/js/equation_explainer.js',
+        'public/js/mathjax_inspector.js'
+    ]) {
+        vm.runInContext(fs.readFileSync(rel, 'utf8'), sandbox, { filename: rel });
+    }
+    const EE = vm.runInContext('Object.assign(EquationExplainer, ExplainerDictionary, ExplainerTokenizer); EquationExplainer', sandbox);
+    const Dict = vm.runInContext('ExplainerDictionary', sandbox);
+    const MJI = sandbox.window.MathJaxInspector;
+
+    // 1. Zero slash-hedged names anywhere in ExplainerDictionary
+    for (const [k, v] of Object.entries(Dict.variableDictionary || {})) {
+        if (v.name && v.name.includes('/')) throw new Error(`Slash in variableDictionary[${k}]: ${v.name}`);
+    }
+    for (const [k, v] of Object.entries(Dict.physicsDictionary || {})) {
+        if (v.name && v.name.includes('/')) throw new Error(`Slash in physicsDictionary[${k}]: ${v.name}`);
+        for (const alt of (v.alternatives || [])) {
+            if (alt.name && alt.name.includes('/')) throw new Error(`Slash in physicsDictionary[${k}][${alt.domain}]: ${alt.name}`);
+        }
+    }
+
+    // 2. Cold Instant load of L^2 = (r^2 \Omega)^2
+    EE.triggerTypeset = () => {};
+    EE.userCustomizations = {};
+    EE.symbolsList = makeEl('div');
+    EE.operatorsList = makeEl('div');
+    EE.modifiersList = makeEl('div');
+    EE.activeDomain = '';
+    EE.formulaDomain = '';
+    EE.proseVariableHints = {};
+    EE.currentLatex = 'L^2 = (r^2 \\Omega)^2';
+    EE.renderElementsBreakdown('L^2 = (r^2 \\Omega)^2', {});
+
+    const baseRows = EE.symbolsList.children.map(r => ({
+        sym: r.getAttribute('data-symbol'),
+        name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+        unit: ((r.innerHTML.match(/class="var-unit-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+        hasPill: r.innerHTML.includes('alt-disambig-btn') || r.innerHTML.includes('disambiguation-box')
+    }));
+    const rowL = baseRows.find(r => r.sym === 'L');
+    const rowR = baseRows.find(r => r.sym === 'r');
+    const rowOm = baseRows.find(r => r.sym === '\\Omega');
+    if (!rowL || rowL.name !== 'Specific Angular Momentum' || rowL.unit !== 'm²/s') {
+        throw new Error('Expected L -> Specific Angular Momentum (m²/s), got: ' + JSON.stringify(rowL));
+    }
+    if (!rowR || rowR.name !== 'Cylindrical or Orbital Radius' || rowR.unit !== 'm') {
+        throw new Error('Expected r -> Cylindrical or Orbital Radius (m), got: ' + JSON.stringify(rowR));
+    }
+    if (!rowOm || rowOm.name !== 'Angular Velocity' || rowOm.unit !== 'rad/s') {
+        throw new Error('Expected \\Omega -> Angular Velocity (rad/s), got: ' + JSON.stringify(rowOm));
+    }
+    if (baseRows.some(r => r.hasPill)) {
+        throw new Error('Inline disambiguation pill leaked onto Base Variables: ' + JSON.stringify(baseRows));
+    }
+
+    // 3. Rigid-body L = I \Omega resolves L -> Angular Momentum (kg·m²/s)
+    EE.symbolsList = makeEl('div');
+    EE.currentLatex = 'L = I \\Omega';
+    EE.renderElementsBreakdown('L = I \\Omega', {});
+    const rigidL = EE.symbolsList.children
+        .map(r => ({
+            sym: r.getAttribute('data-symbol'),
+            name: ((r.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim(),
+            unit: ((r.innerHTML.match(/class="var-unit-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim()
+        }))
+        .find(r => r.sym === 'L');
+    if (!rigidL || rigidL.name !== 'Angular Momentum' || rigidL.unit !== 'kg·m²/s') {
+        throw new Error('Expected L = I \\Omega -> Angular Momentum (kg·m²/s), got: ' + JSON.stringify(rigidL));
+    }
+
+    // 4. MathJaxInspector.buildExplainerUrl forwards parent context_id, subtopic, and domain
+    EE.currentFormulaId = 'rayleigh-centrifugal-stability-criterion';
+    EE.formulaDomain = 'fluid_dynamics';
+    sandbox.window.SUBTOPIC_SLUG = 'hydrodynamic-instabilities';
+    const builtUrl = MJI.buildExplainerUrl('L^2 = (r^2 \\Omega)^2', null);
+    if (!builtUrl.includes('context_id=rayleigh-centrifugal-stability-criterion') ||
+        !builtUrl.includes('subtopic=hydrodynamic-instabilities') ||
+        !builtUrl.includes('domain=fluid_dynamics')) {
+        throw new Error('buildExplainerUrl failed to forward parent context params: ' + builtUrl);
+    }
+
+    // 5. loadReferrerContext + loadInitialState preserves ambient ?domain=fluids-nonlinear and inherits parent context_id variables
+    (async () => {
+        EE.latexInput = makeEl('textarea');
+        EE.domainSelector = makeEl('select');
+        EE.clearBtn = makeEl('button');
+        EE.explainerPlaceholder = makeEl('div');
+        EE.lookupFormulaByLatex = (lx) => EE.renderElementsBreakdown(lx, {});
+        EE.compileMathJax = () => {};
+        EE.setStatus = () => {};
+        EE.userSelectedDomain = false;
+        EE.currentId = null;
+        EE.activeDomain = '';
+        EE.hasAmbientDomain = false;
+        sandbox.window.SUBTOPIC_SLUG = '';
+        sandbox.window.SUBTOPIC_VARIABLES = {};
+        sandbox.window.INITIAL_LATEX = 'L^2 = (r^2 \\Omega)^2';
+        EE.loadReferrerContext();
+        EE.loadInitialState();
+        await new Promise(r => setTimeout(r, 10));
+        if (EE.activeDomain !== 'fluid_dynamics' || !EE.hasAmbientDomain) {
+            throw new Error(`Expected ambient domain fluid_dynamics preserved after loadInitialState(), got activeDomain=${EE.activeDomain}, hasAmbientDomain=${EE.hasAmbientDomain}`);
+        }
+        if (!sandbox.window.SUBTOPIC_VARIABLES['\\Omega']) {
+            throw new Error('Expected parent formula \\Omega(r) inherited onto SUBTOPIC_VARIABLES[\\Omega], got: ' + JSON.stringify(sandbox.window.SUBTOPIC_VARIABLES));
+        }
+        console.log('ZERO_PILLS_ROTATIONAL_CONTEXT_OK');
+    })().catch(err => { console.error(err); process.exit(1); });
+    """
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert proc.returncode == 0, f"Zero-pills & rotational context test failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "ZERO_PILLS_ROTATIONAL_CONTEXT_OK" in proc.stdout
 
 
 

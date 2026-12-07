@@ -211,6 +211,27 @@ if (require.main !== module) {
     EquationExplainer.userCustomizations = {};
     const origRenderVariableRow = EquationExplainer.renderVariableRow.bind(EquationExplainer);
 
+    // Enforce zero slash-hedged names anywhere in ExplainerDictionary
+    const dictToAudit = context.ExplainerDictionary || EquationExplainer;
+    const dictionarySlashLeaks = [];
+    for (const [k, v] of Object.entries(dictToAudit.variableDictionary || {})) {
+        if (v && v.name && v.name.includes('/')) dictionarySlashLeaks.push(`variableDictionary[${k}]: ${v.name}`);
+        for (const [ck, cv] of Object.entries((v && v.contexts) || {})) {
+            if (cv && cv.name && cv.name.includes('/')) dictionarySlashLeaks.push(`variableDictionary[${k}].contexts[${ck}]: ${cv.name}`);
+        }
+    }
+    for (const [k, v] of Object.entries(dictToAudit.modifierGlossary || {})) {
+        if (v && v.name && v.name.includes('/')) dictionarySlashLeaks.push(`modifierGlossary[${k}]: ${v.name}`);
+    }
+    for (const [k, v] of Object.entries(dictToAudit.physicsDictionary || {})) {
+        if (v && v.name && v.name.includes('/')) dictionarySlashLeaks.push(`physicsDictionary[${k}]: ${v.name}`);
+        for (const alt of (v && v.alternatives) || []) {
+            if (alt && alt.name && alt.name.includes('/')) {
+                dictionarySlashLeaks.push(`physicsDictionary[${k}].alternatives[${alt.domain}]: ${alt.name}`);
+            }
+        }
+    }
+
     const CATEGORY_TO_DOMAIN = {
         'classical-mechanics': 'classical_mechanics',
         'thermodynamics-statistical-mechanics': 'thermodynamics',
@@ -271,7 +292,7 @@ if (require.main !== module) {
 
     console.log(`🔍 Loaded ${totalFormulas} sharded equations. Running Base Variable & Modifier zero-ambiguity audit...`);
 
-    const hardErrors = [];
+    const hardErrors = [...dictionarySlashLeaks.map(s => `Slash-hedged dictionary name: ${s}`)];
     const fallbackCandidates = [];
     const modifierViolations = [];
     const operatorViolations = [];
@@ -473,13 +494,10 @@ if (require.main !== module) {
                         name: bName,
                     });
                 }
-                const btns = [...rowEl.innerHTML.matchAll(/class="alt-disambig-btn"[^>]*>([\s\S]*?)<\/button>/g)].map(
-                    m => m[1].trim().toLowerCase()
-                );
-                if (new Set(btns).size !== btns.length) {
+                if (rowEl.innerHTML.includes('alt-disambig-btn') || rowEl.innerHTML.includes('disambiguation-box')) {
                     duplicateOverrideButtons++;
                     formulaModIssues.push({
-                        rule: 'duplicate_override_button_label',
+                        rule: 'inline_override_pill_leak',
                         sym: bSym,
                     });
                 }
@@ -533,8 +551,15 @@ if (require.main !== module) {
             for (const instBaseEl of EquationExplainer.symbolsList.children) {
                 const ibSym = instBaseEl.getAttribute('data-symbol');
                 const ibName = ((instBaseEl.innerHTML.match(/class="var-name-lbl"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || '').trim();
+                const ibPlain = ibName.replace(/\\\([\s\S]*?\\\)/g, 'X').replace(/\$[^$]*\$/g, 'X').replace(/\([^()]*\)/g, '').trim();
                 if (ibName === ibSym || ibName === `\\(${ibSym}\\)`) {
                     formulaOpIssues.push({ rule: 'raw_symbol_echo_base_variable', sym: ibSym, name: ibName, mode: 'instant' });
+                }
+                if (/[A-Za-z\s]\/[A-Za-z\s]/.test(ibPlain) && !/[0-9]\/[0-9]/.test(ibPlain)) {
+                    formulaOpIssues.push({ rule: 'slash_hedged_base_variable_label', sym: ibSym, name: ibName, mode: 'instant' });
+                }
+                if (instBaseEl.innerHTML.includes('alt-disambig-btn') || instBaseEl.innerHTML.includes('disambiguation-box')) {
+                    formulaModIssues.push({ rule: 'inline_override_pill_leak', sym: ibSym, mode: 'instant' });
                 }
                 if (PURE_OPERATOR_GUARD_SYMS.has(ibSym) || ibSym === '\\nabla') {
                     formulaOpIssues.push({ rule: 'pure_operator_leaked_to_base', sym: ibSym, name: ibName, mode: 'instant' });

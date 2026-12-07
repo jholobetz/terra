@@ -98,7 +98,7 @@ const ExplainerTokenizer = {
         // Unitary operator U^\dagger U = I or \hat{U}
         if (/\bU\s*\^\s*\{?\\dagger\}?|\\hat\{U\}/.test(latex)) {
             overrides['U'] = {
-                name: 'Unitary Operator / Matrix',
+                name: 'Unitary Operator',
                 type: 'operator',
                 unit: 'dimensionless',
                 description: 'Norm-preserving linear transformation satisfying U†U = UU† = I on Hilbert space.'
@@ -118,7 +118,7 @@ const ExplainerTokenizer = {
         // Density operator \operatorname{Tr}(\rho ...) or \hat{\rho}, plus Quantum State Purity \gamma = \operatorname{Tr}(\rho^2)
         if (/\\hat\{\\rho\}|(?:\\operatorname\{Tr\}|\\mathrm\{Tr\}|\\Tr|\bTr)\s*[\(\[\{]?\s*(?:\\hat\{\\rho\}|\\rho)/.test(latex)) {
             overrides['\\rho'] = {
-                name: 'Density Matrix / Statistical Operator',
+                name: 'Statistical Density Operator',
                 type: 'operator',
                 unit: 'dimensionless',
                 description: 'Positive-semidefinite unit-trace operator ρ describing pure or mixed quantum ensembles.'
@@ -152,13 +152,13 @@ const ExplainerTokenizer = {
                     };
             }
             const wfDef = {
-                name: 'Quantum Wavefunction / Matter Field',
+                name: 'Quantum Wavefunction',
                 type: 'variable',
                 unit: 'm⁻³/²',
                 description: 'Complex-valued quantum state amplitude ψ(x) normalized so ∫ ψ†(x)ψ(x) d³x = 1.'
             };
             const adjDef = {
-                name: 'Hermitian Adjoint / Conjugate Wavefunction',
+                name: 'Hermitian Conjugate Wavefunction',
                 type: 'variable',
                 unit: 'm⁻³/²',
                 description: 'Hermitian conjugate (dual) matter field amplitude pairing with ψ(x) to form a real, positive-semidefinite scalar density.'
@@ -396,7 +396,7 @@ const ExplainerTokenizer = {
         // Planck photon quantum pairing h\nu (locks \nu to Radiation / Photon Frequency, never viscosity or stoichiometry)
         if (/(?<![a-zA-Z\\])h\s*\\nu(?![a-zA-Z])/.test(latex)) {
             overrides['\\nu'] = {
-                name: 'Radiation / Photon Frequency',
+                name: 'Photon Radiation Frequency',
                 type: 'variable',
                 unit: 'Hz',
                 description: 'Electromagnetic wave or photon oscillation frequency entering the quantum energy hν.'
@@ -533,6 +533,39 @@ const ExplainerTokenizer = {
             });
         }
 
+        // Rotational & Centrifugal Kinematics Signature: r^2 \Omega, \Omega(r), \boldsymbol{\Omega} \times, I \Omega
+        if (/r\^2\s*\\Omega|\\Omega\s*\(\s*r\s*\)|\\(?:boldsymbol|mathbf|vec)\{\\Omega\}\s*\\times|\bI\s*\\Omega(?:\^2|\b)|\\Omega\^2\s*r\b/.test(latex) && !/\\Omega_[mrk\Lambda0]/.test(latex)) {
+            overrides['\\Omega'] = {
+                name: 'Angular Velocity',
+                type: 'variable',
+                unit: 'rad/s',
+                description: 'Rotational angular velocity Ω measuring the rate of azimuthal rotation about the axis.'
+            };
+            if (/(?<![a-zA-Z\\])r(?![a-zA-Z])/.test(latex)) {
+                overrides['r'] = {
+                    name: 'Cylindrical or Orbital Radius',
+                    type: 'variable',
+                    unit: 'm',
+                    description: 'Perpendicular radial distance r measured from the axis of rotation.'
+                };
+            }
+            if (/\bL(?:\^2|\b)[\s\S]*?r\^2\s*\\Omega|r\^2\s*\\Omega[\s\S]*?\bL(?:\^2|\b)/.test(latex)) {
+                overrides['L'] = {
+                    name: 'Specific Angular Momentum',
+                    type: 'variable',
+                    unit: 'm²/s',
+                    description: 'Angular momentum per unit mass L = r²Ω conserved along axisymmetric inviscid fluid rings or orbits.'
+                };
+            } else if (/\bL\s*=\s*I\s*\\Omega|\bL\^2\s*\/\s*\(\s*2\s*I\s*\)/.test(latex)) {
+                overrides['L'] = {
+                    name: 'Angular Momentum',
+                    type: 'variable',
+                    unit: 'kg·m²/s',
+                    description: 'Total rotational angular momentum L = IΩ of the rotating body.'
+                };
+            }
+        }
+
         // Quantum operator signatures for bare H, a, \delta, \mathcal{F}, plus Hubble / Shannon / Hankel / Magnetic H disambiguation
         if (/\bH\s*\||\langle[^|]+\|\s*H\s*\||\[\s*H\s*,/.test(latex)) {
             overrides['H'] = { name: 'Hamiltonian Operator', type: 'operator', unit: 'J', description: 'Hermitian total-energy operator generating unitary quantum time evolution.' };
@@ -621,7 +654,7 @@ const ExplainerTokenizer = {
         }
         if (isWorldsheetString) {
             overrides['I_\\sigma'] = {
-                name: 'Polyakov / Nonlinear Sigma-Model Action',
+                name: 'Polyakov Worldsheet Action',
                 type: 'variable',
                 unit: 'J·s (or ℏ)',
                 description: 'Two-dimensional worldsheet action functional governing string propagation in background target-space fields.'
@@ -1084,7 +1117,7 @@ const ExplainerTokenizer = {
                 return { name: 'Hubble Constant', type: 'constant', unit: 's⁻¹', description: 'Present-epoch cosmic expansion rate H₀ measuring recession velocity per unit proper distance.' };
             }
             if (effectiveDomain === 'electromagnetism' && /\\mathbf\{[BM]\}|\\mu_0|\\chi/.test(latex)) {
-                return { name: 'Applied / Reference Auxiliary Magnetic Field', type: 'variable', unit: 'A/m', description: 'Peak amplitude or uniform background auxiliary magnetic field strength H₀.' };
+                return { name: 'Applied Reference Auxiliary Magnetic Field', type: 'variable', unit: 'A/m', description: 'Peak amplitude or uniform background auxiliary magnetic field strength H₀.' };
             }
             return { name: 'Unperturbed Hamiltonian', type: 'operator', unit: 'J', description: ' solvable baseline or free-system Hamiltonian H₀ prior to adding interaction perturbations.' };
         }
@@ -1192,7 +1225,7 @@ const ExplainerTokenizer = {
             'C_p': { name: 'Heat Capacity at Constant Pressure', type: 'variable', unit: 'J/K', description: 'Heat capacity measured at constant pressure.' },
             'C_v': { name: 'Heat Capacity at Constant Volume', type: 'variable', unit: 'J/K', description: 'Heat capacity measured at constant volume.' },
             '\\omega_p': { name: 'Plasma Frequency', type: 'variable', unit: 'rad/s', description: 'Natural collective electrostatic oscillation frequency ω_p = √(n_e e² / m_e ε₀) of free charge carriers.' },
-            '\\omega_c': { name: 'Cyclotron / Cutoff Angular Frequency', type: 'variable', unit: 'rad/s', description: 'Magnetic gyration frequency ω_c = |q|B/m or characteristic spectral cutoff frequency.' },
+            '\\omega_c': { name: 'Cyclotron or Cutoff Angular Frequency', type: 'variable', unit: 'rad/s', description: 'Magnetic gyration frequency ω_c = |q|B/m or characteristic spectral cutoff frequency.' },
             '\\omega_0': { name: 'Natural Resonant Angular Frequency', type: 'variable', unit: 'rad/s', description: 'Undamped fundamental angular oscillation frequency of a resonator or transition.' },
             '\\lambda_D': { name: 'Debye Screening Length', type: 'variable', unit: 'm', description: 'Characteristic electrostatic charge-screening scale in a plasma or electrolyte.' },
             '\\lambda_C': { name: 'Compton Wavelength', type: 'constant', unit: 'm', description: 'Quantum relativistic length scale λ_C = h/(mc) of a massive particle.' },
@@ -1223,12 +1256,12 @@ const ExplainerTokenizer = {
             'r_e': { name: 'Classical Electron Radius', type: 'constant', unit: 'm', description: 'Electrostatic self-energy length scale r_e = e²/(4πε₀ m_e c²) ≈ 2.818 × 10⁻¹⁵ m.' },
             'a_0': { name: 'Bohr Radius', type: 'constant', unit: 'm', description: 'Characteristic atomic ground-state orbital radius a₀ = 4πε₀ℏ²/(m_e e²) ≈ 5.292 × 10⁻¹¹ m.' },
             'r_s': { name: 'Schwarzschild Radius', type: 'variable', unit: 'm', description: 'Gravitational event-horizon radius r_s = 2GM/c² (or sound-horizon / Wigner-Seitz scale in medium).' },
-            'n_B': { name: 'Baryon Number Density / Bose Occupation', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Net cosmological baryon number density n_B, or Bose-Einstein thermal occupation factor.' },
+            'n_B': { name: 'Baryon Number Density', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Net cosmological baryon number density n_B, or Bose-Einstein thermal occupation factor.' },
             'n_e': { name: 'Electron Number Density', type: 'variable', unit: 'm⁻³', description: 'Local concentration of free or conduction electrons per unit volume.' },
-            'n_i': { name: 'Ion / Mode Number Density', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Ion species number density or occupation number of quantum state i.' },
+            'n_i': { name: 'Ion or Mode Number Density', type: 'variable', unit: 'm⁻³ or dimensionless', description: 'Ion species number density or occupation number of quantum state i.' },
             'J_f': { name: 'Free Current Density', type: 'variable', unit: 'A/m²', description: 'Macroscopic conduction current density carried by unbound mobile charges.' },
             '\\rho_f': { name: 'Free Charge Density', type: 'variable', unit: 'C/m³', description: 'Volume density of unbound electric charge excluding polarization bound charge.' },
-            '\\rho_b': { name: 'Bound Charge / Baryon Mass Density', type: 'variable', unit: 'C/m³ or kg/m³', description: 'Polarization bound charge density -∇·P, or cosmological baryon mass density.' },
+            '\\rho_b': { name: 'Bound Charge Density', type: 'variable', unit: 'C/m³ or kg/m³', description: 'Polarization bound charge density -∇·P, or cosmological baryon mass density.' },
             'D_\\mu': { name: 'Gauge Covariant Derivative', type: 'operator', unit: 'm⁻¹', description: 'Gauge-covariant spacetime derivative operator preserving local gauge invariance.' },
             'D_u': { name: 'Directional Derivative Operator', type: 'operator', unit: 'operator', description: 'Rate of change of a scalar or tensor field along direction vector u.' },
             'R_{CM}': { name: 'Center-of-Mass Position Vector', type: 'variable', unit: 'm', description: 'Mass-weighted mean position vector R_CM = (∑ m_i r_i) / M of a multi-body system.' },
@@ -1269,10 +1302,10 @@ const ExplainerTokenizer = {
                 matchedAlt = dEntry.alternatives.find(alt => alt.domain === effectiveDomain);
             }
             const chosen = matchedAlt || dEntry;
-            const slashParts = String(chosen.name || base).split('/').map(p => p.trim()).filter(Boolean);
-            const cleanHeadName = (slashParts.length > 1 && !slashParts[0].includes(' ') && slashParts[1].includes(' '))
-                ? slashParts[1]
-                : (slashParts[0] || base);
+            const orParts = String(chosen.name || base).split(/\s*(?:\/|\bor\b)\s*/).map(p => p.trim()).filter(Boolean);
+            const cleanHeadName = (orParts.length > 1 && !orParts[0].includes(' ') && orParts[1].includes(' '))
+                ? orParts[1]
+                : (orParts[0] || base);
             baseInfo = {
                 name: cleanHeadName,
                 type: chosen.type || dEntry.type || 'variable',
@@ -1301,16 +1334,16 @@ const ExplainerTokenizer = {
                 if (effectiveDomain === 'relativity') {
                     return { name: 'Rest Energy', type: 'variable', unit: 'J', description: 'Invariant rest-mass energy E₀ = mc² measured in the particle rest frame.' };
                 }
-                return { name: 'Ground-State / Reference Energy', type: 'variable', unit: 'J', description: 'Lowest-lying unperturbed quantum ground-state energy or reference energy E₀.' };
+                return { name: 'Ground-State or Reference Energy', type: 'variable', unit: 'J', description: 'Lowest-lying unperturbed quantum ground-state energy or reference energy E₀.' };
             }
             if (base === 'B' && (effectiveDomain === 'electromagnetism' || effectiveDomain === 'optics' || effectiveDomain === 'fluid_dynamics' || effectiveDomain === 'astrophysics')) {
-                return { name: 'Magnetic Field Amplitude / Background Field', type: 'variable', unit: 'T', description: 'Peak wave magnetic flux density or uniform background magnetic field B₀.' };
+                return { name: 'Magnetic Field Amplitude', type: 'variable', unit: 'T', description: 'Peak wave magnetic flux density or uniform background magnetic field B₀.' };
             }
             if (base === 'p' && (effectiveDomain === 'fluid_dynamics' || effectiveDomain === 'thermodynamics')) {
-                return { name: 'Reference / Stagnation Pressure', type: 'variable', unit: 'Pa', description: 'Ambient reference or total isentropic stagnation pressure p₀.' };
+                return { name: 'Reference Stagnation Pressure', type: 'variable', unit: 'Pa', description: 'Ambient reference or total isentropic stagnation pressure p₀.' };
             }
             return {
-                name: `Initial / Reference ${bName}`,
+                name: `Initial or Reference ${bName}`,
                 type: 'variable',
                 unit: bUnit,
                 description: `Baseline, equilibrium, or initial value (t = 0) of ${bName.toLowerCase()}.`
@@ -1319,17 +1352,17 @@ const ExplainerTokenizer = {
 
         // Word / Glossary Modifiers (ext, int, net, eff, tot, total, max, min, obs, emit, ret, adv, crit, eq, rel, CM, enc, rad, ad, cl, etc.)
         const WORD_PREFIX_MAP = {
-            'ext': 'External', 'int': 'Internal / Interaction', 'net': 'Net', 'eff': 'Effective',
+            'ext': 'External', 'int': 'Internal', 'net': 'Net', 'eff': 'Effective',
             'tot': 'Total', 'total': 'Total', 'max': 'Maximum', 'min': 'Minimum',
             'init': 'Initial', 'initial': 'Initial', 'fin': 'Final', 'final': 'Final',
-            'in': 'Incident / Input', 'out': 'Outgoing / Output', 'sys': 'System', 'surr': 'Surroundings',
+            'in': 'Incident', 'out': 'Outgoing', 'sys': 'System', 'surr': 'Surroundings',
             'avg': 'Average', 'rms': 'RMS', 'obs': 'Observed', 'emit': 'Emitted',
             'ret': 'Retarded', 'adv': 'Advanced', 'crit': 'Critical', 'eq': 'Equilibrium',
             'rel': 'Relative', 'CM': 'Center-of-Mass', 'cm': 'Center-of-Mass', 'enc': 'Enclosed',
             'rad': 'Radiative', 'ad': 'Adiabatic', 'cl': 'Classical', 'kin': 'Kinetic',
             'pot': 'Potential', 'th': 'Thermal', 'mag': 'Magnetic', 'grav': 'Gravitational',
             'esc': 'Escape', 'orb': 'Orbital', 'res': 'Resonant', 'sph': 'Sphaleron',
-            'f': 'Final / Free', 'c': 'Critical / Constraint'
+            'f': 'Final', 'c': 'Critical'
         };
         const CONTEXT_SPLIT_MODS = new Set(['rec', 'rel', 'eq', 'sph', 'in', 'out', 'LS', 'rev', 'red', 'cf', 'sym', 'BC', 'AC', 'Li', 'Rj']);
         if (!CONTEXT_SPLIT_MODS.has(sub) && (WORD_PREFIX_MAP[sub] || WORD_PREFIX_MAP[sub.toLowerCase()])) {
@@ -1361,7 +1394,7 @@ const ExplainerTokenizer = {
                 return { name: `Pairwise Separation Distance ($${base}_{${sub}}$)`, type: 'variable', unit: 'm', description: `Relative spatial vector or distance separating particles (${sub}).` };
             }
             return {
-                name: `${bName} Matrix / Tensor Element ($${base}_{${sub}}$)`,
+                name: `${bName} Tensor Element ($${base}_{${sub}}$)`,
                 type: baseInfo.type === 'operator' ? 'operator' : 'variable',
                 unit: bUnit,
                 description: `Indexed component (${sub}) of ${bName.toLowerCase()}.`
@@ -1391,7 +1424,7 @@ const ExplainerTokenizer = {
         // Discrete Enumeration Indices (i, j, k, l, m, n, s)
         if (/^(?:i|j|k|l|m|n|s)$/.test(sub)) {
             return {
-                name: `${bName} ($${sub}$-th Component / Particle)`,
+                name: `${bName} ($${sub}$-th Component)`,
                 type: baseInfo.type === 'operator' ? 'operator' : 'variable',
                 unit: bUnit,
                 description: `Indexed ${bName.toLowerCase()} corresponding to particle, mode, or coordinate index ${sub}.`
@@ -1401,7 +1434,7 @@ const ExplainerTokenizer = {
         // Numeric State / Stage / Body Labels (1, 2, 3, 4, ...)
         if (/^[1-9][0-9]*$/.test(sub)) {
             return {
-                name: `${bName} (State / Body ${sub})`,
+                name: `${bName} (State ${sub})`,
                 type: baseInfo.type === 'operator' ? 'operator' : 'variable',
                 unit: bUnit,
                 description: `Value of ${bName.toLowerCase()} evaluated for body, port, or stage ${sub}.`

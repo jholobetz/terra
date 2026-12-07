@@ -222,14 +222,43 @@ const MathJaxInspector = {
                     this.hide();
                     window.FormulaInspector.open(latex, formulaId);
                 } else {
-                    let url = '/physics/equation-explainer?latex=' + encodeURIComponent(latex);
-                    if (formulaId) {
-                        url += '&id=' + encodeURIComponent(formulaId);
-                    }
-                    window.location.href = url;
+                    window.location.href = this.buildExplainerUrl(latex, formulaId);
                 }
             }
         });
+    },
+
+    buildExplainerUrl(latex, formulaId = null) {
+        let url = '/physics/equation-explainer?latex=' + encodeURIComponent(latex);
+        if (formulaId) {
+            url += '&id=' + encodeURIComponent(formulaId);
+            return url;
+        }
+        const parentFormulaId =
+            (window.FormulaInspector && window.FormulaInspector.isOpen && window.FormulaInspector.isOpen() && window.FormulaInspector.currentFormulaId) ||
+            (window.EquationExplainer && (
+                window.EquationExplainer.currentId ||
+                window.EquationExplainer.currentFormulaId ||
+                (window.EquationExplainer.currentFormula && window.EquationExplainer.currentFormula.id)
+            )) ||
+            null;
+        if (parentFormulaId) {
+            url += '&context_id=' + encodeURIComponent(parentFormulaId);
+        }
+        const subMatch = (window.location && window.location.pathname || '').match(/\/physics\/subtopic\/([^/?#]+)/);
+        const subSlug = window.SUBTOPIC_SLUG || (subMatch ? decodeURIComponent(subMatch[1]) : '');
+        if (subSlug) {
+            url += '&subtopic=' + encodeURIComponent(subSlug);
+        }
+        const dom =
+            (window.FormulaInspector && window.FormulaInspector.isOpen && window.FormulaInspector.isOpen() && window.FormulaInspector.currentCategory) ||
+            (window.EquationExplainer && (window.EquationExplainer.formulaDomain || window.EquationExplainer.activeDomain)) ||
+            window.INITIAL_DOMAIN ||
+            '';
+        if (dom) {
+            url += '&domain=' + encodeURIComponent(dom);
+        }
+        return url;
     },
 
     setupListeners() {
@@ -285,11 +314,7 @@ const MathJaxInspector = {
                     e.preventDefault();
                     e.stopPropagation();
 
-                    let url = '/physics/equation-explainer?latex=' + encodeURIComponent(latex);
-                    if (formulaId) {
-                        url += '&id=' + encodeURIComponent(formulaId);
-                    }
-                    window.location.href = url;
+                    window.location.href = this.buildExplainerUrl(latex, formulaId);
                 }
             }
         }, true);
@@ -689,6 +714,10 @@ const MathJaxInspector = {
         this.copyToClipboard(plainText, '#mathjax-inspector-copy-text-btn');
     }
 };
+
+if (typeof window !== 'undefined') {
+    window.MathJaxInspector = MathJaxInspector;
+}
 
 // Start initialization
 if (document.readyState === 'loading') {

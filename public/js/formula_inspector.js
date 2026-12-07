@@ -244,6 +244,7 @@ const FormulaInspector = {
         if (!latex) return;
         this.currentLatex = latex;
         this.currentFormulaId = formulaId;
+        this.currentCategory = null;
 
         const titleEl = this.drawerEl.querySelector('#drawer-formula-title');
         const targetEl = this.drawerEl.querySelector('#drawer-math-target');
@@ -268,7 +269,10 @@ const FormulaInspector = {
         variablesList.innerHTML = '';
         graphCard.style.display = 'none';
 
-        workbenchBtn.href = `/physics/equation-explainer?latex=${encodeURIComponent(latex)}${formulaId ? '&id=' + formulaId : ''}`;
+        const subMatch = (window.location && window.location.pathname || '').match(/\/physics\/subtopic\/([^/?#]+)/);
+        const subSlug = window.SUBTOPIC_SLUG || (subMatch ? decodeURIComponent(subMatch[1]) : '');
+        const domHint = window.INITIAL_DOMAIN || '';
+        workbenchBtn.href = `/physics/equation-explainer?latex=${encodeURIComponent(latex)}${formulaId ? '&id=' + encodeURIComponent(formulaId) : (subSlug ? '&subtopic=' + encodeURIComponent(subSlug) : '') + (domHint ? '&domain=' + encodeURIComponent(domHint) : '')}`;
 
         this.backdropEl.classList.add('visible');
         this.drawerEl.classList.add('open');
@@ -289,6 +293,11 @@ const FormulaInspector = {
             .then(data => {
                 if (data && data.formula) {
                     const f = data.formula;
+                    this.currentFormulaId = f.id || this.currentFormulaId;
+                    this.currentCategory = f.category || null;
+                    if (f.id && workbenchBtn) {
+                        workbenchBtn.href = `/physics/equation-explainer?latex=${encodeURIComponent(latex)}&id=${encodeURIComponent(f.id)}`;
+                    }
                     const provMap = {
                         curated: { label: 'Curated Lineage', icon: '✦', color: '#10b981', bg: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)' },
                         cas_verified: { label: 'CAS-Verified Lineage', icon: '✓', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)' },

@@ -52,7 +52,7 @@ const ExplainerDictionary = {
             ]
         },
         'x': {
-            name: 'Position / Displacement',
+            name: 'Position or Displacement',
             defaultUnit: 'm',
             description: 'A coordinate representing the location of a particle along a specific axis, or the displacement from an equilibrium position.',
             featuredEquations: [
@@ -72,7 +72,7 @@ const ExplainerDictionary = {
             featuredEquations: []
         },
         'r': {
-            name: 'Radial Distance / Radius',
+            name: 'Radial Distance',
             defaultUnit: 'm',
             description: 'The radial distance from a central source or origin, typically used in spherical or cylindrical coordinate systems.',
             featuredEquations: [
@@ -98,13 +98,13 @@ const ExplainerDictionary = {
             ]
         },
         '\\hat{\\mathbf{n}}': {
-            name: 'Unit Normal / Propagation Vector',
+            name: 'Unit Normal Vector',
             defaultUnit: 'dimensionless',
             description: 'Dimensionless unit vector n̂ specifying surface normal orientation or wave/radiation propagation direction.',
             featuredEquations: []
         },
         'v': {
-            name: 'Speed / Velocity Magnitude',
+            name: 'Speed or Velocity Magnitude',
             defaultUnit: 'm/s',
             description: 'The rate of change of position with respect to time, representing the speed of a particle.',
             featuredEquations: [
@@ -134,7 +134,7 @@ const ExplainerDictionary = {
             ]
         },
         'p': {
-            name: 'Momentum / Pressure',
+            name: 'Linear Momentum or Pressure',
             defaultUnit: 'kg·m/s or Pa',
             description: 'A symbol representing momentum or pressure depending on context.',
             contexts: {
@@ -207,7 +207,7 @@ const ExplainerDictionary = {
             ]
         },
         'W': {
-            name: 'Work Done / Electrostatic Energy',
+            name: 'Mechanical Work or Field Energy',
             defaultUnit: 'J',
             description: 'Work done on a system, or potential energy stored within a system depending on context.',
             contexts: {
@@ -225,7 +225,7 @@ const ExplainerDictionary = {
             featuredEquations: []
         },
         'V': {
-            name: 'Volume / Electric Potential',
+            name: 'Volume or Electric Potential',
             defaultUnit: 'm³ or V',
             description: 'The amount of three-dimensional space enclosed, or electrostatic voltage.',
             contexts: {
@@ -262,7 +262,7 @@ const ExplainerDictionary = {
             ]
         },
         'k': {
-            name: 'Stiffness / Boltzmann Constant / Wave Number',
+            name: 'Spring Stiffness or Wave Number',
             defaultUnit: 'N/m or J/K or rad/m',
             description: 'A physical parameter representing stiffness, the Boltzmann constant, or wave number depending on context.',
             contexts: {
@@ -293,12 +293,12 @@ const ExplainerDictionary = {
             ]
         },
         'T': {
-            name: 'Temperature / Tension / Period',
+            name: 'Temperature or Oscillation Period',
             defaultUnit: 'K or N or s',
             description: 'A symbol representing temperature, tension, or period depending on context.',
             contexts: {
                 'classical_mechanics': {
-                    name: 'Kinetic Energy / Tension / Period',
+                    name: 'Kinetic Energy, Tension, or Period',
                     unit: 'J, N, or s',
                     description: 'Kinetic energy $T$ in Lagrangian mechanics ($L = T - V$), axial string tension, or oscillation period.'
                 },
@@ -331,7 +331,7 @@ const ExplainerDictionary = {
             ]
         },
         '\\tau': {
-            name: 'Torque / Shear Stress',
+            name: 'Torque or Shear Stress',
             defaultUnit: 'N·m or Pa',
             contexts: {
                 'classical_mechanics': {
@@ -894,36 +894,36 @@ const ExplainerDictionary = {
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Linear Acceleration', type: 'variable', unit: 'm/s²', desc: 'Instantaneous charge or frame acceleration entering radiation and kinematic laws.', domain: 'electromagnetism' },
-                { name: 'Proper / Frame Acceleration', type: 'variable', unit: 'm/s²', desc: 'Coordinate or proper acceleration magnitude in relativistic kinematics.', domain: 'relativity' },
+                { name: 'Proper or Frame Acceleration', type: 'variable', unit: 'm/s²', desc: 'Coordinate or proper acceleration magnitude in relativistic kinematics.', domain: 'relativity' },
                 { name: 'Fluid Parcel Acceleration', type: 'variable', unit: 'm/s²', desc: 'Lagrangian or diffusive acceleration scale of a fluid element.', domain: 'fluid_dynamics' },
                 { name: 'Lattice Constant', type: 'variable', unit: 'm', desc: 'Equilibrium Bravais unit-cell spacing in a crystalline solid.', domain: 'condensed_matter' },
-                { name: 'Cosmic Scale Factor / Semi-Major Axis', type: 'variable', unit: 'dimensionless or m', desc: 'Cosmological FLRW expansion factor a(t) or Keplerian orbital semi-major axis.', domain: 'astrophysics' },
-                { name: 'Parameter / Lie Algebra Index', type: 'variable', unit: 'dimensionless', desc: 'Expansion parameter, interval endpoint, or Lie algebra generator index.', domain: 'mathematics' },
-                { name: 'Scale Parameter / Constant', type: 'variable', unit: 'dimensionless', desc: 'Structural or cosmological scale parameter in a physical model.', domain: 'philosophy_of_physics' },
-                { name: 'Scale Factor / Activity / Van der Waals Parameter', type: 'variable', unit: 'varies', desc: 'Intermolecular attraction parameter a, thermodynamic activity, or cosmic scale factor.', domain: 'thermodynamics' },
+                { name: 'Cosmic Scale Factor or Semi-Major Axis', type: 'variable', unit: 'dimensionless or m', desc: 'Cosmological FLRW expansion factor a(t) or Keplerian orbital semi-major axis.', domain: 'astrophysics' },
+                { name: 'Expansion Parameter or Lie Index', type: 'variable', unit: 'dimensionless', desc: 'Expansion parameter, interval endpoint, or Lie algebra generator index.', domain: 'mathematics' },
+                { name: 'Structural Scale Parameter', type: 'variable', unit: 'dimensionless', desc: 'Structural or cosmological scale parameter in a physical model.', domain: 'philosophy_of_physics' },
+                { name: 'Thermodynamic Activity or Attraction Parameter', type: 'variable', unit: 'varies', desc: 'Intermolecular attraction parameter a, thermodynamic activity, or cosmic scale factor.', domain: 'thermodynamics' },
                 { name: 'Characteristic Quantum Scale', type: 'variable', unit: 'm', desc: 'Characteristic quantum length scale, scattering length, or potential-well width.', domain: 'quantum_mechanics' }
             ]
         },
-        'b': { name: 'Impact Parameter / Constant', type: 'variable', unit: 'm', desc: 'Perpendicular distance between the path of a projectile and the center of a potential field.' },
+        'b': { name: 'Impact Parameter', type: 'variable', unit: 'm', desc: 'Perpendicular distance between the path of a projectile and the center of a potential field.' },
         'c': { name: 'Speed of Light', type: 'constant', unit: 'm/s', desc: 'The maximum speed at which all conventional matter and information in the universe can travel.' },
         'd': {
-            name: 'Distance / Separation',
+            name: 'Spatial Separation Distance',
             type: 'variable',
             unit: 'm',
             desc: 'Physical distance, lattice spacing, or proper spatial separation between two points.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Proper / Luminosity Distance', type: 'variable', unit: 'm (or Mpc)', desc: 'Cosmological or astrometric distance separating source and observer.', domain: 'astrophysics' },
-                { name: 'Spatial Separation / Metric Dimension', type: 'variable', unit: 'm or dimensionless', desc: 'Proper spatial distance or spacetime manifold dimension.', domain: 'relativity' },
-                { name: 'Conductor / Plate Separation', type: 'variable', unit: 'm', desc: 'Characteristic separation distance between charges, plates, or slits.', domain: 'electromagnetism' },
-                { name: 'Interplanar / Basis Spacing', type: 'variable', unit: 'm', desc: 'Bragg interplanar spacing or sublattice displacement vector in a crystal.', domain: 'condensed_matter' },
-                { name: 'Manifold Dimension / Metric Distance', type: 'variable', unit: 'dimensionless or m', desc: 'Topological/manifold dimension or metric space distance function.', domain: 'mathematics' },
-                { name: 'Down-Quark Field / Electric Dipole Moment', type: 'variable', unit: 'varies', desc: 'Down-type quark spinor field d or particle electric dipole moment.', domain: 'quantum_mechanics' },
-                { name: 'Separation Distance / Conduit Diameter', type: 'variable', unit: 'm', desc: 'Characteristic separation distance or hydraulic diameter.', domain: 'fluid_dynamics' },
+                { name: 'Proper or Luminosity Distance', type: 'variable', unit: 'm (or Mpc)', desc: 'Cosmological or astrometric distance separating source and observer.', domain: 'astrophysics' },
+                { name: 'Proper Spatial Separation', type: 'variable', unit: 'm or dimensionless', desc: 'Proper spatial distance or spacetime manifold dimension.', domain: 'relativity' },
+                { name: 'Conductor or Plate Separation', type: 'variable', unit: 'm', desc: 'Characteristic separation distance between charges, plates, or slits.', domain: 'electromagnetism' },
+                { name: 'Interplanar Crystal Spacing', type: 'variable', unit: 'm', desc: 'Bragg interplanar spacing or sublattice displacement vector in a crystal.', domain: 'condensed_matter' },
+                { name: 'Manifold Dimension or Metric Distance', type: 'variable', unit: 'dimensionless or m', desc: 'Topological/manifold dimension or metric space distance function.', domain: 'mathematics' },
+                { name: 'Down-Quark Spinor or Dipole Moment', type: 'variable', unit: 'varies', desc: 'Down-type quark spinor field d or particle electric dipole moment.', domain: 'quantum_mechanics' },
+                { name: 'Conduit Diameter or Separation', type: 'variable', unit: 'm', desc: 'Characteristic separation distance or hydraulic diameter.', domain: 'fluid_dynamics' },
                 { name: 'Inter-Body Relational Distance', type: 'variable', unit: 'm', desc: 'Relational spatial separation distance between bodies or events (e.g. d_αβ = |x_α - x_β|).', domain: 'philosophy_of_physics' }
             ]
         },
-        'e': { name: 'Elementary Charge / Euler\'s Number', type: 'constant', unit: 'C', desc: 'The electric charge carried by a single proton, or the mathematical base of natural logarithms.' },
+        'e': { name: 'Elementary Charge or Euler\'s Base', type: 'constant', unit: 'C', desc: 'The electric charge carried by a single proton, or the mathematical base of natural logarithms.' },
         'f': { name: 'Frequency', type: 'variable', unit: 'Hz', desc: 'The number of occurrences of a repeating event per unit of time.' },
         'g': {
             name: 'Gravitational Acceleration',
@@ -934,18 +934,18 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Surface Gravity', type: 'variable', unit: 'm/s²', desc: 'Local gravitational acceleration g = GM/R² at a stellar or planetary surface.', domain: 'astrophysics' },
                 { name: 'Gravitational Body Acceleration', type: 'variable', unit: 'm/s²', desc: 'Gravitational acceleration field driving buoyancy and hydrostatic pressure gradients.', domain: 'fluid_dynamics' },
-                { name: 'Metric Tensor / Determinant', type: 'variable', unit: 'dimensionless', desc: 'Determinant det(g_μν) or Riemannian metric tensor defining manifold geometry.', domain: 'relativity' },
+                { name: 'Metric Tensor Determinant', type: 'variable', unit: 'dimensionless', desc: 'Determinant det(g_μν) or Riemannian metric tensor defining manifold geometry.', domain: 'relativity' },
                 { name: 'Riemannian Metric Tensor', type: 'variable', unit: 'dimensionless', desc: 'Smooth symmetric bilinear metric tensor on a differentiable manifold.', domain: 'mathematics' },
-                { name: 'Interaction Coupling / Landé g-Factor', type: 'variable', unit: 'dimensionless or J·m³', desc: 'Electron-phonon/mean-field coupling constant or magnetic gyromagnetic factor.', domain: 'condensed_matter' },
+                { name: 'Interaction Coupling or Landé Factor', type: 'variable', unit: 'dimensionless or J·m³', desc: 'Electron-phonon/mean-field coupling constant or magnetic gyromagnetic factor.', domain: 'condensed_matter' },
                 { name: 'Statistical Degeneracy Factor', type: 'variable', unit: 'dimensionless', desc: 'Number of microscopic quantum states sharing the same energy level.', domain: 'thermodynamics' },
-                { name: 'Field Momentum Density / Magnetic Charge', type: 'variable', unit: 'kg/(m²·s) or Wb', desc: 'Electromagnetic momentum density g = S/c² or Dirac magnetic monopole charge.', domain: 'electromagnetism' },
+                { name: 'Electromagnetic Momentum Density', type: 'variable', unit: 'kg/(m²·s) or Wb', desc: 'Electromagnetic momentum density g = S/c² or Dirac magnetic monopole charge.', domain: 'electromagnetism' },
                 { name: 'Spacetime Metric Field', type: 'variable', unit: 'dimensionless', desc: 'Dynamical Riemannian or Lorentzian spacetime metric configuration g.', domain: 'philosophy_of_physics' },
                 { name: 'Gauge Coupling Constant', type: 'variable', unit: 'dimensionless', desc: 'A parameter determining the strength of a gauge interaction (e.g. strong, weak, or electromagnetic coupling).', domain: 'quantum_mechanics' }
             ]
         },
         'h': { name: 'Planck Constant', type: 'constant', unit: 'J·s', desc: 'The quantum of electromagnetic action relating photon energy to frequency.' },
         'i': {
-            name: 'Imaginary Unit / Discrete Index',
+            name: 'Imaginary Unit',
             type: 'constant',
             unit: 'dimensionless',
             desc: 'Complex unit satisfying i² = -1, or discrete particle/coordinate index.',
@@ -957,15 +957,15 @@ const ExplainerDictionary = {
                 { name: 'Imaginary Unit', type: 'constant', unit: 'dimensionless', desc: 'The complex unit i² = -1 entering Bloch phases and Green\'s functions.', domain: 'condensed_matter' },
                 { name: 'Imaginary Unit', type: 'constant', unit: 'dimensionless', desc: 'The complex unit i² = -1 in wave envelopes and linear stability eigenmodes.', domain: 'fluid_dynamics' },
                 { name: 'Imaginary Unit', type: 'constant', unit: 'dimensionless', desc: 'The complex unit i² = -1 in optical phasors and transfer matrices.', domain: 'optics' },
-                { name: 'Imaginary Unit / Orbital Inclination', type: 'constant', unit: 'dimensionless or rad', desc: 'Complex unit i² = -1 in radiative wave expansions or orbital inclination angle.', domain: 'astrophysics' },
+                { name: 'Imaginary Unit or Orbital Inclination', type: 'constant', unit: 'dimensionless or rad', desc: 'Complex unit i² = -1 in radiative wave expansions or orbital inclination angle.', domain: 'astrophysics' },
                 { name: 'Imaginary Unit', type: 'constant', unit: 'dimensionless', desc: 'Complex unit satisfying i² = -1 in quantum and foundational state evolutions.', domain: 'philosophy_of_physics' },
                 { name: 'Imaginary Unit', type: 'constant', unit: 'dimensionless', desc: 'Complex unit satisfying i² = -1 in relativistic wave and spinor equations.', domain: 'relativity' },
-                { name: 'Imaginary Unit / State Index', type: 'constant', unit: 'dimensionless', desc: 'Complex unit i² = -1 or discrete microstate index.', domain: 'thermodynamics' }
+                { name: 'Imaginary Unit or Microstate Index', type: 'constant', unit: 'dimensionless', desc: 'Complex unit i² = -1 or discrete microstate index.', domain: 'thermodynamics' }
             ]
         },
-        'j': { name: 'Current Density / Index', type: 'variable', unit: 'A/m²', desc: 'The flow of electric current per unit cross-sectional area.' },
+        'j': { name: 'Electric Current Density', type: 'variable', unit: 'A/m²', desc: 'The flow of electric current per unit cross-sectional area.' },
         'k': {
-            name: 'Boltzmann Constant / Wave Number',
+            name: 'Wave Number or Spring Stiffness',
             type: 'variable',
             unit: 'rad/m or J/K',
             desc: 'Spatial wave number k = 2π/λ, spring stiffness, or Boltzmann constant depending on domain.',
@@ -975,25 +975,25 @@ const ExplainerDictionary = {
                 { name: 'Wave Number', type: 'variable', unit: 'rad/m', desc: 'Spatial phase frequency k = 2π/λ = p/ℏ of a quantum state or field mode.', domain: 'quantum_mechanics' },
                 { name: 'Wave Number', type: 'variable', unit: 'rad/m', desc: 'Electromagnetic propagation wave number k = ω/c = 2π/λ.', domain: 'electromagnetism' },
                 { name: 'Crystal Wavevector Magnitude', type: 'variable', unit: 'rad/m', desc: 'Reciprocal-space Bloch wavevector magnitude within the Brillouin zone.', domain: 'condensed_matter' },
-                { name: ' Perturbation Wave Number', type: 'variable', unit: 'rad/m', desc: 'Spatial wave number indexing hydrodynamic modes or turbulent energy spectra E(k).', domain: 'fluid_dynamics' },
-                { name: 'Spatial Curvature / Comoving Wavenumber', type: 'variable', unit: 'dimensionless or Mpc⁻¹', desc: 'FLRW spatial curvature sign k ∈ {-1, 0, +1} or comoving perturbation wavenumber.', domain: 'astrophysics' },
+                { name: 'Perturbation Wave Number', type: 'variable', unit: 'rad/m', desc: 'Spatial wave number indexing hydrodynamic modes or turbulent energy spectra E(k).', domain: 'fluid_dynamics' },
+                { name: 'Comoving Wavenumber or Spatial Curvature', type: 'variable', unit: 'dimensionless or Mpc⁻¹', desc: 'FLRW spatial curvature sign k ∈ {-1, 0, +1} or comoving perturbation wavenumber.', domain: 'astrophysics' },
                 { name: 'Spatial Curvature Parameter', type: 'variable', unit: 'dimensionless', desc: 'Gaussian/FLRW spatial curvature index k ∈ {-1, 0, +1}.', domain: 'relativity' },
-                { name: 'Fourier Wavenumber / Discrete Index', type: 'variable', unit: 'rad/m or integer', desc: 'Spectral frequency variable or discrete summation index.', domain: 'mathematics' },
-                { name: 'Spatial Curvature / Wave Number', type: 'variable', unit: 'dimensionless or rad/m', desc: 'Cosmological spatial curvature sign k or wave number.', domain: 'philosophy_of_physics' },
+                { name: 'Fourier Wavenumber', type: 'variable', unit: 'rad/m or integer', desc: 'Spectral frequency variable or discrete summation index.', domain: 'mathematics' },
+                { name: 'Spatial Curvature or Wave Number', type: 'variable', unit: 'dimensionless or rad/m', desc: 'Cosmological spatial curvature sign k or wave number.', domain: 'philosophy_of_physics' },
                 { name: 'Wave Vector', type: 'variable', unit: 'rad/m', desc: 'A vector indicating the direction and rate of space-phase variation of a wave.', domain: 'optics' }
             ]
         },
-        'l': { name: 'Length / Angular Quantum Number', type: 'variable', unit: 'm', desc: 'The physical size of an object, or orbital angular momentum quantum number.' },
+        'l': { name: 'Characteristic Length or Orbital Quantum Number', type: 'variable', unit: 'm', desc: 'The physical size of an object, or orbital angular momentum quantum number.' },
         'm': { name: 'Mass', type: 'variable', unit: 'kg', desc: 'A fundamental measure of the amount of matter in a body and its resistance to acceleration.' },
-        'n': { name: 'Refractive Index / Particle Density', type: 'variable', unit: 'dimensionless or m⁻³', desc: 'The ratio of speed of light in vacuum to that in a medium, or particles per unit volume.' },
+        'n': { name: 'Refractive Index or Number Density', type: 'variable', unit: 'dimensionless or m⁻³', desc: 'The ratio of speed of light in vacuum to that in a medium, or particles per unit volume.' },
         'o': {
-            name: 'Origin / Offset',
+            name: 'Coordinate Origin',
             type: 'variable',
             unit: 'dimensionless',
             desc: 'The starting point of a coordinate system, or baseline shift.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Observation / Empirical Statement', type: 'variable', unit: 'event', desc: 'An individual observational sentence, proposition, or experimental measurement outcome.', domain: 'philosophy_of_physics' }
+                { name: 'Empirical Observation Statement', type: 'variable', unit: 'event', desc: 'An individual observational sentence, proposition, or experimental measurement outcome.', domain: 'philosophy_of_physics' }
             ]
         },
         'p': {
@@ -1003,20 +1003,20 @@ const ExplainerDictionary = {
             desc: 'The product of the mass and velocity of a body, representing its quantity of motion.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Canonical / Particle Momentum', type: 'variable', unit: 'kg·m/s', desc: 'Relativistic or quantum momentum p = ℏk governing matter-wave dispersion.', domain: 'quantum_mechanics' },
+                { name: 'Canonical Particle Momentum', type: 'variable', unit: 'kg·m/s', desc: 'Relativistic or quantum momentum p = ℏk governing matter-wave dispersion.', domain: 'quantum_mechanics' },
                 { name: 'Relativistic Momentum', type: 'variable', unit: 'kg·m/s', desc: 'Spatial or four-momentum magnitude p = γmv in relativistic dynamics.', domain: 'relativity' },
                 { name: 'Fluid Pressure', type: 'variable', unit: 'Pa', desc: 'Isotropic thermodynamic or hydrodynamic pressure field in a continuum fluid.', domain: 'fluid_dynamics' },
-                { name: 'Radiation / Degeneracy Pressure or Momentum', type: 'variable', unit: 'Pa or kg·m/s', desc: 'Isotropic stellar/cosmological pressure or relativistic Fermi momentum.', domain: 'astrophysics' },
-                { name: 'Crystal / Quasiparticle Momentum', type: 'variable', unit: 'kg·m/s', desc: 'Momentum of charge carriers or quasiparticle excitations.', domain: 'condensed_matter' },
-                { name: 'Momentum / Polynomial Order', type: 'variable', unit: 'dimensionless', desc: 'Dual symplectic momentum coordinate or Lp norm exponent.', domain: 'mathematics' },
+                { name: 'Radiation or Degeneracy Pressure', type: 'variable', unit: 'Pa or kg·m/s', desc: 'Isotropic stellar/cosmological pressure or relativistic Fermi momentum.', domain: 'astrophysics' },
+                { name: 'Crystal Quasiparticle Momentum', type: 'variable', unit: 'kg·m/s', desc: 'Momentum of charge carriers or quasiparticle excitations.', domain: 'condensed_matter' },
+                { name: 'Symplectic Momentum or Norm Exponent', type: 'variable', unit: 'dimensionless', desc: 'Dual symplectic momentum coordinate or Lp norm exponent.', domain: 'mathematics' },
                 { name: 'Pressure', type: 'variable', unit: 'Pa', desc: 'The perpendicular force applied per unit area on a boundary.', domain: 'thermodynamics' },
                 { name: 'Electric Dipole Moment', type: 'variable', unit: 'C·m', desc: 'A measure of the separation of positive and negative electrical charges in a system.', domain: 'electromagnetism' },
-                { name: 'Epistemic Probability Density / Conjugate Momentum', type: 'variable', unit: 'dimensionless or kg·m/s', desc: 'Ontic/epistemic probability distribution p(λ|ψ) or canonical phase-space momentum.', domain: 'philosophy_of_physics' }
+                { name: 'Epistemic Probability Density', type: 'variable', unit: 'dimensionless or kg·m/s', desc: 'Ontic/epistemic probability distribution p(λ|ψ) or canonical phase-space momentum.', domain: 'philosophy_of_physics' }
             ]
         },
         'q': { name: 'Electric Charge', type: 'variable', unit: 'C', desc: 'A physical property of matter that causes it to experience a force when placed in an electromagnetic field.' },
         'r': {
-            name: 'Position Coordinate / Radial Distance',
+            name: 'Radial Distance',
             type: 'variable',
             unit: 'm',
             desc: 'The coordinate representing spatial position or radial distance from a central origin.',
@@ -1024,26 +1024,26 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Position Vector Magnitude', type: 'variable', unit: 'm', desc: 'The radial coordinate or magnitude of the position vector from an origin.', domain: 'quantum_mechanics' },
                 { name: 'Radial Distance', type: 'variable', unit: 'm', desc: 'The distance from a central charge, current element, or multipole origin.', domain: 'electromagnetism' },
-                { name: 'Radial Coordinate (Boyer-Lindquist / Schwarzschild)', type: 'variable', unit: 'm', desc: 'Areal or radial coordinate parameterizing curved spacetime around a central mass.', domain: 'relativity' },
-                { name: 'Radial Distance / Stellar Radius Coordinate', type: 'variable', unit: 'm', desc: 'Radial distance from the center of a star, galaxy, or gravitating mass.', domain: 'astrophysics' },
+                { name: 'Radial Coordinate (Schwarzschild or Boyer-Lindquist)', type: 'variable', unit: 'm', desc: 'Areal or radial coordinate parameterizing curved spacetime around a central mass.', domain: 'relativity' },
+                { name: 'Radial Stellar Coordinate', type: 'variable', unit: 'm', desc: 'Radial distance from the center of a star, galaxy, or gravitating mass.', domain: 'astrophysics' },
                 { name: 'Interparticle Separation Distance', type: 'variable', unit: 'm', desc: 'Spatial separation r = |r₁ - r₂| entering pair correlation and interaction potentials.', domain: 'condensed_matter' },
                 { name: 'Radial Coordinate', type: 'variable', unit: 'm', desc: 'Cylindrical or spherical radial coordinate in a flow field.', domain: 'fluid_dynamics' },
                 { name: 'Interparticle Distance', type: 'variable', unit: 'm', desc: 'Microscopic separation distance between interacting particles.', domain: 'thermodynamics' },
-                { name: 'Radial Polar / Spherical Coordinate', type: 'variable', unit: 'm', desc: 'Euclidean radial distance r = √(x² + y² + z²) from the coordinate origin.', domain: 'mathematics' },
-                { name: 'Spatial Position Vector / Relational Distance', type: 'variable', unit: 'm', desc: 'Spatial position coordinate or inter-body relational separation distance.', domain: 'philosophy_of_physics' }
+                { name: 'Radial Spherical Coordinate', type: 'variable', unit: 'm', desc: 'Euclidean radial distance r = √(x² + y² + z²) from the coordinate origin.', domain: 'mathematics' },
+                { name: 'Relational Spatial Distance', type: 'variable', unit: 'm', desc: 'Spatial position coordinate or inter-body relational separation distance.', domain: 'philosophy_of_physics' }
             ]
         },
-        's': { name: 'Seconds / Proper Time Interval', type: 'variable', unit: 's', desc: 'The SI unit of time, or the invariant interval traversed by a clock.' },
+        's': { name: 'Spacetime Interval or Arc Length', type: 'variable', unit: 's', desc: 'The SI unit of time, or the invariant interval traversed by a clock.' },
         't': { name: 'Time', type: 'variable', unit: 's', desc: 'The progress of existence and events in the past, present, and future.' },
-        'u': { name: 'Velocity Component / Specific Internal Energy', type: 'variable', unit: 'm/s or J/kg', desc: 'Speed along a particular coordinate direction, or internal energy per unit mass.' },
+        'u': { name: 'Flow Velocity or Specific Internal Energy', type: 'variable', unit: 'm/s or J/kg', desc: 'Speed along a particular coordinate direction, or internal energy per unit mass.' },
         'v': { name: 'Velocity', type: 'variable', unit: 'm/s', desc: 'The rate of change of position of an object with respect to time.' },
-        'w': { name: 'Width / Angular Velocity Component', type: 'variable', unit: 'm or rad/s', desc: 'Horizontal size, or rate of rotation along a particular axis.' },
+        'w': { name: 'Equation-of-State Parameter or Width', type: 'variable', unit: 'm or rad/s', desc: 'Horizontal size, or rate of rotation along a particular axis.' },
         'x': { name: 'Cartesian Coordinate X', type: 'variable', unit: 'm', desc: 'The spatial displacement along the horizontal coordinate dimension.' },
         'y': { name: 'Cartesian Coordinate Y', type: 'variable', unit: 'm', desc: 'The spatial displacement along the vertical coordinate dimension.' },
         'z': { name: 'Cartesian Coordinate Z', type: 'variable', unit: 'm', desc: 'The spatial displacement along the depth coordinate dimension.' },
 
         // Uppercase Roman Letters
-        'A': { name: 'Area / Vector Potential', type: 'variable', unit: 'm² or V·s/m', desc: 'The measure of a 2D surface, or the electrodynamic magnetic vector potential.' },
+        'A': { name: 'Surface Area or Vector Potential', type: 'variable', unit: 'm² or V·s/m', desc: 'The measure of a 2D surface, or the electrodynamic magnetic vector potential.' },
         'B': {
             name: 'Magnetic Field Strength',
             type: 'variable',
@@ -1054,15 +1054,15 @@ const ExplainerDictionary = {
                 { name: 'Magnetic Flux Density', type: 'variable', unit: 'T', desc: 'Stellar, pulsar, or interstellar magnetic field strength.', domain: 'astrophysics' },
                 { name: 'Magnetic Flux Density', type: 'variable', unit: 'T', desc: 'Applied or internal magnetic induction governing Zeeman, Landau, and Hall phenomena.', domain: 'condensed_matter' },
                 { name: 'Magnetic Field (MHD)', type: 'variable', unit: 'T', desc: 'Magnetohydrodynamic magnetic induction field frozen into or diffusing through a conducting fluid.', domain: 'fluid_dynamics' },
-                { name: 'Magnetic Field / Second Virial Coefficient', type: 'variable', unit: 'T or m³/mol', desc: 'External magnetic field or second virial expansion coefficient B(T).', domain: 'thermodynamics' },
-                { name: 'Magnetic Field / Vector Operand', type: 'variable', unit: 'T or varies', desc: 'Magnetic field vector or second spatial/spacetime vector in an inner product.', domain: 'relativity' },
-                { name: 'Magnetic Induction / Observable Operator', type: 'variable', unit: 'T or varies', desc: 'Magnetic field strength or second dynamical observable in a commutator/product.', domain: 'classical_mechanics' },
-                { name: 'Magnetic Field / Field Uncertainty Variable', type: 'variable', unit: 'T', desc: 'Magnetic field operator or field observable in foundational uncertainty relations.', domain: 'philosophy_of_physics' },
-                { name: 'Matrix / Tensor Operand', type: 'variable', unit: 'varies', desc: 'Second matrix, tensor, or bilinear form operand B.', domain: 'mathematics' },
-                { name: ' Weak Hypercharge B-Boson / Operator', type: 'variable', unit: 'varies', desc: 'U(1)_Y weak hypercharge gauge field or quantum observable operator.', domain: 'quantum_mechanics' }
+                { name: 'Magnetic Field or Second Virial Coefficient', type: 'variable', unit: 'T or m³/mol', desc: 'External magnetic field or second virial expansion coefficient B(T).', domain: 'thermodynamics' },
+                { name: 'Magnetic Flux Density', type: 'variable', unit: 'T or varies', desc: 'Magnetic field vector or second spatial/spacetime vector in an inner product.', domain: 'relativity' },
+                { name: 'Magnetic Flux Density', type: 'variable', unit: 'T or varies', desc: 'Magnetic field strength or second dynamical observable in a commutator/product.', domain: 'classical_mechanics' },
+                { name: 'Magnetic Field Observable', type: 'variable', unit: 'T', desc: 'Magnetic field operator or field observable in foundational uncertainty relations.', domain: 'philosophy_of_physics' },
+                { name: 'Linear Operator or Matrix Operand', type: 'variable', unit: 'varies', desc: 'Second matrix, tensor, or bilinear form operand B.', domain: 'mathematics' },
+                { name: 'Weak Hypercharge Gauge Field', type: 'variable', unit: 'varies', desc: 'U(1)_Y weak hypercharge gauge field or quantum observable operator.', domain: 'quantum_mechanics' }
             ]
         },
-        'C': { name: 'Capacitance / Heat Capacity', type: 'variable', unit: 'F or J/K', desc: 'The ability of a body to store electrical charge, or thermal energy needed to change temperature.' },
+        'C': { name: 'Electrical Capacitance or Heat Capacity', type: 'variable', unit: 'F or J/K', desc: 'The ability of a body to store electrical charge, or thermal energy needed to change temperature.' },
         'D': {
             name: 'Electric Displacement Field',
             type: 'variable',
@@ -1071,12 +1071,12 @@ const ExplainerDictionary = {
             domain: 'electromagnetism',
             alternatives: [
                 { name: 'Gauge Covariant Derivative', type: 'operator', unit: 'operator', desc: 'A generalization of the derivative that preserves gauge invariance in field theories.', domain: 'quantum_mechanics' },
-                { name: 'Relativistic Doppler Factor / Covariant Derivative', type: 'variable', unit: 'dimensionless or m⁻¹', desc: 'Relativistic beaming Doppler factor D = [γ(1 - β cos θ)]⁻¹ or covariant derivative.', domain: 'relativity' },
+                { name: 'Relativistic Doppler Factor', type: 'variable', unit: 'dimensionless or m⁻¹', desc: 'Relativistic beaming Doppler factor D = [γ(1 - β cos θ)]⁻¹ or covariant derivative.', domain: 'relativity' },
                 { name: 'Diffusion Coefficient', type: 'variable', unit: 'm²/s', desc: 'Molecular or thermal mass diffusivity governing Fickian transport.', domain: 'thermodynamics' },
-                { name: 'Diffusivity / Pipe Diameter', type: 'variable', unit: 'm²/s or m', desc: 'Scalar diffusion coefficient or characteristic hydraulic diameter.', domain: 'fluid_dynamics' },
-                { name: 'Diffusion Constant / Stiffness', type: 'variable', unit: 'm²/s or J·m²', desc: 'Carrier diffusion coefficient or spin-wave/bending stiffness.', domain: 'condensed_matter' },
-                { name: 'Angular-Diameter / Luminosity Distance', type: 'variable', unit: 'm (or Mpc)', desc: 'Cosmological distance measure or aperture diameter.', domain: 'astrophysics' },
-                { name: 'Differential Operator / Data Set / Domain', type: 'variable', unit: 'varies', desc: 'Differential operator D, observed dataset D in Bayesian inference, or integration domain.', domain: 'mathematics' },
+                { name: 'Molecular Diffusivity or Conduit Diameter', type: 'variable', unit: 'm²/s or m', desc: 'Scalar diffusion coefficient or characteristic hydraulic diameter.', domain: 'fluid_dynamics' },
+                { name: 'Carrier Diffusion Coefficient', type: 'variable', unit: 'm²/s or J·m²', desc: 'Carrier diffusion coefficient or spin-wave/bending stiffness.', domain: 'condensed_matter' },
+                { name: 'Cosmological Angular-Diameter Distance', type: 'variable', unit: 'm (or Mpc)', desc: 'Cosmological distance measure or aperture diameter.', domain: 'astrophysics' },
+                { name: 'Differential Operator or Integration Domain', type: 'variable', unit: 'varies', desc: 'Differential operator D, observed dataset D in Bayesian inference, or integration domain.', domain: 'mathematics' },
                 { name: 'Empirical Data Set', type: 'variable', unit: 'empirical_space', desc: 'Observed empirical dataset conditioning Bayesian or hypothetico-deductive inference.', domain: 'philosophy_of_physics' }
             ]
         },
@@ -1092,11 +1092,11 @@ const ExplainerDictionary = {
                 { name: 'Optical Electric Field Amplitude', type: 'variable', unit: 'V/m', desc: 'Electric field vector of a propagating electromagnetic wave.', domain: 'optics' },
                 { name: 'Total Energy', type: 'variable', unit: 'J', desc: 'The energy eigenvalue or total energy of a quantum state.', domain: 'quantum_mechanics' },
                 { name: 'Relativistic Total Energy', type: 'variable', unit: 'J', desc: 'Total relativistic energy E = γmc² combining rest-mass and kinetic energy.', domain: 'relativity' },
-                { name: 'Particle / Photon Energy', type: 'variable', unit: 'J (or eV)', desc: 'Total particle, radiative, or orbital energy in an astrophysical system.', domain: 'astrophysics' },
-                { name: 'Internal / Microstate Energy', type: 'variable', unit: 'J', desc: 'Energy of a microscopic configuration or thermodynamic ensemble.', domain: 'thermodynamics' },
-                { name: 'Quasiparticle / Band Energy', type: 'variable', unit: 'J (or eV)', desc: 'Electronic band energy E(k) or excitation energy.', domain: 'condensed_matter' },
-                { name: 'Kinetic / Wave Energy Density', type: 'variable', unit: 'J or m³⋅s⁻²', desc: 'Flow energy or turbulent spectral energy density E(k).', domain: 'fluid_dynamics' },
-                { name: 'Energy / Expected Value', type: 'variable', unit: 'J or dimensionless', desc: 'System energy variable or mathematical expectation value.', domain: 'mathematics' }
+                { name: 'Particle or Photon Energy', type: 'variable', unit: 'J (or eV)', desc: 'Total particle, radiative, or orbital energy in an astrophysical system.', domain: 'astrophysics' },
+                { name: 'Microstate or Internal Energy', type: 'variable', unit: 'J', desc: 'Energy of a microscopic configuration or thermodynamic ensemble.', domain: 'thermodynamics' },
+                { name: 'Electronic Band Energy', type: 'variable', unit: 'J (or eV)', desc: 'Electronic band energy E(k) or excitation energy.', domain: 'condensed_matter' },
+                { name: 'Turbulent or Wave Energy', type: 'variable', unit: 'J or m³⋅s⁻²', desc: 'Flow energy or turbulent spectral energy density E(k).', domain: 'fluid_dynamics' },
+                { name: 'System Energy or Expected Value', type: 'variable', unit: 'J or dimensionless', desc: 'System energy variable or mathematical expectation value.', domain: 'mathematics' }
             ]
         },
         'F': {
@@ -1107,12 +1107,12 @@ const ExplainerDictionary = {
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Helmholtz Free Energy', type: 'variable', unit: 'J', desc: 'A thermodynamic potential F = U - TS measuring isothermal useful work.', domain: 'thermodynamics' },
-                { name: 'Helmholtz Free Energy / Structure Factor', type: 'variable', unit: 'J or dimensionless', desc: 'Landau/Helmholtz free energy functional or X-ray atomic structure factor.', domain: 'condensed_matter' },
-                { name: 'Lorentz Force / Faraday Field Strength', type: 'variable', unit: 'N or T', desc: 'Electromagnetic Lorentz force vector or field-strength tensor component.', domain: 'electromagnetism' },
+                { name: 'Helmholtz Free Energy or Structure Factor', type: 'variable', unit: 'J or dimensionless', desc: 'Landau/Helmholtz free energy functional or X-ray atomic structure factor.', domain: 'condensed_matter' },
+                { name: 'Lorentz Force or Field Strength', type: 'variable', unit: 'N or T', desc: 'Electromagnetic Lorentz force vector or field-strength tensor component.', domain: 'electromagnetism' },
                 { name: 'Relativistic Force Vector', type: 'variable', unit: 'N', desc: 'Spatial three-force or Minkowski force acting on a relativistic particle.', domain: 'relativity' },
-                { name: 'Field-Strength Tensor / Form Factor', type: 'variable', unit: 'varies', desc: 'Gauge field-strength tensor F_μν or scattering form factor.', domain: 'quantum_mechanics' },
+                { name: 'Gauge Field-Strength Tensor', type: 'variable', unit: 'varies', desc: 'Gauge field-strength tensor F_μν or scattering form factor.', domain: 'quantum_mechanics' },
                 { name: 'Radiative Flux', type: 'variable', unit: 'W/m²', desc: 'Bolometric or monochromatic radiative energy flux across unit area.', domain: 'astrophysics' },
-                { name: 'Body Force / Momentum Flux', type: 'variable', unit: 'N', desc: 'Hydrodynamic force or conserved flux vector.', domain: 'fluid_dynamics' },
+                { name: 'Hydrodynamic Body Force', type: 'variable', unit: 'N', desc: 'Hydrodynamic force or conserved flux vector.', domain: 'fluid_dynamics' },
                 { name: 'Force Law Functional', type: 'variable', unit: 'N', desc: 'Dynamical force vector governing Newtonian or causal trajectories.', domain: 'philosophy_of_physics' }
             ]
         },
@@ -1127,10 +1127,10 @@ const ExplainerDictionary = {
                 { name: 'Gravitational Constant', type: 'constant', unit: 'm³/(kg·s²)', desc: 'Universal gravitational coupling constant entering κ = 8πG/c⁴ in Einstein\'s equations.', domain: 'relativity' },
                 { name: 'Gravitational Constant', type: 'constant', unit: 'm³/(kg·s²)', desc: 'Universal gravitational constant entering Planck-scale and holographic bounds.', domain: 'philosophy_of_physics' },
                 { name: 'Gibbs Free Energy', type: 'variable', unit: 'J', desc: 'A thermodynamic potential G = H - TS measuring maximum non-expansion work at fixed T and P.', domain: 'thermodynamics' },
-                { name: 'Electrical Conductance / Reciprocal Lattice Vector', type: 'variable', unit: 'S or m⁻¹', desc: 'Quantum/electrical conductance G = I/V or reciprocal lattice vector.', domain: 'condensed_matter' },
-                { name: 'Gluon Field / Green\'s Propagator', type: 'variable', unit: 'varies', desc: 'SU(3) gluon gauge field or two-point Green\'s function propagator.', domain: 'quantum_mechanics' },
-                { name: 'Electrostatic / Helmholtz Green\'s Function', type: 'variable', unit: 'm⁻¹', desc: 'Point-source impulse-response Green\'s function G(r, r\') solving Poisson or Helmholtz field equations.', domain: 'electromagnetism' },
-                { name: 'Green\'s Function / Group', type: 'variable', unit: 'varies', desc: 'Integral kernel Green\'s function or Lie/symmetry group G.', domain: 'mathematics' }
+                { name: 'Electrical Conductance or Reciprocal Lattice Vector', type: 'variable', unit: 'S or m⁻¹', desc: 'Quantum/electrical conductance G = I/V or reciprocal lattice vector.', domain: 'condensed_matter' },
+                { name: 'Green\'s Propagator or Gluon Field', type: 'variable', unit: 'varies', desc: 'SU(3) gluon gauge field or two-point Green\'s function propagator.', domain: 'quantum_mechanics' },
+                { name: 'Electrostatic Green\'s Function', type: 'variable', unit: 'm⁻¹', desc: 'Point-source impulse-response Green\'s function G(r, r\') solving Poisson or Helmholtz field equations.', domain: 'electromagnetism' },
+                { name: 'Green\'s Function or Symmetry Group', type: 'variable', unit: 'varies', desc: 'Integral kernel Green\'s function or Lie/symmetry group G.', domain: 'mathematics' }
             ]
         },
         'H': {
@@ -1158,25 +1158,25 @@ const ExplainerDictionary = {
             desc: 'The Hamiltonian per unit volume in field theories.',
             domain: 'quantum_mechanics'
         },
-        'I': { name: 'Electric Current / Moment of Inertia', type: 'variable', unit: 'A or kg·m²', desc: 'The rate of flow of electric charge, or resistance to rotational acceleration.' },
-        'J': { name: 'Angular Momentum / Current Density', type: 'variable', unit: 'kg·m²/s or A/m²', desc: 'Rotational momentum vector, or flow of electric charge per unit area.' },
-        'K': { name: 'Kinetic Energy / Bulk Modulus', type: 'variable', unit: 'J or Pa', desc: 'Energy possessed by an object due to its motion, or resistance to uniform compression.' },
+        'I': { name: 'Electric Current or Moment of Inertia', type: 'variable', unit: 'A or kg·m²', desc: 'The rate of flow of electric charge, or resistance to rotational acceleration.' },
+        'J': { name: 'Current Density or Total Angular Momentum', type: 'variable', unit: 'kg·m²/s or A/m²', desc: 'Rotational momentum vector, or flow of electric charge per unit area.' },
+        'K': { name: 'Kinetic Energy or Bulk Modulus', type: 'variable', unit: 'J or Pa', desc: 'Energy possessed by an object due to its motion, or resistance to uniform compression.' },
         'L': {
-            name: 'Lagrangian / Angular Momentum',
+            name: 'Lagrangian or Angular Momentum',
             type: 'variable',
             unit: 'J or kg·m²/s',
             desc: 'The dynamical Lagrangian L = T - V or orbital angular momentum of a mechanical system.',
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Self-Inductance', type: 'variable', unit: 'H', desc: 'The property of a conductor by which a change in current induces an electromotive force.', domain: 'electromagnetism' },
-                { name: 'Luminosity / Optical Cavity Length', type: 'variable', unit: 'W or m', desc: 'Total radiant power emitted by a source, or optical path/cavity length.', domain: 'optics' },
-                { name: 'Stellar / Bolometric Luminosity', type: 'variable', unit: 'W (or erg/s)', desc: 'Total electromagnetic or neutrino radiant power emitted by an astronomical body.', domain: 'astrophysics' },
-                { name: 'Luminosity / System Length', type: 'variable', unit: 'W or m', desc: 'Radiant thermal power or macroscopic box length.', domain: 'thermodynamics' },
-                { name: 'Relativistic Lagrangian / Orbital Angular Momentum', type: 'variable', unit: 'J or kg·m²/s', desc: 'Worldline Lagrangian generating geodesic equations, or conserved angular momentum.', domain: 'relativity' },
-                { name: 'Lagrangian / Quantization Length', type: 'variable', unit: 'J or m', desc: 'Feynman path-integral Lagrangian L(x, ẋ) or spatial confinement length.', domain: 'quantum_mechanics' },
+                { name: 'Optical Cavity Length or Luminosity', type: 'variable', unit: 'W or m', desc: 'Total radiant power emitted by a source, or optical path/cavity length.', domain: 'optics' },
+                { name: 'Bolometric Stellar Luminosity', type: 'variable', unit: 'W (or erg/s)', desc: 'Total electromagnetic or neutrino radiant power emitted by an astronomical body.', domain: 'astrophysics' },
+                { name: 'System Length or Radiant Power', type: 'variable', unit: 'W or m', desc: 'Radiant thermal power or macroscopic box length.', domain: 'thermodynamics' },
+                { name: 'Relativistic Lagrangian or Angular Momentum', type: 'variable', unit: 'J or kg·m²/s', desc: 'Worldline Lagrangian generating geodesic equations, or conserved angular momentum.', domain: 'relativity' },
+                { name: 'System Lagrangian or Confinement Length', type: 'variable', unit: 'J or m', desc: 'Feynman path-integral Lagrangian L(x, ẋ) or spatial confinement length.', domain: 'quantum_mechanics' },
                 { name: 'Characteristic Flow Length Scale', type: 'variable', unit: 'm', desc: 'Integral length scale or obstacle dimension entering Reynolds and Mach numbers.', domain: 'fluid_dynamics' },
-                { name: 'Sample Length / Lorenz Number', type: 'variable', unit: 'm or W·Ω/K²', desc: 'Mesoscopic conductor length or Wiedemann-Franz Lorenz ratio.', domain: 'condensed_matter' },
-                { name: 'Lagrangian Function / Formal Language', type: 'variable', unit: 'J or formal_language', desc: 'Action integrand L(x, ẋ, t) or formal syntactic language of a theory.', domain: 'philosophy_of_physics' },
+                { name: 'Conductor Length or Lorenz Number', type: 'variable', unit: 'm or W·Ω/K²', desc: 'Mesoscopic conductor length or Wiedemann-Franz Lorenz ratio.', domain: 'condensed_matter' },
+                { name: 'Dynamical Lagrangian Function', type: 'variable', unit: 'J or formal_language', desc: 'Action integrand L(x, ẋ, t) or formal syntactic language of a theory.', domain: 'philosophy_of_physics' },
                 { name: 'Linear Differential Operator', type: 'operator', unit: 'operator', desc: 'Sturm-Liouville differential operator or curve arc-length functional.', domain: 'mathematics' }
             ]
         },
@@ -1190,25 +1190,25 @@ const ExplainerDictionary = {
                 { name: 'Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Relativistic local field Lagrangian density whose four-volume integral gives the action.', domain: 'quantum_mechanics' },
                 { name: 'Covariant Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Scalar-density integrand (e.g. Einstein-Hilbert or matter Lagrangian density) in curved spacetime.', domain: 'relativity' },
                 { name: 'Electromagnetic Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Maxwell field Lagrangian density L = -¼ μ₀⁻¹ F_μν F^μν + J^μ A_μ.', domain: 'electromagnetism' },
-                { name: 'Cosmological / Field Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Scalar-field or dark-matter Lagrangian density in cosmological dynamics.', domain: 'astrophysics' },
-                { name: 'Landau-Ginzburg / Effective Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Effective continuum Lagrangian density for collective condensed-matter fields.', domain: 'condensed_matter' },
-                { name: 'Lagrangian Density / Likelihood Function', type: 'variable', unit: 'J/m³ or dimensionless', desc: 'Field-theoretic Lagrangian density or statistical likelihood function.', domain: 'philosophy_of_physics' },
+                { name: 'Cosmological Field Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Scalar-field or dark-matter Lagrangian density in cosmological dynamics.', domain: 'astrophysics' },
+                { name: 'Effective Field Lagrangian Density', type: 'variable', unit: 'J/m³', desc: 'Effective continuum Lagrangian density for collective condensed-matter fields.', domain: 'condensed_matter' },
+                { name: 'Field Lagrangian Density', type: 'variable', unit: 'J/m³ or dimensionless', desc: 'Field-theoretic Lagrangian density or statistical likelihood function.', domain: 'philosophy_of_physics' },
                 { name: 'Laplace Transform Operator', type: 'operator', unit: 'operator', desc: 'Laplace integral transform, log-likelihood functional, or differential operator.', domain: 'mathematics' }
             ]
         },
-        'M': { name: 'Total Mass / Magnetization', type: 'variable', unit: 'kg or A/m', desc: 'The total inertial mass of a system, or net magnetic dipole moment density.' },
-        'N': { name: 'Number of Particles / Normal Force', type: 'variable', unit: 'dimensionless or N', desc: 'The total count of atoms/molecules, or perpendicular contact force.' },
+        'M': { name: 'System Mass or Magnetization', type: 'variable', unit: 'kg or A/m', desc: 'The total inertial mass of a system, or net magnetic dipole moment density.' },
+        'N': { name: 'Particle Count or Normal Force', type: 'variable', unit: 'dimensionless or N', desc: 'The total count of atoms/molecules, or perpendicular contact force.' },
         'O': {
-            name: 'Operator / Big O Notation',
+            name: 'Asymptotic Order or Observable',
             type: 'variable',
             unit: 'dimensionless',
             desc: 'A mathematical action performed on a state vector, or asymptotic growth boundary.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Observation Space / Observables Set', type: 'variable', unit: 'empirical_space', desc: 'The set of all possible empirical observation sentences or observable events.', domain: 'philosophy_of_physics' },
+                { name: 'Empirical Observation Space', type: 'variable', unit: 'empirical_space', desc: 'The set of all possible empirical observation sentences or observable events.', domain: 'philosophy_of_physics' },
                 { name: 'Observable Operator', type: 'operator', unit: 'varies', desc: 'Hermitian operator representing a measurable physical quantity on Hilbert space.', domain: 'quantum_mechanics' },
                 { name: 'Asymptotic Order Notation', type: 'operator', unit: 'operator', desc: 'Big-O asymptotic order notation or orthogonal transformation group O(n).', domain: 'mathematics' },
-                { name: 'Order-Parameter / Scaling Operator', type: 'variable', unit: 'varies', desc: 'Renormalization-group scaling operator or asymptotic expansion order.', domain: 'condensed_matter' }
+                { name: 'Scaling Order Operator', type: 'variable', unit: 'varies', desc: 'Renormalization-group scaling operator or asymptotic expansion order.', domain: 'condensed_matter' }
             ]
         },
         'P': {
@@ -1218,15 +1218,15 @@ const ExplainerDictionary = {
             desc: 'The perpendicular force exerted per unit area on the boundary of a system.',
             domain: 'thermodynamics',
             alternatives: [
-                { name: 'Power / Total Momentum', type: 'variable', unit: 'W or kg·m/s', desc: 'Instantaneous mechanical power dW/dt or total system linear momentum.', domain: 'classical_mechanics' },
-                { name: 'Probability / Projection Operator', type: 'variable', unit: 'dimensionless', desc: 'Born-rule measurement probability or orthogonal Hilbert-space projector.', domain: 'quantum_mechanics' },
-                { name: 'Radiated Power / Electric Polarization', type: 'variable', unit: 'W or C/m²', desc: 'Electromagnetic radiated power (Larmor/synchrotron) or dipole polarization density.', domain: 'electromagnetism' },
+                { name: 'Mechanical Power or Total Momentum', type: 'variable', unit: 'W or kg·m/s', desc: 'Instantaneous mechanical power dW/dt or total system linear momentum.', domain: 'classical_mechanics' },
+                { name: 'Measurement Probability or Projector', type: 'variable', unit: 'dimensionless', desc: 'Born-rule measurement probability or orthogonal Hilbert-space projector.', domain: 'quantum_mechanics' },
+                { name: 'Radiated Power or Electric Polarization', type: 'variable', unit: 'W or C/m²', desc: 'Electromagnetic radiated power (Larmor/synchrotron) or dipole polarization density.', domain: 'electromagnetism' },
                 { name: 'Fluid Pressure', type: 'variable', unit: 'Pa', desc: 'Isotropic hydrodynamic pressure field driving momentum transport.', domain: 'fluid_dynamics' },
-                { name: 'Stellar / Cosmological Pressure', type: 'variable', unit: 'Pa (or dyn/cm²)', desc: 'Thermal, radiation, or degenerate pressure supporting hydrostatic or cosmic evolution.', domain: 'astrophysics' },
-                { name: 'Relativistic Pressure / Radiated Power', type: 'variable', unit: 'Pa or W', desc: 'Isotropic rest-frame fluid pressure in T_μν or relativistic radiated power.', domain: 'relativity' },
-                { name: ' Ferroelectric Polarization / Pressure', type: 'variable', unit: 'C/m² or Pa', desc: 'Macroscopic electric polarization density or hydrostatic pressure.', domain: 'condensed_matter' },
-                { name: 'Probability Measure / Legendre Polynomial', type: 'variable', unit: 'dimensionless', desc: 'Probability measure on an event algebra or Legendre polynomial P_l(x).', domain: 'mathematics' },
-                { name: 'Epistemic / Objective Probability', type: 'variable', unit: 'dimensionless', desc: 'Credence or physical propensity assigned to a proposition or quantum event.', domain: 'philosophy_of_physics' }
+                { name: 'Hydrostatic or Cosmological Pressure', type: 'variable', unit: 'Pa (or dyn/cm²)', desc: 'Thermal, radiation, or degenerate pressure supporting hydrostatic or cosmic evolution.', domain: 'astrophysics' },
+                { name: 'Isotropic Fluid Pressure', type: 'variable', unit: 'Pa or W', desc: 'Isotropic rest-frame fluid pressure in T_μν or relativistic radiated power.', domain: 'relativity' },
+                { name: 'Electric Polarization or Pressure', type: 'variable', unit: 'C/m² or Pa', desc: 'Macroscopic electric polarization density or hydrostatic pressure.', domain: 'condensed_matter' },
+                { name: 'Probability Measure or Legendre Polynomial', type: 'variable', unit: 'dimensionless', desc: 'Probability measure on an event algebra or Legendre polynomial P_l(x).', domain: 'mathematics' },
+                { name: 'Epistemic or Objective Probability', type: 'variable', unit: 'dimensionless', desc: 'Credence or physical propensity assigned to a proposition or quantum event.', domain: 'philosophy_of_physics' }
             ]
         },
         'Q': {
@@ -1237,17 +1237,17 @@ const ExplainerDictionary = {
             domain: 'electromagnetism',
             alternatives: [
                 { name: 'Heat', type: 'variable', unit: 'J', desc: 'Thermal energy transferred between systems due to a temperature difference.', domain: 'thermodynamics' },
-                { name: 'Generalized Coordinate / Quality Factor', type: 'variable', unit: 'varies', desc: 'Canonical coordinate after transformation or oscillator quality factor.', domain: 'classical_mechanics' },
-                { name: 'Nuclear Reaction Q-Value / Heating Rate', type: 'variable', unit: 'J (or MeV) or W', desc: 'Net rest-mass energy released in a nuclear reaction or radioactive heating rate.', domain: 'astrophysics' },
+                { name: 'Generalized Coordinate or Quality Factor', type: 'variable', unit: 'varies', desc: 'Canonical coordinate after transformation or oscillator quality factor.', domain: 'classical_mechanics' },
+                { name: 'Nuclear Reaction Energy Release', type: 'variable', unit: 'J (or MeV) or W', desc: 'Net rest-mass energy released in a nuclear reaction or radioactive heating rate.', domain: 'astrophysics' },
                 { name: 'Volumetric Flow Rate', type: 'variable', unit: 'm³/s', desc: 'Volume of fluid passing through a cross-section per unit time.', domain: 'fluid_dynamics' },
-                { name: 'Electric / Conserved Noether Charge', type: 'variable', unit: 'C or dimensionless', desc: 'Conserved quantum generator or electric charge eigenvalue.', domain: 'quantum_mechanics' },
-                { name: 'Black Hole Charge (Reissner-Nordström / Kerr-Newman)', type: 'variable', unit: 'C', desc: 'Total electric charge parameter of an electrovacuum spacetime.', domain: 'relativity' },
+                { name: 'Conserved Noether Charge', type: 'variable', unit: 'C or dimensionless', desc: 'Conserved quantum generator or electric charge eigenvalue.', domain: 'quantum_mechanics' },
+                { name: 'Black Hole Electric Charge', type: 'variable', unit: 'C', desc: 'Total electric charge parameter of an electrovacuum spacetime.', domain: 'relativity' },
                 { name: 'Momentum Transfer Vector (Scattering Wavevector)', type: 'variable', unit: 'rad/m', desc: 'Wavevector transfer Q = k_i - k_f probing dynamic structure factors S(Q, ω) in scattering.', domain: 'condensed_matter' },
                 { name: 'Optical Cavity Quality Factor', type: 'variable', unit: 'dimensionless', desc: 'Ratio of stored electromagnetic energy to energy dissipated per radian cycle.', domain: 'optics' }
             ]
         },
         'R': {
-            name: 'Spatial Radius / Distance',
+            name: 'Characteristic Radius',
             type: 'variable',
             unit: 'm',
             desc: 'Macroscopic radius of curvature, orbital radius, or spherical boundary radius.',
@@ -1256,13 +1256,13 @@ const ExplainerDictionary = {
                 { name: 'Ricci Scalar Curvature', type: 'variable', unit: 'm⁻²', desc: 'Trace R = g^μν R_μν of the Ricci curvature tensor measuring intrinsic scalar spacetime curvature.', domain: 'relativity' },
                 { name: 'Molar Gas Constant', type: 'constant', unit: 'J/(mol·K)', desc: 'Universal ideal-gas constant R = N_A k_B ≈ 8.314 J/(mol·K).', domain: 'thermodynamics' },
                 { name: 'Electrical Resistance', type: 'variable', unit: 'Ω', desc: 'Opposition of a conductor to electric current (V = I R).', domain: 'electromagnetism' },
-                { name: 'Stellar / Cosmic Radius or Baryon-Photon Ratio', type: 'variable', unit: 'm or dimensionless', desc: 'Macroscopic stellar/halo radius R or baryon-to-photon momentum density ratio.', domain: 'astrophysics' },
-                { name: 'Electrical Resistance / Bravais Lattice Vector', type: 'variable', unit: 'Ω or m', desc: 'Sample resistance or direct crystal lattice translation vector R.', domain: 'condensed_matter' },
-                { name: 'Pipe / Vortex Radius or Gas Constant', type: 'variable', unit: 'm or J/(kg·K)', desc: 'Conduit radius or specific gas constant.', domain: 'fluid_dynamics' },
-                { name: 'Power Reflectance / Mirror Curvature Radius', type: 'variable', unit: 'dimensionless or m', desc: 'Fraction of incident optical intensity reflected at an interface.', domain: 'optics' },
-                { name: 'Radial Wavefunction / Reaction Rate', type: 'variable', unit: 'm⁻³/² or s⁻¹', desc: 'Hydrogenic radial wavefunction R_{nl}(r) or transition rate.', domain: 'quantum_mechanics' },
+                { name: 'Stellar or Cosmological Radius', type: 'variable', unit: 'm or dimensionless', desc: 'Macroscopic stellar/halo radius R or baryon-to-photon momentum density ratio.', domain: 'astrophysics' },
+                { name: 'Electrical Resistance or Lattice Vector', type: 'variable', unit: 'Ω or m', desc: 'Sample resistance or direct crystal lattice translation vector R.', domain: 'condensed_matter' },
+                { name: 'Conduit or Vortex Radius', type: 'variable', unit: 'm or J/(kg·K)', desc: 'Conduit radius or specific gas constant.', domain: 'fluid_dynamics' },
+                { name: 'Optical Reflectance or Curvature Radius', type: 'variable', unit: 'dimensionless or m', desc: 'Fraction of incident optical intensity reflected at an interface.', domain: 'optics' },
+                { name: 'Radial Wavefunction', type: 'variable', unit: 'm⁻³/² or s⁻¹', desc: 'Hydrogenic radial wavefunction R_{nl}(r) or transition rate.', domain: 'quantum_mechanics' },
                 { name: 'Curvature Tensor', type: 'variable', unit: 'm⁻²', desc: 'Riemannian or spacetime curvature tensor measuring geometric non-flatness.', domain: 'philosophy_of_physics' },
-                { name: 'Radius of Convergence / Curvature', type: 'variable', unit: 'm or dimensionless', desc: 'Power-series radius of convergence or geometric curvature.', domain: 'mathematics' }
+                { name: 'Radius of Convergence or Curvature', type: 'variable', unit: 'm or dimensionless', desc: 'Power-series radius of convergence or geometric curvature.', domain: 'mathematics' }
             ]
         },
         'S': {
@@ -1274,13 +1274,13 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Action Functional', type: 'variable', unit: 'J·s', desc: 'Time integral of the Lagrangian S = ∫ L dt whose stationarity yields the equations of motion.', domain: 'classical_mechanics' },
                 { name: 'Relativistic Action Functional', type: 'variable', unit: 'J·s', desc: 'Lorentz-invariant worldline or spacetime action functional.', domain: 'relativity' },
-                { name: 'Action / Von Neumann Entropy / S-Matrix', type: 'variable', unit: 'J·s or dimensionless', desc: 'Quantum phase action S, von Neumann entanglement entropy -Tr(ρ ln ρ), or scattering S-matrix.', domain: 'quantum_mechanics' },
+                { name: 'Quantum Action or Entanglement Entropy', type: 'variable', unit: 'J·s or dimensionless', desc: 'Quantum phase action S, von Neumann entanglement entropy -Tr(ρ ln ρ), or scattering S-matrix.', domain: 'quantum_mechanics' },
                 { name: 'Poynting Vector', type: 'variable', unit: 'W/m²', desc: 'The directional energy flux density S = (1/μ₀) E × B of an electromagnetic field.', domain: 'electromagnetism' },
-                { name: 'Gravitational / Horizon Entropy', type: 'variable', unit: 'J/K or dimensionless', desc: 'Bekenstein-Hawking horizon entropy or astrophysical gas entropy.', domain: 'astrophysics' },
-                { name: 'Entropy / Total Spin Operator', type: 'variable', unit: 'J/K or ℏ', desc: 'Thermodynamic/entanglement entropy or collective spin quantum number.', domain: 'condensed_matter' },
-                { name: 'Strain-Rate Tensor / Cross-Sectional Area', type: 'variable', unit: 's⁻¹ or m²', desc: 'Symmetric velocity-gradient rate-of-strain tensor or conduit area.', domain: 'fluid_dynamics' },
-                { name: 'Action / Entropy / Simplicity Measure', type: 'variable', unit: 'varies', desc: 'Dynamical action functional, entropy, or axiomatic simplicity in foundational physics.', domain: 'philosophy_of_physics' },
-                { name: 'Sphere Manifold / Surface', type: 'variable', unit: 'dimensionless or m²', desc: 'Topological n-sphere S^n (e.g. circle S¹) or integration surface.', domain: 'mathematics' }
+                { name: 'Horizon or Gas Entropy', type: 'variable', unit: 'J/K or dimensionless', desc: 'Bekenstein-Hawking horizon entropy or astrophysical gas entropy.', domain: 'astrophysics' },
+                { name: 'Thermodynamic Entropy or Total Spin', type: 'variable', unit: 'J/K or ℏ', desc: 'Thermodynamic/entanglement entropy or collective spin quantum number.', domain: 'condensed_matter' },
+                { name: 'Strain-Rate Tensor or Cross-Sectional Area', type: 'variable', unit: 's⁻¹ or m²', desc: 'Symmetric velocity-gradient rate-of-strain tensor or conduit area.', domain: 'fluid_dynamics' },
+                { name: 'Dynamical Action or Entropy', type: 'variable', unit: 'varies', desc: 'Dynamical action functional, entropy, or axiomatic simplicity in foundational physics.', domain: 'philosophy_of_physics' },
+                { name: 'Topological Sphere or Integration Surface', type: 'variable', unit: 'dimensionless or m²', desc: 'Topological n-sphere S^n (e.g. circle S¹) or integration surface.', domain: 'mathematics' }
             ]
         },
         'T': {
@@ -1290,15 +1290,15 @@ const ExplainerDictionary = {
             desc: 'Thermodynamic temperature scale measuring the average kinetic energy of the particles.',
             domain: 'thermodynamics',
             alternatives: [
-                { name: 'Formal Theory / Axiom System', type: 'variable', unit: 'theoretical_structure', desc: 'A formal set of physical axioms and theoretical laws representing a physical paradigm.', domain: 'philosophy_of_physics' },
-                { name: 'Time Period / Transmittance', type: 'variable', unit: 's or dimensionless', desc: 'Duration of one wave cycle or optical power transmission coefficient.', domain: 'optics' },
-                { name: 'Kinetic Energy / Tension / Period', type: 'variable', unit: 'J, N, or s', desc: 'Lagrangian kinetic energy T, string tension, or oscillation period.', domain: 'classical_mechanics' },
-                { name: 'Trace of Stress-Energy Tensor / Hawking Temperature', type: 'variable', unit: 'J/m³ or K', desc: 'Lorentz-invariant scalar trace T = g^μν T_μν or horizon temperature.', domain: 'relativity' },
-                { name: 'Stellar / Gas Temperature', type: 'variable', unit: 'K', desc: 'Effective photospheric, virial, or plasma kinetic temperature.', domain: 'astrophysics' },
+                { name: 'Formal Theoretical Axiom System', type: 'variable', unit: 'theoretical_structure', desc: 'A formal set of physical axioms and theoretical laws representing a physical paradigm.', domain: 'philosophy_of_physics' },
+                { name: 'Wave Period or Optical Transmittance', type: 'variable', unit: 's or dimensionless', desc: 'Duration of one wave cycle or optical power transmission coefficient.', domain: 'optics' },
+                { name: 'Kinetic Energy, Tension, or Period', type: 'variable', unit: 'J, N, or s', desc: 'Lagrangian kinetic energy T, string tension, or oscillation period.', domain: 'classical_mechanics' },
+                { name: 'Stress-Energy Trace or Hawking Temperature', type: 'variable', unit: 'J/m³ or K', desc: 'Lorentz-invariant scalar trace T = g^μν T_μν or horizon temperature.', domain: 'relativity' },
+                { name: 'Effective Stellar or Gas Temperature', type: 'variable', unit: 'K', desc: 'Effective photospheric, virial, or plasma kinetic temperature.', domain: 'astrophysics' },
                 { name: 'Absolute Temperature', type: 'variable', unit: 'K', desc: 'Crystal lattice or electronic Fermi-Dirac temperature.', domain: 'condensed_matter' },
-                { name: 'Fluid Temperature / Oscillation Period', type: 'variable', unit: 'K or s', desc: 'Local thermodynamic fluid temperature or wave period.', domain: 'fluid_dynamics' },
-                { name: 'SU(3) Gauge Generator / Time-Ordering', type: 'variable', unit: 'dimensionless', desc: 'Lie algebra generator T^a of a non-Abelian gauge group or kinetic operator.', domain: 'quantum_mechanics' },
-                { name: 'Maxwell / Electromagnetic Stress-Energy Tensor', type: 'variable', unit: 'J/m³ or Pa', desc: 'Electromagnetic stress-energy tensor T^μν or wave period / transmission coefficient.', domain: 'electromagnetism' },
+                { name: 'Fluid Temperature or Wave Period', type: 'variable', unit: 'K or s', desc: 'Local thermodynamic fluid temperature or wave period.', domain: 'fluid_dynamics' },
+                { name: 'Gauge Lie Generator', type: 'variable', unit: 'dimensionless', desc: 'Lie algebra generator T^a of a non-Abelian gauge group or kinetic operator.', domain: 'quantum_mechanics' },
+                { name: 'Electromagnetic Stress Tensor', type: 'variable', unit: 'J/m³ or Pa', desc: 'Electromagnetic stress-energy tensor T^μν or wave period / transmission coefficient.', domain: 'electromagnetism' },
                 { name: 'Linear Transformation Operator', type: 'operator', unit: 'operator', desc: 'Linear transformation, distribution T_d, or multilinear tensor.', domain: 'mathematics' }
             ]
         },
@@ -1310,17 +1310,17 @@ const ExplainerDictionary = {
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Internal Energy', type: 'variable', unit: 'J', desc: 'The total microscopic kinetic and interaction energy stored within a thermodynamic system.', domain: 'thermodynamics' },
-                { name: 'Electrostatic / Electromagnetic Energy', type: 'variable', unit: 'J', desc: 'Stored electrostatic potential energy or field energy.', domain: 'electromagnetism' },
-                { name: 'Four-Velocity / Gravitational Potential', type: 'variable', unit: 'm/s or m²/s²', desc: 'Relativistic four-velocity U^μ = dx^μ/dτ or Newtonian potential.', domain: 'relativity' },
-                { name: 'Internal / Gravitational Potential Energy', type: 'variable', unit: 'J', desc: 'Total gravitational binding energy or thermodynamic internal energy.', domain: 'astrophysics' },
+                { name: 'Stored Electromagnetic Field Energy', type: 'variable', unit: 'J', desc: 'Stored electrostatic potential energy or field energy.', domain: 'electromagnetism' },
+                { name: 'Relativistic Four-Velocity', type: 'variable', unit: 'm/s or m²/s²', desc: 'Relativistic four-velocity U^μ = dx^μ/dτ or Newtonian potential.', domain: 'relativity' },
+                { name: 'Gravitational Potential Energy', type: 'variable', unit: 'J', desc: 'Total gravitational binding energy or thermodynamic internal energy.', domain: 'astrophysics' },
                 { name: 'Unitary Transformation Matrix', type: 'variable', unit: 'dimensionless', desc: 'Unitary Hilbert-space operator U(t) or unitary Lie group U(N).', domain: 'quantum_mechanics' },
                 { name: 'Unitary Transformation Matrix', type: 'variable', unit: 'dimensionless', desc: 'Unitary state-evolution operator preserving inner products and total probability.', domain: 'philosophy_of_physics' },
-                { name: 'On-Site Hubbard Interaction / Lattice Energy', type: 'variable', unit: 'J (or eV)', desc: 'Local Coulomb repulsion energy U in Hubbard/Anderson lattice models.', domain: 'condensed_matter' },
-                { name: 'Free-Stream / Characteristic Flow Velocity', type: 'variable', unit: 'm/s', desc: 'Mean advective or free-stream background velocity scale.', domain: 'fluid_dynamics' }
+                { name: 'On-Site Hubbard Coulomb Energy', type: 'variable', unit: 'J (or eV)', desc: 'Local Coulomb repulsion energy U in Hubbard/Anderson lattice models.', domain: 'condensed_matter' },
+                { name: 'Characteristic Flow Velocity', type: 'variable', unit: 'm/s', desc: 'Mean advective or free-stream background velocity scale.', domain: 'fluid_dynamics' }
             ]
         },
         'V': {
-            name: 'Potential Energy / Volume',
+            name: 'Potential Energy or Volume',
             type: 'variable',
             unit: 'J or m³',
             desc: 'Configuration-space potential energy function V(x) or three-dimensional spatial volume.',
@@ -1328,14 +1328,14 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Volume', type: 'variable', unit: 'm³', desc: 'Extensive three-dimensional volume occupied by a thermodynamic system.', domain: 'thermodynamics' },
                 { name: 'Electric Potential (Voltage)', type: 'variable', unit: 'V', desc: 'Electrostatic scalar potential energy per unit charge (E = -∇V).', domain: 'electromagnetism' },
-                { name: 'Potential Energy Operator / CKM Matrix', type: 'variable', unit: 'J or dimensionless', desc: 'Quantum potential energy landscape V(x) or CKM quark-mixing matrix.', domain: 'quantum_mechanics' },
-                { name: 'Effective / Scalar Field Potential', type: 'variable', unit: 'J or m²/s²', desc: 'Gravitational effective potential V_eff(r) or covariant scalar potential V(φ).', domain: 'relativity' },
-                { name: 'Scalar Field Potential / Virial Volume', type: 'variable', unit: 'J/m³ or m³', desc: 'Inflaton/dark-energy potential density V(φ), gravitational potential, or system volume.', domain: 'astrophysics' },
-                { name: 'Control Volume / Characteristic Velocity', type: 'variable', unit: 'm³ or m/s', desc: 'Eulerian fluid control volume or characteristic bulk flow speed.', domain: 'fluid_dynamics' },
-                { name: 'Crystal Volume / Lattice Potential', type: 'variable', unit: 'm³ or eV', desc: 'Sample volume or periodic crystal ion-core potential V(r).', domain: 'condensed_matter' },
-                { name: 'Fringe Visibility / Optical Potential', type: 'variable', unit: 'dimensionless or V', desc: 'Interferometric contrast visibility V = (I_max - I_min)/(I_max + I_min).', domain: 'optics' },
-                { name: 'Vector Space / Domain Volume', type: 'variable', unit: 'varies', desc: 'Linear vector space V or n-dimensional integration region.', domain: 'mathematics' },
-                { name: 'Potential Function / Spacetime Region', type: 'variable', unit: 'J or m⁴', desc: 'Dynamical interaction potential or causal spacetime volume.', domain: 'philosophy_of_physics' }
+                { name: 'Quantum Potential Energy', type: 'variable', unit: 'J or dimensionless', desc: 'Quantum potential energy landscape V(x) or CKM quark-mixing matrix.', domain: 'quantum_mechanics' },
+                { name: 'Effective Gravitational Potential', type: 'variable', unit: 'J or m²/s²', desc: 'Gravitational effective potential V_eff(r) or covariant scalar potential V(φ).', domain: 'relativity' },
+                { name: 'Scalar Field or Gravitational Potential', type: 'variable', unit: 'J/m³ or m³', desc: 'Inflaton/dark-energy potential density V(φ), gravitational potential, or system volume.', domain: 'astrophysics' },
+                { name: 'Control Volume or Flow Speed', type: 'variable', unit: 'm³ or m/s', desc: 'Eulerian fluid control volume or characteristic bulk flow speed.', domain: 'fluid_dynamics' },
+                { name: 'Crystal Volume or Periodic Potential', type: 'variable', unit: 'm³ or eV', desc: 'Sample volume or periodic crystal ion-core potential V(r).', domain: 'condensed_matter' },
+                { name: 'Interferometric Fringe Visibility', type: 'variable', unit: 'dimensionless or V', desc: 'Interferometric contrast visibility V = (I_max - I_min)/(I_max + I_min).', domain: 'optics' },
+                { name: 'Vector Space or Domain Volume', type: 'variable', unit: 'varies', desc: 'Linear vector space V or n-dimensional integration region.', domain: 'mathematics' },
+                { name: 'Interaction Potential or Spacetime Volume', type: 'variable', unit: 'J or m⁴', desc: 'Dynamical interaction potential or causal spacetime volume.', domain: 'philosophy_of_physics' }
             ]
         },
         'W': {
@@ -1345,20 +1345,20 @@ const ExplainerDictionary = {
             desc: 'Mechanical energy transferred by a force acting along a displacement (W = ∫ F·dr).',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Thermodynamic Work / Multiplicity', type: 'variable', unit: 'J or dimensionless', desc: 'Macroscopic boundary work δW or Boltzmann microstate multiplicity W.', domain: 'thermodynamics' },
-                { name: 'Electromagnetic Field Energy / Work', type: 'variable', unit: 'J', desc: 'Total electrostatic/magnetostatic stored energy or work required to assemble charges.', domain: 'electromagnetism' },
-                { name: 'Weak W Boson / Transition Rate', type: 'variable', unit: 'GeV or s⁻¹', desc: 'Charged SU(2)_L electroweak gauge boson W^± or radiative transition probability rate.', domain: 'quantum_mechanics' },
-                { name: 'Weyl Curvature / Work Scalar', type: 'variable', unit: 'm⁻² or J', desc: 'Conformal Weyl curvature tensor or relativistic work.', domain: 'relativity' },
-                { name: 'Gravitational Binding Energy / Equivalent Width', type: 'variable', unit: 'J or m', desc: 'Total stellar gravitational potential energy W or spectral-line equivalent width.', domain: 'astrophysics' },
-                { name: 'Work / Wedge Velocity', type: 'variable', unit: 'J or m/s', desc: 'Shaft/pressure work done on a fluid parcel or axial velocity scale.', domain: 'fluid_dynamics' },
-                { name: 'Electronic Bandwidth / Work Function', type: 'variable', unit: 'eV', desc: 'Tight-binding energy bandwidth W or surface photoelectric work function.', domain: 'condensed_matter' },
-                { name: 'Optical Beam Waist / Radiant Energy', type: 'variable', unit: 'm or J', desc: 'Gaussian beam radius W(z) or integrated optical pulse energy.', domain: 'optics' },
-                { name: 'Wronskian / Wiener Process / Lambert W', type: 'variable', unit: 'varies', desc: 'Wronskian determinant W(y₁, y₂), Brownian Wiener process W_t, or Lambert W function.', domain: 'mathematics' },
-                { name: 'Propensity Weight / Possible World', type: 'variable', unit: 'dimensionless', desc: 'Objective propensity measure or modal possible-world state.', domain: 'philosophy_of_physics' }
+                { name: 'Thermodynamic Work or Microstate Multiplicity', type: 'variable', unit: 'J or dimensionless', desc: 'Macroscopic boundary work δW or Boltzmann microstate multiplicity W.', domain: 'thermodynamics' },
+                { name: 'Electromagnetic Field Energy', type: 'variable', unit: 'J', desc: 'Total electrostatic/magnetostatic stored energy or work required to assemble charges.', domain: 'electromagnetism' },
+                { name: 'Weak W Boson or Transition Rate', type: 'variable', unit: 'GeV or s⁻¹', desc: 'Charged SU(2)_L electroweak gauge boson W^± or radiative transition probability rate.', domain: 'quantum_mechanics' },
+                { name: 'Weyl Conformal Curvature Tensor', type: 'variable', unit: 'm⁻² or J', desc: 'Conformal Weyl curvature tensor or relativistic work.', domain: 'relativity' },
+                { name: 'Gravitational Potential Energy', type: 'variable', unit: 'J or m', desc: 'Total stellar gravitational potential energy W or spectral-line equivalent width.', domain: 'astrophysics' },
+                { name: 'Fluid Shaft Work', type: 'variable', unit: 'J or m/s', desc: 'Shaft/pressure work done on a fluid parcel or axial velocity scale.', domain: 'fluid_dynamics' },
+                { name: 'Electronic Bandwidth or Work Function', type: 'variable', unit: 'eV', desc: 'Tight-binding energy bandwidth W or surface photoelectric work function.', domain: 'condensed_matter' },
+                { name: 'Gaussian Beam Waist', type: 'variable', unit: 'm or J', desc: 'Gaussian beam radius W(z) or integrated optical pulse energy.', domain: 'optics' },
+                { name: 'Wronskian Determinant or Wiener Process', type: 'variable', unit: 'varies', desc: 'Wronskian determinant W(y₁, y₂), Brownian Wiener process W_t, or Lambert W function.', domain: 'mathematics' },
+                { name: 'Modal Possible-World State', type: 'variable', unit: 'dimensionless', desc: 'Objective propensity measure or modal possible-world state.', domain: 'philosophy_of_physics' }
             ]
         },
 
-        'X': { name: 'Reactance / General Coordinate', type: 'variable', unit: 'Ω or m', desc: 'Opposition of a circuit element to alternating current, or generic coordinate.' },
+        'X': { name: 'Electrical Reactance or Random Variable', type: 'variable', unit: 'Ω or m', desc: 'Opposition of a circuit element to alternating current, or generic coordinate.' },
         'Y': {
             name: 'Young\'s Modulus',
             type: 'variable',
@@ -1366,14 +1366,14 @@ const ExplainerDictionary = {
             desc: 'The measure of tensile elasticity or stiffness of a solid material.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Weak Hypercharge / Spherical Harmonic', type: 'variable', unit: 'dimensionless', desc: 'Generator Y of U(1)_Y weak hypercharge or spherical harmonic Y_l^m(θ, φ).', domain: 'quantum_mechanics' },
-                { name: 'Helium Mass Fraction / Daughter Nucleus', type: 'variable', unit: 'dimensionless', desc: 'Astrophysical helium mass fraction Y or daughter nuclide in nuclear transmutation.', domain: 'astrophysics' },
-                { name: 'Coupled Random Variable / Observable', type: 'variable', unit: 'varies', desc: 'Secondary random variable or macroscopic thermodynamic observable Y in joint ensembles.', domain: 'thermodynamics' },
-                { name: 'Target Explanandum / Proposition', type: 'variable', unit: 'dimensionless', desc: 'Target proposition, phenomenon, or theoretical statement Y in formal explanation chains.', domain: 'philosophy_of_physics' },
-                { name: 'Spherical Harmonic / Bessel Function', type: 'variable', unit: 'dimensionless', desc: 'Angular eigenfunction Y_l^m(θ, φ) or Neumann function Y_n(x).', domain: 'mathematics' }
+                { name: 'Weak Hypercharge or Spherical Harmonic', type: 'variable', unit: 'dimensionless', desc: 'Generator Y of U(1)_Y weak hypercharge or spherical harmonic Y_l^m(θ, φ).', domain: 'quantum_mechanics' },
+                { name: 'Helium Mass Fraction', type: 'variable', unit: 'dimensionless', desc: 'Astrophysical helium mass fraction Y or daughter nuclide in nuclear transmutation.', domain: 'astrophysics' },
+                { name: 'Macroscopic Thermodynamic Observable', type: 'variable', unit: 'varies', desc: 'Secondary random variable or macroscopic thermodynamic observable Y in joint ensembles.', domain: 'thermodynamics' },
+                { name: 'Target Explanandum Proposition', type: 'variable', unit: 'dimensionless', desc: 'Target proposition, phenomenon, or theoretical statement Y in formal explanation chains.', domain: 'philosophy_of_physics' },
+                { name: 'Spherical Harmonic Function', type: 'variable', unit: 'dimensionless', desc: 'Angular eigenfunction Y_l^m(θ, φ) or Neumann function Y_n(x).', domain: 'mathematics' }
             ]
         },
-        'Z': { name: 'Atomic Number / Partition Function', type: 'variable', unit: 'dimensionless', desc: 'Protons in a nucleus, or the statistical sum over microstates.' },
+        'Z': { name: 'Partition Function or Atomic Number', type: 'variable', unit: 'dimensionless', desc: 'Protons in a nucleus, or the statistical sum over microstates.' },
 
         // Lowercase Greek Letters
         '\\alpha': {
@@ -1384,15 +1384,15 @@ const ExplainerDictionary = {
             domain: 'electromagnetism',
             alternatives: [
                 { name: 'Angular Acceleration', type: 'variable', unit: 'rad/s²', desc: 'The rate of change of angular velocity over time.', domain: 'classical_mechanics' },
-                { name: 'Fine-Structure Constant / Coupling', type: 'constant', unit: 'dimensionless', desc: 'Dimensionless gauge coupling constant α = g²/(4πℏc) or Lorentz index.', domain: 'quantum_mechanics' },
-                { name: 'Fine-Structure Constant / Alpha Particle / Absorption Coefficient', type: 'variable', unit: 'dimensionless or m⁻¹', desc: 'Electromagnetic fine-structure constant, ⁴He alpha nucleus, or radiative absorption coefficient.', domain: 'astrophysics' },
-                { name: 'Thermal Expansion Coefficient / Fugacity Exponent', type: 'variable', unit: 'K⁻¹ or dimensionless', desc: 'Isobaric volume expansion coefficient, critical exponent α, or μ/(k_B T).', domain: 'thermodynamics' },
-                { name: 'Thermal Diffusivity / Angle of Attack', type: 'variable', unit: 'm²/s or rad', desc: 'Thermal diffusivity α = κ/(ρ c_p) or aerodynamic angle of attack.', domain: 'fluid_dynamics' },
-                { name: 'Polarizability / Critical Exponent', type: 'variable', unit: 'C·m²/V or dimensionless', desc: 'Atomic polarizability or specific-heat critical exponent.', domain: 'condensed_matter' },
-                { name: 'Gauge Parameter / Lapse Function', type: 'variable', unit: 'dimensionless', desc: 'Local gauge phase α(x), ADM lapse function, or spacetime index.', domain: 'relativity' },
+                { name: 'Fine-Structure Coupling Constant', type: 'constant', unit: 'dimensionless', desc: 'Dimensionless gauge coupling constant α = g²/(4πℏc) or Lorentz index.', domain: 'quantum_mechanics' },
+                { name: 'Radiative Absorption Coefficient or Fine-Structure Constant', type: 'variable', unit: 'dimensionless or m⁻¹', desc: 'Electromagnetic fine-structure constant, ⁴He alpha nucleus, or radiative absorption coefficient.', domain: 'astrophysics' },
+                { name: 'Thermal Expansion Coefficient', type: 'variable', unit: 'K⁻¹ or dimensionless', desc: 'Isobaric volume expansion coefficient, critical exponent α, or μ/(k_B T).', domain: 'thermodynamics' },
+                { name: 'Thermal Diffusivity or Angle of Attack', type: 'variable', unit: 'm²/s or rad', desc: 'Thermal diffusivity α = κ/(ρ c_p) or aerodynamic angle of attack.', domain: 'fluid_dynamics' },
+                { name: 'Atomic Polarizability or Critical Exponent', type: 'variable', unit: 'C·m²/V or dimensionless', desc: 'Atomic polarizability or specific-heat critical exponent.', domain: 'condensed_matter' },
+                { name: 'ADM Lapse Function or Gauge Parameter', type: 'variable', unit: 'dimensionless', desc: 'Local gauge phase α(x), ADM lapse function, or spacetime index.', domain: 'relativity' },
                 { name: 'Optical Absorption Coefficient', type: 'variable', unit: 'm⁻¹', desc: 'Beer-Lambert intensity attenuation coefficient.', domain: 'optics' },
-                { name: 'Scalar Parameter / Lie Algebra Parameter', type: 'variable', unit: 'dimensionless', desc: 'Continuous group parameter α, multi-index, or angular parameter.', domain: 'mathematics' },
-                { name: 'Amplitude / Coupling Parameter', type: 'variable', unit: 'dimensionless', desc: 'Complex quantum superposition amplitude α or dimensionless physical coupling parameter.', domain: 'philosophy_of_physics' }
+                { name: 'Continuous Group Parameter', type: 'variable', unit: 'dimensionless', desc: 'Continuous group parameter α, multi-index, or angular parameter.', domain: 'mathematics' },
+                { name: 'Superposition Amplitude or Coupling', type: 'variable', unit: 'dimensionless', desc: 'Complex quantum superposition amplitude α or dimensionless physical coupling parameter.', domain: 'philosophy_of_physics' }
             ]
         },
         '\\beta': {
@@ -1402,16 +1402,16 @@ const ExplainerDictionary = {
             desc: 'The phase shift per unit distance of a wave propagating along a path.',
             domain: 'optics',
             alternatives: [
-                { name: 'Relativistic Beta (v/c)', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless velocity ratio β = v/c relative to the speed of light.', domain: 'classical_mechanics' },
-                { name: 'Relativistic Beta (v/c)', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless speed parameter β = v/c ∈ [0, 1) entering Lorentz transformations.', domain: 'relativity' },
-                { name: 'Relativistic Beta (v/c)', type: 'variable', unit: 'dimensionless', desc: 'Charged-particle velocity ratio β = v/c in Liénard-Wiechert and Larmor radiation.', domain: 'electromagnetism' },
-                { name: 'Inverse Temperature (1 / k_B T)', type: 'variable', unit: 'J⁻¹', desc: 'Thermodynamic coldness parameter β = 1/(k_B T) weighting Boltzmann factors exp(-βE).', domain: 'thermodynamics' },
-                { name: 'Inverse Temperature / Order-Parameter Exponent', type: 'variable', unit: 'J⁻¹ or dimensionless', desc: 'Inverse thermal energy β = 1/(k_B T) or critical exponent β.', domain: 'condensed_matter' },
-                { name: 'Gas-to-Total Pressure Ratio / Beta Particle', type: 'variable', unit: 'dimensionless', desc: 'Eddington gas pressure fraction β = P_gas/P_tot, relativistic v/c, or β-decay electron.', domain: 'astrophysics' },
-                { name: 'Rossby Parameter / Thermal Expansion Coefficient', type: 'variable', unit: 'm⁻¹·s⁻¹ or K⁻¹', desc: 'Meridional gradient of planetary vorticity ∂f/∂y or Boussinesq expansion coefficient.', domain: 'fluid_dynamics' },
-                { name: 'Callan-Symanzik Beta Function / Lorentz Index', type: 'variable', unit: 'dimensionless', desc: 'Renormalization-group running coupling function β(g) or spacetime index.', domain: 'quantum_mechanics' },
-                { name: 'Differential Form / Parameter', type: 'variable', unit: 'dimensionless', desc: 'Exterior differential form or Euler beta parameter.', domain: 'mathematics' },
-                { name: 'Amplitude / Inverse Temperature Parameter', type: 'variable', unit: 'dimensionless or J⁻¹', desc: 'Complex quantum superposition amplitude β or inverse thermal parameter 1/(k_B T).', domain: 'philosophy_of_physics' }
+                { name: 'Relativistic Velocity Ratio', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless velocity ratio β = v/c relative to the speed of light.', domain: 'classical_mechanics' },
+                { name: 'Relativistic Velocity Ratio', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless speed parameter β = v/c ∈ [0, 1) entering Lorentz transformations.', domain: 'relativity' },
+                { name: 'Relativistic Velocity Ratio', type: 'variable', unit: 'dimensionless', desc: 'Charged-particle velocity ratio β = v/c in Liénard-Wiechert and Larmor radiation.', domain: 'electromagnetism' },
+                { name: 'Inverse Thermal Energy', type: 'variable', unit: 'J⁻¹', desc: 'Thermodynamic coldness parameter β = 1/(k_B T) weighting Boltzmann factors exp(-βE).', domain: 'thermodynamics' },
+                { name: 'Inverse Temperature or Critical Exponent', type: 'variable', unit: 'J⁻¹ or dimensionless', desc: 'Inverse thermal energy β = 1/(k_B T) or critical exponent β.', domain: 'condensed_matter' },
+                { name: 'Eddington Gas-Pressure Ratio', type: 'variable', unit: 'dimensionless', desc: 'Eddington gas pressure fraction β = P_gas/P_tot, relativistic v/c, or β-decay electron.', domain: 'astrophysics' },
+                { name: 'Planetary Vorticity Gradient (Rossby Beta)', type: 'variable', unit: 'm⁻¹·s⁻¹ or K⁻¹', desc: 'Meridional gradient of planetary vorticity ∂f/∂y or Boussinesq expansion coefficient.', domain: 'fluid_dynamics' },
+                { name: 'Renormalization-Group Beta Function', type: 'variable', unit: 'dimensionless', desc: 'Renormalization-group running coupling function β(g) or spacetime index.', domain: 'quantum_mechanics' },
+                { name: 'Exterior Differential Form or Parameter', type: 'variable', unit: 'dimensionless', desc: 'Exterior differential form or Euler beta parameter.', domain: 'mathematics' },
+                { name: 'Superposition Amplitude or Inverse Temperature', type: 'variable', unit: 'dimensionless or J⁻¹', desc: 'Complex quantum superposition amplitude β or inverse thermal parameter 1/(k_B T).', domain: 'philosophy_of_physics' }
             ]
         },
         '\\gamma': {
@@ -1423,13 +1423,13 @@ const ExplainerDictionary = {
             alternatives: [
                 { name: 'Lorentz Factor', type: 'variable', unit: 'dimensionless', desc: 'Relativistic dilation factor γ = (1 - β²)⁻¹/² governing proper time and four-momentum.', domain: 'relativity' },
                 { name: 'Lorentz Factor', type: 'variable', unit: 'dimensionless', desc: 'Relativistic boost factor γ entering synchrotron, cyclotron, and Larmor radiation.', domain: 'electromagnetism' },
-                { name: 'Adiabatic Index / Lorentz Factor / Photon', type: 'variable', unit: 'dimensionless', desc: 'Ratio of specific heats γ = c_P/c_V, relativistic Lorentz factor, or gamma-ray photon.', domain: 'astrophysics' },
+                { name: 'Adiabatic Index or Lorentz Factor', type: 'variable', unit: 'dimensionless', desc: 'Ratio of specific heats γ = c_P/c_V, relativistic Lorentz factor, or gamma-ray photon.', domain: 'astrophysics' },
                 { name: 'Adiabatic Index (Heat Capacity Ratio)', type: 'variable', unit: 'dimensionless', desc: 'Ratio of isobaric to isochoric heat capacities γ = C_P/C_V.', domain: 'thermodynamics' },
-                { name: 'Adiabatic Index / Surface Tension', type: 'variable', unit: 'dimensionless or N/m', desc: 'Compressible-gas ratio of specific heats γ = c_p/c_v or interfacial surface tension.', domain: 'fluid_dynamics' },
-                { name: 'Sommerfeld Coefficient / Gyromagnetic Ratio', type: 'variable', unit: 'J/(mol·K²) or rad/(s·T)', desc: 'Linear electronic specific-heat coefficient or magnetic gyromagnetic ratio.', domain: 'condensed_matter' },
-                { name: 'Gamma Photon / Damping Rate', type: 'variable', unit: 'dimensionless or s⁻¹', desc: 'High-energy electromagnetic photon or linewidth damping rate.', domain: 'optics' },
-                { name: 'Dirac Matrix / Photon / Anomalous Dimension', type: 'variable', unit: 'dimensionless', desc: 'Dirac gamma matrix, gauge photon γ, or scaling dimension.', domain: 'quantum_mechanics' },
-                { name: 'Parameterized Curve / Euler-Mascheroni Constant', type: 'variable', unit: 'dimensionless', desc: 'Smooth contour/path γ in line integrals or Euler constant γ ≈ 0.5772.', domain: 'mathematics' }
+                { name: 'Adiabatic Heat-Capacity Ratio', type: 'variable', unit: 'dimensionless or N/m', desc: 'Compressible-gas ratio of specific heats γ = c_p/c_v or interfacial surface tension.', domain: 'fluid_dynamics' },
+                { name: 'Electronic Sommerfeld Coefficient', type: 'variable', unit: 'J/(mol·K²) or rad/(s·T)', desc: 'Linear electronic specific-heat coefficient or magnetic gyromagnetic ratio.', domain: 'condensed_matter' },
+                { name: 'Linewidth Damping Rate', type: 'variable', unit: 'dimensionless or s⁻¹', desc: 'High-energy electromagnetic photon or linewidth damping rate.', domain: 'optics' },
+                { name: 'Dirac Matrix or Gauge Photon', type: 'variable', unit: 'dimensionless', desc: 'Dirac gamma matrix, gauge photon γ, or scaling dimension.', domain: 'quantum_mechanics' },
+                { name: 'Integration Contour or Euler Constant', type: 'variable', unit: 'dimensionless', desc: 'Smooth contour/path γ in line integrals or Euler constant γ ≈ 0.5772.', domain: 'mathematics' }
             ]
         },
         '\\delta': {
@@ -1450,27 +1450,27 @@ const ExplainerDictionary = {
                 { name: 'Critical Exponent or Shift', type: 'variable', unit: 'dimensionless', desc: 'Critical isotherm exponent δ or small lattice displacement.', domain: 'condensed_matter' }
             ]
         },
-        '\\epsilon': { name: 'Permittivity / Emissivity', type: 'variable', unit: 'F/m or dimensionless', desc: 'The measure of a medium\'s resistance to an electric field.' },
-        '\\zeta': { name: 'Riemann Zeta Function / Damping Ratio', type: 'variable', unit: 'dimensionless', desc: 'A complex analytical function, or rate at which oscillations decay.' },
-        '\\eta': { name: 'Efficiency / Viscosity / Minkowski Metric', type: 'variable', unit: 'dimensionless or Pa·s', desc: 'Ratio of useful work output to input energy, fluid shear resistance, or flat spacetime metric.' },
-        '\\theta': { name: 'Angle Coordinate / Polar Angle', type: 'variable', unit: 'rad', desc: 'The angle displacement, or polar coordinate angle in spherical geometry.' },
+        '\\epsilon': { name: 'Electric Permittivity or Energy Scale', type: 'variable', unit: 'F/m or dimensionless', desc: 'The measure of a medium\'s resistance to an electric field.' },
+        '\\zeta': { name: 'Damping Ratio or Riemann Zeta Function', type: 'variable', unit: 'dimensionless', desc: 'A complex analytical function, or rate at which oscillations decay.' },
+        '\\eta': { name: 'Dynamic Viscosity or Efficiency', type: 'variable', unit: 'dimensionless or Pa·s', desc: 'Ratio of useful work output to input energy, fluid shear resistance, or flat spacetime metric.' },
+        '\\theta': { name: 'Polar or Angular Coordinate', type: 'variable', unit: 'rad', desc: 'The angle displacement, or polar coordinate angle in spherical geometry.' },
         '\\iota': { name: 'Unit Vector Index', type: 'variable', unit: 'dimensionless', desc: 'A general vector component index.' },
-        '\\kappa': { name: 'Curvature / Thermal Conductivity', type: 'variable', unit: 'm⁻¹ or W/(m·K)', desc: 'The rate of deviation from a straight line, or heat transmission coefficient.' },
-        '\\lambda': { name: 'Wavelength / Linear Density', type: 'variable', unit: 'm or kg/m', desc: 'The distance between consecutive identical crests of a wave, or mass per unit length.' },
+        '\\kappa': { name: 'Thermal Conductivity or Curvature', type: 'variable', unit: 'm⁻¹ or W/(m·K)', desc: 'The rate of deviation from a straight line, or heat transmission coefficient.' },
+        '\\lambda': { name: 'Wavelength or Eigenvalue', type: 'variable', unit: 'm or kg/m', desc: 'The distance between consecutive identical crests of a wave, or mass per unit length.' },
         '\\mu': {
-            name: 'Reduced Mass / Friction Coefficient',
+            name: 'Reduced Mass or Friction Coefficient',
             type: 'variable',
             unit: 'kg or dimensionless',
             desc: 'Effective two-body reduced mass μ = m₁m₂/(m₁+m₂) or coefficient of friction.',
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Chemical Potential', type: 'variable', unit: 'J (or J/mol)', desc: 'Free energy change ∂G/∂N upon adding one particle at constant temperature and pressure.', domain: 'thermodynamics' },
-                { name: 'Magnetic Permeability / Dipole Moment', type: 'variable', unit: 'H/m or J/T', desc: 'Magnetic permeability μ of a medium or magnetic dipole moment vector μ.', domain: 'electromagnetism' },
+                { name: 'Magnetic Permeability or Dipole Moment', type: 'variable', unit: 'H/m or J/T', desc: 'Magnetic permeability μ of a medium or magnetic dipole moment vector μ.', domain: 'electromagnetism' },
                 { name: 'Dynamic Shear Viscosity', type: 'variable', unit: 'Pa·s', desc: 'Dynamic viscosity relating viscous shear stress to velocity strain rate (or Lamé shear modulus).', domain: 'fluid_dynamics' },
-                { name: 'Mean Molecular Weight / Distance Modulus', type: 'variable', unit: 'dimensionless or mag', desc: 'Mean mass per gas particle in atomic mass units, or astronomical distance modulus m - M.', domain: 'astrophysics' },
-                { name: 'Chemical Potential / Carrier Mobility', type: 'variable', unit: 'eV or m²/(V·s)', desc: 'Electronic Fermi chemical potential or drift mobility μ = v_d/E.', domain: 'condensed_matter' },
-                { name: 'Renormalization Scale / Lorentz Index', type: 'variable', unit: 'GeV or modifier', desc: 'Dimensional regularization mass scale μ or Minkowski spacetime index.', domain: 'quantum_mechanics' },
-                { name: 'Mass Parameter / Reduced Mass', type: 'variable', unit: 'kg or dimensionless', desc: 'Reduced mass or invariant mass parameter μ in relativistic mechanics.', domain: 'relativity' }
+                { name: 'Mean Molecular Weight', type: 'variable', unit: 'dimensionless or mag', desc: 'Mean mass per gas particle in atomic mass units, or astronomical distance modulus m - M.', domain: 'astrophysics' },
+                { name: 'Chemical Potential or Carrier Mobility', type: 'variable', unit: 'eV or m²/(V·s)', desc: 'Electronic Fermi chemical potential or drift mobility μ = v_d/E.', domain: 'condensed_matter' },
+                { name: 'Renormalization Mass Scale', type: 'variable', unit: 'GeV or modifier', desc: 'Dimensional regularization mass scale μ or Minkowski spacetime index.', domain: 'quantum_mechanics' },
+                { name: 'Reduced Mass Parameter', type: 'variable', unit: 'kg or dimensionless', desc: 'Reduced mass or invariant mass parameter μ in relativistic mechanics.', domain: 'relativity' }
             ]
         },
         '\\nu': {
@@ -1481,17 +1481,17 @@ const ExplainerDictionary = {
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Kinematic Viscosity', type: 'variable', unit: 'm²/s', desc: 'Momentum diffusivity ν = μ/ρ entering the Navier-Stokes equations and Reynolds number.', domain: 'fluid_dynamics' },
-                { name: 'Radiation Frequency / Neutrino Field', type: 'variable', unit: 'Hz or varies', desc: 'Photon/de Broglie oscillation frequency ν = E/h or relativistic neutrino spinor field.', domain: 'quantum_mechanics' },
+                { name: 'Photon Frequency or Neutrino Field', type: 'variable', unit: 'Hz or varies', desc: 'Photon/de Broglie oscillation frequency ν = E/h or relativistic neutrino spinor field.', domain: 'quantum_mechanics' },
                 { name: 'Frequency', type: 'variable', unit: 'Hz', desc: 'The number of electromagnetic wave cycles passing a point per unit time.', domain: 'optics' },
-                { name: 'Radiation Frequency / Stoichiometric Coefficient', type: 'variable', unit: 'Hz or dimensionless', desc: 'Thermal radiation mode frequency (hν) or stoichiometric reaction number.', domain: 'thermodynamics' },
+                { name: 'Radiation Frequency or Stoichiometric Number', type: 'variable', unit: 'Hz or dimensionless', desc: 'Thermal radiation mode frequency (hν) or stoichiometric reaction number.', domain: 'thermodynamics' },
                 { name: 'Photon Frequency', type: 'variable', unit: 'Hz', desc: 'Monochromatic radiation frequency entering radiative transfer and Doppler shifts.', domain: 'astrophysics' },
-                { name: 'Photon Frequency / Spacetime Index', type: 'variable', unit: 'Hz or modifier', desc: 'Signal frequency in gravitational redshift Δν/ν or Lorentz tensor index.', domain: 'relativity' },
+                { name: 'Radiation Signal Frequency', type: 'variable', unit: 'Hz or modifier', desc: 'Signal frequency in gravitational redshift Δν/ν or Lorentz tensor index.', domain: 'relativity' },
                 { name: 'Electromagnetic Wave Frequency', type: 'variable', unit: 'Hz', desc: 'Oscillation frequency ν = ω/(2π) of an electromagnetic field or optical gain transition.', domain: 'electromagnetism' },
-                { name: 'Filling Factor / Critical Exponent', type: 'variable', unit: 'dimensionless', desc: 'Landau-level filling fraction ν = nh/(eB) or correlation-length critical exponent.', domain: 'condensed_matter' },
-                { name: 'Frequency / Degree-of-Freedom Parameter', type: 'variable', unit: 'varies', desc: 'Continuous frequency parameter, Bessel order, or statistical degrees-of-freedom index ν.', domain: 'mathematics' }
+                { name: 'Landau Filling Factor or Critical Exponent', type: 'variable', unit: 'dimensionless', desc: 'Landau-level filling fraction ν = nh/(eB) or correlation-length critical exponent.', domain: 'condensed_matter' },
+                { name: 'Frequency or Degrees-of-Freedom Parameter', type: 'variable', unit: 'varies', desc: 'Continuous frequency parameter, Bessel order, or statistical degrees-of-freedom index ν.', domain: 'mathematics' }
             ]
         },
-        '\\xi': { name: 'Dimensionless Variable / Partition Function', type: 'variable', unit: 'dimensionless', desc: 'General scaled displacement, or grand canonical partition function.' },
+        '\\xi': { name: 'Correlation Length or Scaled Coordinate', type: 'variable', unit: 'dimensionless', desc: 'General scaled displacement, or grand canonical partition function.' },
         '\\pi': { name: 'Pi constant', type: 'constant', unit: 'dimensionless', desc: 'The ratio of a circle\'s circumference to its diameter (approx. 3.14159).' },
         '\\rho': {
             name: 'Mass Density',
@@ -1501,56 +1501,56 @@ const ExplainerDictionary = {
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Fluid Mass Density', type: 'variable', unit: 'kg/m³', desc: 'Continuum mass per unit volume ρ(x, t) governed by mass conservation.', domain: 'fluid_dynamics' },
-                { name: 'Mass / Cosmological Energy Density', type: 'variable', unit: 'kg/m³ or J/m³', desc: 'Stellar gas mass density or cosmological matter/radiation density.', domain: 'astrophysics' },
+                { name: 'Cosmic or Stellar Mass Density', type: 'variable', unit: 'kg/m³ or J/m³', desc: 'Stellar gas mass density or cosmological matter/radiation density.', domain: 'astrophysics' },
                 { name: 'Proper Mass-Energy Density', type: 'variable', unit: 'kg/m³ or J/m³', desc: 'Comoving energy/mass density ρ = T_μν U^μ U^ν / c².', domain: 'relativity' },
-                { name: 'Electric Charge Density / Resistivity', type: 'variable', unit: 'C/m³ or Ω·m', desc: 'Volume electric charge density ρ (∇·E = ρ/ε₀) or electrical resistivity.', domain: 'electromagnetism' },
-                { name: 'Statistical Density Matrix / Number Density', type: 'variable', unit: 'dimensionless or m⁻³', desc: 'Ensemble phase-space/quantum density ρ or particle density.', domain: 'thermodynamics' },
+                { name: 'Volume Electric Charge Density', type: 'variable', unit: 'C/m³ or Ω·m', desc: 'Volume electric charge density ρ (∇·E = ρ/ε₀) or electrical resistivity.', domain: 'electromagnetism' },
+                { name: 'Ensemble Density Matrix or Number Density', type: 'variable', unit: 'dimensionless or m⁻³', desc: 'Ensemble phase-space/quantum density ρ or particle density.', domain: 'thermodynamics' },
                 { name: 'Probability or Charge Density', type: 'variable', unit: 'm⁻³ or C/m³', desc: 'Quantum state density ρ or covariant charge density.', domain: 'quantum_mechanics' },
-                { name: 'Electrical Resistivity / Electronic Density', type: 'variable', unit: 'Ω·m or m⁻³', desc: 'Bulk electrical resistivity or spatial charge/carrier density.', domain: 'condensed_matter' },
-                { name: 'Radial Coordinate / Tensor Index / Spectral Radius', type: 'variable', unit: 'varies', desc: 'Spherical/cylindrical radial coordinate, covariant tensor index ρ, or matrix spectral radius.', domain: 'mathematics' },
-                { name: 'Energy Density / Density State', type: 'variable', unit: 'kg/m³ or dimensionless', desc: 'Cosmological mass-energy density or quantum density state ρ.', domain: 'philosophy_of_physics' }
+                { name: 'Electrical Resistivity or Charge Density', type: 'variable', unit: 'Ω·m or m⁻³', desc: 'Bulk electrical resistivity or spatial charge/carrier density.', domain: 'condensed_matter' },
+                { name: 'Radial Coordinate or Spectral Radius', type: 'variable', unit: 'varies', desc: 'Spherical/cylindrical radial coordinate, covariant tensor index ρ, or matrix spectral radius.', domain: 'mathematics' },
+                { name: 'Quantum Density State or Mass Density', type: 'variable', unit: 'kg/m³ or dimensionless', desc: 'Cosmological mass-energy density or quantum density state ρ.', domain: 'philosophy_of_physics' }
             ]
         },
-        '\\sigma': { name: 'Stefan-Boltzmann Constant / Surface Density / Spin Operator', type: 'constant', unit: 'W/(m²·K⁴) or C/m² or operator', desc: 'Blackbody radiation rate constant, charge per unit area, or quantum spin matrices.' },
+        '\\sigma': { name: 'Cross-Section, Surface Density, or Pauli Spin', type: 'constant', unit: 'W/(m²·K⁴) or C/m² or operator', desc: 'Blackbody radiation rate constant, charge per unit area, or quantum spin matrices.' },
         '\\tau': {
-            name: 'Torque / Proper Time / Shear Stress',
+            name: 'Torque or Proper Time',
             type: 'variable',
             unit: 'N·m or s or Pa',
             desc: 'Rotational force, relativistic invariant proper duration, or sliding drag force.',
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Proper Time', type: 'variable', unit: 's', desc: 'Lorentz-invariant wrist-watch time dτ = √(-ds²)/c elapsed along a timelike worldline.', domain: 'relativity' },
-                { name: 'Viscous Shear Stress / Optical Depth', type: 'variable', unit: 'Pa or dimensionless', desc: 'Deviatoric viscous shear stress τ or radiative optical depth.', domain: 'fluid_dynamics' },
-                { name: 'Optical Depth / Characteristic Timescale', type: 'variable', unit: 'dimensionless or s', desc: 'Integrated radiative optical depth τ = ∫ α ds or dynamical relaxation time.', domain: 'astrophysics' },
+                { name: 'Viscous Shear Stress', type: 'variable', unit: 'Pa or dimensionless', desc: 'Deviatoric viscous shear stress τ or radiative optical depth.', domain: 'fluid_dynamics' },
+                { name: 'Radiative Optical Depth', type: 'variable', unit: 'dimensionless or s', desc: 'Integrated radiative optical depth τ = ∫ α ds or dynamical relaxation time.', domain: 'astrophysics' },
                 { name: 'Relaxation Time', type: 'variable', unit: 's', desc: 'Mean collision or thermal equilibration relaxation time.', domain: 'thermodynamics' },
-                { name: 'Drude / Scattering Relaxation Time', type: 'variable', unit: 's', desc: 'Mean free scattering time between carrier collisions.', domain: 'condensed_matter' },
-                { name: 'Volume Element / RC Time Constant', type: 'variable', unit: 'm³ or s', desc: 'Infinitesimal integration volume dτ or circuit relaxation constant τ = RC.', domain: 'electromagnetism' },
+                { name: 'Carrier Scattering Relaxation Time', type: 'variable', unit: 's', desc: 'Mean free scattering time between carrier collisions.', domain: 'condensed_matter' },
+                { name: 'Relaxation Time Constant or Volume Element', type: 'variable', unit: 'm³ or s', desc: 'Infinitesimal integration volume dτ or circuit relaxation constant τ = RC.', domain: 'electromagnetism' },
                 { name: 'Mean State Lifetime', type: 'variable', unit: 's', desc: 'Mean exponential decay lifetime τ = ℏ/Γ or SU(2) isospin generator.', domain: 'quantum_mechanics' }
             ]
         },
         '\\upsilon': { name: 'Upsilon Meson', type: 'variable', unit: 'dimensionless', desc: 'A bottom-antibottom quark state.' },
         '\\phi': {
-            name: 'Azimuth Angle / Gravitational Potential',
+            name: 'Azimuthal Angle or Scalar Potential',
             type: 'variable',
             unit: 'rad or m²/s²',
             desc: 'Spherical/cylindrical azimuthal angle coordinate or scalar potential.',
             domain: 'classical_mechanics',
             alternatives: [
                 { name: 'Scalar Field', type: 'variable', unit: 'varies', desc: 'Relativistic spin-0 quantum or classical scalar field φ(x).', domain: 'quantum_mechanics' },
-                { name: 'Electrostatic Scalar Potential / Azimuthal Coordinate', type: 'variable', unit: 'V or rad', desc: 'Electric scalar potential φ (E = -∇φ - ∂A/∂t), wave phase, or cylindrical/spherical azimuth.', domain: 'electromagnetism' },
-                { name: 'Scalar Field / Azimuthal Coordinate', type: 'variable', unit: 'varies or rad', desc: 'Covariant scalar field φ(x^μ) or Boyer-Lindquist/spherical azimuthal angle.', domain: 'relativity' },
-                { name: 'Inflaton / Quintessence Scalar Field or Gravitational Potential', type: 'variable', unit: 'varies or m²/s²', desc: 'Cosmological scalar field φ(t) driving inflation/dark energy or Newtonian gravitational potential.', domain: 'astrophysics' },
-                { name: 'Superconducting Phase / Order Parameter', type: 'variable', unit: 'rad or varies', desc: 'Macroscopic condensate/Josephson phase φ or Ginzburg-Landau order parameter.', domain: 'condensed_matter' },
+                { name: 'Electrostatic Scalar Potential', type: 'variable', unit: 'V or rad', desc: 'Electric scalar potential φ (E = -∇φ - ∂A/∂t), wave phase, or cylindrical/spherical azimuth.', domain: 'electromagnetism' },
+                { name: 'Covariant Scalar Field or Azimuth', type: 'variable', unit: 'varies or rad', desc: 'Covariant scalar field φ(x^μ) or Boyer-Lindquist/spherical azimuthal angle.', domain: 'relativity' },
+                { name: 'Cosmological Scalar Field or Gravitational Potential', type: 'variable', unit: 'varies or m²/s²', desc: 'Cosmological scalar field φ(t) driving inflation/dark energy or Newtonian gravitational potential.', domain: 'astrophysics' },
+                { name: 'Condensate Phase or Order Parameter', type: 'variable', unit: 'rad or varies', desc: 'Macroscopic condensate/Josephson phase φ or Ginzburg-Landau order parameter.', domain: 'condensed_matter' },
                 { name: 'Order-Parameter Field', type: 'variable', unit: 'varies', desc: 'Coarse-grained statistical field configuration φ(x) in a partition functional.', domain: 'thermodynamics' },
                 { name: 'Velocity Potential', type: 'variable', unit: 'm²/s', desc: 'Irrotational flow scalar potential satisfying u = ∇φ.', domain: 'fluid_dynamics' },
                 { name: 'Optical Phase', type: 'variable', unit: 'rad', desc: 'Wavefront phase delay φ = k·r - ωt + φ₀.', domain: 'optics' },
-                { name: 'Smooth Test Function / Azimuthal Angle', type: 'variable', unit: 'dimensionless or rad', desc: 'Compactly supported Schwartz test function φ(x) or azimuthal angle.', domain: 'mathematics' },
-                { name: 'Scalar Field / Logical Formula', type: 'variable', unit: 'varies', desc: 'Relativistic scalar field configuration or formal proposition φ.', domain: 'philosophy_of_physics' }
+                { name: 'Smooth Test Function or Azimuthal Angle', type: 'variable', unit: 'dimensionless or rad', desc: 'Compactly supported Schwartz test function φ(x) or azimuthal angle.', domain: 'mathematics' },
+                { name: 'Scalar Field or Formal Proposition', type: 'variable', unit: 'varies', desc: 'Relativistic scalar field configuration or formal proposition φ.', domain: 'philosophy_of_physics' }
             ]
         },
         '\\chi': { name: 'Magnetic or Electric Susceptibility', type: 'variable', unit: 'dimensionless', desc: 'The degree of polarization or magnetization in response to an applied field.' },
         '\\psi': { name: 'Quantum Wavefunction', type: 'variable', unit: 'dimensionless', desc: 'The complex probability amplitude vector representing a quantum state.' },
-        '\\omega': { name: 'Angular Frequency / Velocity', type: 'variable', unit: 'rad/s', desc: 'Phase progression rate, or speed of rotation.' },
+        '\\omega': { name: 'Angular Frequency', type: 'variable', unit: 'rad/s', desc: 'Phase progression rate, or speed of rotation.' },
 
         // Uppercase Greek Letters
         '\\Gamma': {
@@ -1560,47 +1560,65 @@ const ExplainerDictionary = {
             desc: 'The line integral of fluid velocity around a closed curve, measuring local rotation.',
             domain: 'classical_mechanics',
             alternatives: [
-                { name: 'Circulation / Diffusivity', type: 'variable', unit: 'm²/s', desc: 'Closed-loop vortex circulation Γ = ∮ u·dl or scalar transport diffusivity.', domain: 'fluid_dynamics' },
-                { name: 'Decay Width / Transition Rate', type: 'variable', unit: 'GeV or s⁻¹', desc: 'Quantum resonance decay width Γ = ℏ/τ or Fermi Golden Rule rate.', domain: 'quantum_mechanics' },
+                { name: 'Vortex Circulation', type: 'variable', unit: 'm²/s', desc: 'Closed-loop vortex circulation Γ = ∮ u·dl or scalar transport diffusivity.', domain: 'fluid_dynamics' },
+                { name: 'Resonance Decay Width', type: 'variable', unit: 'GeV or s⁻¹', desc: 'Quantum resonance decay width Γ = ℏ/τ or Fermi Golden Rule rate.', domain: 'quantum_mechanics' },
                 { name: 'Christoffel Connection', type: 'variable', unit: 'm⁻¹', desc: 'Affine Levi-Civita connection coefficients encoding spacetime curvature and parallel transport.', domain: 'relativity' },
-                { name: 'Coulomb Plasma Coupling / Bulk Lorentz Factor', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless plasma coupling parameter Γ = (Ze)²/(a k_B T) or relativistic jet bulk Lorentz factor.', domain: 'astrophysics' },
-                { name: 'Gamma Function / Phase-Space Volume', type: 'variable', unit: 'dimensionless or (J·s)^N', desc: 'Euler Gamma function Γ(z) or accessible microcanonical phase-space volume.', domain: 'thermodynamics' },
-                { name: 'Phase-Space Manifold / Premise Set', type: 'variable', unit: 'phase_space', desc: 'Classical 6N-dimensional phase space Γ or deductive premise set.', domain: 'philosophy_of_physics' },
+                { name: 'Bulk Lorentz Factor or Plasma Coupling', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless plasma coupling parameter Γ = (Ze)²/(a k_B T) or relativistic jet bulk Lorentz factor.', domain: 'astrophysics' },
+                { name: 'Accessible Phase-Space Volume', type: 'variable', unit: 'dimensionless or (J·s)^N', desc: 'Euler Gamma function Γ(z) or accessible microcanonical phase-space volume.', domain: 'thermodynamics' },
+                { name: 'Canonical Phase-Space Manifold', type: 'variable', unit: 'phase_space', desc: 'Classical 6N-dimensional phase space Γ or deductive premise set.', domain: 'philosophy_of_physics' },
                 { name: 'Euler Gamma Function', type: 'variable', unit: 'dimensionless', desc: 'Analytic continuation Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt of the factorial.', domain: 'mathematics' }
             ]
         },
         '\\Delta': { name: 'Finite Difference Operator', type: 'operator', unit: 'operator', desc: 'Denotes a discrete increment, interval difference, or root-mean-square dispersion ΔX.' },
-        '\\Theta': { name: 'Step Function / Temperature Scale', type: 'variable', unit: 'dimensionless or K', desc: 'Heaviside unit step function, or bulk temperature parameter.' },
-        '\\Lambda': { name: 'Cosmological Constant / Baryon', type: 'constant', unit: 'm⁻² or GeV', desc: 'Energy density of space causing cosmic acceleration, or hyperon state.' },
-        '\\Xi': { name: 'Cascade Baryon / Dimensionless coordinate', type: 'variable', unit: 'dimensionless', desc: 'Baryon state with strangeness -2, or generic axis coordinate.' },
+        '\\Theta': { name: 'Heaviside Step Function or Characteristic Temperature', type: 'variable', unit: 'dimensionless or K', desc: 'Heaviside unit step function, or bulk temperature parameter.' },
+        '\\Lambda': { name: 'Cosmological Constant or Cutoff Scale', type: 'constant', unit: 'm⁻² or GeV', desc: 'Energy density of space causing cosmic acceleration, or hyperon state.' },
+        '\\Xi': { name: 'Grand Partition Function or Cascade Baryon', type: 'variable', unit: 'dimensionless', desc: 'Baryon state with strangeness -2, or generic axis coordinate.' },
         '\\Pi': { name: 'Canonical Momentum Density', type: 'variable', unit: 'kg/(m²·s)', desc: 'Conjugate field momentum density Π = ∂L/∂φ̇, momentum flux tensor, or polarization self-energy.' },
         '\\Sigma': { name: 'Hypersurface or Surface Density', type: 'variable', unit: 'm² or kg/m²', desc: 'Spacelike Cauchy hypersurface Σ, projected surface mass density, or self-energy.' },
-        '\\Phi': { name: 'Magnetic Flux / Potential Function', type: 'variable', unit: 'Wb or V', desc: 'Total magnetic field lines through a surface, or general field potential.' },
+        '\\Phi': { name: 'Magnetic Flux or Scalar Potential', type: 'variable', unit: 'Wb or V', desc: 'Total magnetic field lines through a surface, or general field potential.' },
         '\\Psi': { name: 'Quantum Wavefunction', type: 'variable', unit: 'dimensionless', desc: 'The complex probability amplitude vector representing a quantum state.' },
-        '\\Omega': { name: 'Solid Angle / Resistance / Omega Baryon', type: 'variable', unit: 'sr or Ω', desc: '3D spatial projection angle, electrical impedance unit, or strangeness -3 hyperon.' },
+        '\\Omega': {
+            name: 'Angular Velocity',
+            type: 'variable',
+            unit: 'rad/s',
+            desc: 'Macroscopic rotational angular speed Ω about an axis, solid angle, or cosmological density parameter.',
+            domain: 'classical_mechanics',
+            alternatives: [
+                { name: 'Angular Velocity (Rotation Rate)', type: 'variable', unit: 'rad/s', desc: 'Local or frame rotational angular velocity Ω(r) governing centrifugal and Coriolis dynamics.', domain: 'fluid_dynamics' },
+                { name: 'Cosmological Density Parameter', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless cosmic density ratio Ω = ρ/ρ_c or orbital angular velocity.', domain: 'astrophysics' },
+                { name: 'Cosmic Density or Frame-Dragging Rate', type: 'variable', unit: 'dimensionless or rad/s', desc: 'FLRW density parameter Ω_i or Kerr horizon/frame-dragging angular velocity Ω_H.', domain: 'relativity' },
+                { name: 'Statistical Multiplicity or Grand Potential', type: 'variable', unit: 'dimensionless or J', desc: 'Accessible microstate multiplicity Ω(E, V, N) in S = k_B ln Ω or grand potential Φ_G.', domain: 'thermodynamics' },
+                { name: 'Rabi Oscillation Frequency', type: 'variable', unit: 'rad/s', desc: 'Coherent two-level Rabi transition frequency Ω_R or solid-angle element dΩ.', domain: 'quantum_mechanics' },
+                { name: 'Solid Angle or Cyclotron Frequency', type: 'variable', unit: 'sr or rad/s', desc: 'Three-dimensional solid angle Ω (steradians) or gyrofrequency.', domain: 'electromagnetism' },
+                { name: 'Solid Angle', type: 'variable', unit: 'sr', desc: 'Two-dimensional angular aperture projected onto the unit sphere (0 to 4π sr).', domain: 'optics' },
+                { name: 'Unit-Cell or Crystal Volume', type: 'variable', unit: 'm³', desc: 'Primitive Bravais unit-cell volume Ω_0 or sample volume.', domain: 'condensed_matter' },
+                { name: 'Bounded Integration Domain', type: 'variable', unit: 'varies', desc: 'Open connected spatial or manifold integration domain Ω ⊂ ℝⁿ (with boundary ∂Ω).', domain: 'mathematics' },
+                { name: 'Sample Space of Outcomes', type: 'variable', unit: 'dimensionless', desc: 'Exhaustive set Ω of elementary outcomes in a Kolmogorov probability space.', domain: 'philosophy_of_physics' }
+            ]
+        },
 
         // Calligraphic, Script & Blackboard-Bold Symbols
-        '\\ell': { name: 'Characteristic Length / Azimuthal Quantum Number', type: 'variable', unit: 'm or dimensionless', desc: 'Characteristic spatial scale (e.g., mixing length, mean free path, Planck length) or orbital angular momentum quantum number ℓ.' },
+        '\\ell': { name: 'Characteristic Length or Orbital Quantum Number', type: 'variable', unit: 'm or dimensionless', desc: 'Characteristic spatial scale (e.g., mixing length, mean free path, Planck length) or orbital angular momentum quantum number ℓ.' },
         '\\mathcal{D}': { name: 'Path-Integral Functional Measure', type: 'operator', unit: 'operator', desc: 'Feynman functional integration measure D[φ] summing over all field or trajectory configurations.' },
         '\\mathcal{O}': { name: 'Asymptotic Order or Local Observable', type: 'operator', unit: 'operator', desc: 'Quantum field observable operator O(x) or Landau Big-O asymptotic scaling bound.' },
-        '\\mathcal{E}': { name: 'Electromotive Force (EMF) / Energy', type: 'variable', unit: 'V or J', desc: 'Induced electromotive voltage ∮ E·dl around a circuit loop, or calligraphic system energy.' },
-        '\\mathcal{M}': { name: 'Invariant Scattering Amplitude / Manifold', type: 'variable', unit: 'varies', desc: 'Lorentz-invariant Feynman matrix element M governing scattering cross sections, spacetime manifold, or binary chirp mass.' },
+        '\\mathcal{E}': { name: 'Electromotive Force or Calligraphic Energy', type: 'variable', unit: 'V or J', desc: 'Induced electromotive voltage ∮ E·dl around a circuit loop, or calligraphic system energy.' },
+        '\\mathcal{M}': { name: 'Invariant Scattering Amplitude', type: 'variable', unit: 'varies', desc: 'Lorentz-invariant Feynman matrix element M governing scattering cross sections, spacetime manifold, or binary chirp mass.' },
         '\\mathcal{Z}': { name: 'Generating Partition Functional', type: 'variable', unit: 'dimensionless', desc: 'Path-integral or grand-canonical partition functional Z[J] generating correlation functions.' },
         '\\mathcal{F}': { name: 'Fourier Transform or Helmholtz Functional', type: 'variable', unit: 'J', desc: 'Free-energy functional F, radiation flux, or continuous Fourier transform.' },
-        '\\mathcal{N}': { name: 'Normalization Constant /Gaussian Distribution', type: 'variable', unit: 'varies', desc: 'State normalization factor, normal probability density N(μ, σ²), or extended supersymmetry generator count.' },
-        '\\mathcal{A}': { name: 'Amplitude / Gauge Connection / Algebra', type: 'variable', unit: 'varies', desc: 'Transition amplitude, non-Abelian gauge potential, or observable C*-algebra.' },
-        '\\mathcal{B}': { name: 'Magnetic Field / Basis Set', type: 'variable', unit: 'varies', desc: 'Calligraphic magnetic field density, Bell-state basis, or branching ratio.' },
-        '\\mathcal{C}': { name: 'Integration Contour / Conservation Class', type: 'variable', unit: 'varies', desc: 'Complex-plane integration contour or symmetry/conservation structure.' },
-        '\\mathcal{G}': { name: 'Symmetry Group / Green\'s Propagator', type: 'variable', unit: 'varies', desc: 'Continuous Lie transformation group G or calligraphic Green\'s operator.' },
-        '\\mathcal{I}': { name: 'Fisher Information / Radiative Intensity', type: 'variable', unit: 'varies', desc: 'Fisher information metric I(θ) bounding estimator variance, or phase-space invariant.' },
-        '\\mathcal{J}': { name: 'Jacobian / Exchange Action / Current', type: 'variable', unit: 'varies', desc: 'Coordinate transformation Jacobian determinant or generalized source current.' },
-        '\\mathcal{K}': { name: 'Integral Kernel / Kinetic Functional', type: 'variable', unit: 'varies', desc: 'Propagator/integral kernel K(x, y) or Gaussian curvature.' },
+        '\\mathcal{N}': { name: 'Normalization Factor or Gaussian Distribution', type: 'variable', unit: 'varies', desc: 'State normalization factor, normal probability density N(μ, σ²), or extended supersymmetry generator count.' },
+        '\\mathcal{A}': { name: 'Transition Amplitude or Observable Algebra', type: 'variable', unit: 'varies', desc: 'Transition amplitude, non-Abelian gauge potential, or observable C*-algebra.' },
+        '\\mathcal{B}': { name: 'Calligraphic Magnetic Field or Basis', type: 'variable', unit: 'varies', desc: 'Calligraphic magnetic field density, Bell-state basis, or branching ratio.' },
+        '\\mathcal{C}': { name: 'Complex Integration Contour', type: 'variable', unit: 'varies', desc: 'Complex-plane integration contour or symmetry/conservation structure.' },
+        '\\mathcal{G}': { name: 'Lie Symmetry Group or Green\'s Propagator', type: 'variable', unit: 'varies', desc: 'Continuous Lie transformation group G or calligraphic Green\'s operator.' },
+        '\\mathcal{I}': { name: 'Fisher Information or Phase-Space Invariant', type: 'variable', unit: 'varies', desc: 'Fisher information metric I(θ) bounding estimator variance, or phase-space invariant.' },
+        '\\mathcal{J}': { name: 'Transformation Jacobian or Source Current', type: 'variable', unit: 'varies', desc: 'Coordinate transformation Jacobian determinant or generalized source current.' },
+        '\\mathcal{K}': { name: 'Propagator Integral Kernel', type: 'variable', unit: 'varies', desc: 'Propagator/integral kernel K(x, y) or Gaussian curvature.' },
         '\\mathcal{P}': { name: 'Projection or Principal-Value Operator', type: 'operator', unit: 'operator', desc: 'Projection superoperator, Cauchy principal value P, or parity transformation.' },
-        '\\mathcal{R}': { name: 'Rayleigh Dissipation / Curvature Perturbation', type: 'variable', unit: 'varies', desc: 'Rayleigh viscous dissipation function R = ½ ∑ b_ij q̇_i q̇_j or comoving curvature perturbation.' },
-        '\\mathcal{S}': { name: 'Action / Scattering S-Matrix', type: 'variable', unit: 'J·s or dimensionless', desc: 'Calligraphic action functional or unitary scattering operator.' },
+        '\\mathcal{R}': { name: 'Rayleigh Dissipation or Curvature Perturbation', type: 'variable', unit: 'varies', desc: 'Rayleigh viscous dissipation function R = ½ ∑ b_ij q̇_i q̇_j or comoving curvature perturbation.' },
+        '\\mathcal{S}': { name: 'Action Functional or Scattering Matrix', type: 'variable', unit: 'J·s or dimensionless', desc: 'Calligraphic action functional or unitary scattering operator.' },
         '\\mathcal{T}': { name: 'Chronological Time-Ordering Operator', type: 'operator', unit: 'operator', desc: 'Dyson chronological time-ordering operator T ordering field operators by time argument.' },
         '\\mathcal{U}': { name: 'Quantum Evolution Superoperator', type: 'operator', unit: 'operator', desc: 'Quantum channel or unitary time-evolution superoperator U(t, t₀).' },
-        '\\mathcal{V}': { name: 'Spatial Volume / Visibility', type: 'variable', unit: 'm³ or dimensionless', desc: 'Integration three-volume V or interferometric fringe visibility.' },
+        '\\mathcal{V}': { name: 'Integration Volume or Fringe Visibility', type: 'variable', unit: 'm³ or dimensionless', desc: 'Integration three-volume V or interferometric fringe visibility.' },
         '\\mathbb{E}': { name: 'Expectation Value Operator', type: 'operator', unit: 'operator', desc: 'Statistical expected value E[X] = ∫ x p(x) dx over a probability measure.' },
         '\\mathbb{P}': { name: 'Probability Measure', type: 'operator', unit: 'dimensionless', desc: 'Kolmogorov probability measure P(A) on an event space.' },
         '\\mathbb{R}': { name: 'Set of Real Numbers', type: 'constant', unit: 'dimensionless', desc: 'Complete ordered continuum field ℝ of real numbers.' },
@@ -1608,9 +1626,9 @@ const ExplainerDictionary = {
         '\\mathbb{Z}': { name: 'Set of Integers', type: 'constant', unit: 'dimensionless', desc: 'Discrete ring ℤ = {..., -2, -1, 0, 1, 2, ...} of integers (e.g., topological winding numbers).' },
         '\\mathbb{N}': { name: 'Set of Natural Numbers', type: 'constant', unit: 'dimensionless', desc: 'Discrete set ℕ of non-negative counting integers.' },
         '\\mathbb{I}': { name: 'Identity Operator', type: 'operator', unit: 'dimensionless', desc: 'Unit identity matrix or Hilbert-space identity operator leaving every state invariant.' },
-        '\\mathbb{L}': { name: 'Lorentz / Minkowski Space or Bundle', type: 'variable', unit: 'varies', desc: 'Lorentzian vector space, Lagrangian submanifold, or line bundle.' },
-        '\\mathcal{Q}': { name: 'Generalized Charge / Heat / Quadrupole', type: 'variable', unit: 'varies', desc: 'Conserved Noether/topological charge, generalized coordinate set, or quadrupole tensor.' },
-        '\\varPhi': { name: 'Scalar Field / Potential / Flux', type: 'variable', unit: 'varies', desc: 'Slanted uppercase Phi denoting a quantum scalar field, potential, or magnetic flux.' },
+        '\\mathbb{L}': { name: 'Lorentzian Vector Space or Line Bundle', type: 'variable', unit: 'varies', desc: 'Lorentzian vector space, Lagrangian submanifold, or line bundle.' },
+        '\\mathcal{Q}': { name: 'Generalized Charge or Quadrupole Moment', type: 'variable', unit: 'varies', desc: 'Conserved Noether/topological charge, generalized coordinate set, or quadrupole tensor.' },
+        '\\varPhi': { name: 'Scalar Field or Magnetic Flux', type: 'variable', unit: 'varies', desc: 'Slanted uppercase Phi denoting a quantum scalar field, potential, or magnetic flux.' },
         '\\perp': { name: 'Orthogonality Relation', type: 'operator', unit: 'operator', desc: 'Indicates orthogonality or projection perpendicular to a reference axis or field.' },
         '\\parallel': { name: 'Parallel Alignment Relation', type: 'operator', unit: 'operator', desc: 'Indicates alignment or projection parallel to a reference axis or field.' },
         '\\odot': { name: 'Solar Reference Unit', type: 'modifier', unit: 'solar', desc: 'Astronomical solar reference symbol (☉) indexing mass M_☉, luminosity L_☉, or radius R_☉ relative to the Sun.' },
@@ -1661,11 +1679,11 @@ const ExplainerDictionary = {
 
         // Dimensionless Spatial Unit Vectors (preserved distinct from scalar magnitudes r, n, x, y, z, k)
         '\\hat{\\mathbf{r}}': { name: 'Radial Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Unit direction vector r̂ = r/r pointing radially from the source or origin toward the observation point.' },
-        '\\hat{\\mathbf{n}}': { name: 'Unit Normal / Propagation Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector n̂ specifying surface normal orientation or wave propagation direction.' },
+        '\\hat{\\mathbf{n}}': { name: 'Unit Normal Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector n̂ specifying surface normal orientation or wave propagation direction.' },
         '\\hat{\\mathbf{x}}': { name: 'Cartesian x-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive x-axis.' },
         '\\hat{\\mathbf{y}}': { name: 'Cartesian y-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive y-axis.' },
         '\\hat{\\mathbf{z}}': { name: 'Cartesian z-Axis Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal unit basis vector pointing along the positive z-axis.' },
-        '\\hat{\\mathbf{k}}': { name: 'Axial / Wavevector Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector k̂ along the z-axis or wave propagation vector k/|k|.' },
+        '\\hat{\\mathbf{k}}': { name: 'Axial or Wavevector Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Dimensionless unit vector k̂ along the z-axis or wave propagation vector k/|k|.' },
         '\\hat{\\boldsymbol{\\theta}}': { name: 'Polar Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector θ̂ pointing in the direction of increasing polar angle θ.' },
         '\\hat{\\boldsymbol{\\phi}}': { name: 'Azimuthal Unit Vector', type: 'variable', unit: 'dimensionless', desc: 'Orthonormal curvilinear unit vector φ̂ pointing in the direction of increasing azimuthal angle φ.' },
 
@@ -1699,14 +1717,14 @@ const ExplainerDictionary = {
             desc: 'Intrinsic four-dimensional Lorentzian spacetime scalar curvature R^{(4)}.'
         },
         'h^{ab}': {
-            name: 'Inverse Worldsheet / Induced Metric Tensor',
+            name: 'Inverse Worldsheet Metric Tensor',
             type: 'variable',
             unit: 'dimensionless',
             domain: 'relativity',
             desc: 'Contravariant inverse h^{ab} of the intrinsic metric tensor on a worldsheet or embedded submanifold.'
         },
         'h_{ab}': {
-            name: 'Worldsheet / Induced Metric Tensor',
+            name: 'Worldsheet Induced Metric Tensor',
             type: 'variable',
             unit: 'dimensionless',
             domain: 'relativity',

@@ -93,9 +93,54 @@ const EquationExplainer = {
         const domainParam = urlParams.get('domain') || window.INITIAL_DOMAIN;
         if (domainParam) {
             this.activeDomain = this.mapCategoryToDomain(domainParam);
+            this.hasAmbientDomain = Boolean(this.activeDomain);
             if (this.activeDomainSelect && this.activeDomain) {
                 this.activeDomainSelect.value = this.activeDomain;
             }
+        }
+
+        // 1b. Resolve Parent Formula Context (when clicking inline prose math inside a formula explanation or drawer)
+        let contextFormulaId = urlParams.get('context_id');
+        if (!contextFormulaId && document.referrer && document.referrer.includes('/physics/equation-explainer')) {
+            try {
+                const refUrl = new URL(document.referrer, window.location.origin);
+                contextFormulaId = refUrl.searchParams.get('id');
+            } catch (_) {}
+        }
+        if (contextFormulaId && !window.INITIAL_FORMULA && !urlParams.get('id')) {
+            fetch(`/physics/api/explain?id=${encodeURIComponent(contextFormulaId)}`)
+                .then(res => (res.ok ? res.json() : null))
+                .then(data => {
+                    if (!data || !data.success || !data.formula || this.currentId) return;
+                    const pf = data.formula;
+                    if (!this.activeDomain && pf.category) {
+                        this.activeDomain = this.mapCategoryToDomain(pf.category);
+                        this.hasAmbientDomain = Boolean(this.activeDomain);
+                        if (this.activeDomainSelect && this.activeDomain) {
+                            this.activeDomainSelect.value = this.activeDomain;
+                        }
+                    }
+                    if (typeof this.extractProseVariableHints === 'function') {
+                        this.proseVariableHints = {
+                            ...this.extractProseVariableHints(pf),
+                            ...(this.proseVariableHints || {})
+                        };
+                    }
+                    const pSem = pf.semantic_variables || pf.variables || {};
+                    const inheritedVars = { ...(window.SUBTOPIC_VARIABLES || {}) };
+                    for (const [k, v] of Object.entries(pSem)) {
+                        if (!inheritedVars[k]) inheritedVars[k] = v;
+                        const fnHead = k.match(/^(.+?)\s*\([^()]+\)$/);
+                        if (fnHead && !inheritedVars[fnHead[1].trim()]) {
+                            inheritedVars[fnHead[1].trim()] = v;
+                        }
+                    }
+                    window.SUBTOPIC_VARIABLES = inheritedVars;
+                    if (this.latexInput && this.latexInput.value.trim()) {
+                        this.renderElementsBreakdown(this.latexInput.value.trim(), this.officialVariables || {});
+                    }
+                })
+                .catch(err => console.warn('Could not fetch parent formula context:', err));
         }
         
         // 2. Resolve Subtopic variables (from Query param or injected script state)
@@ -145,6 +190,7 @@ const EquationExplainer = {
                     if (entry && entry.s) {
                         const shard = entry.s.replace('.json', '');
                         this.activeDomain = this.mapCategoryToDomain(shard);
+                        this.hasAmbientDomain = Boolean(this.activeDomain);
                         if (this.activeDomain) {
                             console.log(`Detected active domain: ${this.activeDomain} from referrer subtopic ${subtopicSlug}`);
                             if (this.activeDomainSelect) {
@@ -162,6 +208,7 @@ const EquationExplainer = {
             const contextParam = urlParams.get('context');
             if (contextParam) {
                 this.activeDomain = this.mapCategoryToDomain(contextParam);
+                this.hasAmbientDomain = Boolean(this.activeDomain);
                 if (this.activeDomainSelect && this.activeDomain) {
                     this.activeDomainSelect.value = this.activeDomain;
                 }
@@ -780,7 +827,7 @@ const EquationExplainer = {
                 rawLatex = rawLatex.substring(0, quotePos).trim();
             }
             this.latexInput.value = rawLatex;
-            this.handleInputChange();
+            this.handleInputChange(true);
         } else {
             // Set defaults or display placeholder
             this.resetExplanation();
@@ -810,7 +857,7 @@ const EquationExplainer = {
         return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     },
 
-    handleInputChange() {
+    handleInputChange(preserveAmbientContext = false) {
         let latex = (this.latexInput ? this.latexInput.value : '').trim().replace(/^['"\s]+|['"\s]+$/g, '');
         const quotePos = latex.indexOf("'");
         if (quotePos > 0 && /'\s*(?:\\text|\\mathrm|\\mathbf|[a-zA-Z]{2,})/.test(latex.slice(quotePos))) {
@@ -821,8 +868,11 @@ const EquationExplainer = {
         this.currentId = null; // Typing custom formula clears registered ID
         this.formulaDomain = '';
         this.isUmbrellaCategory = false;
-        this.proseVariableHints = {};
-        if (!this.userSelectedDomain) {
+        if (!preserveAmbientContext) {
+            this.proseVariableHints = {};
+            this.hasAmbientDomain = false;
+        }
+        if (!this.userSelectedDomain && !this.hasAmbientDomain) {
             this.activeDomain = '';
             if (this.activeDomainSelect) this.activeDomainSelect.value = '';
         }
@@ -1188,6 +1238,9 @@ const EquationExplainer = {
 
     renderFormula(formula, subtopics) {
         this.currentFormula = formula;
+        if (formula && formula.id && !String(formula.id).startsWith('synthesized-')) {
+            this.currentId = formula.id;
+        }
         this.currentSubtopics = subtopics;
 
         const isSynthesized = formula.status === 'synthesized-ast'
@@ -1787,7 +1840,7 @@ const EquationExplainer = {
                 let name = 'Integration Domain Boundary';
                 let desc = 'The domain, region, curve, or endpoint over which the integral is evaluated.';
                 if (symbol === 'C') {
-                    name = 'Integration Curve / Path Contour';
+                    name = 'Integration Path Contour';
                     desc = 'The closed or open boundary path over which the line integral is evaluated.';
                 } else if (symbol === 'S') {
                     name = 'Integration Surface';
@@ -1867,7 +1920,7 @@ const EquationExplainer = {
                 const isContravariant = symbol.includes('^');
                 info = {
                     name: isWorldsheetTangent
-                        ? 'Worldsheet / Tangent Partial Derivative'
+                        ? 'Worldsheet Tangent Partial Derivative'
                         : (isContravariant ? 'Contravariant Spacetime Derivative' : 'Covariant Spacetime Derivative'),
                     type: 'operator',
                     description: isContravariant 
@@ -2003,14 +2056,26 @@ const EquationExplainer = {
                 };
             } else if (window.SUBTOPIC_VARIABLES && window.SUBTOPIC_VARIABLES[symbol]) {
                 const local = window.SUBTOPIC_VARIABLES[symbol];
-                info = {
-                    name: this.formatVariableName(local.name || symbol, symbol),
-                    type: local.type || tok.type,
-                    description: local.description || 'Contextual subtopic reference.',
-                    unit: local.unit || 'dimensionless',
-                    ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
-                    source: 'subtopic_context'
-                };
+                if (typeof local === 'string') {
+                    const parsedLocal = parseOfficialStringEntry(local, symbol);
+                    info = {
+                        name: this.formatVariableName(parsedLocal.name || symbol, symbol),
+                        type: /operator/i.test(local) ? 'operator' : (/constant/i.test(local) ? 'constant' : tok.type),
+                        description: parsedLocal.desc || 'Contextual reference.',
+                        unit: parsedLocal.unit || 'dimensionless',
+                        ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
+                        source: 'subtopic_context'
+                    };
+                } else {
+                    info = {
+                        name: this.formatVariableName(local.name || symbol, symbol),
+                        type: local.type || tok.type,
+                        description: local.description || 'Contextual subtopic reference.',
+                        unit: local.unit || 'dimensionless',
+                        ref: window.SUBTOPIC_SLUG ? 'subtopic/' + window.SUBTOPIC_SLUG : null,
+                        source: 'subtopic_context'
+                    };
+                }
             } else if (tok.type !== 'modifier') {
                 // Try unambiguous constants.json entries (keep ambiguous single letters R, F, g, e, k, N domain-scoped)
                 const ambiguousConstantSymbols = new Set(['R', 'F', 'g', 'e', 'k', 'N']);
@@ -2091,7 +2156,7 @@ const EquationExplainer = {
             } else if (/^\(([0-9]+)\)$/.test(symbol)) {
                 const ord = symbol.slice(1, -1);
                 info = {
-                    name: ord === '0' ? 'Unperturbed / Zeroth-Order Label' : `Order / Copy Index (${symbol})`,
+                    name: ord === '0' ? 'Unperturbed Zeroth-Order Label' : `Perturbation or Derivative Order (${symbol})`,
                     type: 'modifier',
                     description: ord === '0'
                         ? 'Denotes the baseline unperturbed (zeroth-order) term prior to perturbation corrections.'
@@ -2232,28 +2297,6 @@ const EquationExplainer = {
                 this.drillDownIntoSymbol(symbol, info);
             });
         }
-
-        // Alternate disambiguation options (session-scoped to active custom expression; never pollute localStorage globally)
-        const altBtns = targetRow.querySelectorAll('.alt-disambig-btn');
-        altBtns.forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const newName = btn.getAttribute('data-name');
-                const newType = btn.getAttribute('data-type');
-                const newUnit = btn.getAttribute('data-unit');
-                const newDesc = btn.getAttribute('data-desc');
-
-                const updatedInfo = {
-                    name: newName,
-                    type: newType,
-                    unit: newUnit,
-                    description: newDesc
-                };
-
-                const updatedRow = this.renderVariableRow(symbol, { ...updatedInfo, source: 'dictionary_override' }, targetRow);
-                EquationExplainer.triggerTypeset([updatedRow]);
-            });
-        });
     },
 
     renderVariableRow(symbol, info, existingRow = null) {
@@ -2298,50 +2341,6 @@ const EquationExplainer = {
         }
         let nameHtml = `<span class="var-name-lbl" style="color: var(--accent-default, #64ffda); text-decoration: none; font-size: 0.92rem; font-weight: 600; cursor: pointer; border-bottom: 1px dashed rgba(100,255,218,0.3); transition: border-color 0.2s;">${displayName}</span>`;
 
-        let disambigHtml = '';
-        const escAttr = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const isAuthoritativelyLocked = info && (
-            info.type === 'modifier' ||
-            info.type === 'operator' ||
-            ['database', 'subtopic_context', 'prose', 'dynamic', 'constants', 'user', 'contextual_modifier', 'glossary', 'compositional_modifier', 'heuristic', 'compositional'].includes(info.source)
-        );
-        const dictEntry = this.physicsDictionary[symbol];
-        if (!isAuthoritativelyLocked && dictEntry && dictEntry.alternatives) {
-            const allOptions = [
-                { name: dictEntry.name, type: dictEntry.type || 'variable', unit: dictEntry.unit || 'dimensionless', description: dictEntry.desc || dictEntry.description || '' },
-                ...dictEntry.alternatives.map(alt => ({
-                    name: alt.name,
-                    type: alt.type || 'variable',
-                    unit: alt.unit || 'dimensionless',
-                    description: alt.desc || alt.description || ''
-                }))
-            ];
-            const seenOptNames = new Set([String(info.name || '').trim().toLowerCase()]);
-            const availableOptions = allOptions.filter(opt => {
-                const key = String(opt.name || '').trim().toLowerCase();
-                if (!key || seenOptNames.has(key)) return false;
-                seenOptNames.add(key);
-                return true;
-            });
-            if (availableOptions.length > 0) {
-                disambigHtml = `
-                    <div class="disambiguation-box" style="margin-top: 6px; font-size: 0.74rem; color: var(--text-muted, #94a3b8); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <span>Context overrides:</span>
-                        ${availableOptions.map(opt => `
-                            <button class="alt-disambig-btn" 
-                                    data-name="${escAttr(opt.name)}" 
-                                    data-type="${escAttr(opt.type)}" 
-                                    data-unit="${escAttr(opt.unit)}" 
-                                    data-desc="${escAttr(opt.description)}"
-                                    style="background: rgba(100,255,218,0.05); border: 1px solid rgba(100,255,218,0.15); color: var(--accent-default, #64ffda); padding: 1px 6px; border-radius: 3px; cursor: pointer; font-size: 0.72rem; font-family: inherit; transition: all 0.2s;">
-                                ${opt.name}
-                            </button>
-                        `).join('')}
-                    </div>
-                `;
-            }
-        }
-
         const rawUnit = info.unit || '';
         const formattedUnit = this.formatUnitForDisplay(rawUnit);
         const rawDesc = info.description || info.desc || '';
@@ -2362,7 +2361,6 @@ const EquationExplainer = {
                     <span class="var-unit-lbl" style="font-size: 0.76rem; font-family: 'Fira Code', clock, monospace; color: #a8a29e; background: rgba(255,255,255,0.04); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.04); ${info.type !== 'modifier' && rawUnit && !/^(?:dimensionless|unitless|none|n\/a|1|1\s*\(dimensionless\)|operator|modifier|logic|geometry|measure|varies|context[\s\-]dependent|arbitrary(?:\s+units)?|theoretical_structure|phase_space|formal_language|empirical_space)$/i.test(formattedUnit.replace(/^\\(?:text|mathrm)\{([^{}]+)\}$/, '$1').trim()) ? '' : 'display: none;'}">${formattedUnit}</span>
                 </div>
                 <div class="var-desc-lbl" style="font-size: 0.82rem; color: var(--text-muted, #94a3b8); line-height: 1.4;">${formattedDesc}</div>
-                ${disambigHtml}
             </div>
         `;
 

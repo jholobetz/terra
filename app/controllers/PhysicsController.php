@@ -2034,13 +2034,60 @@ class PhysicsController
             $sentences = preg_split('/(?<=[.!?])\s+/', $cleanContent, 2);
             $firstSentence = $sentences[0] ?? $cleanContent;
             $topic['description'] = mb_strimwidth($firstSentence, 0, 195, "...");
+
+            $rawPillars = $topic['pillars'] ?? [];
+            $pillars = is_string($rawPillars) ? (json_decode($rawPillars, true) ?: []) : (is_array($rawPillars) ? $rawPillars : []);
+            $chapterCount = count($pillars);
+            $roadmapCount = 0;
+            foreach ($pillars as $p) {
+                if (!empty($p['slugs']) && is_array($p['slugs'])) {
+                    $roadmapCount += count($p['slugs']);
+                }
+            }
+            $topic['chapter_count'] = $chapterCount;
+            $topic['roadmap_count'] = $roadmapCount;
+
+            $rawFids = $topic['formula_ids'] ?? ($topic['formula_data'] ?? []);
+            $fids = is_string($rawFids) ? (json_decode($rawFids, true) ?: []) : (is_array($rawFids) ? $rawFids : []);
+            $firstFid = '';
+            foreach ($fids as $cand) {
+                if (is_string($cand) && trim($cand) !== '') {
+                    $firstFid = $this->service()->resolveFormulaId(trim($cand));
+                    break;
+                }
+            }
+            $topic['flagship_formula_id'] = $firstFid;
+        }
+        unset($topic);
+
+        $totalSubtopics = 1704;
+        $totalFormulas = 15614;
+        try {
+            $db = $this->app->db();
+            if ($db && method_exists($db, 'query')) {
+                $subStmt = $db->query('SELECT COUNT(*) FROM subtopics');
+                $subCnt = $subStmt ? (int)$subStmt->fetchColumn() : 0;
+                if ($subCnt > 0) {
+                    $totalSubtopics = $subCnt;
+                }
+                $fStmt = $db->query('SELECT COUNT(*) FROM formulas');
+                $fCnt = $fStmt ? (int)$fStmt->fetchColumn() : 0;
+                if ($fCnt > 0) {
+                    $totalFormulas = $fCnt;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Offline fallback defaults preserved
         }
 
         $this->renderWithLayout('physics/home', [
             'title' => 'The Physics Lab',
             'meta_description' => 'University-level interactive physics encyclopedia, 15,500+ formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
             'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain hands-on experience with AI-assisted software development using undergraduate-level physics as an interest base.',
-            'topics' => $topics
+            'topics' => $topics,
+            'total_subtopics' => $totalSubtopics,
+            'total_formulas' => $totalFormulas,
+            'extra_css' => ['home_atlas.css'],
         ]);
     }
 

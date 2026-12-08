@@ -22,6 +22,8 @@ def test_all_physics_views_under_1000_lines():
 def test_extracted_static_assets_exist_and_contain_no_php_tags():
     """Verify extracted CSS and JS bundles exist, are non-empty, and contain zero raw PHP tags."""
     expected_assets = [
+        ROOT / "public" / "js" / "home_scale_continuum.js",
+        ROOT / "public" / "css" / "home_atlas.css",
         ROOT / "public" / "js" / "topic_constellation.js",
         ROOT / "public" / "css" / "topic_constellation.css",
         ROOT / "public" / "css" / "equation_explainer.css",
@@ -45,7 +47,7 @@ def test_layout_extra_css_hook_and_controller_wiring():
     assert "$extra_css" in head_section, "layout.php must render $extra_css stylesheets inside <head>"
 
     controller_php = (ROOT / "app" / "controllers" / "PhysicsController.php").read_text(encoding="utf-8")
-    for css_name in ("lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css"):
+    for css_name in ("home_atlas.css", "lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css"):
         assert css_name in controller_php, f"PhysicsController.php must wire '{css_name}' via extra_css"
         assert f"'/css/{css_name}'" not in controller_php, (
             f"PhysicsController.php must pass bare filename '{css_name}' (not '/css/{css_name}') to extra_css"

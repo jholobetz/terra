@@ -1,7 +1,9 @@
 <?php
 /**
- * Platinum Standard Topic Hub — Interactive Master–Detail Curriculum Atlas
- * Balances visual mathematical beauty with calm, scannable academic structure.
+ * Topic Hub — Playable Axiom Micro-Sandbox & Editorial Syllabus
+ * Inspired by Bartosz Ciechanowski, Brilliant.org, and Stripe/MIT Press:
+ * 1. Immediate above-the-fold tactile physics micro-experiment tied to the domain's flagship law.
+ * 2. Open, borderless numbered chapter syllabus with inline governing equations (zero mystery dots, zero nested cards).
  */
 
 require_once __DIR__ . '/_topic_icons.php';
@@ -10,62 +12,146 @@ $meta = get_topic_icon_and_class($slug);
 $theme = $meta['theme'] ?? 'default';
 $domainIconSvg = $meta['svg'] ?? '';
 
-// Flagship Governing Equations for the Hero Axiom Spotlight
-$landmarkAxioms = [
-    'classical-mechanics' => [
-        'label' => 'Euler–Lagrange Equations of Motion',
-        'latex' => '\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0',
-    ],
-    'electromagnetism' => [
-        'label' => 'Ampère–Maxwell Law',
-        'latex' => '\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J} + \\mu_0 \\varepsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}',
-    ],
+$playableConfigs = [
     'relativity' => [
-        'label' => 'Einstein Field Equations',
-        'latex' => 'G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = \\frac{8\\pi G}{c^4} T_{\\mu\\nu}',
-    ],
-    'quantum-physics' => [
-        'label' => 'Time-Dependent Schrödinger Equation',
-        'latex' => 'i\\hbar \\frac{\\partial}{\\partial t}|\\Psi(t)\\rangle = \\hat{H}|\\Psi(t)\\rangle',
-    ],
-    'thermodynamics-statistical-mechanics' => [
-        'label' => 'Boltzmann Entropy & Second Law',
-        'latex' => 'S = k_B \\ln \\Omega, \\qquad dS \\ge \\frac{\\delta Q}{T}',
+        'axiom_title' => 'Lorentz Boost & Invariant Light Cone',
+        'latex' => 'ds^2 = -c^2 dt^2 + dx^2, \\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}',
+        'param_label' => 'Relative Velocity',
+        'param_symbol' => 'v / c',
+        'min' => '0',
+        'max' => '0.95',
+        'step' => '0.01',
+        'default' => '0.55',
+        'prompt' => 'Drag velocity v/c to watch boosted spacetime axes (x\', ct\') scissor symmetrically toward the invariant 45° light cone.',
     ],
     'fluids-nonlinear' => [
-        'label' => 'Incompressible Navier–Stokes Momentum Equation',
-        'latex' => '\\rho \\left(\\frac{\\partial \\mathbf{u}}{\\partial t} + (\\mathbf{u}\\cdot\\nabla)\\mathbf{u}\\right) = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}',
+        'axiom_title' => 'Navier–Stokes Wake & Vortex Bifurcation',
+        'latex' => '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}, \\quad \\mathrm{Re} = \\frac{\\rho U D}{\\mu}',
+        'param_label' => 'Reynolds Number',
+        'param_symbol' => 'Re',
+        'min' => '5',
+        'max' => '280',
+        'step' => '1',
+        'default' => '135',
+        'prompt' => 'Increase Re past the critical Hopf threshold (Re ≈ 47) to transition steady laminar flow into an alternating von Kármán vortex street.',
+    ],
+    'quantum-physics' => [
+        'axiom_title' => 'Schrödinger Barrier Scattering & Tunneling',
+        'latex' => '-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\psi = E\\psi',
+        'param_label' => 'Barrier Height Ratio',
+        'param_symbol' => 'V₀ / E',
+        'min' => '0.20',
+        'max' => '2.20',
+        'step' => '0.02',
+        'default' => '1.30',
+        'prompt' => 'Raise V₀/E above 1.0 to switch from classical over-barrier transmission into exponential quantum evanescent tunneling.',
+    ],
+    'classical-mechanics' => [
+        'axiom_title' => 'Nonlinear Pendulum Phase Portrait & Separatrix',
+        'latex' => 'H(\\theta, p) = \\frac{p^2}{2m\\ell^2} - mg\\ell\\cos\\theta',
+        'param_label' => 'Normalized Energy',
+        'param_symbol' => 'E / mgℓ',
+        'min' => '-0.85',
+        'max' => '1.75',
+        'step' => '0.02',
+        'default' => '0.45',
+        'prompt' => 'Sweep mechanical energy across the homoclinic separatrix (E/mgℓ = 1.0) separating closed libration orbits from continuous rotation.',
+    ],
+    'electromagnetism' => [
+        'axiom_title' => 'Gauss & Coulomb Superposition Field',
+        'latex' => '\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\quad \\mathbf{E}(\\mathbf{r}) = \\sum_i \\frac{q_i}{4\\pi\\varepsilon_0 r_i^2}\\hat{\\mathbf{r}}_i',
+        'param_label' => 'Companion Charge Ratio',
+        'param_symbol' => 'q₂ / q₁',
+        'min' => '-1.00',
+        'max' => '1.00',
+        'step' => '0.02',
+        'default' => '-1.00',
+        'prompt' => 'Morph the vector field continuously from an attractive electric dipole (q₂ = -q₁) through a pure monopole (0) to symmetric repulsion (+q₁).',
+    ],
+    'thermodynamics-statistical-mechanics' => [
+        'axiom_title' => 'Maxwell–Boltzmann Ensemble & Thermal Entropy',
+        'latex' => 'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2 / 2k_B T}',
+        'param_label' => 'Ensemble Temperature',
+        'param_symbol' => 'T (K)',
+        'min' => '120',
+        'max' => '1200',
+        'step' => '10',
+        'default' => '460',
+        'prompt' => 'Heat the molecular ensemble to shift peak thermal speed v_p rightward while broadening microstate entropy S = k_B ln Ω.',
     ],
     'astrophysics' => [
-        'label' => 'First Friedmann Cosmological Equation',
-        'latex' => 'H^2 = \\left(\\frac{\\dot{a}}{a}\\right)^2 = \\frac{8\\pi G}{3}\\rho - \\frac{k c^2}{a^2} + \\frac{\\Lambda c^2}{3}',
+        'axiom_title' => 'Friedmann Cosmic Scale-Factor Evolution',
+        'latex' => 'H^2 = \\left(\\frac{\\dot{a}}{a}\\right)^2 = H_0^2\\left(\\Omega_m a^{-3} + \\Omega_\\Lambda\\right)',
+        'param_label' => 'Dark Energy Fraction',
+        'param_symbol' => 'Ω_Λ',
+        'min' => '0.00',
+        'max' => '0.95',
+        'step' => '0.01',
+        'default' => '0.69',
+        'prompt' => 'Tune dark-energy density Ω_Λ (with Ω_m = 1 - Ω_Λ) to observe cosmic deceleration inflect into late-time exponential expansion.',
     ],
     'condensed-matter' => [
-        'label' => 'Bloch Theorem & Many-Body Lattice Exchange',
-        'latex' => '\\psi_{n\\mathbf{k}}(\\mathbf{r}) = e^{i\\mathbf{k}\\cdot\\mathbf{r}} u_{n\\mathbf{k}}(\\mathbf{r})',
+        'axiom_title' => 'Bloch Electronic Band Dispersion & Band Gap',
+        'latex' => 'E_{\\pm}(k) = \\pm\\sqrt{(2t\\cos ka)^2 + \\Delta^2}',
+        'param_label' => 'Lattice Gap Potential',
+        'param_symbol' => 'Δ / t',
+        'min' => '0.00',
+        'max' => '1.50',
+        'step' => '0.02',
+        'default' => '0.42',
+        'prompt' => 'Adjust periodic lattice potential Δ/t across the Brillouin zone [-π/a, π/a] from a gapless metal (Δ = 0) to a wide-gap insulator.',
     ],
     'standard-model' => [
-        'label' => 'Yang–Mills & Dirac Gauge Lagrangian',
-        'latex' => '\\mathcal{L} = -\\frac{1}{4}F_{\\mu\\nu}^a F^{a\\mu\\nu} + \\bar{\\psi}\\, i\\gamma^\\mu D_\\mu \\psi',
+        'axiom_title' => 'Higgs Potential & Spontaneous Symmetry Breaking',
+        'latex' => 'V(\\phi) = \\frac{1}{2}\\mu^2 \\phi^2 + \\frac{1}{4}\\lambda \\phi^4',
+        'param_label' => 'Mass-Squared Parameter',
+        'param_symbol' => 'μ²',
+        'min' => '-1.20',
+        'max' => '0.80',
+        'step' => '0.02',
+        'default' => '-0.84',
+        'prompt' => 'Drive μ² negative across the electroweak phase transition to buckle the symmetric vacuum (⟨φ⟩ = 0) into degenerate ±v minima.',
     ],
     'theoretical-physics' => [
-        'label' => 'Stationary Action & Path-Integral Generating Functional',
-        'latex' => '\\delta S[\\phi] = \\delta \\int d^4x\\, \\mathcal{L}(\\phi, \\partial_\\mu \\phi) = 0',
+        'axiom_title' => 'Feynman Path Integral & Stationary-Action Limit',
+        'latex' => 'K(B, A) = \\int \\mathcal{D}[x(t)]\\, e^{\\frac{i}{\\hbar} S[x(t)]}, \\quad \\delta S = 0',
+        'param_label' => 'Quantum Action Scale',
+        'param_symbol' => 'ℏ_eff',
+        'min' => '0.05',
+        'max' => '1.40',
+        'step' => '0.02',
+        'default' => '0.36',
+        'prompt' => 'Shrink ℏ_eff → 0 to watch wild non-classical trajectories destructively cancel, isolating the single extremal Euler–Lagrange path.',
     ],
     'mathematical-methods' => [
-        'label' => 'Fourier Spectral Transform & Green\'s Identity',
-        'latex' => '\\hat{f}(\\mathbf{k}) = \\int_{\\mathbb{R}^n} f(\\mathbf{x})\\, e^{-i\\mathbf{k}\\cdot\\mathbf{x}}\\, d^n x',
+        'axiom_title' => 'Fourier Spectral Synthesis & Convergence',
+        'latex' => 'f_N(x) = \\sum_{n=1}^{N} \\frac{4}{\\pi(2n-1)}\\sin\\big((2n-1)x\\big)',
+        'param_label' => 'Harmonic Partial Sum',
+        'param_symbol' => 'N modes',
+        'min' => '1',
+        'max' => '15',
+        'step' => '1',
+        'default' => '5',
+        'prompt' => 'Add orthogonal odd-harmonic sine eigenfunctions to observe Hilbert-space L² convergence and the Gibbs overshoot near discontinuities.',
     ],
     'philosophy-of-physics' => [
-        'label' => 'Quantum Expectation & Bayesian Confirmation',
-        'latex' => '\\langle \\hat{A} \\rangle = \\operatorname{Tr}(\\hat{\\rho}\\hat{A}), \\qquad P(H\\mid E) = \\frac{P(E\\mid H)P(H)}{P(E)}',
+        'axiom_title' => 'Bell–CHSH Nonlocality vs. Local Realism',
+        'latex' => '|S(\\theta)| = |3\\cos(2\\theta) - \\cos(6\\theta)| \\le 2\\sqrt{2}',
+        'param_label' => 'Detector Angle Offset',
+        'param_symbol' => 'θ (°)',
+        'min' => '0',
+        'max' => '90',
+        'step' => '0.5',
+        'default' => '22.5',
+        'prompt' => 'Sweep analyzer angle θ to breach Bell\'s classical local-hidden-variable ceiling (|S| = 2) up to the quantum Tsirelson bound (2√2 ≈ 2.828).',
     ],
 ];
-$flagship = $landmarkAxioms[$slug] ?? null;
+
+$playCfg = $playableConfigs[$slug] ?? $playableConfigs['classical-mechanics'];
+$flagshipExplainUrl = '/physics/equation-explainer?latex=' . rawurlencode($playCfg['latex']) . '&domain=' . rawurlencode($slug);
 
 $totalPillars = !empty($pillars) && is_array($pillars) ? count($pillars) : 0;
 
-// Derive meaningful progression tier from track position within the curriculum arc
 $resolveTrackTier = static function (int $pIdx, int $count): array {
     if ($count <= 1 || $pIdx < (int)ceil($count / 3)) {
         return ['label' => 'Foundational', 'key' => 'foundational'];
@@ -76,378 +162,233 @@ $resolveTrackTier = static function (int $pIdx, int $count): array {
     return ['label' => 'Frontier', 'key' => 'frontier'];
 };
 
-$conceptsList = [];
-$orderedSlugs = [];
-$firstActiveSlug = null;
+$cleanPillars = [];
+$totalConcepts = 0;
 
 if (!empty($pillars) && is_array($pillars)) {
     foreach ($pillars as $pIdx => $p) {
         $tierInfo = $resolveTrackTier((int)$pIdx, $totalPillars);
         $cleanPillarTitle = preg_replace('/^\d+\.\s*/', '', (string)($p['title'] ?? ''));
+        $items = [];
+
         if (!empty($p['slugs']) && is_array($p['slugs'])) {
-            foreach ($p['slugs'] as $sIdx => $s) {
+            foreach ($p['slugs'] as $s) {
                 $sub = $subtopics_map[$s] ?? null;
                 if (!$sub) continue;
-                if ($firstActiveSlug === null) {
-                    $firstActiveSlug = $s;
+                $totalConcepts++;
+                $code = ($pIdx + 1) . '.' . (count($items) + 1);
+
+                $explainHref = '';
+                if (!empty($sub['hero_math'])) {
+                    if (!empty($sub['hero_formula_id'])) {
+                        $explainHref = '/physics/equation-explainer?id=' . rawurlencode((string)$sub['hero_formula_id']) . '&subtopic=' . rawurlencode((string)$s) . '&domain=' . rawurlencode($slug);
+                    } elseif (!empty($sub['hero_tex'])) {
+                        $explainHref = '/physics/equation-explainer?latex=' . rawurlencode((string)$sub['hero_tex']) . '&subtopic=' . rawurlencode((string)$s) . '&domain=' . rawurlencode($slug);
+                    }
                 }
-                if (!isset($conceptsList[$s])) {
-                    $orderedSlugs[] = $s;
-                }
-                $conceptsList[$s] = [
+
+                $items[] = [
                     'slug' => $s,
-                    'index_code' => ($pIdx + 1) . '.' . ($sIdx + 1),
-                    'order_num' => count($orderedSlugs),
+                    'code' => $code,
                     'title' => str_replace('\\\\', '\\', (string)$sub['title']),
-                    'pillar_idx' => (int)$pIdx,
-                    'pillar_title' => $cleanPillarTitle,
-                    'pillar_narrative' => (string)($p['narrative'] ?? ''),
-                    'level' => $tierInfo['label'],
-                    'level_key' => $tierInfo['key'],
                     'hero_math' => (string)($sub['hero_math'] ?? ''),
-                    'hero_formula_id' => (string)($sub['hero_formula_id'] ?? ''),
-                    'hero_tex' => (string)($sub['hero_tex'] ?? ''),
+                    'explain_href' => $explainHref,
                     'snippet' => (string)($sub['snippet'] ?? ''),
                     'snippet_svg' => (string)($sub['snippet_svg'] ?? ''),
                 ];
             }
         }
+
+        if (!empty($items)) {
+            $cleanPillars[] = [
+                'idx' => (int)$pIdx,
+                'num' => sprintf('%02d', $pIdx + 1),
+                'anchor' => 'chapter-' . sprintf('%02d', $pIdx + 1),
+                'title' => $cleanPillarTitle,
+                'narrative' => (string)($p['narrative'] ?? ''),
+                'tier_label' => $tierInfo['label'],
+                'tier_key' => $tierInfo['key'],
+                'items' => $items,
+            ];
+        }
     }
 }
 
-$totalConcepts = count($conceptsList);
 $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0;
-$firstConcept = ($firstActiveSlug && isset($conceptsList[$firstActiveSlug])) ? $conceptsList[$firstActiveSlug] : null;
-
 $labUrl = !empty($featuredLab['url']) ? (string)$featuredLab['url'] : '/physics/simulations';
-$labLabel = !empty($featuredLab['action_label']) ? (string)$featuredLab['action_label'] : 'Interactive Simulations';
+$labLabel = !empty($featuredLab['action_label']) ? (string)$featuredLab['action_label'] : 'Full Simulation Lab';
 $labToolName = !empty($featuredLab['tool_name']) ? (string)$featuredLab['tool_name'] : 'Interactive Lab';
 ?>
 
-<article class="topic-content atlas-topic-view" style="--accent-color: var(--accent-<?= htmlspecialchars($theme) ?>);">
+<article class="topic-content playable-syllabus-view" style="--accent-color: var(--accent-<?= htmlspecialchars($theme) ?>);" data-domain-slug="<?= htmlspecialchars($slug) ?>">
 
-    <!-- 1. EDITORIAL HERO & FLAGSHIP EQUATION SPOTLIGHT -->
-    <header class="atlas-hero">
-        <div class="atlas-hero-grid">
-            <div class="atlas-hero-copy">
-                <div class="atlas-eyebrow-row">
+    <!-- 1. EDITORIAL HEADER + FULL-WIDTH LEAD PROSE -->
+    <header class="ps-header">
+        <div class="ps-title-bar">
+            <div class="ps-title-group">
+                <div class="ps-eyebrow">
                     <?php if ($domainIconSvg): ?>
-                        <span class="atlas-domain-emblem" aria-hidden="true"><?= $domainIconSvg ?></span>
+                        <span class="ps-emblem" aria-hidden="true"><?= $domainIconSvg ?></span>
                     <?php endif; ?>
-                    <span class="atlas-eyebrow-text">
-                        CURRICULUM ATLAS &middot; <?= $totalPillars ?> TRACKS &middot; <?= $totalConcepts ?> TREATISES
-                    </span>
+                    <span><?= count($cleanPillars) ?> CHAPTERS &middot; <?= $totalConcepts ?> TREATISES</span>
                 </div>
-
-                <h1 class="atlas-title">
-                    <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="atlas-title-link" title="Read the <?= htmlspecialchars($title ?? 'Physics Hub') ?> Overview Treatise">
+                <h1 class="ps-title">
+                    <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="ps-title-link" title="Read the <?= htmlspecialchars($title ?? 'Physics Hub') ?> Overview Treatise">
                         <?= htmlspecialchars($title ?? 'Physics Hub') ?>
                     </a>
                 </h1>
-
-                <p id="topic-beginning-abstract" class="atlas-lead-prose">
-                    <?= $intro ?? 'Comprehensive theoretical roadmap and mathematical manifold of the discipline.' ?>
-                </p>
-
-                <div class="atlas-hero-actions">
-                    <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="atlas-btn-primary">
-                        <span>Read Overview Treatise</span>
-                        <span class="atlas-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <a href="<?= htmlspecialchars($labUrl) ?>" class="atlas-btn-secondary" title="<?= htmlspecialchars($labToolName) ?>">
-                        <span><?= htmlspecialchars($labLabel) ?></span>
-                    </a>
-                    <a href="/physics/universe-graph" class="atlas-btn-ghost">
-                        <span>Derivation Lineage Graph</span>
-                    </a>
-                </div>
             </div>
 
-            <?php if ($flagship): ?>
-                <?php
-                    $flagshipExplainUrl = '/physics/equation-explainer?latex=' . rawurlencode($flagship['latex']) . '&domain=' . rawurlencode($slug);
-                ?>
-                <aside class="atlas-axiom-card" aria-label="Governing Domain Equation">
-                    <div class="axiom-card-top">
-                        <span class="axiom-kicker">GOVERNING DOMAIN AXIOM</span>
-                        <a href="<?= htmlspecialchars($flagshipExplainUrl) ?>" class="axiom-dissect-link">
-                            Inspect in Explainer &rarr;
-                        </a>
-                    </div>
-                    <div class="axiom-equation-stage">
-                        \[ <?= $flagship['latex'] ?> \]
-                    </div>
-                    <div class="axiom-card-caption">
-                        <?= htmlspecialchars($flagship['label']) ?>
-                    </div>
-                </aside>
-            <?php endif; ?>
-        </div>
-
-        <!-- Toolbar: View Switcher, Search & Track Progression Filter -->
-        <div class="atlas-toolbar">
-            <div class="atlas-toolbar-top">
-                <div class="view-mode-switch" role="tablist" aria-label="Curriculum Layout Mode">
-                    <button type="button" id="btn-mode-atlas" class="btn-mode-pill active" role="tab" aria-selected="true">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="10" height="18" rx="2"/><rect x="16" y="3" width="5" height="18" rx="2"/></svg>
-                        <span>Interactive Atlas</span>
-                    </button>
-                    <button type="button" id="btn-mode-directory" class="btn-mode-pill" role="tab" aria-selected="false">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                        <span>Full Curriculum Grid</span>
-                    </button>
-                </div>
-
-                <div class="atlas-search-wrapper">
-                    <svg class="atlas-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" id="directory-filter-input" placeholder="Filter <?= $totalConcepts ?> treatises by concept or track..." autocomplete="off" aria-label="Filter treatises" />
-                    <span id="directory-match-counter" class="match-counter"></span>
-                </div>
+            <div class="ps-header-links">
+                <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="ps-pill-cta">
+                    <span>Overview Treatise</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="<?= htmlspecialchars($labUrl) ?>" class="ps-text-link" title="<?= htmlspecialchars($labToolName) ?>">
+                    <span><?= htmlspecialchars($labLabel) ?></span>
+                    <span aria-hidden="true">&nearr;</span>
+                </a>
+                <a href="/physics/universe-graph" class="ps-muted-link">Lineage Graph</a>
             </div>
-
-            <?php if (!empty($pillars) && is_array($pillars)): ?>
-                <div class="atlas-track-strip" role="navigation" aria-label="Curriculum Tracks">
-                    <button type="button" class="track-filter-chip active" data-track-target="all">
-                        <span class="chip-num">ALL</span>
-                        <span>All Tracks (<?= $totalConcepts ?>)</span>
-                    </button>
-                    <?php foreach ($pillars as $pIdx => $pillar):
-                        $cleanPillarTitle = preg_replace('/^\d+\.\s*/', '', (string)($pillar['title'] ?? ''));
-                    ?>
-                        <button type="button" class="track-filter-chip" data-track-target="<?= (int)$pIdx ?>">
-                            <span class="chip-num"><?= sprintf('%02d', $pIdx + 1) ?></span>
-                            <span><?= htmlspecialchars($cleanPillarTitle) ?></span>
-                        </button>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
         </div>
+
+        <p id="topic-beginning-abstract" class="ps-lead-prose">
+            <?= $intro ?? 'Comprehensive theoretical manifold and derivation structure of the discipline.' ?>
+        </p>
     </header>
 
-    <!-- 2. SECTION A: TWO-COLUMN INTERACTIVE MASTER–DETAIL ATLAS (DEFAULT) -->
-    <section class="atlas-split-stage" id="stage-atlas-mode">
-
-        <!-- Left Column: Numbered Track & Concept Navigator -->
-        <div class="atlas-navigator-pane" id="atlas-navigator-pane">
-            <?php if (!empty($pillars) && is_array($pillars)): ?>
-                <?php foreach ($pillars as $pIdx => $pillar):
-                    $cleanPillarTitle = preg_replace('/^\d+\.\s*/', '', (string)($pillar['title'] ?? ''));
-                    $tierInfo = $resolveTrackTier((int)$pIdx, $totalPillars);
-                    $trackCount = 0;
-                    foreach (($pillar['slugs'] ?? []) as $sCheck) {
-                        if (isset($conceptsList[$sCheck])) $trackCount++;
-                    }
-                    if ($trackCount === 0) continue;
-                ?>
-                    <div class="atlas-track-group" data-pillar-idx="<?= (int)$pIdx ?>">
-                        <div class="atlas-track-header">
-                            <div class="track-header-top">
-                                <span class="track-index-pill">TRACK <?= sprintf('%02d', $pIdx + 1) ?></span>
-                                <span class="topic-level-badge level-badge-<?= $tierInfo['key'] ?>"><?= $tierInfo['label'] ?></span>
-                            </div>
-                            <h2 class="track-group-title"><?= htmlspecialchars($cleanPillarTitle) ?></h2>
-                            <?php if (!empty($pillar['narrative'])): ?>
-                                <p class="track-group-narrative"><?= htmlspecialchars($pillar['narrative']) ?></p>
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="atlas-concept-list" role="listbox" aria-label="<?= htmlspecialchars($cleanPillarTitle) ?>">
-                            <?php foreach (($pillar['slugs'] ?? []) as $slugItem):
-                                $c = $conceptsList[$slugItem] ?? null;
-                                if (!$c) continue;
-                                $isInitialActive = ($slugItem === $firstActiveSlug);
-                            ?>
-                                <div class="atlas-concept-row<?= $isInitialActive ? ' is-active' : '' ?>"
-                                     role="option"
-                                     tabindex="0"
-                                     aria-selected="<?= $isInitialActive ? 'true' : 'false' ?>"
-                                     data-slug="<?= htmlspecialchars($slugItem) ?>"
-                                     data-pillar-idx="<?= (int)$pIdx ?>"
-                                     data-title="<?= htmlspecialchars(strtolower($c['title'] . ' ' . $cleanPillarTitle)) ?>"
-                                     data-level="<?= htmlspecialchars($c['level_key']) ?>">
-                                    <span class="concept-row-code"><?= htmlspecialchars($c['index_code']) ?></span>
-                                    <span class="concept-row-title"><?= $c['title'] ?></span>
-                                    <a href="/physics/subtopic/<?= htmlspecialchars($slugItem) ?>"
-                                       class="concept-row-open"
-                                       title="Open <?= htmlspecialchars(strip_tags($c['title'])) ?> treatise">
-                                        <span>Read</span>
-                                        <span aria-hidden="true">&rarr;</span>
-                                    </a>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
+    <!-- 2. PLAYABLE AXIOM MICRO-SANDBOX (CIECHANOWSKI / BRILLIANT DIRECT-MANIPULATION HOOK) -->
+    <section class="ps-playable-stage" aria-label="Interactive Governing Principle">
+        <div class="ps-playable-visual">
+            <canvas id="playable-axiom-canvas"
+                    class="playable-axiom-canvas"
+                    data-domain="<?= htmlspecialchars($slug) ?>"
+                    width="760"
+                    height="250"></canvas>
         </div>
 
-        <!-- Right Column: Sticky Live Treatise Inspector -->
-        <aside class="atlas-inspector-pane" id="atlas-inspector-pane" aria-live="polite">
-            <div class="inspector-card">
-                <div class="inspector-top-bar">
-                    <div class="inspector-meta-tags">
-                        <span class="inspector-track-tag" id="hud-orbit-label">
-                            <?php if ($firstConcept): ?>
-                                TRACK <?= sprintf('%02d', $firstConcept['pillar_idx'] + 1) ?> &middot; <?= htmlspecialchars(strtoupper($firstConcept['pillar_title'])) ?>
-                            <?php else: ?>
-                                TRACK 01
-                            <?php endif; ?>
-                        </span>
-                        <span class="hud-level-tag level-<?= htmlspecialchars($firstConcept['level_key'] ?? 'foundational') ?>" id="hud-level-tag">
-                            <?= htmlspecialchars($firstConcept['level'] ?? 'Foundational') ?>
-                        </span>
-                    </div>
-
-                    <div class="inspector-stepper">
-                        <button type="button" id="inspector-prev-btn" class="stepper-btn" title="Previous concept" aria-label="Previous concept">&larr;</button>
-                        <span id="inspector-position-lbl" class="stepper-count">1 / <?= max(1, $totalConcepts) ?></span>
-                        <button type="button" id="inspector-next-btn" class="stepper-btn" title="Next concept" aria-label="Next concept">&rarr;</button>
-                    </div>
-                </div>
-
-                <h2 class="inspector-concept-title" id="hud-concept-title">
-                    <a href="<?= $firstConcept ? '/physics/subtopic/' . htmlspecialchars($firstConcept['slug']) : '#' ?>" id="hud-concept-link" class="inspector-title-link">
-                        <?= $firstConcept ? $firstConcept['title'] : 'Select a Treatise' ?>
-                    </a>
-                </h2>
-
-                <div class="inspector-equation-panel" id="hud-equation-box">
-                    <div class="inspector-panel-header">
-                        <span class="panel-kicker">GOVERNING MATHEMATICAL IDENTITY</span>
-                        <?php
-                            $initialExplainHref = '#';
-                            $showInitialExplain = false;
-                            if ($firstConcept && !empty($firstConcept['hero_math'])) {
-                                $showInitialExplain = true;
-                                if (!empty($firstConcept['hero_formula_id'])) {
-                                    $initialExplainHref = '/physics/equation-explainer?id=' . rawurlencode($firstConcept['hero_formula_id']) . '&subtopic=' . rawurlencode($firstConcept['slug']) . '&domain=' . rawurlencode($slug);
-                                } elseif (!empty($firstConcept['hero_tex'])) {
-                                    $initialExplainHref = '/physics/equation-explainer?latex=' . rawurlencode($firstConcept['hero_tex']) . '&subtopic=' . rawurlencode($firstConcept['slug']) . '&domain=' . rawurlencode($slug);
-                                }
-                            }
-                        ?>
-                        <a href="<?= htmlspecialchars($initialExplainHref) ?>"
-                           id="hud-btn-explainer-inline"
-                           class="panel-dissect-link"
-                           style="<?= $showInitialExplain ? '' : 'display: none;' ?>">
-                            Dissect Equation &rarr;
-                        </a>
-                    </div>
-                    <div class="inspector-equation-display" id="hud-equation-display">
-                        <?php if ($firstConcept && !empty($firstConcept['hero_math'])): ?>
-                            <?= $firstConcept['hero_math'] ?>
-                        <?php else: ?>
-                            <span class="equation-empty-note">Conceptual Physical Principle</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="inspector-abstract-panel">
-                    <div class="panel-kicker">FIRST-PRINCIPLES ABSTRACT</div>
-                    <div class="inspector-abstract-body subtopic-card-abstract" id="hud-abstract-body">
-                        <?php if ($firstConcept && !empty($firstConcept['snippet_svg'])): ?>
-                            <?= $firstConcept['snippet_svg'] ?>
-                        <?php elseif ($firstConcept && !empty($firstConcept['snippet'])): ?>
-                            <p><?= htmlspecialchars($firstConcept['snippet']) ?></p>
-                        <?php else: ?>
-                            <p>Select any concept in the track navigator to inspect its governing identity and first-principles abstract.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <?php if ($firstConcept && !empty($firstConcept['pillar_narrative'])): ?>
-                    <div class="inspector-track-context" id="hud-pillar-narrative">
-                        <span class="context-label">Track Arc:</span>
-                        <span id="hud-narrative-text"><?= htmlspecialchars($firstConcept['pillar_narrative']) ?></span>
-                    </div>
-                <?php else: ?>
-                    <div class="inspector-track-context" id="hud-pillar-narrative" style="display: none;">
-                        <span class="context-label">Track Arc:</span>
-                        <span id="hud-narrative-text"></span>
-                    </div>
-                <?php endif; ?>
-
-                <div class="inspector-actions-footer">
-                    <a href="<?= $firstConcept ? '/physics/subtopic/' . htmlspecialchars($firstConcept['slug']) : '#' ?>" id="hud-btn-primary" class="atlas-btn-primary inspector-cta-main">
-                        <span>Read Full Treatise</span>
-                        <span class="atlas-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <a href="<?= htmlspecialchars($initialExplainHref) ?>"
-                       id="hud-btn-explainer"
-                       class="atlas-btn-secondary"
-                       style="<?= $showInitialExplain ? '' : 'display: none;' ?>">
-                        <span>Equation Explainer</span>
-                    </a>
-                </div>
+        <div class="ps-playable-controls">
+            <div class="ps-axiom-header">
+                <span class="ps-axiom-kicker">INTERACTIVE AXIOM &middot; <?= htmlspecialchars(strtoupper($playCfg['axiom_title'])) ?></span>
+                <a href="<?= htmlspecialchars($flagshipExplainUrl) ?>" class="ps-dissect-link">Inspect Equation &rarr;</a>
             </div>
-        </aside>
+
+            <div class="ps-axiom-equation">
+                \( <?= $playCfg['latex'] ?> \)
+            </div>
+
+            <p class="ps-axiom-prompt"><?= htmlspecialchars($playCfg['prompt']) ?></p>
+
+            <div class="ps-slider-block">
+                <div class="ps-slider-labels">
+                    <label for="playable-axiom-slider" class="ps-slider-name">
+                        <?= htmlspecialchars($playCfg['param_label']) ?> (<span><?= htmlspecialchars($playCfg['param_symbol']) ?></span>)
+                    </label>
+                    <output id="playable-param-readout" for="playable-axiom-slider" class="ps-slider-val"><?= htmlspecialchars($playCfg['default']) ?></output>
+                </div>
+                <input type="range"
+                       id="playable-axiom-slider"
+                       class="ps-range-input"
+                       min="<?= htmlspecialchars($playCfg['min']) ?>"
+                       max="<?= htmlspecialchars($playCfg['max']) ?>"
+                       step="<?= htmlspecialchars($playCfg['step']) ?>"
+                       value="<?= htmlspecialchars($playCfg['default']) ?>" />
+            </div>
+
+            <div id="playable-telemetry-strip" class="ps-telemetry-strip" aria-live="polite"></div>
+        </div>
     </section>
 
-    <!-- 3. SECTION B: FULL CURRICULUM GRID (ALTERNATIVE MULTI-COLUMN VIEW) -->
-    <section class="curriculum-directory-section" id="stage-directory-mode" style="display: none;">
-        <?php if (!empty($pillars) && is_array($pillars)): ?>
-            <div class="directory-pillar-grid">
-                <?php foreach ($pillars as $pIdx => $pillar):
-                    $cleanPillarTitle = preg_replace('/^\d+\.\s*/', '', (string)($pillar['title'] ?? ''));
-                    $tierInfo = $resolveTrackTier((int)$pIdx, $totalPillars);
-                ?>
-                    <div class="directory-pillar-column" data-pillar-idx="<?= (int)$pIdx ?>">
-                        <div class="directory-column-header">
-                            <div class="track-header-top">
-                                <span class="column-track-num">TRACK <?= sprintf('%02d', $pIdx + 1) ?></span>
-                                <span class="topic-level-badge level-badge-<?= $tierInfo['key'] ?>"><?= $tierInfo['label'] ?></span>
-                            </div>
-                            <h3 class="column-title"><?= htmlspecialchars($cleanPillarTitle) ?></h3>
-                            <?php if (!empty($pillar['narrative'])): ?>
-                                <p class="column-narrative"><?= htmlspecialchars($pillar['narrative']) ?></p>
-                            <?php endif; ?>
-                        </div>
+    <!-- 3. STICKY CHAPTER JUMP RAIL & INSTANT FILTER -->
+    <nav class="ps-syllabus-nav" aria-label="Chapter Index and Filter">
+        <div class="ps-chapter-jumps">
+            <span class="ps-jumps-label">CHAPTERS</span>
+            <?php foreach ($cleanPillars as $cp): ?>
+                <a href="#<?= htmlspecialchars($cp['anchor']) ?>" class="ps-jump-link" title="<?= htmlspecialchars($cp['title']) ?>">
+                    <span class="ps-jump-num"><?= $cp['num'] ?></span>
+                    <span class="ps-jump-name"><?= htmlspecialchars($cp['title']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
 
-                        <div class="directory-column-list">
-                            <?php foreach (($pillar['slugs'] ?? []) as $slugItem):
-                                $c = $conceptsList[$slugItem] ?? null;
-                                if (!$c) continue;
-                            ?>
-                                <div class="directory-card topic-subtopic-row directory-concept-row"
-                                     data-subtopic-slug="<?= htmlspecialchars($slugItem) ?>"
-                                     data-pillar-idx="<?= (int)$pIdx ?>"
-                                     data-title="<?= htmlspecialchars(strtolower($c['title'] . ' ' . $cleanPillarTitle)) ?>"
-                                     data-level="<?= htmlspecialchars($c['level_key']) ?>">
-                                    <a href="/physics/subtopic/<?= htmlspecialchars($slugItem) ?>" class="directory-card-link">
-                                        <div class="card-headline">
-                                            <span class="card-code"><?= htmlspecialchars($c['index_code']) ?></span>
-                                            <span class="card-name"><?= $c['title'] ?></span>
-                                        </div>
-                                        <?php if (!empty($c['hero_math'])): ?>
-                                            <div class="card-mini-math"><?= $c['hero_math'] ?></div>
-                                        <?php endif; ?>
-                                    </a>
-                                    <span class="subtopic-card-abstract" style="display: none;">
-                                        <?= !empty($c['snippet_svg']) ? $c['snippet_svg'] : htmlspecialchars($c['snippet']) ?>
+        <div class="ps-filter-box">
+            <svg class="ps-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="directory-filter-input" placeholder="Filter <?= $totalConcepts ?> treatises..." autocomplete="off" aria-label="Filter treatises" />
+            <span id="directory-match-counter" class="ps-match-counter"></span>
+        </div>
+    </nav>
+
+    <!-- 4. STRIPE PRESS / MIT PRESS OPEN EDITORIAL SYLLABUS (ZERO NESTED CARDS) -->
+    <section class="ps-syllabus-stream" id="ps-syllabus-stream">
+        <?php foreach ($cleanPillars as $cp): ?>
+            <div class="ps-chapter-section" id="<?= htmlspecialchars($cp['anchor']) ?>" data-pillar-idx="<?= $cp['idx'] ?>">
+
+                <!-- Left Sticky Chapter Margin -->
+                <div class="ps-chapter-margin">
+                    <div class="ps-chapter-num-row">
+                        <span class="ps-chapter-num"><?= $cp['num'] ?></span>
+                        <span class="ps-tier-label ps-tier-<?= $cp['tier_key'] ?>"><?= $cp['tier_label'] ?></span>
+                    </div>
+                    <h2 class="ps-chapter-title"><?= htmlspecialchars($cp['title']) ?></h2>
+                    <?php if ($cp['narrative'] !== ''): ?>
+                        <p class="ps-chapter-narrative"><?= htmlspecialchars($cp['narrative']) ?></p>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Right Open Treatise Stream with Inline Equations -->
+                <div class="ps-treatise-list">
+                    <?php foreach ($cp['items'] as $item): ?>
+                        <div class="ps-treatise-row directory-card topic-subtopic-row"
+                             data-subtopic-slug="<?= htmlspecialchars($item['slug']) ?>"
+                             data-title="<?= htmlspecialchars(strtolower(strip_tags($item['title']) . ' ' . $cp['title'] . ' ' . strip_tags($item['snippet']))) ?>"
+                             data-level="<?= htmlspecialchars($cp['tier_key']) ?>">
+
+                            <div class="ps-treatise-main">
+                                <a href="/physics/subtopic/<?= htmlspecialchars($item['slug']) ?>" class="ps-treatise-link">
+                                    <span class="ps-treatise-code"><?= htmlspecialchars($item['code']) ?></span>
+                                    <span class="ps-treatise-copy">
+                                        <span class="ps-treatise-title"><?= $item['title'] ?></span>
+                                        <span class="ps-treatise-snippet subtopic-card-abstract">
+                                            <?= !empty($item['snippet_svg']) ? $item['snippet_svg'] : htmlspecialchars($item['snippet']) ?>
+                                        </span>
                                     </span>
+                                </a>
+                            </div>
+
+                            <?php if ($item['hero_math'] !== ''): ?>
+                                <div class="ps-treatise-math-col">
+                                    <?php if ($item['explain_href'] !== ''): ?>
+                                        <a href="<?= htmlspecialchars($item['explain_href']) ?>"
+                                           class="ps-inline-math-link"
+                                           title="Dissect governing equation in Equation Explainer">
+                                            <?= $item['hero_math'] ?>
+                                        </a>
+                                    <?php else: ?>
+                                        <div class="ps-inline-math-static"><?= $item['hero_math'] ?></div>
+                                    <?php endif; ?>
                                 </div>
-                            <?php endforeach; ?>
+                            <?php endif; ?>
                         </div>
-                    </div>
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
+                </div>
             </div>
-        <?php endif; ?>
+        <?php endforeach; ?>
     </section>
 
-    <!-- 4. CONNECTED DISCIPLINES (CROSS-DISCIPLINE BRIDGES) -->
+    <!-- 5. OPEN EDITORIAL CROSS-DISCIPLINE BRIDGES -->
     <?php if (!empty($bridges)): ?>
-        <section class="constellation-bridges-strip">
-            <div class="bridges-strip-label">HOW IT CONNECTS &middot; NEIGHBORING DISCIPLINES</div>
-            <div class="bridges-strip-grid">
+        <section class="ps-bridges-section">
+            <div class="ps-section-kicker">HOW IT CONNECTS &middot; NEIGHBORING DISCIPLINES</div>
+            <div class="ps-bridges-grid">
                 <?php foreach ($bridges as $b): ?>
                     <a href="<?= !empty($b['slug']) ? '/physics/topic/' . htmlspecialchars($b['slug']) : '#' ?>"
-                       class="bridge-console-card">
-                        <div class="bridge-card-header">
-                            <span class="bridge-title"><?= htmlspecialchars($b['title']) ?></span>
-                            <span class="bridge-arrow" aria-hidden="true">&rarr;</span>
+                       class="ps-bridge-item">
+                        <div class="ps-bridge-head">
+                            <span><?= htmlspecialchars($b['title']) ?></span>
+                            <span class="ps-bridge-arrow" aria-hidden="true">&rarr;</span>
                         </div>
                         <?php if (!empty($b['description'])): ?>
-                            <div class="bridge-card-desc"><?= htmlspecialchars($b['description']) ?></div>
+                            <p class="ps-bridge-desc"><?= htmlspecialchars($b['description']) ?></p>
                         <?php endif; ?>
                     </a>
                 <?php endforeach; ?>
@@ -455,14 +396,14 @@ $labToolName = !empty($featuredLab['tool_name']) ? (string)$featuredLab['tool_na
         </section>
     <?php endif; ?>
 
-    <!-- 5. KEY THEORETICAL IDENTITIES DRAWER -->
+    <!-- 6. MINIMAL OPEN IDENTITIES ACCORDION -->
     <?php if ($totalFormulas > 0): ?>
-        <details class="constellation-equations-drawer" id="topic-equations-drawer">
-            <summary class="drawer-header-toggle">
-                <span class="drawer-title">Key Theoretical Identities (<?= $totalFormulas ?>)</span>
-                <span class="drawer-hint">Expand Canonical Equations &amp; Variable Breakdowns</span>
+        <details class="ps-identities-accordion" id="topic-equations-drawer">
+            <summary class="ps-accordion-summary">
+                <span class="ps-section-kicker" style="margin: 0;">KEY THEORETICAL IDENTITIES (<?= $totalFormulas ?>)</span>
+                <span class="ps-accordion-cta">Expand Equations &amp; Breakdowns +</span>
             </summary>
-            <div id="topic-equations-section" class="drawer-body">
+            <div id="topic-equations-section" class="ps-accordion-body">
                 <?php $this->render('physics/_equations_partial', [
                     'equations' => $equations ?? [],
                     'breakdowns' => $breakdowns ?? [],
@@ -474,23 +415,12 @@ $labToolName = !empty($featuredLab['tool_name']) ? (string)$featuredLab['tool_na
         </details>
     <?php endif; ?>
 
-    <!-- Structured Data Payloads for Client Atlas & Variable Popover Controllers -->
-    <script id="constellation-data" type="application/json">
-    <?= json_encode([
-        'slug' => $slug,
-        'title' => $title,
-        'orderedSlugs' => $orderedSlugs,
-        'concepts' => $conceptsList,
-        'firstSlug' => $firstActiveSlug,
-    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>
-    </script>
-
     <script id="topic-var-map" type="application/json">
     <?= json_encode($topicVariableMap ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>
     </script>
 
-    <footer class="constellation-footer">
-        <a href="/physics" class="btn-console-back">&larr; Back to Physics Disciplines</a>
+    <footer class="ps-topic-footer">
+        <a href="/physics" class="ps-back-link">&larr; All Physics Disciplines</a>
     </footer>
 </article>
 

@@ -258,10 +258,6 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
         <?= $body_content ?>
     </main>
 
-    <footer class="main-footer">
-        <p>&copy; <?= date('Y') ?> Physics Lab Digital Encyclopedia. All rights reserved.</p>
-    </footer>
-
     <!-- Spotlight Search Modal -->
     <div id="search-modal" class="search-modal">
         <div class="search-modal-backdrop"></div>

@@ -1606,6 +1606,21 @@ class PhysicsController
             return ['id' => '', 'tex' => $heroTex];
         };
 
+        $extractIntraHubLinks = static function (array $sub, string $selfSlug, array $allowedMap): array {
+            $rawHtml = (string)($sub['content'] ?? '');
+            if ($rawHtml === '' || empty($allowedMap)) return [];
+            $found = [];
+            if (preg_match_all('~/physics/subtopic/([a-z0-9-]+)~', $rawHtml, $lm)) {
+                foreach ($lm[1] as $cand) {
+                    if ($cand !== $selfSlug && isset($allowedMap[$cand])) {
+                        $found[$cand] = true;
+                        if (count($found) >= 8) break;
+                    }
+                }
+            }
+            return array_keys($found);
+        };
+
         // Construct subtopics lookup map for subtopic card details
         $subtopicsMap = [];
         if (!empty($targetSlugs)) {
@@ -1620,6 +1635,7 @@ class PhysicsController
                     'hero_math' => $inlineSvgFunc($sub['hero_math'] ?? ''),
                     'hero_formula_id' => $heroTarget['id'],
                     'hero_tex' => $heroTarget['tex'],
+                    'connections' => $extractIntraHubLinks($sub, (string)$subSlug, $targetSlugs),
                 ];
             }
         } else {

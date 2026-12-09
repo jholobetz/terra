@@ -163,25 +163,7 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
     <!-- 1. EDITORIAL MASTHEAD & COLOPHON -->
     <header class="ha-masthead">
         <div class="ha-title-bar">
-            <div class="ha-title-group">
-                <div class="ha-eyebrow">
-                    <span><?= $totalTopicsCount ?> DISCIPLINES &middot; <?= $formattedSubtopics ?> TREATISES &middot; <?= $formattedFormulas ?> LINKED IDENTITIES</span>
-                </div>
-                <h1 class="ha-title"><?= htmlspecialchars($title) ?></h1>
-            </div>
-
-            <div class="ha-header-actions">
-                <button type="button" class="ha-pill-cta" id="home-open-search-btn" aria-label="Search equations, treatises, and constants">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <span>Search Manifold</span>
-                    <kbd class="ha-kbd">⌘K</kbd>
-                </button>
-                <a href="/physics/universe-graph" class="ha-text-link">
-                    <span>Derivation Graph</span>
-                    <span aria-hidden="true">&nearr;</span>
-                </a>
-                <a href="/physics/random" class="ha-muted-link">Random Treatise</a>
-            </div>
+            <h1 class="ha-title"><?= htmlspecialchars($title) ?></h1>
         </div>
 
         <p class="ha-thesis">

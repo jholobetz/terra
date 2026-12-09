@@ -215,9 +215,6 @@ if (!empty($pillars) && is_array($pillars)) {
 }
 
 $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0;
-$labUrl = !empty($featuredLab['url']) ? (string)$featuredLab['url'] : '/physics/simulations';
-$labLabel = !empty($featuredLab['action_label']) ? (string)$featuredLab['action_label'] : 'Full Simulation Lab';
-$labToolName = !empty($featuredLab['tool_name']) ? (string)$featuredLab['tool_name'] : 'Interactive Lab';
 ?>
 
 <article class="topic-content playable-syllabus-view" style="--accent-color: var(--accent-<?= htmlspecialchars($theme) ?>);" data-domain-slug="<?= htmlspecialchars($slug) ?>">
@@ -225,31 +222,11 @@ $labToolName = !empty($featuredLab['tool_name']) ? (string)$featuredLab['tool_na
     <!-- 1. EDITORIAL HEADER + FULL-WIDTH LEAD PROSE -->
     <header class="ps-header">
         <div class="ps-title-bar">
-            <div class="ps-title-group">
-                <div class="ps-eyebrow">
-                    <?php if ($domainIconSvg): ?>
-                        <span class="ps-emblem" aria-hidden="true"><?= $domainIconSvg ?></span>
-                    <?php endif; ?>
-                    <span><?= count($cleanPillars) ?> CHAPTERS &middot; <?= $totalConcepts ?> TREATISES</span>
-                </div>
-                <h1 class="ps-title">
-                    <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="ps-title-link" title="Read the <?= htmlspecialchars($title ?? 'Physics Hub') ?> Overview Treatise">
-                        <?= htmlspecialchars($title ?? 'Physics Hub') ?>
-                    </a>
-                </h1>
-            </div>
-
-            <div class="ps-header-links">
-                <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="ps-pill-cta">
-                    <span>Overview Treatise</span>
-                    <span aria-hidden="true">&rarr;</span>
+            <h1 class="ps-title">
+                <a href="/physics/subtopic/<?= htmlspecialchars($slug) ?>-overview" class="ps-title-link" title="Read the <?= htmlspecialchars($title ?? 'Physics Hub') ?> Overview Treatise">
+                    <?= htmlspecialchars($title ?? 'Physics Hub') ?>
                 </a>
-                <a href="<?= htmlspecialchars($labUrl) ?>" class="ps-text-link" title="<?= htmlspecialchars($labToolName) ?>">
-                    <span><?= htmlspecialchars($labLabel) ?></span>
-                    <span aria-hidden="true">&nearr;</span>
-                </a>
-                <a href="/physics/universe-graph" class="ps-muted-link">Lineage Graph</a>
-            </div>
+            </h1>
         </div>
 
         <p id="topic-beginning-abstract" class="ps-lead-prose">

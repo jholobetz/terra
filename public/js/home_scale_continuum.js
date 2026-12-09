@@ -5,17 +5,6 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Wire inline Search Manifold CTA to global Spotlight modal
-    const openSearchBtn = document.getElementById('home-open-search-btn');
-    if (openSearchBtn) {
-        openSearchBtn.addEventListener('click', () => {
-            const navTrigger = document.getElementById('search-modal-trigger');
-            if (navTrigger) {
-                navTrigger.click();
-            }
-        });
-    }
-
     const canvas = document.getElementById('scale-continuum-canvas');
     const slider = document.getElementById('scale-continuum-slider');
     if (!canvas || !slider) return;

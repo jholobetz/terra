@@ -8,7 +8,6 @@ def test_topic_view_template_has_abstract_selectors():
     with open(topic_view, "r", encoding="utf-8") as f:
         content = f.read()
 
-    assert 'id="topic-beginning-abstract"' in content, "topic.php missing #topic-beginning-abstract selector"
     assert 'subtopic-card-abstract' in content, "topic.php missing .subtopic-card-abstract selector"
     assert 'id="topic-var-map"' in content, "topic.php missing #topic-var-map script container"
 

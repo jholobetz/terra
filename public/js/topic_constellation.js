@@ -11,22 +11,50 @@
     const telemetryStrip = document.getElementById('playable-telemetry-strip');
 
     // =========================================================================
-    // 1. SYLLABUS FILTER, SCROLL-SPY & EQUATION DRAWER
+    // 1. INDEPENDENT CHAPTER ACCORDIONS, FILTER & EQUATION DRAWER
     // =========================================================================
     const filterInput = document.getElementById('directory-filter-input');
     const matchCounter = document.getElementById('directory-match-counter');
     const chapterSections = Array.from(document.querySelectorAll('.ps-chapter-section'));
     const allRows = Array.from(document.querySelectorAll('.ps-treatise-row'));
-    const jumpLinks = Array.from(document.querySelectorAll('.ps-jump-link'));
+
+    function setSectionOpenState(sec, open) {
+        sec.classList.toggle('is-open', open);
+        const trig = sec.querySelector('.ps-accordion-trigger');
+        if (trig) {
+            trig.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        const inner = sec.querySelector('.ps-accordion-inner');
+        if (inner) {
+            if (open) {
+                inner.removeAttribute('inert');
+            } else {
+                inner.setAttribute('inert', '');
+            }
+        }
+    }
+
+    // Initialize userOpen state from server-rendered default-open (Chapter 01 open, 02..N collapsed)
+    chapterSections.forEach((sec) => {
+        sec.dataset.userOpen = sec.classList.contains('is-open') ? '1' : '0';
+        const trig = sec.querySelector('.ps-accordion-trigger');
+        if (trig) {
+            trig.addEventListener('click', () => {
+                const nextOpen = !sec.classList.contains('is-open');
+                sec.dataset.userOpen = nextOpen ? '1' : '0';
+                setSectionOpenState(sec, nextOpen);
+            });
+        }
+    });
 
     if (filterInput) {
         const applyFilter = () => {
             const q = filterInput.value.trim().toLowerCase();
             let hits = 0;
 
-            chapterSections.forEach(sec => {
+            chapterSections.forEach((sec) => {
                 let secHits = 0;
-                sec.querySelectorAll('.ps-treatise-row').forEach(row => {
+                sec.querySelectorAll('.ps-treatise-row').forEach((row) => {
                     const hay = (row.getAttribute('data-title') || '') + ' ' + (row.getAttribute('data-subtopic-slug') || '');
                     const match = !q || hay.includes(q);
                     row.style.display = match ? '' : 'none';
@@ -36,6 +64,11 @@
                     }
                 });
                 sec.style.display = secHits > 0 ? '' : 'none';
+                if (q) {
+                    setSectionOpenState(sec, secHits > 0);
+                } else {
+                    setSectionOpenState(sec, sec.dataset.userOpen === '1');
+                }
             });
 
             if (matchCounter) {
@@ -50,21 +83,6 @@
                 applyFilter();
             }
         });
-    }
-
-    if ('IntersectionObserver' in window && chapterSections.length > 0 && jumpLinks.length > 0) {
-        const spy = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const id = '#' + entry.target.id;
-                    jumpLinks.forEach(link => {
-                        link.classList.toggle('is-current', link.getAttribute('href') === id);
-                    });
-                }
-            });
-        }, { rootMargin: '-18% 0px -68% 0px', threshold: 0 });
-
-        chapterSections.forEach(sec => spy.observe(sec));
     }
 
     const eqDrawer = document.getElementById('topic-equations-drawer');
@@ -287,7 +305,7 @@
         if (onset > 0.02) {
             const spacing = 74;
             const phaseShift = ((t * freq) / 0.042) % (spacing * 2);
-            for (let k = 0; k < 7; k++) {
+            for (let k = 0; k < 16; k++) {
                 const vx = cx + 52 + k * spacing + (phaseShift % spacing);
                 if (vx > W - 16) continue;
                 const sign = (k + Math.floor(phaseShift / spacing)) % 2 === 0 ? 1 : -1;
@@ -402,10 +420,10 @@
         const L = 74;
 
         // Phase space background contours on right
-        const pcx = W * 0.63;
+        const pcx = W * 0.62;
         const pcy = H * 0.52;
-        const scaleX = 56;
-        const scaleY = 38;
+        const scaleX = Math.max(54, Math.min(86, W * 0.072));
+        const scaleY = 40;
 
         const levels = [-0.6, -0.1, 0.45, 1.0, 1.45];
         levels.forEach(lv => {
@@ -765,7 +783,7 @@
         const cx = W * 0.5;
         const baseY = H * 0.64;
         const lambda = 0.55;
-        const scaleX = 135;
+        const scaleX = Math.max(135, Math.min(205, W * 0.165));
         const scaleY = 72;
 
         ctx.strokeStyle = 'rgba(255,255,255,0.14)';
@@ -1209,4 +1227,588 @@
     updateTelemetryForDomain(targetVal);
     resizeCanvas();
     ensureLoop();
+
+    // =========================================================================
+    // 3. DOMAIN COMPUTATIONAL LAB HOVER-TO-IGNITE MICRO-CANVASES (STILL AT REST)
+    // =========================================================================
+    const labCanvases = Array.from(document.querySelectorAll('.ps-lab-canvas[data-lab-plate]'));
+
+    const PLATE_RENDERERS = {
+        kerr(pCtx, w, h, t, active) {
+            const cx = w * 0.5, cy = h * 0.52, rs = 17;
+            for (let k = 0; k < 3; k++) {
+                const rad = rs * (1.42 + k * 0.34);
+                pCtx.beginPath();
+                pCtx.ellipse(cx + 2, cy, rad * 1.45, rad * 0.92, 0, Math.PI * 1.08, Math.PI * 1.92);
+                pCtx.strokeStyle = `rgba(251, 191, 36, ${(0.45 - k * 0.12).toFixed(2)})`;
+                pCtx.lineWidth = 1.4 - k * 0.25;
+                pCtx.stroke();
+            }
+            for (let rIdx = 0; rIdx < 4; rIdx++) {
+                const rx = rs * (2.3 + rIdx * 0.72), ry = rx * 0.23;
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy + 2, rx, ry, -0.07, Math.PI * 0.52, Math.PI * 1.48);
+                pCtx.strokeStyle = rIdx === 0 ? '#fef08a' : `rgba(251, 191, 36, ${(0.82 - rIdx * 0.18).toFixed(2)})`;
+                pCtx.lineWidth = rIdx === 0 ? 2.1 : 1.3;
+                pCtx.stroke();
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy + 2, rx, ry, -0.07, -Math.PI * 0.48, Math.PI * 0.48);
+                pCtx.strokeStyle = `rgba(217, 119, 6, ${(0.42 - rIdx * 0.08).toFixed(2)})`;
+                pCtx.lineWidth = 1.15;
+                pCtx.stroke();
+            }
+            for (let p = 0; p < 7; p++) {
+                const ang = (p * Math.PI * 2) / 7 - t * (2.6 - (p % 3) * 0.35);
+                const rx = rs * (2.45 + (p % 3) * 0.68), ry = rx * 0.23;
+                const px = cx + Math.cos(ang) * rx;
+                const py = cy + 2 + Math.sin(ang) * ry - (px - cx) * 0.07;
+                const dop = 0.55 - 0.45 * Math.cos(ang);
+                pCtx.beginPath();
+                pCtx.arc(px, py, 1.3 + dop * (active ? 1.5 : 0.9), 0, Math.PI * 2);
+                pCtx.fillStyle = dop > 0.6 ? '#fef9c3' : 'rgba(251, 191, 36, 0.55)';
+                pCtx.fill();
+            }
+            pCtx.beginPath();
+            pCtx.ellipse(cx + 2.5, cy, rs * 1.06, rs * 0.98, 0, 0, Math.PI * 2);
+            pCtx.fillStyle = '#020617';
+            pCtx.fill();
+            pCtx.strokeStyle = '#fde047';
+            pCtx.lineWidth = 1.5;
+            pCtx.stroke();
+        },
+
+        pendulum(pCtx, w, h, t, active) {
+            const cx = w * 0.5, cy = h * 0.5, amp = h * 0.34;
+            [-1, 1].forEach((sgn) => {
+                pCtx.beginPath();
+                for (let px = 12; px <= w - 12; px += 4) {
+                    const th = ((px - cx) / (w * 0.34)) * Math.PI;
+                    const y = cy + sgn * Math.cos(th * 0.5) * amp;
+                    if (px === 12) pCtx.moveTo(px, y);
+                    else pCtx.lineTo(px, y);
+                }
+                pCtx.strokeStyle = 'rgba(244, 114, 182, 0.32)';
+                pCtx.lineWidth = 1.2;
+                pCtx.stroke();
+            });
+            for (let i = 0; i < 24; i++) {
+                const ang = (i / 24) * Math.PI * 3.6 + (active ? t * 0.45 : 0);
+                const rad = 0.55 + 0.35 * Math.sin(i * 1.9);
+                pCtx.beginPath();
+                pCtx.arc(cx + Math.cos(ang) * (w * 0.31 * rad), cy + Math.sin(ang * 1.5) * (amp * 0.85 * rad), 1.5, 0, Math.PI * 2);
+                pCtx.fillStyle = i % 3 === 0 ? '#fbcfe8' : 'rgba(244, 114, 182, 0.72)';
+                pCtx.fill();
+            }
+            const phase = active ? t * 2.6 : 1.1;
+            pCtx.beginPath();
+            for (let k = 0; k <= 26; k++) {
+                const tau = phase - k * 0.065;
+                const px = cx + Math.sin(tau) * (w * 0.24) + Math.sin(tau * 0.61) * (w * 0.08);
+                const py = cy + Math.cos(tau) * (amp * 0.74) + Math.cos(tau * 1.7) * (amp * 0.18);
+                if (k === 0) pCtx.moveTo(px, py);
+                else pCtx.lineTo(px, py);
+            }
+            pCtx.strokeStyle = '#f472b6';
+            pCtx.lineWidth = 1.85;
+            pCtx.stroke();
+        },
+
+        legendre(pCtx, w, h, t, active) {
+            const leftCx = w * 0.27, baseY = h * 0.78, spanW = w * 0.17, curveH = h * 0.56;
+            pCtx.beginPath();
+            for (let s = -24; s <= 24; s++) {
+                const u = s / 24;
+                const x = leftCx + u * spanW, y = baseY - u * u * curveH;
+                if (s === -24) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.strokeStyle = '#a78bfa';
+            pCtx.lineWidth = 1.9;
+            pCtx.stroke();
+
+            const phase = active ? t * 1.9 : 0.75;
+            const u0 = 0.68 * Math.cos(phase);
+            const tx = leftCx + u0 * spanW, ty = baseY - u0 * u0 * curveH;
+            const slope = (-2 * u0 * curveH) / spanW;
+            pCtx.beginPath();
+            pCtx.moveTo(tx - 24, ty - slope * 24);
+            pCtx.lineTo(tx + 24, ty + slope * 24);
+            pCtx.strokeStyle = '#ddd6fe';
+            pCtx.lineWidth = 1.35;
+            pCtx.stroke();
+
+            const rightCx = w * 0.74, rightCy = h * 0.5;
+            [0.48, 0.78, 1.06].forEach((s, idx) => {
+                pCtx.beginPath();
+                pCtx.ellipse(rightCx, rightCy, w * 0.14 * s, h * 0.31 * s, 0, 0, Math.PI * 2);
+                pCtx.strokeStyle = idx === 1 ? 'rgba(167, 139, 250, 0.85)' : 'rgba(167, 139, 250, 0.28)';
+                pCtx.lineWidth = idx === 1 ? 1.7 : 1.05;
+                pCtx.stroke();
+            });
+            pCtx.beginPath();
+            pCtx.arc(rightCx + Math.sin(phase) * (w * 0.14 * 0.78), rightCy - Math.cos(phase) * (h * 0.31 * 0.78), 3.4, 0, Math.PI * 2);
+            pCtx.fillStyle = '#ede9fe';
+            pCtx.fill();
+        },
+
+        nbody(pCtx, w, h, t, active) {
+            const cx = w * 0.5, cy = h * 0.5, rx = w * 0.33, ry = h * 0.32;
+            // Chenciner-Montgomery Figure-8 lemniscate choreography
+            pCtx.beginPath();
+            for (let s = 0; s <= 120; s++) {
+                const a = (s / 120) * Math.PI * 2;
+                const denom = 1 + Math.sin(a) * Math.sin(a);
+                const x = cx + (rx * Math.cos(a)) / denom;
+                const y = cy + (ry * 1.35 * Math.sin(a) * Math.cos(a)) / denom;
+                if (s === 0) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.closePath();
+            pCtx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+            pCtx.lineWidth = 1.4;
+            pCtx.stroke();
+
+            const cols = ['#38bdf8', '#fbbf24', '#f472b6'];
+            const phase = active ? t * 2.2 : 0.4;
+            for (let b = 0; b < 3; b++) {
+                const a = phase + (b * Math.PI * 2) / 3;
+                const denom = 1 + Math.sin(a) * Math.sin(a);
+                const bx = cx + (rx * Math.cos(a)) / denom;
+                const by = cy + (ry * 1.35 * Math.sin(a) * Math.cos(a)) / denom;
+                pCtx.beginPath();
+                pCtx.arc(bx, by, 4.1, 0, Math.PI * 2);
+                pCtx.fillStyle = cols[b];
+                pCtx.fill();
+            }
+        },
+
+        explainer(pCtx, w, h, t, active) {
+            const rootX = w * 0.16, rootY = h * 0.5;
+            const nodes = [
+                { x: w * 0.48, y: h * 0.25, label: '∂L/∂q', dim: '[MLT⁻²]' },
+                { x: w * 0.48, y: h * 0.75, label: 'd/dt(∂L/∂q̇)', dim: '[MLT⁻²]' },
+                { x: w * 0.8, y: h * 0.25, label: 'Symmetry', dim: 'δS = 0' },
+                { x: w * 0.8, y: h * 0.75, label: 'Invariance', dim: 'CAS ✓' },
+            ];
+            const edges = [
+                [rootX, rootY, nodes[0].x, nodes[0].y, 0],
+                [rootX, rootY, nodes[1].x, nodes[1].y, 1],
+                [nodes[0].x, nodes[0].y, nodes[2].x, nodes[2].y, 2],
+                [nodes[1].x, nodes[1].y, nodes[3].x, nodes[3].y, 3],
+            ];
+            const activeIdx = active ? Math.floor((t * 1.8) % 4) : 0;
+            edges.forEach(([x1, y1, x2, y2, idx]) => {
+                const mx = (x1 + x2) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(x1, y1);
+                pCtx.bezierCurveTo(mx, y1, mx, y2, x2, y2);
+                pCtx.strokeStyle = idx === activeIdx ? 'rgba(56, 189, 248, 0.9)' : 'rgba(56, 189, 248, 0.28)';
+                pCtx.lineWidth = idx === activeIdx ? 1.8 : 1.15;
+                pCtx.stroke();
+            });
+            pCtx.beginPath();
+            pCtx.arc(rootX, rootY, 4.8, 0, Math.PI * 2);
+            pCtx.fillStyle = '#38bdf8';
+            pCtx.fill();
+            pCtx.font = '600 9.5px "Space Grotesk", monospace';
+            pCtx.textBaseline = 'middle';
+            nodes.forEach((n, idx) => {
+                const lit = idx === activeIdx;
+                pCtx.beginPath();
+                pCtx.arc(n.x, n.y, 3.5, 0, Math.PI * 2);
+                pCtx.fillStyle = lit ? '#bae6fd' : '#0284c7';
+                pCtx.fill();
+                pCtx.fillStyle = lit ? '#f8fafc' : 'rgba(203, 213, 225, 0.78)';
+                pCtx.fillText(n.label, n.x + 7, n.y - 5);
+                pCtx.fillStyle = lit ? '#38bdf8' : 'rgba(100, 116, 139, 0.85)';
+                pCtx.fillText(n.dim, n.x + 7, n.y + 7);
+            });
+        },
+
+        universe_graph(pCtx, w, h, t, active) {
+            const tiers = [
+                [{ x: w * 0.12, y: h * 0.34 }, { x: w * 0.12, y: h * 0.68 }],
+                [{ x: w * 0.37, y: h * 0.22 }, { x: w * 0.37, y: h * 0.52 }, { x: w * 0.37, y: h * 0.8 }],
+                [{ x: w * 0.63, y: h * 0.28 }, { x: w * 0.63, y: h * 0.66 }],
+                [{ x: w * 0.88, y: h * 0.36 }, { x: w * 0.88, y: h * 0.7 }],
+            ];
+            const dagEdges = [
+                [tiers[0][0], tiers[1][0]], [tiers[0][0], tiers[1][1]], [tiers[0][1], tiers[1][1]],
+                [tiers[0][1], tiers[1][2]], [tiers[1][0], tiers[2][0]], [tiers[1][1], tiers[2][0]],
+                [tiers[1][1], tiers[2][1]], [tiers[1][2], tiers[2][1]], [tiers[2][0], tiers[3][0]],
+                [tiers[2][0], tiers[3][1]], [tiers[2][1], tiers[3][1]],
+            ];
+            dagEdges.forEach(([a, b]) => {
+                const mx = (a.x + b.x) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(a.x, a.y);
+                pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                pCtx.strokeStyle = 'rgba(52, 211, 153, 0.18)';
+                pCtx.lineWidth = 1.05;
+                pCtx.stroke();
+            });
+            const altRoute = active && Math.floor((t * 0.55) % 2) === 1;
+            const pathNodes = altRoute
+                ? [tiers[0][1], tiers[1][1], tiers[2][1], tiers[3][1]]
+                : [tiers[0][0], tiers[1][1], tiers[2][0], tiers[3][0]];
+            for (let i = 0; i < pathNodes.length - 1; i++) {
+                const a = pathNodes[i], b = pathNodes[i + 1], mx = (a.x + b.x) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(a.x, a.y);
+                pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                pCtx.strokeStyle = '#34d399';
+                pCtx.lineWidth = 2.0;
+                pCtx.stroke();
+            }
+            if (active) {
+                const prog = (t * 1.35) % 3;
+                const seg = Math.min(2, Math.floor(prog)), u = prog - seg;
+                const a = pathNodes[seg], b = pathNodes[seg + 1], mx = (a.x + b.x) * 0.5, inv = 1 - u;
+                const px = inv * inv * inv * a.x + 3 * inv * inv * u * mx + 3 * inv * u * u * mx + u * u * u * b.x;
+                const py = inv * inv * inv * a.y + 3 * inv * inv * u * a.y + 3 * inv * u * u * b.y + u * u * u * b.y;
+                pCtx.beginPath();
+                pCtx.arc(px, py, 3.1, 0, Math.PI * 2);
+                pCtx.fillStyle = '#ecfdf5';
+                pCtx.fill();
+            }
+            tiers.forEach((col) => col.forEach((n) => {
+                const onPath = pathNodes.includes(n);
+                pCtx.beginPath();
+                pCtx.arc(n.x, n.y, onPath ? 4.1 : 2.8, 0, Math.PI * 2);
+                pCtx.fillStyle = onPath ? '#6ee7b7' : 'rgba(52, 211, 153, 0.38)';
+                pCtx.fill();
+            }));
+        },
+
+        quantum_tunneling(pCtx, w, h, t, active) {
+            const baseY = h * 0.62, bLeft = w * 0.46, bRight = w * 0.57, bTop = h * 0.16;
+            pCtx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+            pCtx.fillRect(bLeft, bTop, bRight - bLeft, baseY - bTop);
+            pCtx.strokeStyle = 'rgba(125, 211, 252, 0.52)';
+            pCtx.lineWidth = 1.25;
+            pCtx.strokeRect(bLeft, bTop, bRight - bLeft, baseY - bTop);
+
+            const phase = active ? t * 6.2 : 1.1;
+            const kappa = 1.45 / Math.max(12, bRight - bLeft);
+            const transAmp = Math.exp(-kappa * (bRight - bLeft));
+            pCtx.beginPath();
+            for (let px = 14; px <= w - 14; px += 2) {
+                let val;
+                if (px < bLeft) {
+                    const dist = (bLeft - px) / (bLeft - 14);
+                    const packet = Math.exp(-Math.pow((dist - 0.42) / 0.36, 2));
+                    val = 24 * packet * (Math.cos(px * 0.28 - phase) + 0.35 * Math.cos(-px * 0.28 - phase + 0.6));
+                } else if (px <= bRight) {
+                    const bVal = 24 * Math.exp(-Math.pow(0.42 / 0.36, 2)) * (Math.cos(bLeft * 0.28 - phase) + 0.35 * Math.cos(-bLeft * 0.28 - phase + 0.6));
+                    val = bVal * Math.exp(-kappa * (px - bLeft));
+                } else {
+                    const transBase = 24 * Math.exp(-Math.pow(0.42 / 0.36, 2)) * transAmp * 1.18;
+                    val = transBase * Math.cos(bLeft * 0.28 + (px - bRight) * 0.28 - phase);
+                }
+                if (px === 14) pCtx.moveTo(px, baseY - val);
+                else pCtx.lineTo(px, baseY - val);
+            }
+            pCtx.strokeStyle = '#64ffda';
+            pCtx.lineWidth = 1.75;
+            pCtx.stroke();
+        },
+
+        correspondence(pCtx, w, h, t, active) {
+            const cy = h * 0.64, margin = 20, span = w - margin * 2;
+            const phase = active ? t * 2.3 : 0.55;
+            const centerX = w * 0.5 + Math.sin(phase) * (span * 0.28);
+            const sigma = active ? 26 + 8 * Math.cos(t * 1.5) : 28;
+            pCtx.beginPath();
+            for (let px = margin; px <= w - margin; px += 2) {
+                const dx = px - centerX;
+                const env = Math.exp(-(dx * dx) / (2 * sigma * sigma));
+                const y = cy - env * (18 + Math.cos(px * 0.28 - (active ? t * 6 : 1.2)) * 18);
+                if (px === margin) pCtx.moveTo(px, y);
+                else pCtx.lineTo(px, y);
+            }
+            pCtx.strokeStyle = '#64ffda';
+            pCtx.lineWidth = 1.65;
+            pCtx.stroke();
+            pCtx.beginPath();
+            pCtx.arc(centerX, cy - 36, 3.2, 0, Math.PI * 2);
+            pCtx.fillStyle = '#ccfbf1';
+            pCtx.fill();
+        },
+
+        noether(pCtx, w, h, t, active) {
+            const cx = w * 0.5, cy = h * 0.54;
+            [0.42, 0.72, 1.0].forEach((s, idx) => {
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy, w * 0.33 * s, h * 0.32 * s, 0, 0, Math.PI * 2);
+                pCtx.strokeStyle = idx === 1 ? 'rgba(52, 211, 153, 0.86)' : 'rgba(52, 211, 153, 0.24)';
+                pCtx.lineWidth = idx === 1 ? 1.85 : 1.05;
+                pCtx.stroke();
+            });
+            const ang = active ? -t * 2.1 : -0.75;
+            const px = cx + Math.cos(ang) * (w * 0.33 * 0.72);
+            const py = cy + Math.sin(ang) * (h * 0.32 * 0.72);
+            pCtx.beginPath();
+            pCtx.moveTo(px, py);
+            pCtx.lineTo(px - Math.sin(ang) * 24, py + Math.cos(ang) * 11);
+            pCtx.strokeStyle = '#a7f3d0';
+            pCtx.lineWidth = 1.7;
+            pCtx.stroke();
+            pCtx.beginPath();
+            pCtx.arc(px, py, 3.5, 0, Math.PI * 2);
+            pCtx.fillStyle = '#ecfdf5';
+            pCtx.fill();
+        },
+
+        vortex(pCtx, w, h, t, active) {
+            const cx = w * 0.22, cy = h * 0.5, r = 12;
+            const phase = active ? t * 4.2 : 1.0;
+            for (let i = -3; i <= 3; i++) {
+                if (i === 0) continue;
+                const y0 = cy + i * 10;
+                pCtx.beginPath();
+                for (let x = 10; x <= w - 10; x += 5) {
+                    const dx = x - cx;
+                    let y = y0 + ((y0 - cy) * r * r * 1.4) / (dx * dx + (y0 - cy) * (y0 - cy) + 60);
+                    if (dx > 0) {
+                        y += Math.exp(-Math.pow((y0 - cy) / 24, 2)) * Math.min(1, dx / 40) * Math.sin(dx * 0.07 - phase) * 11;
+                    }
+                    if (x === 10) pCtx.moveTo(x, y);
+                    else pCtx.lineTo(x, y);
+                }
+                pCtx.strokeStyle = 'rgba(45, 212, 191, 0.56)';
+                pCtx.lineWidth = 1.3;
+                pCtx.stroke();
+            }
+            pCtx.beginPath();
+            pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            pCtx.fillStyle = '#020617';
+            pCtx.fill();
+            pCtx.strokeStyle = '#2dd4bf';
+            pCtx.lineWidth = 1.8;
+            pCtx.stroke();
+        },
+
+        notation(pCtx, w, h, t, active) {
+            const cols = [
+                { x: w * 0.2, title: 'VECTOR', eq: '∇ × B − ∂E/∂t' },
+                { x: w * 0.5, title: 'TENSOR', eq: '∂_μ F^μν = μ₀J^ν' },
+                { x: w * 0.8, title: 'FORMS', eq: 'd⋆F = μ₀ J' },
+            ];
+            const litIdx = active ? Math.floor((t * 1.4) % 3) : 1;
+            pCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+            pCtx.lineWidth = 1.1;
+            pCtx.beginPath();
+            pCtx.moveTo(w * 0.29, h * 0.52);
+            pCtx.lineTo(w * 0.39, h * 0.52);
+            pCtx.moveTo(w * 0.61, h * 0.52);
+            pCtx.lineTo(w * 0.71, h * 0.52);
+            pCtx.stroke();
+
+            pCtx.textAlign = 'center';
+            cols.forEach((c, idx) => {
+                const lit = idx === litIdx;
+                pCtx.font = '700 8.5px "Space Grotesk", sans-serif';
+                pCtx.fillStyle = lit ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+                pCtx.fillText(c.title, c.x, h * 0.32);
+                pCtx.font = '600 10.5px "Space Grotesk", monospace';
+                pCtx.fillStyle = lit ? '#f8fafc' : 'rgba(203, 213, 225, 0.65)';
+                pCtx.fillText(c.eq, c.x, h * 0.58);
+            });
+            pCtx.textAlign = 'left';
+        },
+
+        bell(pCtx, w, h, t, active) {
+            const gx0 = 20, gx1 = w - 20, gy0 = h - 14, gyTop = 14;
+            const yOf = (s) => gy0 - (s / 3.05) * (gy0 - gyTop);
+            pCtx.setLineDash([3, 3]);
+            pCtx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
+            pCtx.beginPath();
+            pCtx.moveTo(gx0, yOf(2.0));
+            pCtx.lineTo(gx1, yOf(2.0));
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+
+            pCtx.beginPath();
+            for (let d = 0; d <= 90; d += 1) {
+                const rad = (d * Math.PI) / 180;
+                const s = Math.abs(3 * Math.cos(2 * rad) - Math.cos(6 * rad));
+                const x = gx0 + (d / 90) * (gx1 - gx0), y = yOf(s);
+                if (d === 0) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.strokeStyle = '#c084fc';
+            pCtx.lineWidth = 1.85;
+            pCtx.stroke();
+
+            const deg = active ? 45 + 38 * Math.sin(t * 1.5) : 22.5;
+            const rad = (deg * Math.PI) / 180;
+            const sNow = Math.abs(3 * Math.cos(2 * rad) - Math.cos(6 * rad));
+            pCtx.beginPath();
+            pCtx.arc(gx0 + (deg / 90) * (gx1 - gx0), yOf(sNow), 3.6, 0, Math.PI * 2);
+            pCtx.fillStyle = sNow > 2 ? '#f3e8ff' : '#94a3b8';
+            pCtx.fill();
+        },
+
+        maxwell_demon(pCtx, w, h, t, active) {
+            const bx = 24, by = 14, bw = w - 48, bh = h - 28, midX = w * 0.5;
+            pCtx.strokeStyle = 'rgba(251, 146, 60, 0.35)';
+            pCtx.lineWidth = 1.2;
+            pCtx.strokeRect(bx, by, bw, bh);
+            pCtx.beginPath();
+            pCtx.moveTo(midX, by);
+            pCtx.lineTo(midX, h * 0.38);
+            pCtx.moveTo(midX, h * 0.62);
+            pCtx.lineTo(midX, by + bh);
+            pCtx.stroke();
+
+            const tau = active ? t * 1.6 : 0.7;
+            for (let i = 0; i < 14; i++) {
+                const hot = i % 2 === 0;
+                const chamberX = hot ? midX + 8 : bx + 8;
+                const span = bw * 0.5 - 16;
+                const px = chamberX + ((Math.sin(i * 2.3 + tau * (hot ? 2.2 : 1.0)) * 0.5 + 0.5) * span);
+                const py = by + 8 + ((Math.cos(i * 1.7 + tau * (hot ? 1.9 : 0.9)) * 0.5 + 0.5) * (bh - 16));
+                pCtx.beginPath();
+                pCtx.arc(px, py, 2.5, 0, Math.PI * 2);
+                pCtx.fillStyle = hot ? '#fb923c' : '#38bdf8';
+                pCtx.fill();
+            }
+        },
+
+        path_integral(pCtx, w, h, t, active) {
+            const ax = 26, bx = w - 26, cy = h * 0.52;
+            const tau = active ? t * 2.2 : 0.8;
+            for (let k = -3; k <= 3; k++) {
+                pCtx.beginPath();
+                for (let s = 0; s <= 50; s++) {
+                    const u = s / 50;
+                    const x = ax + (bx - ax) * u;
+                    const env = Math.sin(Math.PI * u);
+                    const y = cy + k * 9 * env + (k === 0 ? 0 : Math.sin(u * Math.PI * (2 + Math.abs(k)) + tau + k) * 5 * env);
+                    if (s === 0) pCtx.moveTo(x, y);
+                    else pCtx.lineTo(x, y);
+                }
+                pCtx.strokeStyle = k === 0 ? '#e9d5ff' : 'rgba(192, 132, 252, 0.36)';
+                pCtx.lineWidth = k === 0 ? 2.1 : 1.1;
+                pCtx.stroke();
+            }
+        },
+
+        anthropic(pCtx, w, h, t, active) {
+            const cx = w * 0.5, cy = h * 0.5;
+            // Habitable stellar-stability island contour in (α, α_G) parameter space
+            [1.0, 0.65, 0.35].forEach((s, idx) => {
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy, w * 0.28 * s, h * 0.3 * s, -0.22, 0, Math.PI * 2);
+                pCtx.strokeStyle = idx === 1 ? 'rgba(251, 191, 36, 0.82)' : 'rgba(251, 191, 36, 0.24)';
+                pCtx.lineWidth = idx === 1 ? 1.7 : 1.0;
+                pCtx.stroke();
+            });
+            const ang = active ? t * 1.7 : 0.5;
+            const px = cx + Math.cos(ang) * (w * 0.12), py = cy + Math.sin(ang * 1.4) * (h * 0.12);
+            pCtx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+            pCtx.beginPath();
+            pCtx.moveTo(px - 8, py); pCtx.lineTo(px + 8, py);
+            pCtx.moveTo(px, py - 8); pCtx.lineTo(px, py + 8);
+            pCtx.stroke();
+            pCtx.beginPath();
+            pCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+            pCtx.fillStyle = '#fef9c3';
+            pCtx.fill();
+        },
+
+        em_field(pCtx, w, h, t, active) {
+            const p1 = { x: w * 0.36, y: h * 0.5 }, p2 = { x: w * 0.64, y: h * 0.5 };
+            const q2 = active ? -Math.cos(t * 1.4) : -1;
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 + 0.12;
+                let x = p1.x + Math.cos(a) * 8, y = p1.y + Math.sin(a) * 8;
+                pCtx.beginPath();
+                pCtx.moveTo(x, y);
+                for (let s = 0; s < 55; s++) {
+                    const dx1 = x - p1.x, dy1 = y - p1.y, r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + 30, 1.5);
+                    const dx2 = x - p2.x, dy2 = y - p2.y, r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + 30, 1.5);
+                    const ex = dx1 / r1 + q2 * (dx2 / r2), ey = dy1 / r1 + q2 * (dy2 / r2);
+                    const m = Math.hypot(ex, ey) || 1e-5;
+                    x += (ex / m) * 5; y += (ey / m) * 5;
+                    pCtx.lineTo(x, y);
+                    if (q2 < -0.1 && Math.hypot(x - p2.x, y - p2.y) < 8) break;
+                    if (x < 0 || x > w || y < 0 || y > h) break;
+                }
+                pCtx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+                pCtx.lineWidth = 1.2;
+                pCtx.stroke();
+            }
+            pCtx.beginPath(); pCtx.arc(p1.x, p1.y, 5.5, 0, Math.PI * 2); pCtx.fillStyle = '#f87171'; pCtx.fill();
+            pCtx.beginPath(); pCtx.arc(p2.x, p2.y, 5.5, 0, Math.PI * 2); pCtx.fillStyle = q2 < 0 ? '#38bdf8' : '#f87171'; pCtx.fill();
+        },
+    };
+
+    const labPlateStates = labCanvases.map((cEl) => {
+        const key = cEl.getAttribute('data-lab-plate') || '';
+        const renderer = PLATE_RENDERERS[key];
+        const parentItem = cEl.closest('.ps-lab-item');
+        const pCtx = cEl.getContext('2d');
+        const state = { cEl, pCtx, renderer, w: 380, h: 92, active: false, raf: null, tOffset: 0, lastStart: 0 };
+
+        function drawPlate(tSec) {
+            if (!renderer) return;
+            pCtx.clearRect(0, 0, state.w, state.h);
+            renderer(pCtx, state.w, state.h, tSec, state.active);
+        }
+
+        function sizePlate() {
+            const rect = cEl.parentElement.getBoundingClientRect();
+            if (rect.width < 10 || rect.height < 10) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            state.w = rect.width;
+            state.h = rect.height;
+            cEl.width = Math.round(state.w * dpr);
+            cEl.height = Math.round(state.h * dpr);
+            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawPlate(state.tOffset);
+        }
+
+        function stepPlate(now) {
+            if (!state.active || document.hidden) {
+                state.raf = null;
+                return;
+            }
+            drawPlate(state.tOffset + (now - state.lastStart) * 0.001);
+            state.raf = requestAnimationFrame(stepPlate);
+        }
+
+        function ignite() {
+            if (state.active) return;
+            state.active = true;
+            state.lastStart = performance.now();
+            if (!state.raf) state.raf = requestAnimationFrame(stepPlate);
+        }
+
+        function extinguish() {
+            if (!state.active) return;
+            state.tOffset += (performance.now() - state.lastStart) * 0.001;
+            state.active = false;
+            if (state.raf) {
+                cancelAnimationFrame(state.raf);
+                state.raf = null;
+            }
+            drawPlate(state.tOffset);
+        }
+
+        if (parentItem) {
+            parentItem.addEventListener('mouseenter', ignite);
+            parentItem.addEventListener('mouseleave', extinguish);
+            parentItem.addEventListener('focusin', ignite);
+            parentItem.addEventListener('focusout', extinguish);
+        }
+
+        state.sizePlate = sizePlate;
+        sizePlate();
+        return state;
+    });
+
+    window.addEventListener('resize', () => {
+        labPlateStates.forEach((st) => st.sizePlate());
+    });
 })();

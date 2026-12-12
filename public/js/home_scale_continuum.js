@@ -1116,6 +1116,536 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // -------------------------------------------------------------------------
+    // SECTION 04: HOVER-TO-IGNITE MICRO-CANVASES (STILL AT REST, 60FPS ON HOVER)
+    // -------------------------------------------------------------------------
+    const labCanvases = Array.from(document.querySelectorAll('.ha-lab-canvas[data-lab-plate]'));
+
+    const PLATE_RENDERERS = {
+        // 1. Relativistic Kerr Black Hole: Boyer-Lindquist shadow, lensed disk & g^4 Doppler beaming
+        kerr(pCtx, w, h, t, active) {
+            const cx = w * 0.5;
+            const cy = h * 0.52;
+            const rs = 17;
+
+            // Lensed upper & lower Einstein halo arcs
+            for (let k = 0; k < 3; k++) {
+                const rad = rs * (1.42 + k * 0.34);
+                pCtx.beginPath();
+                pCtx.ellipse(cx + 2, cy, rad * 1.45, rad * 0.92, 0, Math.PI * 1.08, Math.PI * 1.92);
+                pCtx.strokeStyle = `rgba(251, 191, 36, ${(0.45 - k * 0.12).toFixed(2)})`;
+                pCtx.lineWidth = 1.4 - k * 0.25;
+                pCtx.stroke();
+
+                pCtx.beginPath();
+                pCtx.ellipse(cx + 2, cy, rad * 1.35, rad * 0.76, 0, Math.PI * 0.12, Math.PI * 0.88);
+                pCtx.strokeStyle = `rgba(245, 158, 11, ${(0.28 - k * 0.08).toFixed(2)})`;
+                pCtx.lineWidth = 1.1;
+                pCtx.stroke();
+            }
+
+            // Inclined relativistic accretion disk (left prograde Doppler-boosted, right redshifted)
+            for (let rIdx = 0; rIdx < 4; rIdx++) {
+                const rx = rs * (2.3 + rIdx * 0.72);
+                const ry = rx * 0.23;
+
+                // Approaching bright left wing (g^4 beaming)
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy + 2, rx, ry, -0.07, Math.PI * 0.52, Math.PI * 1.48);
+                pCtx.strokeStyle = rIdx === 0 ? '#fef08a' : `rgba(251, 191, 36, ${(0.82 - rIdx * 0.18).toFixed(2)})`;
+                pCtx.lineWidth = rIdx === 0 ? 2.1 : 1.3;
+                pCtx.stroke();
+
+                // Receding redshifted right wing
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy + 2, rx, ry, -0.07, -Math.PI * 0.48, Math.PI * 0.48);
+                pCtx.strokeStyle = `rgba(217, 119, 6, ${(0.42 - rIdx * 0.08).toFixed(2)})`;
+                pCtx.lineWidth = 1.15;
+                pCtx.stroke();
+            }
+
+            // Orbiting plasma tracers (animate smoothly when hovered)
+            for (let p = 0; p < 7; p++) {
+                const ang = (p * Math.PI * 2) / 7 - t * (2.6 - (p % 3) * 0.35);
+                const rx = rs * (2.45 + (p % 3) * 0.68);
+                const ry = rx * 0.23;
+                const px = cx + Math.cos(ang) * rx;
+                const py = cy + 2 + Math.sin(ang) * ry - (px - cx) * 0.07;
+                const doppler = 0.55 - 0.45 * Math.cos(ang); // Peaks on left side (ang ~ pi)
+                pCtx.beginPath();
+                pCtx.arc(px, py, 1.3 + doppler * (active ? 1.5 : 0.9), 0, Math.PI * 2);
+                pCtx.fillStyle = doppler > 0.6 ? '#fef9c3' : 'rgba(251, 191, 36, 0.55)';
+                pCtx.fill();
+            }
+
+            // Asymmetric D-shaped Kerr prograde shadow & photon ring
+            pCtx.beginPath();
+            pCtx.ellipse(cx + 2.5, cy, rs * 1.06, rs * 0.98, 0, 0, Math.PI * 2);
+            pCtx.fillStyle = '#020617';
+            pCtx.fill();
+            pCtx.strokeStyle = '#fde047';
+            pCtx.lineWidth = 1.5;
+            pCtx.stroke();
+        },
+
+        // 2. Equation Explainer Suite: AST token tree, Bézier lineage edges & dimensional scan
+        explainer(pCtx, w, h, t, active) {
+            const rootX = w * 0.16;
+            const rootY = h * 0.5;
+            const col1X = w * 0.48;
+            const col2X = w * 0.82;
+            const nodes = [
+                { x: col1X, y: h * 0.25, label: 'G_μν', dim: '[L⁻²]' },
+                { x: col1X, y: h * 0.75, label: '8πG/c⁴', dim: '[M⁻¹L⁻¹T²]' },
+                { x: col2X, y: h * 0.25, label: 'R_μν − ½Rg_μν', dim: 'Curvature' },
+                { x: col2X, y: h * 0.75, label: 'T_μν', dim: 'Stress-Energy' },
+            ];
+            const edges = [
+                [rootX, rootY, nodes[0].x, nodes[0].y, 0],
+                [rootX, rootY, nodes[1].x, nodes[1].y, 1],
+                [nodes[0].x, nodes[0].y, nodes[2].x, nodes[2].y, 2],
+                [nodes[1].x, nodes[1].y, nodes[3].x, nodes[3].y, 3],
+            ];
+
+            const activeIdx = active ? Math.floor((t * 1.8) % 4) : 0;
+
+            edges.forEach(([x1, y1, x2, y2, idx]) => {
+                const mx = (x1 + x2) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(x1, y1);
+                pCtx.bezierCurveTo(mx, y1, mx, y2, x2, y2);
+                const lit = idx === activeIdx;
+                pCtx.strokeStyle = lit ? 'rgba(56, 189, 248, 0.9)' : 'rgba(56, 189, 248, 0.28)';
+                pCtx.lineWidth = lit ? 1.8 : 1.15;
+                pCtx.stroke();
+
+                if (active && lit) {
+                    const u = (t * 1.8) % 1;
+                    const inv = 1 - u;
+                    const px = inv * inv * inv * x1 + 3 * inv * inv * u * mx + 3 * inv * u * u * mx + u * u * u * x2;
+                    const py = inv * inv * inv * y1 + 3 * inv * inv * u * y1 + 3 * inv * u * u * y2 + u * u * u * y2;
+                    pCtx.beginPath();
+                    pCtx.arc(px, py, 2.6, 0, Math.PI * 2);
+                    pCtx.fillStyle = '#e0f2fe';
+                    pCtx.fill();
+                }
+            });
+
+            // Root axiom node
+            pCtx.beginPath();
+            pCtx.arc(rootX, rootY, 5, 0, Math.PI * 2);
+            pCtx.fillStyle = '#38bdf8';
+            pCtx.fill();
+
+            pCtx.font = '600 9.5px "Space Grotesk", monospace';
+            pCtx.textBaseline = 'middle';
+            nodes.forEach((n, idx) => {
+                const lit = idx === activeIdx;
+                pCtx.beginPath();
+                pCtx.arc(n.x, n.y, 3.6, 0, Math.PI * 2);
+                pCtx.fillStyle = lit ? '#bae6fd' : '#0284c7';
+                pCtx.fill();
+
+                pCtx.fillStyle = lit ? '#f8fafc' : 'rgba(203, 213, 225, 0.78)';
+                pCtx.fillText(n.label, n.x + 8, n.y - 5);
+                pCtx.fillStyle = lit ? '#38bdf8' : 'rgba(100, 116, 139, 0.85)';
+                pCtx.fillText(n.dim, n.x + 8, n.y + 7);
+            });
+        },
+
+        // 3. Analytical Mechanics Legendre: Convex L(q_dot) tangent slope -> Hamiltonian H(q,p)
+        legendre(pCtx, w, h, t, active) {
+            const leftCx = w * 0.27;
+            const baseY = h * 0.78;
+            const spanW = w * 0.17;
+            const curveH = h * 0.56;
+
+            // Left axes & convex L(q_dot) parabola
+            pCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+            pCtx.lineWidth = 1;
+            pCtx.beginPath();
+            pCtx.moveTo(leftCx - spanW - 6, baseY);
+            pCtx.lineTo(leftCx + spanW + 6, baseY);
+            pCtx.stroke();
+
+            pCtx.beginPath();
+            for (let s = -24; s <= 24; s++) {
+                const u = s / 24;
+                const x = leftCx + u * spanW;
+                const y = baseY - u * u * curveH;
+                if (s === -24) pCtx.moveTo(x, y);
+                else pCtx.lineTo(x, y);
+            }
+            pCtx.strokeStyle = '#a78bfa';
+            pCtx.lineWidth = 1.9;
+            pCtx.stroke();
+
+            // Rolling tangent slope p = dL / dq_dot
+            const phase = active ? t * 1.9 : 0.75;
+            const u0 = 0.68 * Math.cos(phase);
+            const tx = leftCx + u0 * spanW;
+            const ty = baseY - u0 * u0 * curveH;
+            const slope = (-2 * u0 * curveH) / spanW;
+
+            pCtx.beginPath();
+            pCtx.moveTo(tx - 26, ty - slope * 26);
+            pCtx.lineTo(tx + 26, ty + slope * 26);
+            pCtx.strokeStyle = '#ddd6fe';
+            pCtx.lineWidth = 1.35;
+            pCtx.stroke();
+
+            pCtx.beginPath();
+            pCtx.arc(tx, ty, 3.4, 0, Math.PI * 2);
+            pCtx.fillStyle = '#f5f3ff';
+            pCtx.fill();
+
+            // Duality mapping bridge arrow
+            const rightCx = w * 0.74;
+            const rightCy = h * 0.5;
+            pCtx.strokeStyle = 'rgba(167, 139, 250, 0.32)';
+            pCtx.setLineDash([3, 3]);
+            pCtx.beginPath();
+            pCtx.moveTo(w * 0.47, h * 0.5);
+            pCtx.lineTo(w * 0.56, h * 0.5);
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+
+            // Right Hamiltonian phase-space ellipses H(q, p) = E
+            [0.48, 0.78, 1.06].forEach((s, idx) => {
+                pCtx.beginPath();
+                pCtx.ellipse(rightCx, rightCy, w * 0.14 * s, h * 0.31 * s, 0, 0, Math.PI * 2);
+                pCtx.strokeStyle = idx === 1 ? 'rgba(167, 139, 250, 0.85)' : 'rgba(167, 139, 250, 0.28)';
+                pCtx.lineWidth = idx === 1 ? 1.7 : 1.05;
+                pCtx.stroke();
+            });
+
+            const qx = rightCx + Math.sin(phase) * (w * 0.14 * 0.78);
+            const py = rightCy - Math.cos(phase) * (h * 0.31 * 0.78);
+            pCtx.beginPath();
+            pCtx.arc(qx, py, 3.5, 0, Math.PI * 2);
+            pCtx.fillStyle = '#ede9fe';
+            pCtx.fill();
+        },
+
+        // 4. Chaotic Driven Pendulum: Homoclinic separatrix & stroboscopic Poincaré section
+        pendulum(pCtx, w, h, t, active) {
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const amp = h * 0.34;
+
+            // Upper & lower homoclinic separatrix curves p = ±2 cos(θ/2)
+            [-1, 1].forEach((sgn) => {
+                pCtx.beginPath();
+                for (let px = 12; px <= w - 12; px += 4) {
+                    const theta = ((px - cx) / (w * 0.34)) * Math.PI;
+                    const y = cy + sgn * Math.cos(theta * 0.5) * amp;
+                    if (px === 12) pCtx.moveTo(px, y);
+                    else pCtx.lineTo(px, y);
+                }
+                pCtx.strokeStyle = 'rgba(244, 114, 182, 0.32)';
+                pCtx.lineWidth = 1.2;
+                pCtx.stroke();
+            });
+
+            // Closed inner libration contours
+            [0.38, 0.68].forEach((r) => {
+                pCtx.beginPath();
+                pCtx.ellipse(cx, cy, w * 0.28 * r, amp * r, 0, 0, Math.PI * 2);
+                pCtx.strokeStyle = 'rgba(244, 114, 182, 0.22)';
+                pCtx.lineWidth = 1;
+                pCtx.stroke();
+            });
+
+            // Stroboscopic Poincaré strange-attractor points
+            for (let i = 0; i < 26; i++) {
+                const s = i / 26;
+                const ang = s * Math.PI * 3.6 + (active ? t * 0.45 : 0);
+                const rad = 0.55 + 0.36 * Math.sin(i * 1.9);
+                const px = cx + Math.cos(ang) * (w * 0.31 * rad);
+                const py = cy + Math.sin(ang * 1.5) * (amp * 0.85 * rad);
+                pCtx.beginPath();
+                pCtx.arc(px, py, 1.55, 0, Math.PI * 2);
+                pCtx.fillStyle = i % 3 === 0 ? '#fbcfe8' : 'rgba(244, 114, 182, 0.72)';
+                pCtx.fill();
+            }
+
+            // Live RK4 phase trajectory ribbon
+            const phase = active ? t * 2.6 : 1.1;
+            pCtx.beginPath();
+            for (let k = 0; k <= 28; k++) {
+                const tau = phase - k * 0.065;
+                const px = cx + Math.sin(tau) * (w * 0.24) + Math.sin(tau * 0.61) * (w * 0.08);
+                const py = cy + Math.cos(tau) * (amp * 0.74) + Math.cos(tau * 1.7) * (amp * 0.18);
+                if (k === 0) pCtx.moveTo(px, py);
+                else pCtx.lineTo(px, py);
+            }
+            pCtx.strokeStyle = '#f472b6';
+            pCtx.lineWidth = 1.85;
+            pCtx.stroke();
+
+            const hx = cx + Math.sin(phase) * (w * 0.24) + Math.sin(phase * 0.61) * (w * 0.08);
+            const hy = cy + Math.cos(phase) * (amp * 0.74) + Math.cos(phase * 1.7) * (amp * 0.18);
+            pCtx.beginPath();
+            pCtx.arc(hx, hy, 3.3, 0, Math.PI * 2);
+            pCtx.fillStyle = '#fdf2f8';
+            pCtx.fill();
+        },
+
+        // 5. Physics Universe Graph: 4-tier Directed Acyclic Derivation Lattice & shortest-path solver
+        universe_graph(pCtx, w, h, t, active) {
+            const tiers = [
+                [{ x: w * 0.12, y: h * 0.34 }, { x: w * 0.12, y: h * 0.68 }],
+                [{ x: w * 0.37, y: h * 0.22 }, { x: w * 0.37, y: h * 0.52 }, { x: w * 0.37, y: h * 0.8 }],
+                [{ x: w * 0.63, y: h * 0.28 }, { x: w * 0.63, y: h * 0.66 }],
+                [{ x: w * 0.88, y: h * 0.36 }, { x: w * 0.88, y: h * 0.7 }],
+            ];
+
+            const dagEdges = [
+                [tiers[0][0], tiers[1][0]],
+                [tiers[0][0], tiers[1][1]],
+                [tiers[0][1], tiers[1][1]],
+                [tiers[0][1], tiers[1][2]],
+                [tiers[1][0], tiers[2][0]],
+                [tiers[1][1], tiers[2][0]],
+                [tiers[1][1], tiers[2][1]],
+                [tiers[1][2], tiers[2][1]],
+                [tiers[2][0], tiers[3][0]],
+                [tiers[2][0], tiers[3][1]],
+                [tiers[2][1], tiers[3][1]],
+            ];
+
+            // Background DAG edges
+            dagEdges.forEach(([a, b]) => {
+                const mx = (a.x + b.x) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(a.x, a.y);
+                pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                pCtx.strokeStyle = 'rgba(52, 211, 153, 0.18)';
+                pCtx.lineWidth = 1.05;
+                pCtx.stroke();
+            });
+
+            // Highlighted shortest-path derivation chain (alternates smoothly when hovered)
+            const altRoute = active && Math.floor((t * 0.55) % 2) === 1;
+            const pathNodes = altRoute
+                ? [tiers[0][1], tiers[1][1], tiers[2][1], tiers[3][1]]
+                : [tiers[0][0], tiers[1][1], tiers[2][0], tiers[3][0]];
+
+            for (let i = 0; i < pathNodes.length - 1; i++) {
+                const a = pathNodes[i];
+                const b = pathNodes[i + 1];
+                const mx = (a.x + b.x) * 0.5;
+                pCtx.beginPath();
+                pCtx.moveTo(a.x, a.y);
+                pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                pCtx.strokeStyle = '#34d399';
+                pCtx.lineWidth = 2.0;
+                pCtx.stroke();
+            }
+
+            // Travelling proof pulse along the 3 shortest-path hops when hovered
+            if (active) {
+                const prog = ((t * 1.35) % 3);
+                const seg = Math.min(2, Math.floor(prog));
+                const u = prog - seg;
+                const a = pathNodes[seg];
+                const b = pathNodes[seg + 1];
+                const mx = (a.x + b.x) * 0.5;
+                const inv = 1 - u;
+                const px = inv * inv * inv * a.x + 3 * inv * inv * u * mx + 3 * inv * u * u * mx + u * u * u * b.x;
+                const py = inv * inv * inv * a.y + 3 * inv * inv * u * a.y + 3 * inv * u * u * b.y + u * u * u * b.y;
+                pCtx.beginPath();
+                pCtx.arc(px, py, 3.1, 0, Math.PI * 2);
+                pCtx.fillStyle = '#ecfdf5';
+                pCtx.fill();
+            }
+
+            // Render DAG nodes
+            tiers.forEach((col) => {
+                col.forEach((n) => {
+                    const onPath = pathNodes.includes(n);
+                    pCtx.beginPath();
+                    pCtx.arc(n.x, n.y, onPath ? 4.2 : 2.8, 0, Math.PI * 2);
+                    pCtx.fillStyle = onPath ? '#6ee7b7' : 'rgba(52, 211, 153, 0.38)';
+                    pCtx.fill();
+                });
+            });
+        },
+
+        // 6. Quantum Tunneling & Schrödinger Well: Barrier V₀ > E, evanescent decay & transmission
+        quantum_tunneling(pCtx, w, h, t, active) {
+            const baseY = h * 0.62;
+            const bLeft = w * 0.46;
+            const bRight = w * 0.57;
+            const bTop = h * 0.16;
+
+            // Baseline axis & dashed particle energy level E < V₀
+            pCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            pCtx.lineWidth = 1;
+            pCtx.beginPath();
+            pCtx.moveTo(12, baseY);
+            pCtx.lineTo(w - 12, baseY);
+            pCtx.stroke();
+
+            pCtx.setLineDash([3, 3]);
+            pCtx.strokeStyle = 'rgba(100, 255, 218, 0.24)';
+            pCtx.beginPath();
+            pCtx.moveTo(14, h * 0.34);
+            pCtx.lineTo(w - 14, h * 0.34);
+            pCtx.stroke();
+            pCtx.setLineDash([]);
+
+            // Classical forbidden potential barrier V₀
+            pCtx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+            pCtx.fillRect(bLeft, bTop, bRight - bLeft, baseY - bTop);
+            pCtx.strokeStyle = 'rgba(125, 211, 252, 0.52)';
+            pCtx.lineWidth = 1.25;
+            pCtx.beginPath();
+            pCtx.moveTo(bLeft, baseY);
+            pCtx.lineTo(bLeft, bTop);
+            pCtx.lineTo(bRight, bTop);
+            pCtx.lineTo(bRight, baseY);
+            pCtx.stroke();
+
+            const phase = active ? t * 6.2 : 1.1;
+            const kappa = 1.45 / Math.max(12, bRight - bLeft);
+            const transAmp = Math.exp(-kappa * (bRight - bLeft));
+
+            // Probability envelope |ψ(x)|² across incident, evanescent & transmitted zones
+            pCtx.beginPath();
+            for (let px = 14; px <= w - 14; px += 2) {
+                let amp;
+                if (px < bLeft) {
+                    const dist = (bLeft - px) / (bLeft - 14);
+                    const packet = Math.exp(-Math.pow((dist - 0.42) / 0.36, 2));
+                    const standing = 0.78 + 0.22 * Math.cos((bLeft - px) * 0.22);
+                    amp = 32 * packet * standing;
+                } else if (px <= bRight) {
+                    const entryAmp = 32 * Math.exp(-Math.pow(0.42 / 0.36, 2));
+                    amp = entryAmp * Math.exp(-kappa * (px - bLeft));
+                } else {
+                    const entryAmp = 32 * Math.exp(-Math.pow(0.42 / 0.36, 2));
+                    amp = entryAmp * transAmp;
+                }
+                const y = baseY - amp;
+                if (px === 14) pCtx.moveTo(px, y);
+                else pCtx.lineTo(px, y);
+            }
+            pCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            pCtx.lineWidth = 1.2;
+            pCtx.stroke();
+
+            // Real oscillatory wavefunction Re[ψ(x,t)]
+            pCtx.beginPath();
+            for (let px = 14; px <= w - 14; px += 2) {
+                let val;
+                if (px < bLeft) {
+                    const dist = (bLeft - px) / (bLeft - 14);
+                    const packet = Math.exp(-Math.pow((dist - 0.42) / 0.36, 2));
+                    const inc = Math.cos(px * 0.28 - phase);
+                    const refl = 0.35 * Math.cos(-px * 0.28 - phase + 0.6);
+                    val = 24 * packet * (inc + refl);
+                } else if (px <= bRight) {
+                    const bVal =
+                        24 *
+                        Math.exp(-Math.pow(0.42 / 0.36, 2)) *
+                        (Math.cos(bLeft * 0.28 - phase) + 0.35 * Math.cos(-bLeft * 0.28 - phase + 0.6));
+                    val = bVal * Math.exp(-kappa * (px - bLeft));
+                } else {
+                    const transBase = 24 * Math.exp(-Math.pow(0.42 / 0.36, 2)) * transAmp * 1.18;
+                    val = transBase * Math.cos( bLeft * 0.28 + (px - bRight) * 0.28 - phase);
+                }
+                const y = baseY - val;
+                if (px === 14) pCtx.moveTo(px, y);
+                else pCtx.lineTo(px, y);
+            }
+            pCtx.strokeStyle = '#64ffda';
+            pCtx.lineWidth = 1.75;
+            pCtx.stroke();
+        },
+    };
+
+    const labPlateStates = labCanvases.map((cEl) => {
+        const key = cEl.getAttribute('data-lab-plate') || '';
+        const renderer = PLATE_RENDERERS[key];
+        const parentItem = cEl.closest('.ha-lab-item');
+        const pCtx = cEl.getContext('2d');
+        const state = {
+            cEl,
+            pCtx,
+            renderer,
+            w: 380,
+            h: 92,
+            active: false,
+            raf: null,
+            tOffset: 0,
+            lastStart: 0,
+        };
+
+        function sizePlate() {
+            const rect = cEl.parentElement.getBoundingClientRect();
+            if (rect.width < 10 || rect.height < 10) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            state.w = rect.width;
+            state.h = rect.height;
+            cEl.width = Math.round(state.w * dpr);
+            cEl.height = Math.round(state.h * dpr);
+            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawPlate(state.tOffset);
+        }
+
+        function drawPlate(tSec) {
+            if (!renderer) return;
+            pCtx.clearRect(0, 0, state.w, state.h);
+            renderer(pCtx, state.w, state.h, tSec, state.active);
+        }
+
+        function stepPlate(now) {
+            if (!state.active || document.hidden) {
+                state.raf = null;
+                return;
+            }
+            const elapsed = (now - state.lastStart) * 0.001;
+            drawPlate(state.tOffset + elapsed);
+            state.raf = requestAnimationFrame(stepPlate);
+        }
+
+        function ignite() {
+            if (state.active) return;
+            state.active = true;
+            state.lastStart = performance.now();
+            if (!state.raf) {
+                state.raf = requestAnimationFrame(stepPlate);
+            }
+        }
+
+        function extinguish() {
+            if (!state.active) return;
+            state.tOffset += (performance.now() - state.lastStart) * 0.001;
+            state.active = false;
+            if (state.raf) {
+                cancelAnimationFrame(state.raf);
+                state.raf = null;
+            }
+            drawPlate(state.tOffset);
+        }
+
+        if (parentItem) {
+            parentItem.addEventListener('mouseenter', ignite);
+            parentItem.addEventListener('mouseleave', extinguish);
+            parentItem.addEventListener('focusin', ignite);
+            parentItem.addEventListener('focusout', extinguish);
+        }
+
+        state.sizePlate = sizePlate;
+        sizePlate();
+        return state;
+    });
+
+    window.addEventListener('resize', () => {
+        labPlateStates.forEach((st) => st.sizePlate());
+    });
+
     syncTelemetryUI(currentExp);
     renderFrame(performance.now());
     startLoop();

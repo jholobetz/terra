@@ -602,64 +602,115 @@
     margin: 0 !important;
 }
 
-/* 4. THE LIVING LAB: COMPUTATIONAL SOLVERS & WORKBENCHES */
-.ha-lab-row {
-    border-bottom: none;
-    padding-bottom: 12px;
+/* 4. THE LIVING LAB: 100%-WIDE GALLERY WITH HOVER-TO-IGNITE MICRO-CANVASES */
+.ha-living-lab {
+    padding: 24px 0 8px;
+}
+
+.ha-lab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    padding: 0 4px 8px;
+}
+
+.ha-lab-title-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ha-lab-heading {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.16rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0;
+    color: #ffffff;
 }
 
 .ha-lab-all-links {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 6px;
+    gap: 18px;
+}
+
+.ha-lab-intro {
+    margin: 0 0 18px;
+    padding: 0 4px;
+    font-size: 0.84rem;
+    line-height: 1.52;
+    color: #94a3b8;
 }
 
 .ha-lab-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 36px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 30px;
 }
 
 .ha-lab-item {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 15px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    gap: 6px;
     text-decoration: none;
     color: inherit;
-    transition: color 0.15s ease;
+    min-width: 0;
 }
 
-.ha-lab-item:nth-child(1),
-.ha-lab-item:nth-child(2) {
-    border-top: none;
+.ha-lab-plate {
+    position: relative;
+    width: 100%;
+    height: 92px;
+    margin-bottom: 4px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: radial-gradient(95% 115% at 50% 50%, rgba(15, 23, 42, 0.58) 0%, rgba(2, 6, 23, 0.94) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ha-lab-item:hover .ha-lab-plate,
+.ha-lab-item:focus-visible .ha-lab-plate {
+    border-color: var(--lab-accent, #64ffda);
+    box-shadow: 0 6px 22px -12px var(--lab-accent, #64ffda);
+    transform: translateY(-1px);
+}
+
+.ha-lab-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .ha-lab-kicker {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.64rem;
+    font-size: 0.63rem;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #64ffda;
+    color: var(--lab-accent, #64ffda);
     text-transform: uppercase;
 }
 
 .ha-lab-name {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: 700;
     color: #f8fafc;
     transition: color 0.15s ease;
 }
 
-.ha-lab-item:hover .ha-lab-name {
-    color: #64ffda;
+.ha-lab-item:hover .ha-lab-name,
+.ha-lab-item:focus-visible .ha-lab-name {
+    color: var(--lab-accent, #64ffda);
 }
 
 .ha-lab-desc {
-    font-size: 0.82rem;
+    font-size: 0.81rem;
     line-height: 1.5;
     color: #94a3b8;
 }
@@ -690,13 +741,8 @@
         justify-content: flex-start;
     }
 
-    .ha-stratum-row {
-        grid-template-columns: 1fr;
-        gap: 18px;
-    }
-
-    .ha-stratum-margin {
-        position: static;
+    .ha-lab-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -749,9 +795,6 @@
 
     .ha-lab-grid {
         grid-template-columns: 1fr;
-    }
-
-    .ha-lab-item:nth-child(2) {
-        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        gap: 20px;
     }
 }

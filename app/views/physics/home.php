@@ -339,59 +339,78 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
         <?php endforeach; ?>
     </section>
 
-    <!-- 4. THE LIVING LAB: SIMULATIONS & SYMBOLIC CAS WORKBENCHES -->
+    <!-- 4. THE LIVING LAB: 100%-WIDE GALLERY WITH HOVER-TO-IGNITE MICRO-CANVASES -->
     <section class="ha-living-lab" aria-label="Interactive Simulations and Symbolic Workbenches">
-        <div class="ha-stratum-row ha-lab-row">
-            <div class="ha-stratum-margin">
-                <div class="ha-stratum-num-row">
-                    <span class="ha-stratum-num">04</span>
-                    <span class="ha-stratum-tier">Computational Lab</span>
-                </div>
-                <h2 class="ha-stratum-title">Real-Time Solvers &amp; CAS Workbenches</h2>
-                <p class="ha-stratum-narrative">Perturb parameters at 60 frames per second across GPU raytracers, RK4 phase-space integrators, and SymPy symbolic provers.</p>
-                <div class="ha-lab-all-links">
-                    <a href="/physics/simulations" class="ha-text-link">All Simulations &rarr;</a>
-                    <a href="/physics/lab-tools" class="ha-text-link">Lab Cockpit &rarr;</a>
-                </div>
+        <div class="ha-lab-header">
+            <div class="ha-lab-title-wrap">
+                <span class="ha-stratum-num">04</span>
+                <h2 class="ha-lab-heading">Real-Time Solvers &amp; CAS Workbenches</h2>
+                <span class="ha-stratum-tier">Computational Lab</span>
             </div>
-
-            <div class="ha-lab-grid">
-                <a href="/physics/simulations/relativistic-black-hole" class="ha-lab-item">
-                    <span class="ha-lab-kicker">WEBGL2 GPU RAYTRACER</span>
-                    <strong class="ha-lab-name">Relativistic Kerr Black Hole &rarr;</strong>
-                    <span class="ha-lab-desc">Null-geodesic raymarching in Boyer–Lindquist coordinates (a &le; 0.998), Doppler beaming (g⁴), and Einstein-ring lensing.</span>
-                </a>
-
-                <a href="/physics/equation-explainer" class="ha-lab-item">
-                    <span class="ha-lab-kicker">AST &amp; LINEAGE DISSECTOR</span>
-                    <strong class="ha-lab-name">Equation Explainer Suite &rarr;</strong>
-                    <span class="ha-lab-desc">Deconstruct any of <?= $formattedFormulas ?> canonical equations into dimensional signatures, parent axioms, and multi-step proofs.</span>
-                </a>
-
-                <a href="/physics/legendre-transformer" class="ha-lab-item">
-                    <span class="ha-lab-kicker">SYMPY CAS WORKBENCH</span>
-                    <strong class="ha-lab-name">Analytical Mechanics Legendre &rarr;</strong>
-                    <span class="ha-lab-desc">Symbolic velocity inversion q̇ᵢ(q, p), Hessian regularity Wᵢⱼ, constraint detection, and live L &harr; H duality across 10 presets.</span>
-                </a>
-
-                <a href="/physics/simulations/pendulum" class="ha-lab-item">
-                    <span class="ha-lab-kicker">RK4 PHASE PORTRAIT</span>
-                    <strong class="ha-lab-name">Chaotic Driven Pendulum &rarr;</strong>
-                    <span class="ha-lab-desc">Fourth-order Runge–Kutta solver with live stroboscopic Poincaré sections and period-doubling bifurcation cascades.</span>
-                </a>
-
-                <a href="/physics/correspondence-workspace" class="ha-lab-item">
-                    <span class="ha-lab-kicker">ASYMPTOTIC BOUNDARIES</span>
-                    <strong class="ha-lab-name">Correspondence Workspace &rarr;</strong>
-                    <span class="ha-lab-desc">Verify how relativistic and quantum laws continuously reduce to classical mechanics under v/c &rarr; 0 and ħ &rarr; 0 limits.</span>
-                </a>
-
-                <a href="/physics/noethers-vault" class="ha-lab-item">
-                    <span class="ha-lab-kicker">CONTINUOUS INVARIANCE</span>
-                    <strong class="ha-lab-name">Noether's Symmetry Vault &rarr;</strong>
-                    <span class="ha-lab-desc">Trace conservation of energy, momentum, angular momentum, and U(1) gauge charge directly to continuous action symmetries.</span>
-                </a>
+            <div class="ha-lab-all-links">
+                <a href="/physics/simulations" class="ha-text-link">All Simulations &rarr;</a>
+                <a href="/physics/lab-tools" class="ha-text-link">Lab Cockpit &rarr;</a>
             </div>
+        </div>
+
+        <p class="ha-lab-intro">
+            Perturb parameters at 60 frames per second across GPU raytracers, RK4 phase-space integrators, and SymPy symbolic provers.
+        </p>
+
+        <div class="ha-lab-grid">
+            <a href="/physics/simulations/relativistic-black-hole" class="ha-lab-item" style="--lab-accent: #fbbf24;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="kerr" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">WEBGL2 GPU RAYTRACER</span>
+                <strong class="ha-lab-name">Relativistic Kerr Black Hole &rarr;</strong>
+                <span class="ha-lab-desc">Null-geodesic raymarching in Boyer–Lindquist coordinates (a &le; 0.998), Doppler beaming (g⁴), and Einstein-ring lensing.</span>
+            </a>
+
+            <a href="/physics/equation-explainer" class="ha-lab-item" style="--lab-accent: #38bdf8;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="explainer" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">AST &amp; LINEAGE DISSECTOR</span>
+                <strong class="ha-lab-name">Equation Explainer Suite &rarr;</strong>
+                <span class="ha-lab-desc">Deconstruct any of <?= $formattedFormulas ?> canonical equations into dimensional signatures, parent axioms, and multi-step proofs.</span>
+            </a>
+
+            <a href="/physics/legendre-transformer" class="ha-lab-item" style="--lab-accent: #a78bfa;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="legendre" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">SYMPY CAS WORKBENCH</span>
+                <strong class="ha-lab-name">Analytical Mechanics Legendre &rarr;</strong>
+                <span class="ha-lab-desc">Symbolic velocity inversion q̇ᵢ(q, p), Hessian regularity Wᵢⱼ, constraint detection, and live L &harr; H duality across 10 presets.</span>
+            </a>
+
+            <a href="/physics/simulations/pendulum" class="ha-lab-item" style="--lab-accent: #f472b6;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="pendulum" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">RK4 PHASE PORTRAIT</span>
+                <strong class="ha-lab-name">Chaotic Driven Pendulum &rarr;</strong>
+                <span class="ha-lab-desc">Fourth-order Runge–Kutta solver with live stroboscopic Poincaré sections and period-doubling bifurcation cascades.</span>
+            </a>
+
+            <a href="/physics/universe-graph" class="ha-lab-item" style="--lab-accent: #34d399;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="universe_graph" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">DERIVATION LINEAGE DAG</span>
+                <strong class="ha-lab-name">Physics Universe Graph &rarr;</strong>
+                <span class="ha-lab-desc">Traverse the loop-free <?= $formattedFormulas ?>-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.</span>
+            </a>
+
+            <a href="/physics/simulations/wavefunction-tunneling" class="ha-lab-item" style="--lab-accent: #64ffda;">
+                <div class="ha-lab-plate" aria-hidden="true">
+                    <canvas class="ha-lab-canvas" data-lab-plate="quantum_tunneling" width="380" height="92"></canvas>
+                </div>
+                <span class="ha-lab-kicker">SYMPLECTIC FDTD PDE</span>
+                <strong class="ha-lab-name">Quantum Tunneling &amp; Well &rarr;</strong>
+                <span class="ha-lab-desc">Time-dependent Schrödinger wavepacket scattering across a potential barrier V₀ &gt; E with evanescent decay and transmission.</span>
+            </a>
         </div>
     </section>
 

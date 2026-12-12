@@ -15,6 +15,7 @@ $theme = $meta['theme'] ?? 'default';
 $playableConfigs = [
     'relativity' => [
         'axiom_title' => 'Lorentz Boost & Invariant Light Cone',
+        'formula_id' => 'lorentz-factor-exact',
         'latex' => 'ds^2 = -c^2 dt^2 + dx^2, \\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}',
         'param_label' => 'Relative Velocity',
         'param_symbol' => 'v / c',
@@ -26,6 +27,7 @@ $playableConfigs = [
     ],
     'fluids-nonlinear' => [
         'axiom_title' => 'Navier–Stokes Wake & Vortex Bifurcation',
+        'formula_id' => 'navier-stokes-momentum-viscous-form-7b93eee6',
         'latex' => '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}, \\quad \\mathrm{Re} = \\frac{\\rho U D}{\\mu}',
         'param_label' => 'Reynolds Number',
         'param_symbol' => 'Re',
@@ -37,6 +39,7 @@ $playableConfigs = [
     ],
     'quantum-physics' => [
         'axiom_title' => 'Schrödinger Barrier Scattering & Tunneling',
+        'formula_id' => 'time-independent-schrodinger-equation',
         'latex' => '-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\psi = E\\psi',
         'param_label' => 'Barrier Height Ratio',
         'param_symbol' => 'V₀ / E',
@@ -48,6 +51,7 @@ $playableConfigs = [
     ],
     'classical-mechanics' => [
         'axiom_title' => 'Nonlinear Pendulum Phase Portrait & Separatrix',
+        'formula_id' => 'nonlinear-pendulum-hamiltonian',
         'latex' => 'H(\\theta, p) = \\frac{p^2}{2m\\ell^2} - mg\\ell\\cos\\theta',
         'param_label' => 'Normalized Energy',
         'param_symbol' => 'E / mgℓ',
@@ -59,6 +63,7 @@ $playableConfigs = [
     ],
     'electromagnetism' => [
         'axiom_title' => 'Gauss & Coulomb Superposition Field',
+        'formula_id' => 'gausss-law',
         'latex' => '\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\quad \\mathbf{E}(\\mathbf{r}) = \\sum_i \\frac{q_i}{4\\pi\\varepsilon_0 r_i^2}\\hat{\\mathbf{r}}_i',
         'param_label' => 'Companion Charge Ratio',
         'param_symbol' => 'q₂ / q₁',
@@ -70,6 +75,7 @@ $playableConfigs = [
     ],
     'thermodynamics-statistical-mechanics' => [
         'axiom_title' => 'Maxwell–Boltzmann Ensemble & Thermal Entropy',
+        'formula_id' => 'maxwell-boltzmann-speed-distribution',
         'latex' => 'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2 / 2k_B T}',
         'param_label' => 'Ensemble Temperature',
         'param_symbol' => 'T (K)',
@@ -81,6 +87,7 @@ $playableConfigs = [
     ],
     'astrophysics' => [
         'axiom_title' => 'Friedmann Cosmic Scale-Factor Evolution',
+        'formula_id' => 'expansion-clock-26a3aced',
         'latex' => 'H^2 = \\left(\\frac{\\dot{a}}{a}\\right)^2 = H_0^2\\left(\\Omega_m a^{-3} + \\Omega_\\Lambda\\right)',
         'param_label' => 'Dark Energy Fraction',
         'param_symbol' => 'Ω_Λ',
@@ -92,6 +99,7 @@ $playableConfigs = [
     ],
     'condensed-matter' => [
         'axiom_title' => 'Bloch Dispersion & Brillouin Band Gap',
+        'formula_id' => 'two-band-peierls-bloch-dispersion',
         'latex' => 'E_{\\pm}(k) = \\pm\\sqrt{4t^2\\cos^2(ka/2) + \\Delta^2}',
         'param_label' => 'Lattice Periodic Potential',
         'param_symbol' => 'Δ / t',
@@ -103,6 +111,7 @@ $playableConfigs = [
     ],
     'standard-model' => [
         'axiom_title' => 'Spontaneous Electroweak Higgs Symmetry Breaking',
+        'formula_id' => 'quartic-scalar-symmetry-breaking-potential',
         'latex' => 'V(\\phi) = \\frac{1}{2}\\mu^2\\phi^2 + \\frac{1}{4}\\lambda\\phi^4',
         'param_label' => 'Quadratic Mass Parameter',
         'param_symbol' => 'μ²',
@@ -114,6 +123,7 @@ $playableConfigs = [
     ],
     'theoretical-physics' => [
         'axiom_title' => 'Feynman Path Integral & Stationary Action Limit',
+        'formula_id' => 'path-integral-propagator',
         'latex' => 'K(b,a) = \\int \\mathcal{D}[x(t)]\\,\\exp\\!\\left(\\frac{i}{\\hbar}S[x(t)]\\right)',
         'param_label' => 'Quantum Action Scale',
         'param_symbol' => 'ℏ / S₀',
@@ -125,6 +135,7 @@ $playableConfigs = [
     ],
     'mathematical-methods' => [
         'axiom_title' => 'Orthogonal Fourier Series & Gibbs Convergence',
+        'formula_id' => 'square-wave-fourier-partial-sum',
         'latex' => 'f_N(x) = \\frac{4}{\\pi}\\sum_{n=1}^{N}\\frac{\\sin((2n-1)x)}{2n-1}',
         'param_label' => 'Harmonic Partial Sum',
         'param_symbol' => 'N modes',
@@ -136,6 +147,7 @@ $playableConfigs = [
     ],
     'philosophy-of-physics' => [
         'axiom_title' => 'Bell–CHSH Nonlocality & Local-Realism Bound',
+        'formula_id' => 'ontology-identity-1-8fc2010b',
         'latex' => '|S(\\theta)| = |3\\cos(2\\theta) - \\cos(6\\theta)| \\le 2\\sqrt{2}',
         'param_label' => 'Analyzer Angle Separation',
         'param_symbol' => 'θ (°)',
@@ -148,10 +160,10 @@ $playableConfigs = [
 ];
 
 $playCfg = $playableConfigs[$slug] ?? $playableConfigs['classical-mechanics'];
-$flagshipExplainUrl = '/physics/equation-explainer?latex=' . rawurlencode($playCfg['latex']) . '&domain=' . rawurlencode($slug);
-if (!empty($formulas[0]['id'])) {
-    $flagshipExplainUrl = '/physics/equation-explainer?id=' . rawurlencode((string)$formulas[0]['id']) . '&domain=' . rawurlencode($slug);
-}
+$playFormulaId = (string)($playCfg['formula_id'] ?? ($formulas[0]['id'] ?? ''));
+$flagshipExplainUrl = $playFormulaId !== ''
+    ? ('/physics/equation-explainer?id=' . rawurlencode($playFormulaId) . '&domain=' . rawurlencode($slug))
+    : ('/physics/equation-explainer?latex=' . rawurlencode($playCfg['latex']) . '&domain=' . rawurlencode($slug));
 
 // Catalog of Computational Lab instruments mapped per Topic Hub (3 per hub, matching Homepage 04)
 $labCatalog = [
@@ -433,7 +445,7 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
             <div class="ps-axiom-bar">
                 <p class="ps-axiom-prompt"><?= htmlspecialchars($playCfg['prompt']) ?></p>
 
-                <div class="ps-axiom-equation">
+                <div class="ps-axiom-equation"<?= $playFormulaId !== '' ? ' data-formula-id="' . htmlspecialchars($playFormulaId) . '"' : '' ?>>
                     \( <?= $playCfg['latex'] ?> \)
                 </div>
 

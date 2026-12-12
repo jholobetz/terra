@@ -2445,10 +2445,12 @@ class PhysicsService
             return '';
         }
         $s = preg_replace('/^(?:\\\\\[|\\\\\(|\$\$|\$)|(?:\\\\\]|\\\\\)|\$\$|\$)$/', '', $s) ?? $s;
+        // Strip trailing parenthetical prose notes like \quad (\text{if } p=0) or (\text{Energy Equivalence})
+        $s = preg_replace('/(?:\\\\quad|\\\\qquad|\\\\,|\\\\;|\s+)*\(\s*\\\\(?:text|mathrm)\{[^{}]*\}[^()]*\)\s*$/', '', trim($s)) ?? trim($s);
         $s = preg_replace('/\\\\(?:left|right)(?![a-zA-Z])/', '', $s) ?? $s;
         $s = preg_replace('/\\\\(?:quad|qquad|,|;|:|!|\s)/', '', $s) ?? $s;
         $s = preg_replace('/\\\\(?:dfrac|tfrac)(?![a-zA-Z])/', '\\frac', $s) ?? $s;
-        $s = preg_replace('/\\\\(?:mathrm|text)\{d\}(?=[a-zA-Z\\\\\/])/', 'd', $s) ?? $s;
+        $s = preg_replace('/\\\\(?:mathrm|text)\{d\}/', 'd', $s) ?? $s;
         $s = preg_replace('/([_^])\{([a-zA-Z0-9])\}/', '$1$2', $s) ?? $s;
         $s = preg_replace('/\s+/', '', $s) ?? $s;
         return $s;
@@ -2513,6 +2515,7 @@ class PhysicsService
         $isAutoIdentity = (bool)preg_match('/-identity-\d+(?:-[0-9a-f]{8})*/i', $fid);
         $isCleanSlug = (!$hasHexSuffix && !$isAutoIdentity) ? 1 : 0;
         $notAutoIdentity = $isAutoIdentity ? 0 : 1;
+        $hasNoTrailingNote = preg_match('/\(\s*\\\\(?:text|mathrm)\{/', $eq) ? 0 : 1;
         $isEquation = ((string)($row['record_type'] ?? 'equation') === 'equation') ? 1 : 0;
         $hasRichDef = (strlen($cdef) >= 40) ? 1 : 0;
 
@@ -2525,6 +2528,7 @@ class PhysicsService
             $hasProof,
             $isCleanSlug,
             $notAutoIdentity,
+            $hasNoTrailingNote,
             $isCasVerified,
             $isEquation,
             $prefixId,

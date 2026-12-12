@@ -121,6 +121,11 @@ PINNED_PHP_LATEX_IDS = {
     "scalar-dynamics-5c602d48",
     "spin-algebra-8c46e14a",
     "minkowski-spacetime-line-element",
+    "nonlinear-pendulum-hamiltonian",
+    "two-band-peierls-bloch-dispersion",
+    "quartic-scalar-symmetry-breaking-potential",
+    "square-wave-fourier-partial-sum",
+    "mass-energy-equivalence",
 }
 
 GENERIC_PLACEHOLDER_TITLES = {
@@ -443,6 +448,188 @@ def build_stage1_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
             "variant_labels": {},
         })
         claimed_ids.update([master_id] + retire_ids)
+
+    return groups
+
+
+def strip_trailing_eq_note(latex: str) -> str:
+    s = (latex or "").strip()
+    s = re.sub(r"(?:\\quad|\\qquad|\\,|\\;|\s+)*\(\s*\\(?:text|mathrm)\{[^{}]*\}[^()]*\)\s*$", "", s)
+    return s.strip()
+
+
+def norm_core_eq_key(latex: str) -> str:
+    return norm_eq_key(strip_trailing_eq_note(latex))
+
+
+TITLE_STOP_WORDS = {
+    "the", "of", "in", "for", "and", "to", "a", "an", "with", "by", "from", "on", "at", "as", "is",
+    "law", "laws", "equation", "equations", "formula", "relation", "relations", "identity", "condition",
+    "definition", "principle", "general", "form", "rule", "theorem", "term", "state", "states", "system",
+    "systems", "function", "value", "model", "theory", "property", "constant", "variable", "parameter",
+    "factor", "first", "second", "third", "total", "net", "local", "global", "standard", "simple",
+    "expression", "explicit", "fundamental", "canonical", "physical", "mathematical", "algebraic",
+}
+
+UMBRELLA_CATEGORIES = {"theoretical-physics", "mathematical-methods", "philosophy-of-physics"}
+
+
+def extract_title_content_words(title: str) -> set[str]:
+    tk = norm_title_key(title)
+    return {w for w in tk.split() if len(w) >= 3 and w not in TITLE_STOP_WORDS}
+
+
+def normalize_unit_token(u: str) -> str:
+    u = (u or "").strip().lower()
+    if not u or u in {"n/a", "none", "varies", "context-dependent", "arbitrary", "unknown"} or "context" in u:
+        return ""
+    u = u.replace("·", "*").replace(" ", "").replace("\\text{", "").replace("}", "")
+    return u
+
+
+def are_physically_same_identity(rec_a: dict, rec_b: dict) -> bool:
+    """
+    Homograph & cross-domain collision guard for Tier C (same core equation, different titles):
+      1. Veto if any shared symbol in semantic_variables has conflicting explicit SI units
+         (e.g. T in 's' [Period] vs T in 'K' [Temperature], or p in 'Pa' vs 'kg*m/s').
+      2. Require substantive physical affinity:
+         - Either >= 1 shared content/eponym word in titles within the same (or umbrella-compatible) domain,
+         - Or >= 2 shared content words in titles across closely coupled domains,
+         - Or same domain + >= 50% overlap in semantic_variables physical name tokens.
+    """
+    vars_a = rec_a.get("semantic_variables") if isinstance(rec_a.get("semantic_variables"), dict) else {}
+    vars_b = rec_b.get("semantic_variables") if isinstance(rec_b.get("semantic_variables"), dict) else {}
+
+    # 1. Hard Unit Conflict Veto on shared symbols
+    shared_syms = set(vars_a.keys()) & set(vars_b.keys())
+    for sym in shared_syms:
+        va = vars_a[sym] if isinstance(vars_a[sym], dict) else {}
+        vb = vars_b[sym] if isinstance(vars_b[sym], dict) else {}
+        ua = normalize_unit_token(va.get("unit", ""))
+        ub = normalize_unit_token(vb.get("unit", ""))
+        if ua and ub and ua != ub:
+            # Allow equivalent energy/action unit synonyms (e.g. J vs kg*m^2/s^2, N/m^2 vs Pa)
+            equiv_sets = [
+                {"j", "kg*m^2/s^2", "kg*m²/s²", "n*m"},
+                {"pa", "n/m^2", "n/m²", "j/m^3", "j/m³"},
+                {"w", "j/s"},
+                {"hz", "1/s", "s^-1", "rad/s"},
+                {"dimensionless", "1", "rad"},
+            ]
+            if not any(ua in es and ub in es for es in equiv_sets):
+                return False
+
+    cat_a = rec_a.get("category", "")
+    cat_b = rec_b.get("category", "")
+    same_or_umbrella_domain = (
+        cat_a == cat_b
+        or cat_a in UMBRELLA_CATEGORIES
+        or cat_b in UMBRELLA_CATEGORIES
+    )
+
+    words_a = extract_title_content_words(rec_a.get("title", ""))
+    words_b = extract_title_content_words(rec_b.get("title", ""))
+    shared_title_words = words_a & words_b
+
+    if same_or_umbrella_domain and len(shared_title_words) >= 1:
+        return True
+    if len(shared_title_words) >= 2:
+        return True
+
+    # Variable physical-name token overlap within same domain
+    if same_or_umbrella_domain and shared_syms:
+        name_matches = 0
+        compared = 0
+        for sym in shared_syms:
+            na = extract_title_content_words((vars_a[sym].get("name", "") if isinstance(vars_a[sym], dict) else str(vars_a[sym])))
+            nb = extract_title_content_words((vars_b[sym].get("name", "") if isinstance(vars_b[sym], dict) else str(vars_b[sym])))
+            if na and nb:
+                compared += 1
+                if na & nb:
+                    name_matches += 1
+        if compared >= 1 and (name_matches / compared) >= 0.5:
+            return True
+
+    return False
+
+
+def build_stage2_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
+    """
+    Constructs Stage 2 consolidation groups:
+      Guarded Tier C Core-Equation Clones — equations with identical core mathematical structure
+      (after stripping trailing `\\quad (\\text{...})` commentary) that pass unit-homograph and
+      domain/title physical-identity verification.
+    """
+    never_retire = set(GOLDEN_DOMAINS.keys()) | PINNED_PHP_LATEX_IDS
+    by_core_eq = collections.defaultdict(list)
+
+    for fid, rec in sorted(formulas.items()):
+        if rec.get("record_type", "equation") != "equation":
+            continue
+        raw_eq = (rec.get("equation") or "").strip()
+        if not raw_eq or raw_eq.startswith("<svg"):
+            continue
+        if "=" not in raw_eq and "\\equiv" not in raw_eq and "\\approx" not in raw_eq:
+            continue
+        cek = norm_core_eq_key(raw_eq)
+        if len(cek) < 6:
+            continue
+        # Skip ultra-short trivial zeroings like x=0, v=0, \nabla\cdot B=0? Keep >=10 chars if ending in =0
+        if cek.endswith("=0") and len(cek) < 10:
+            continue
+        unit_sys = rec.get("unit_system", "SI")
+        by_core_eq[(cek, unit_sys)].append(fid)
+
+    groups = []
+    for (cek, _us), fids in sorted(by_core_eq.items()):
+        if len(fids) <= 1:
+            continue
+
+        # Sort candidates so cleanest human slug / proved card leads cluster formation
+        def stage2_key(f: str) -> tuple:
+            r = formulas[f]
+            no_note = 0 if re.search(r"\(\s*\\(?:text|mathrm)\{", r.get("equation") or "") else 1
+            base = master_election_key(f, r, never_retire)
+            return (base[0], base[1], base[2], base[3], no_note) + base[4:]
+
+        ranked = sorted(fids, key=stage2_key, reverse=True)
+        unassigned = list(ranked)
+
+        # Partition into physically-verified equivalence subclusters (so homographs never merge!)
+        while len(unassigned) > 1:
+            master_id = unassigned.pop(0)
+            mrec = formulas[master_id]
+            m_has_proof = isinstance(mrec.get("derivation_steps"), list) and len(mrec["derivation_steps"]) > 0
+            m_is_pinned = master_id in never_retire
+
+            compatible_retire = []
+            remaining = []
+            for cand_id in unassigned:
+                crec = formulas[cand_id]
+                c_has_proof = isinstance(crec.get("derivation_steps"), list) and len(crec["derivation_steps"]) > 0
+                c_is_pinned = cand_id in never_retire
+
+                # Never retire a pinned ID, and never merge two cards that BOTH carry separate proofs
+                if c_is_pinned or (m_has_proof and c_has_proof):
+                    remaining.append(cand_id)
+                    continue
+
+                if are_physically_same_identity(mrec, crec):
+                    compatible_retire.append(cand_id)
+                    if c_has_proof:
+                        m_has_proof = True
+                else:
+                    remaining.append(cand_id)
+
+            unassigned = remaining
+            if compatible_retire:
+                groups.append({
+                    "kind": "tier_c_core_eq",
+                    "label": mrec.get("title", master_id),
+                    "master_id": master_id,
+                    "retire_ids": compatible_retire,
+                    "variant_labels": {},
+                })
 
     return groups
 
@@ -836,7 +1023,7 @@ def validate_global_invariants(
 
 def main():
     parser = argparse.ArgumentParser(description="Staged Canonical Formula Consolidation Compiler")
-    parser.add_argument("--stage", choices=["stage1"], default="stage1")
+    parser.add_argument("--stage", choices=["stage1", "stage2"], default="stage1")
     parser.add_argument("--apply", action="store_true", help="Commit verified changes to shards & indices")
     parser.add_argument("--dry-run", action="store_true", help="Preview consolidation without writing files")
     args = parser.parse_args()
@@ -852,7 +1039,10 @@ def main():
 
     baseline_isolated, baseline_non_recip = compute_baseline_Sets(formulas)
 
-    candidate_groups = build_stage1_groups(formulas, subtopic_files)
+    if args.stage == "stage2":
+        candidate_groups = build_stage2_groups(formulas, subtopic_files)
+    else:
+        candidate_groups = build_stage1_groups(formulas, subtopic_files)
     print(f"Loaded {initial_formula_count:,} formulas ({initial_proof_count} verified multi-step proofs).")
     print(f"Discovered {len(candidate_groups)} candidate consolidation groups for {args.stage}.")
 
@@ -926,11 +1116,15 @@ def main():
     total_retired = sum(s["retired_count"] for s in accepted_summaries)
     flagship_accepted = [s for s in accepted_summaries if s["kind"] == "flagship"]
     tier_a_accepted = [s for s in accepted_summaries if s["kind"] == "tier_a_exact"]
+    tier_c_accepted = [s for s in accepted_summaries if s["kind"] == "tier_c_core_eq"]
 
     print("\n========================================================================")
-    print(f"STAGE 1 CONSOLIDATION SUMMARY ({'APPLY' if do_apply else 'DRY-RUN'})")
+    print(f"{args.stage.upper()} CONSOLIDATION SUMMARY ({'APPLY' if do_apply else 'DRY-RUN'})")
     print("========================================================================")
-    print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(flagship_accepted)} Flagship + {len(tier_a_accepted)} Tier A Exact)")
+    if args.stage == "stage2":
+        print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(tier_c_accepted)} Guarded Tier C Core-Equation Groups)")
+    else:
+        print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(flagship_accepted)} Flagship + {len(tier_a_accepted)} Tier A Exact)")
     print(f"  Skipped (Guarded):    {len(skipped_groups)}")
     print(f"  Formulas Consolidated:{initial_formula_count:,} -> {final_formula_count:,} (-{total_retired} redundant clones)")
     print(f"  Multi-Step Proofs:    {initial_proof_count} -> {final_proof_count} (0 lost)")

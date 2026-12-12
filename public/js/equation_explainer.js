@@ -1422,7 +1422,10 @@ const EquationExplainer = {
         if (descSubtitle) {
             const rawDesc = (formula.description || '').trim();
             const rawDef = (formula.conceptual_definition || '').trim();
-            if (rawDesc && rawDesc !== rawDef) {
+            if (isSynthesized) {
+                descSubtitle.style.display = 'block';
+                descSubtitle.textContent = 'Unregistered expression · Live symbol & dimensional analysis';
+            } else if (rawDesc && rawDesc !== rawDef) {
                 descSubtitle.style.display = 'block';
                 descSubtitle.innerHTML = this.wrapTextMathDelimiters(rawDesc);
                 this.triggerTypeset([descSubtitle]);

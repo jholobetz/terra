@@ -229,11 +229,10 @@ const MathJaxInspector = {
     },
 
     buildExplainerUrl(latex, formulaId = null) {
-        let url = '/physics/equation-explainer?latex=' + encodeURIComponent(latex);
         if (formulaId) {
-            url += '&id=' + encodeURIComponent(formulaId);
-            return url;
+            return '/physics/equation-explainer?id=' + encodeURIComponent(formulaId);
         }
+        let url = '/physics/equation-explainer?latex=' + encodeURIComponent(latex);
         const parentFormulaId =
             (window.FormulaInspector && window.FormulaInspector.isOpen && window.FormulaInspector.isOpen() && window.FormulaInspector.currentFormulaId) ||
             (window.EquationExplainer && (

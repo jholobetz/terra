@@ -820,6 +820,57 @@ $runner->run('PhysicsServiceTest', 'testConsolidatedAliasProofTransplantAndNotat
     $t->assertSame('hamiltons-equations', $byDotTex['id'] ?? null, 'Newton-dot notation variant must resolve to hamiltons-equations');
 });
 
+$runner->run('PhysicsServiceTest', 'testTopicHubPlayableAxiomsAndDeltaCaseGuard', function (NativePhpTestRunner $t) {
+    $app = new \flight\Engine();
+    $svc = new \app\logic\PhysicsService($app);
+    $svc->setPreviewMode(true);
+    $sanitizer = new \app\logic\LatexSanitizer();
+
+    // 1. All 12 Topic Hub Playable Axiom equations must resolve to registered canonical cards (0 fallback misses)
+    $topicAxioms = [
+        'ds^2 = -c^2 dt^2 + dx^2, \\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}' => 'lorentz-factor-exact',
+        '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}, \\quad \\mathrm{Re} = \\frac{\\rho U D}{\\mu}' => 'navier-stokes-momentum-viscous-form-7b93eee6',
+        '-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\psi = E\\psi' => 'time-independent-schrodinger-equation',
+        'H(\\theta, p) = \\frac{p^2}{2m\\ell^2} - mg\\ell\\cos\\theta' => 'nonlinear-pendulum-hamiltonian',
+        '\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\quad \\mathbf{E}(\\mathbf{r}) = \\sum_i \\frac{q_i}{4\\pi\\varepsilon_0 r_i^2}\\hat{\\mathbf{r}}_i' => 'gausss-law',
+        'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2 / 2k_B T}' => 'maxwell-boltzmann-speed-distribution',
+        'H^2 = \\left(\\frac{\\dot{a}}{a}\\right)^2 = H_0^2\\left(\\Omega_m a^{-3} + \\Omega_\\Lambda\\right)' => 'expansion-clock-26a3aced',
+        'E_{\\pm}(k) = \\pm\\sqrt{4t^2\\cos^2(ka/2) + \\Delta^2}' => 'two-band-peierls-bloch-dispersion',
+        'V(\\phi) = \\frac{1}{2}\\mu^2\\phi^2 + \\frac{1}{4}\\lambda\\phi^4' => 'quartic-scalar-symmetry-breaking-potential',
+        'K(b,a) = \\int \\mathcal{D}[x(t)]\\,\\exp\\!\\left(\\frac{i}{\\hbar}S[x(t)]\\right)' => 'path-integral-propagator',
+        'f_N(x) = \\frac{4}{\\pi}\\sum_{n=1}^{N}\\frac{\\sin((2n-1)x)}{2n-1}' => 'square-wave-fourier-partial-sum',
+        '|S(\\theta)| = |3\\cos(2\\theta) - \\cos(6\\theta)| \\le 2\\sqrt{2}' => 'ontology-identity-1-8fc2010b',
+    ];
+    foreach ($topicAxioms as $tex => $expectedId) {
+        $hit = $svc->searchFormulaByLatex($tex);
+        $t->assertSame($expectedId, $hit['id'] ?? null, "Topic Hub Playable Axiom '{$tex}' must resolve to {$expectedId}");
+    }
+
+    // 2. Maxwell-Boltzmann speed distribution retains its 5-step proof & resolves retired clones via alias
+    $mb = $svc->getFormulaWithHierarchy('maxwell-boltzmann-velocity-distribution-0794c427');
+    $t->assertSame('maxwell-boltzmann-speed-distribution', $mb['id'] ?? null);
+    $t->assertTrue(count($mb['derivation_steps'] ?? []) >= 5, 'Maxwell-Boltzmann card must retain its 5-step proof');
+
+    // 3. Uppercase \Delta^2 in an unregistered expression must never misclassify as Second Variation of Action (\delta^2 S)
+    $unreg = $sanitizer->synthesizeFormulaExplanation('g(q) = \\sqrt{v_F^2 q^2 + \\Delta^2}');
+    $t->assertFalse(stripos($unreg['title'] ?? '', 'Second Variation') !== false, 'Uppercase \\Delta^2 must not trigger lowercase \\delta^2 S fallback');
+    $t->assertContains('Custom Expression', $unreg['title'] ?? '', 'Unregistered fallback title must honestly identify as Custom Expression');
+
+    // 4. Canonical mass-energy-equivalence resolves E = mc^2, E_0 = mc^2, retired clones, and trailing (\text{...}) search dedup
+    $emc2 = $svc->searchFormulaByLatex('E = mc^2');
+    $t->assertSame('mass-energy-equivalence', $emc2['id'] ?? null, 'E = mc^2 must resolve to clean human slug mass-energy-equivalence');
+    $e0mc2 = $svc->searchFormulaByLatex('E_0 = mc^2');
+    $t->assertSame('mass-energy-equivalence', $e0mc2['id'] ?? null, 'E_0 = mc^2 must resolve to mass-energy-equivalence');
+    $emc2Full = $svc->getFormulaWithHierarchy('energy-current-9faa7021');
+    $t->assertSame('mass-energy-equivalence', $emc2Full['id'] ?? null, 'Retired E = mc^2 clone must alias to mass-energy-equivalence');
+    $t->assertTrue(count($emc2Full['derivation_steps'] ?? []) >= 5, 'mass-energy-equivalence must include 5-step relativistic derivation');
+    $t->assertSame(
+        $svc->normalizeSearchEquationKey('E = mc^2'),
+        $svc->normalizeSearchEquationKey('E = mc^2 \\quad (\\text{if } p=0)'),
+        'Search equation key must strip trailing parenthetical prose notes'
+    );
+});
+
 // ============================================================================
 // 6. ShardSyncService Suite
 // ============================================================================

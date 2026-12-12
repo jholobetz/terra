@@ -612,6 +612,27 @@ class LatexSanitizer
             $out[] = 'p_i = \\partial S / \\partial q_i';
         }
 
+        // 8. Exponential notation equivalence: e^{X} <-> \exp(X) and e^{-A / B} <-> e^{-\frac{A}{B}}
+        if (str_contains($work, 'e^{')) {
+            $expSlashToFrac = preg_replace(
+                '/e\^\{\s*(-?)\s*([^{}\/]+?)\s*\/\s*([^{}\/]+?)\s*\}/',
+                'e^{$1\\frac{$2}{$3}}',
+                $work
+            ) ?? $work;
+            if ($expSlashToFrac !== $work) {
+                $out[] = $expSlashToFrac;
+            }
+            $asExpFn = preg_replace('/e\^\{([^{}]+)\}/', '\\exp($1)', $expSlashToFrac) ?? $expSlashToFrac;
+            if ($asExpFn !== $work) {
+                $out[] = $asExpFn;
+            }
+        } elseif (str_contains($work, '\\exp')) {
+            $expToE = preg_replace('/\\\\exp\s*(?:\\\\left)?\(\s*([^()]+?)\s*(?:\\\\right)?\)/', 'e^{$1}', $work) ?? $work;
+            if ($expToE !== $work) {
+                $out[] = $expToE;
+            }
+        }
+
         return array_values(array_unique($out));
     }
 
@@ -800,7 +821,7 @@ class LatexSanitizer
         $hasEquality = (bool)preg_match('/(?<![<>!])=|\\\\(?:equiv|approx|simeq|cong|triangleq|doteq)\b|:=/', $raw);
         $hasFraction = (bool)preg_match('/\\\\frac\s*\{|\//', $raw);
 
-        $title = "Physical Expression";
+        $title = "Custom Expression";
         $intro = "This mathematical expression specifies a structural combination of physical quantities.";
         $summary = "Evaluates the composite algebraic or operator form directly from its constituent symbols.";
         $interpretation = "Each factor and operator contributes according to the dimensional and algebraic conventions shown in the component breakdown.";
@@ -849,14 +870,14 @@ class LatexSanitizer
                 $symmetry = "Preserves gauge symmetry under electromagnetic gauge transformations.";
                 $limits = 'In vacuum with zero current density ($\mathbf{J}=0$, $\partial \mathbf{E}/\partial t = 0$), the curl vanishes.';
             } elseif (strpos($canonical, 'div') !== false) {
-                $title = "Vector Field Divergence Relation";
+                $title = "Custom Expression — Vector Divergence Relation";
                 $intro = "Quantifies the local divergence of a vector field, relating net outward flux per unit volume to local source density or conservation rates.";
                 $summary = "Measures whether an infinitesimal neighborhood acts as a net source, sink, or solenoidal conduit for field lines.";
                 $interpretation = "Positive divergence indicates net outward flux sourced locally, negative divergence indicates net inward convergence into a sink, and vanishing divergence characterizes a solenoidal (source-free) vector field.";
                 $symmetry = 'Scalar invariant under three-dimensional spatial rotations $SO(3)$ and translations; connected to boundary surface flux via the Gauss–Ostrogradsky divergence theorem.';
                 $limits = "In source-free domains where local charge, mass, or current generation vanishes, the divergence reduces to zero (or balances the negative time rate of density change in continuity laws).";
             } else {
-                $title = "Vector Field Curl Relation";
+                $title = "Custom Expression — Vector Curl Relation";
                 $intro = "Evaluates the local rotational circulation or vorticity density of a three-dimensional vector field.";
                 $summary = "Measures the infinitesimal line integral per unit area around a local axis.";
                 $interpretation = "Non-zero curl signifies local rotational shear or vortex circulation, whereas an identically vanishing curl on a simply connected domain implies the vector field is conservative and expressible as a scalar gradient.";
@@ -864,11 +885,9 @@ class LatexSanitizer
                 $limits = "In irrotational regimes where rotational sources vanish, the curl approaches zero and closed-contour line integrals vanish.";
             }
         }
-        // 3. Second Variation of Action / Stability
+        // 3. Second Variation of Action / Stability (strictly lowercase \delta^2, never uppercase \Delta^2 band gaps!)
         elseif (
-            strpos($canonical, 'delta^2s') !== false
-            || strpos($latex, '\\delta^2') !== false
-            || strpos($canonical, 'delta^2') !== false
+            strpos($latex, '\\delta^2') !== false
             || strpos(strtolower($latex), 'bounded') !== false
         ) {
             $isField = (strpos(strtolower($latex), 'field') !== false || strpos($canonical, 'phi') !== false || strpos($canonical, 'psi') !== false);
@@ -892,7 +911,7 @@ class LatexSanitizer
         // 4. Commutator / Anticommutator / Lie or Poisson Bracket Algebra
         elseif ($hasBracket) {
             $isAnti = str_starts_with(ltrim($raw), '\\{');
-            $title = $isAnti ? "Anticommutator / Bracket Algebraic Relation" : "Commutator / Lie Bracket Relation";
+            $title = $isAnti ? "Custom Expression — Anticommutator / Bracket Relation" : "Custom Expression — Commutator Relation";
             $intro = $isAnti
                 ? "Specifies an anticommutator or canonical bracket relation governing fermionic degrees of freedom, Clifford algebras, or phase-space observables."
                 : "Specifies a commutator or Lie bracket relation quantifying operator non-commutativity and infinitesimal symmetry generation.";
@@ -907,7 +926,7 @@ class LatexSanitizer
         }
         // 5. Dirac Bra-Ket Inner Product / Matrix Element / Expectation Value
         elseif ($hasBraKet) {
-            $title = "Hilbert-Space Inner Product / Matrix Element";
+            $title = "Custom Expression — Bra-Ket Inner Product";
             $intro = "Evaluates a Dirac bra-ket inner product, transition amplitude, or operator matrix element on a complex Hilbert space.";
             $summary = "Projects a quantum state vector onto a dual bra state (or across an intervening operator) to extract a complex probability amplitude or observable expectation value.";
             $interpretation = "Sesquilinear pairing between dual bra and ket vectors yields a complex scalar whose squared modulus determines physical transition or measurement probabilities, or whose diagonal evaluation yields an observable expectation value.";
@@ -916,7 +935,7 @@ class LatexSanitizer
         }
         // 6. Transformation Rule or Asymptotic Limit Mapping (\to / \mapsto)
         elseif ($hasArrow) {
-            $title = $hasEquality ? "Symmetry / Coordinate Transformation Rule" : "Asymptotic Limit / Mapping Relation";
+            $title = $hasEquality ? "Custom Expression — Transformation Mapping" : "Custom Expression — Asymptotic Limit Mapping";
             $intro = $hasEquality
                 ? "Defines how a physical field, state vector, or coordinate transforms under a symmetry, gauge, or frame mapping."
                 : "Expresses the directional mapping or asymptotic limiting behavior of a physical quantity as a control parameter approaches a regime boundary.";
@@ -931,7 +950,7 @@ class LatexSanitizer
         }
         // 7. Integral / Flux / Functional Accumulation
         elseif ($hasIntegral) {
-            $title = $hasClosedIntegral ? "Closed-Contour / Closed-Surface Integral Relation" : "Integral Accumulation / Functional Relation";
+            $title = $hasClosedIntegral ? "Custom Expression — Closed-Contour Integral" : "Custom Expression — Integral Relation";
             $intro = $hasClosedIntegral
                 ? "Evaluates the net circulation or flux of an integrand around a closed contour or across a closed boundary surface."
                 : "Accumulates a local density, kernel, or differential form continuously across an integration domain.";
@@ -944,7 +963,7 @@ class LatexSanitizer
         }
         // 8. Discrete Summation or Operator Trace
         elseif ($hasTrace || $hasSum) {
-            $title = $hasTrace ? "Operator Trace Identity" : "Discrete Summation / Series Relation";
+            $title = $hasTrace ? "Custom Expression — Operator Trace" : "Custom Expression — Discrete Summation";
             $intro = $hasTrace
                 ? "Evaluates a basis-independent operator trace summing diagonal matrix elements across a state space or internal index space."
                 : "Aggregates indexed terms over a discrete set of modes, particles, coordinates, or quantum states.";
@@ -963,7 +982,7 @@ class LatexSanitizer
         }
         // 9. Inequality / Regime Bound (prioritized over derivatives when primary relation is an inequality, e.g. \Delta x \Delta p \ge \hbar/2 or dS/dt \ge 0)
         elseif ($hasInequality && !$hasEquality) {
-            $title = "Physical Bound / Regime Condition";
+            $title = "Custom Expression — Inequality Bound";
             $intro = "Establishes an inequality constraint, stability criterion, or asymptotic regime condition between physical quantities.";
             $summary = "Separates kinematically, thermodynamically, or quantum-mechanically admissible states from forbidden regimes, or defines an approximation domain.";
             $interpretation = "Requires the compared expressions to satisfy the stated ordering; equality typically marks a critical threshold, ground-state saturation, or causal boundary.";
@@ -973,29 +992,28 @@ class LatexSanitizer
         // 10. Differential Evolution / Field Equations (only mention derivatives actually present!)
         elseif ($hasAnyDeriv) {
             if ($hasCovariantDeriv) {
-                $title = "Covariant Differential Field Relation";
+                $title = "Custom Expression — Covariant Differential Relation";
                 $intro = "Relates spacetime derivatives of tensor, spinor, or scalar fields across a Lorentzian or Riemannian manifold.";
                 $summary = "Couples four-dimensional spacetime rates of variation to mass, curvature, or source terms.";
                 $interpretation = "Contracted spacetime derivative operators govern causal wave propagation, local conservation laws, or field equations of motion in relativistic convention.";
                 $symmetry = "Manifestly covariant under Lorentz transformations (or general coordinate diffeomorphisms when formulated with covariant derivatives).";
                 $limits = "In the static, spatially homogeneous limit where spacetime derivatives vanish, reduces to local algebraic equilibrium constraints.";
             } elseif ($hasTimeDeriv && $hasSpatialDeriv) {
-                $title = " Coupled Spatiotemporal Evolution Equation";
-                $title = trim($title);
+                $title = "Custom Expression — Spatiotemporal Evolution Equation";
                 $intro = "Couples temporal rates of change with spatial derivatives to govern wave propagation, transport, or diffusive dynamics.";
                 $summary = "Links time evolution directly to spatial variation and local interaction terms.";
                 $interpretation = "Temporal derivative terms track instantaneous local evolution while spatial derivative operators encode flux, dispersion, or curvature across space.";
                 $symmetry = "Form-invariant under time translations and spatial coordinate symmetries respected by the coefficients.";
                 $limits = 'In steady-state regimes ($\partial_t \to 0$) reduces to a purely spatial boundary-value equation; for spatially uniform states ($\nabla \to 0$) reduces to an ordinary time-evolution equation.';
             } elseif ($hasTimeDeriv) {
-                $title = "Temporal Evolution / Rate Equation";
+                $title = "Custom Expression — Time-Evolution Equation";
                 $intro = "Governs the instantaneous rate of change of a physical state, coordinate, or observable with respect to time.";
                 $summary = "Relates a first- or higher-order time derivative to the driving dynamical terms in the expression.";
                 $interpretation = "Quantifies how rapidly the differentiated variable evolves in time as a function of the instantaneous state and coupling parameters.";
                 $symmetry = "Autonomous form is invariant under shifts of the time origin when explicit time dependence is absent.";
                 $limits = "At stationary or equilibrium fixed points where the time derivative vanishes, reduces to a time-independent algebraic balance.";
             } else {
-                $title = "Differential / Variational Relation";
+                $title = "Custom Expression — Differential Relation";
                 $intro = "Relates derivatives or variations of a physical quantity with respect to spatial, phase-space, or functional coordinates.";
                 $summary = "Connects local rates of change across configuration or coordinate variables.";
                 $interpretation = "Evaluates the sensitivity, gradient, or variational response of the differentiated quantity with respect to its independent variable.";
@@ -1005,7 +1023,7 @@ class LatexSanitizer
         }
         // 11. Scaling / Proportionality Law
         elseif ($hasPropto) {
-            $title = "Physical Scaling / Proportionality Law";
+            $title = "Custom Expression — Scaling / Proportionality Relation";
             $intro = "Expresses the functional scaling or power-law dependence between physical quantities while suppressing constant prefactors.";
             $summary = "Highlights how one observable grows or decays as a function of the controlling variables.";
             $interpretation = "Captures the dominant dimensional or asymptotic exponent governing the relation, independent of geometry- or unit-dependent numerical constants.";
@@ -1014,7 +1032,7 @@ class LatexSanitizer
         }
         // 12. Pure Algebraic / Constitutive / Definitional Identity (has =, \equiv, \approx, NO derivatives/integrals)
         elseif ($hasEquality) {
-            $title = "Algebraic / Constitutive Physical Identity";
+            $title = "Custom Expression — Algebraic Relation";
             $intro = "Establishes a direct algebraic or constitutive equality linking the participating physical quantities.";
             $summary = $hasFraction
                 ? "Equates the target quantity to a ratio of coupled physical factors, scaling directly with numerator terms and inversely with denominator terms."

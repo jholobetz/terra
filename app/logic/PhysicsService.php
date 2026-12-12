@@ -1594,37 +1594,47 @@ class PhysicsService
 
         if (is_array($nodes)) {
             foreach ($nodes as $fId => $node) {
-                $eq = (string)($node['equation'] ?? '');
-                if ($eq === '') {
-                    continue;
-                }
-                if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
-                    $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
-                }
-                // Strip trailing parenthetical annotations like \quad (\text{...}) when indexing
-                $eqClean = preg_replace('/(?:\\\\quad|\\\\qquad|\s+)*\(\s*\\\\(?:text|mathrm)\{[^{}]*\}\s*\)\s*$/', '', trim($eq)) ?? trim($eq);
-                $canon = $this->canonicalizeLatex($eqClean);
-                if ($canon !== '' && !isset($map[$canon])) {
-                    $map[$canon] = (string)$fId;
-                }
-                if (str_contains($eqClean, '\\sum')) {
-                    $sumBareEq = preg_replace('/\\\\sum(?:_(?:\{[^{}]*\}|[a-zA-Z0-9]+))?(?:\^(?:\{[^{}]*\}|[a-zA-Z0-9\\\\]+))?/', '\\sum ', $eqClean) ?? $eqClean;
-                    $canonSum = $this->canonicalizeLatex($sumBareEq);
-                    if ($canonSum !== '' && !isset($map[$canonSum])) {
-                        $map[$canonSum] = (string)$fId;
+                $candidateEqs = [(string)($node['equation'] ?? '')];
+                if (!empty($node['notation_variants']) && is_array($node['notation_variants'])) {
+                    foreach ($node['notation_variants'] as $nv) {
+                        $nvTex = is_array($nv) ? (string)($nv['latex'] ?? '') : (string)$nv;
+                        if ($nvTex !== '') {
+                            $candidateEqs[] = $nvTex;
+                        }
                     }
                 }
-                if (str_contains($eqClean, '\\int_')) {
-                    $intBareEq = preg_replace('/\\\\int_(?:\{[A-Za-z\\\\]+\}|[A-Za-z])(?![\^_])/', '\\int ', $eqClean) ?? $eqClean;
-                    $canonInt = $this->canonicalizeLatex($intBareEq);
-                    if ($canonInt !== '' && !isset($map[$canonInt])) {
-                        $map[$canonInt] = (string)$fId;
+                foreach ($candidateEqs as $eq) {
+                    if ($eq === '') {
+                        continue;
                     }
-                }
-                if ($eqClean !== trim($eq)) {
-                    $normClean = $this->normalizeLatex($eqClean);
-                    if ($normClean !== '' && !isset($map['norm:' . $normClean])) {
-                        $map['norm:' . $normClean] = (string)$fId;
+                    if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
+                        $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+                    }
+                    // Strip trailing parenthetical annotations like \quad (\text{...}) when indexing
+                    $eqClean = preg_replace('/(?:\\\\quad|\\\\qquad|\s+)*\(\s*\\\\(?:text|mathrm)\{[^{}]*\}\s*\)\s*$/', '', trim($eq)) ?? trim($eq);
+                    $canon = $this->canonicalizeLatex($eqClean);
+                    if ($canon !== '' && !isset($map[$canon])) {
+                        $map[$canon] = (string)$fId;
+                    }
+                    if (str_contains($eqClean, '\\sum')) {
+                        $sumBareEq = preg_replace('/\\\\sum(?:_(?:\{[^{}]*\}|[a-zA-Z0-9]+))?(?:\^(?:\{[^{}]*\}|[a-zA-Z0-9\\\\]+))?/', '\\sum ', $eqClean) ?? $eqClean;
+                        $canonSum = $this->canonicalizeLatex($sumBareEq);
+                        if ($canonSum !== '' && !isset($map[$canonSum])) {
+                            $map[$canonSum] = (string)$fId;
+                        }
+                    }
+                    if (str_contains($eqClean, '\\int_')) {
+                        $intBareEq = preg_replace('/\\\\int_(?:\{[A-Za-z\\\\]+\}|[A-Za-z])(?![\^_])/', '\\int ', $eqClean) ?? $eqClean;
+                        $canonInt = $this->canonicalizeLatex($intBareEq);
+                        if ($canonInt !== '' && !isset($map[$canonInt])) {
+                            $map[$canonInt] = (string)$fId;
+                        }
+                    }
+                    if ($eqClean !== trim($eq)) {
+                        $normClean = $this->normalizeLatex($eqClean);
+                        if ($normClean !== '' && !isset($map['norm:' . $normClean])) {
+                            $map['norm:' . $normClean] = (string)$fId;
+                        }
                     }
                 }
             }
@@ -1634,16 +1644,26 @@ class PhysicsService
             foreach ($files as $file) {
                 $content = json_decode((string)file_get_contents($file), true) ?: [];
                 foreach ($content as $fId => $formula) {
-                    $eq = (string)($formula['equation'] ?? '');
-                    if ($eq === '') {
-                        continue;
+                    $candidateEqs = [(string)($formula['equation'] ?? '')];
+                    if (!empty($formula['notation_variants']) && is_array($formula['notation_variants'])) {
+                        foreach ($formula['notation_variants'] as $nv) {
+                            $nvTex = is_array($nv) ? (string)($nv['latex'] ?? '') : (string)$nv;
+                            if ($nvTex !== '') {
+                                $candidateEqs[] = $nvTex;
+                            }
+                        }
                     }
-                    if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
-                        $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
-                    }
-                    $canon = $this->canonicalizeLatex($eq);
-                    if ($canon !== '' && !isset($map[$canon])) {
-                        $map[$canon] = (string)$fId;
+                    foreach ($candidateEqs as $eq) {
+                        if ($eq === '') {
+                            continue;
+                        }
+                        if (str_starts_with($eq, '<svg') && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
+                            $eq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+                        }
+                        $canon = $this->canonicalizeLatex($eq);
+                        if ($canon !== '' && !isset($map[$canon])) {
+                            $map[$canon] = (string)$fId;
+                        }
                     }
                 }
             }

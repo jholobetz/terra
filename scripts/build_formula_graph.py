@@ -316,7 +316,7 @@ def main():
         deriv_type = formula.get("derivation_type", "DERIVED_FROM")
         rec_type = formula.get("record_type", "equation")
 
-        nodes[fid] = {
+        node_entry = {
             "id": fid,
             "title": title,
             "equation": eq,
@@ -330,6 +330,16 @@ def main():
             "cas_verified": is_cas_verified,
             "cas_tier": cas_tier,
         }
+        raw_variants = formula.get("notation_variants")
+        if isinstance(raw_variants, list) and raw_variants:
+            v_list = [
+                (v.get("latex", "") if isinstance(v, dict) else str(v)).strip()
+                for v in raw_variants
+            ]
+            v_list = [v for v in v_list if v]
+            if v_list:
+                node_entry["notation_variants"] = v_list
+        nodes[fid] = node_entry
 
         # 1. Explicit Parent Formula ID Link (Parent -> Child, with specific derivation_type label & provenance)
         parent_id = formula.get("parent_formula_id")

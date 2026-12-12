@@ -35,17 +35,27 @@ $astIndex = [];
 foreach ($shardFiles as $sf) {
     $shardData = json_decode(file_get_contents($sf), true) ?: [];
     foreach ($shardData as $fId => $formula) {
-        $eq = $formula['equation'] ?? '';
-        if (empty($eq)) continue;
-        
-        $cleanEq = $eq;
-        if (strpos($eq, '<svg') === 0 && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
-            $cleanEq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+        $candidateEqs = [$formula['equation'] ?? ''];
+        if (!empty($formula['notation_variants']) && is_array($formula['notation_variants'])) {
+            foreach ($formula['notation_variants'] as $nv) {
+                $nvTex = is_array($nv) ? ($nv['latex'] ?? '') : (string)$nv;
+                if (!empty($nvTex)) {
+                    $candidateEqs[] = $nvTex;
+                }
+            }
         }
-        
-        $canon = $service->canonicalizeLatex($cleanEq);
-        if (!empty($canon) && !isset($astIndex[$canon])) {
-            $astIndex[$canon] = $fId;
+        foreach ($candidateEqs as $eq) {
+            if (empty($eq)) continue;
+
+            $cleanEq = $eq;
+            if (strpos($eq, '<svg') === 0 && preg_match('/data-tex="([^"]+)"/i', $eq, $matches)) {
+                $cleanEq = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
+            }
+
+            $canon = $service->canonicalizeLatex($cleanEq);
+            if (!empty($canon) && !isset($astIndex[$canon])) {
+                $astIndex[$canon] = $fId;
+            }
         }
     }
 }

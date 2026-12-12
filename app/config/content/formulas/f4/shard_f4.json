@@ -1190,12 +1190,67 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Covariant rank-2 metric tensor of the initial spacetime manifold"
+            },
+            "g_{\\mu\\nu}(x)": {
+                "name": "Original Metric Tensor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The metric tensor of the spacetime manifold before the conformal transformation. It defines the geometry of spacetime and is used to measure distances and angles. The indices $\\mu$ and $u$ represent spacetime dimensions (0, 1, 2, 3)."
+            },
+            "e^{2\\omega(x)}": {
+                "name": "Conformal Factor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A scalar factor that multiplies the original metric tensor. It is a function of the spacetime coordinates $x$ and determines the scaling of distances. The exponent is usually written as $2\\omega$ to simplify the transformation of the Ricci scalar."
+            },
+            "\\omega(x)": {
+                "name": "Conformal Scaling Function",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A scalar function of spacetime coordinates $x$ that defines the conformal transformation. Its value at each point determines how the metric is scaled locally."
+            },
+            "x": {
+                "name": "Spacetime Coordinates",
+                "type": "variable",
+                "unit": "m",
+                "description": "The coordinates of a point in spacetime. In a 4-dimensional spacetime, $x$ can be represented as $(x^0, x^1, x^2, x^3)$, where $x^0$ is typically the time coordinate and $x^1, x^2, x^3$ are spatial coordinates."
+            },
+            "\\mu, \\nu": {
+                "name": "Spacetime Indices",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Indices that label the components of the metric tensor, typically ranging from 0 to D-1 in a D-dimensional spacetime."
+            },
+            "\\sigma(x)": {
+                "name": "Conformal Scaling Function",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A scalar function defined on the manifold that determines the local scaling factor of the conformal transformation. It is dimensionless because it appears in the exponent of a dimensionless factor."
+            },
+            "e^{2\\sigma(x)}": {
+                "name": "Conformal Scaling Factor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The scalar factor by which the metric tensor is multiplied. The exponential form ensures the factor is always positive. This factor scales distances by $e^{σ(x)}$ and areas by $e^{2σ(x)}$."
             }
         },
         "parent_formula_id": "conformal-rescaling-metric",
         "derivation_type": "DEFINITION",
         "description": "Defines a local rescaling of the spacetime metric tensor by a strictly positive scalar function, preserving angles between tangent vectors while altering distance scales.",
-        "subcomponents": [],
+        "subcomponents": [
+            "weyl-metric-scaling-380e5430",
+            "conformally-transformed-metric-tensor-06858fb1",
+            "conformally-transformed-metric-tensor-499462b7",
+            "constant-conformal-scaling-factor-808e7008",
+            "exponential-conformal-scaling-factor-87aaec79",
+            "exponential-conformal-scaling-factor-ba28dbfb",
+            "flat-spacetime-metric-condition-db4ef244",
+            "kaehler-like-metric",
+            "metric-tensor-flat-spacetime-limit-93ccae3c",
+            "original-spacetime-metric-tensor-cd1765fa",
+            "spacetime-metric-tensor-61436c39",
+            "spacetime-metric-tensor-9ae6c1b0"
+        ],
         "category": "philosophy-of-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked",
@@ -1207,7 +1262,15 @@
             "quantity": "Dimensionless Quantity (Ratio / Angle)",
             "dimension_latex": "[1] \\text{ (Dimensionless)}",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "g_{\\mu\\nu}(x) \\to e^{2\\omega(x)}g_{\\mu\\nu}(x)"
+            },
+            {
+                "latex": "g_{\\mu\\nu}(x) \\to e^{2\\sigma(x)} g_{\\mu\\nu}(x)"
+            }
+        ]
     },
     "proton-proton-chain-reaction-step1": {
         "title": "Proton-Proton Fusion Reaction (First Step of pp-Chain)",
@@ -1321,9 +1384,7 @@
         "description": "Defines the complexified gauge coupling parameter combining the topological vacuum angle and the non-Abelian Yang-Mills coupling constant into a single holomorphic variable.",
         "parent_formula_id": null,
         "derivation_type": "AXIOMATIC_FOUNDATION",
-        "subcomponents": [
-            "dual-field-relation-32f470e9"
-        ],
+        "subcomponents": [],
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -1335,7 +1396,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\tau = \\frac{\\theta}{2\\pi} + \\frac{4\\pi i}{g^2}"
+            }
+        ]
     },
     "bose-einstein-distribution": {
         "title": "Bose-Einstein Distribution Function",
@@ -1690,7 +1756,7 @@
         },
         "equation": "V_{eff}(r)",
         "status": "published",
-        "parent_formula_id": "effective-potential-energy-equation-c7d4fda9",
+        "parent_formula_id": "effective-potential",
         "subcomponents": [],
         "id": "effective-potential-in-central-force-problems-8df1ec92",
         "intuitive_summary": "By treating orbital rotation as an outward 'centrifugal barrier' that repels the particle at close range, a complex 3D orbit simplifies into a 1D marble rolling in a 1D potential well.",
@@ -1915,6 +1981,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The eigenvalue corresponding to the eigenstate $|n\\rangle$. It is a scalar value representing the specific, definite measurement outcome of the observable $\\hat{A}$ when the system is in state $|n\\rangle$. Its units are the same as the observable $\\hat{A}$."
+            },
+            "A": {
+                "name": "Area / Vector Potential",
+                "type": "variable",
+                "unit": "m² or V·s/m",
+                "description": "The measure of a 2D surface, or the electrodynamic magnetic vector potential."
+            },
+            "\\phi": {
+                "name": "Azimuth Angle / Scalar Potential",
+                "type": "variable",
+                "unit": "rad or V",
+                "description": "The horizontal coordinate angle, or electrostatic scalar potential."
             }
         },
         "equation": "\\hat{A} |n\\rangle = a_n |n\\rangle",
@@ -1923,7 +2001,10 @@
         "subcomponents": [
             "discrete-steps-fd98e072",
             "hamiltonian-eigenvalue-equation-fd98e072",
-            "mass-operator-eigenvalue-equation-98c6e9a2"
+            "mass-operator-eigenvalue-equation-98c6e9a2",
+            "complex-conjugate-of-eigenvalue-f6aff046",
+            "eigenvalue-of-an-operator-825b3fd5",
+            "particle-exchange-operator-eigenvalue"
         ],
         "id": "operator-eigenvalue-equation-4cf093f4",
         "intuitive_summary": "This equation is fundamental to quantum mechanics, describing how observables (represented by operators) yield specific measurement outcomes.",
@@ -1938,7 +2019,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\hat{A} | \\phi_n \\rangle = a_n | \\phi_n \\rangle"
+            }
+        ]
     },
     "orthogonality-of-four-force-and-four-velocity-8ed40c7a": {
         "title": "Orthogonality of Minkowski Four-Force and Four-Velocity",
@@ -2632,12 +2718,39 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Covariant or contravariant four-dimensional spacetime coordinate index running over $\\mu \\in \\{0, 1, 2, 3\\}$."
+            },
+            "P^\\mu": {
+                "name": "relativistic contravariant four-momentum",
+                "type": "variable",
+                "unit": "kg*m/s",
+                "description": "Contravariant four-vector combining relativistic energy over the speed of light and spatial three-momentum vector components"
+            },
+            "P_\\mu": {
+                "name": "relativistic covariant four-momentum",
+                "type": "variable",
+                "unit": "kg*m/s",
+                "description": "Covariant four-vector obtained by lowering indices using the Minkowski metric tensor"
+            },
+            "m": {
+                "name": "invariant rest mass",
+                "type": "variable",
+                "unit": "kg",
+                "description": "Intrinsic rest mass of the particle, invariant under Lorentz transformations"
+            },
+            "c": {
+                "name": "speed of light in vacuum",
+                "type": "constant",
+                "unit": "m/s",
+                "description": "Universal fundamental physical constant relating space and time dimensions"
             }
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
         "parent_formula_id": "quantum-force-identity-1-162e8f2b-d88399ba",
-        "subcomponents": [],
+        "subcomponents": [
+            "invariant-mass-squared-four-momentum",
+            "photon-mass-zero"
+        ],
         "subtopics": [
             "quantum-force"
         ],
@@ -2653,7 +2766,15 @@
             "quantity": "Composite Physical Invariant",
             "dimension_latex": "[\\text{M}^{2} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "P^\\mu P_\\mu = -m^2 c^2"
+            },
+            {
+                "latex": "p^\\mu p_\\mu = (m_0 c)^2"
+            }
+        ]
     },
     "epistemic-identity-00426a50": {
         "title": "State Manifold (Epistemic)",

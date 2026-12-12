@@ -906,6 +906,24 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "An operator that sums the subsequent expression over the index $i$ for all charges in the system."
+            },
+            "U": {
+                "name": "Total Electrostatic Potential Energy",
+                "type": "variable",
+                "unit": "J",
+                "description": "The total potential energy stored in the configuration of point charges, equivalent to the work done to assemble it."
+            },
+            "\\Phi": {
+                "name": "Electric Potential",
+                "type": "variable",
+                "unit": "V",
+                "description": "The scalar electric potential function. $\\Phi(\\mathbf{r}_i)$ is the potential at the location of charge $q_i$ due to all other charges."
+            },
+            "\\mathbf{r}_i": {
+                "name": "Position Vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "The position vector of the $i$-th point charge."
             }
         },
         "subcomponents": [],
@@ -923,7 +941,12 @@
         },
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "U = \\frac{1}{2} \\sum q_i \\Phi(\\mathbf{r}_i)"
+            }
+        ]
     },
     "differential-displacement-vector-cartesian": {
         "title": "Differential displacement vector in Cartesian coordinates",
@@ -1276,57 +1299,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "double-exterior-derivative-vanishes-b65733ba": {
-        "title": "Nilpotency of the Exterior Derivative (The Boundary of a Boundary is Zero)",
-        "description": "This fundamental identity of differential geometry states that the exterior derivative operator, $d$, is nilpotent of order 2, meaning its repeated application to any differential form $\\omega$ yields zero.",
-        "conceptual_definition": "In the language of differential forms, the exterior derivative $d$ maps a $p$-form $\\omega$ to a $(p+1)$-form $d\\omega$. The nilpotency property, expressed as $d^2 \\equiv d(d\\omega) = 0$, is a cornerstone of de Rham cohomology. It can be proven from the definition of the exterior derivative and the symmetry of second partial derivatives (i.e., $\\partial_\\mu \\partial_\\nu f = \\partial_\\nu \\partial_\\mu f$). Topologically, it represents the principle that 'the boundary of a boundary is null'.",
-        "interpretation": "This identity has profound physical interpretations. If $\\omega$ is a 0-form (a scalar field $f$), then $d\\omega$ is its gradient, and $d(df)=0$ is equivalent to the vector calculus identity that the curl of a gradient is always zero, $\\nabla \\times (\\nabla f) = 0$. If $\\omega$ is a 1-form, such as the electromagnetic vector potential $A$, then $d\\omega$ is the field strength 2-form $F = dA$. The identity $d(d\\omega) = dF = 0$ then encapsulates the source-free Maxwell's equations (the homogeneous pair): Gauss's law for magnetism ($\\nabla \\cdot \\mathbf{B} = 0$) and the Faraday-Lenz law ($\\nabla \\times \\mathbf{E} + \\frac{\\partial \\mathbf{B}}{\\partial t} = 0$). These equations fundamentally state that there are no magnetic monopoles and describe electromagnetic induction.",
-        "limits_and_boundary": "This is an exact mathematical identity that holds for any differential form on any smooth manifold, regardless of the physical context, coordinate system, or metric. It has no dependence on physical parameters like temperature $T$, velocity $v$, or Planck's constant $\\hbar$, and thus has no limiting cases.",
-        "symmetry_origin": "This is a fundamental geometric identity inherent to the structure of the exterior algebra on a smooth manifold. It is the foundation for de Rham cohomology, which classifies the global topological properties of the manifold. Its physical manifestations, like $dF=0$, are often related to gauge symmetries, as it implies that the field strength $F$ is invariant under gauge transformations of the potential $A \\to A + d\\lambda$.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "exterior-calculus",
-        "semantic_variables": {
-            "0": {
-                "name": "Zero Form",
-                "type": "constant",
-                "unit": "Varies",
-                "description": "The additive identity in the algebra of differential forms; a form whose components are all zero."
-            },
-            "d": {
-                "name": "Exterior Derivative",
-                "type": "operator",
-                "unit": "N/A (Operator)",
-                "description": "An operator that maps a differential $p$-form to a $(p+1)$-form, generalizing the gradient, curl, and divergence operators."
-            },
-            "\\omega": {
-                "name": "Differential Form",
-                "type": "variable",
-                "unit": "Varies",
-                "description": "A mathematical object that can be integrated over a manifold. It can represent physical quantities like scalar fields (0-forms), vector potentials (1-forms), or field strengths (2-forms)."
-            }
-        },
-        "equation": "d(d\\omega) = 0",
-        "status": "published",
-        "parent_formula_id": "nilpotency-of-the-exterior-derivative-350f399e",
-        "subcomponents": [
-            "exterior-derivative-of-field-strength-vanishes-cbffc43d"
-        ],
-        "id": "double-exterior-derivative-vanishes-b65733ba",
-        "intuitive_summary": "Imagine drawing a boundary around a region, and then drawing a boundary around that boundary line. You end up with nothing. This mathematical rule captures that intuitive idea and has profound consequences, such as ensuring the non-existence of magnetic monopoles in classical electromagnetism.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "vector-curl-operator-270fc315": {
         "title": "Vector Curl Operator",
         "description": "A vector differential operator that describes the infinitesimal circulation of a vector field. The resulting vector's direction indicates the axis of maximum rotation, and its magnitude represents the intensity of that rotation.",
@@ -1555,58 +1527,6 @@
         },
         "category": "standard-model",
         "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "hubble-parameter-definition-99037107": {
-        "title": "Definition of the Hubble Parameter",
-        "description": "This equation defines the Hubble parameter, $H(t)$, as the instantaneous fractional rate of expansion of the universe, given by the ratio of the time derivative of the cosmic scale factor, $\\dot{a}(t)$, to the scale factor itself, $a(t)$.",
-        "conceptual_definition": "The Hubble parameter, $H(t)$, is a fundamental quantity in cosmology that quantifies the rate at which the universe is expanding at a specific cosmic time $t$. It is defined as the logarithmic time derivative of the cosmic scale factor, $a(t)$, which can be expressed as $H(t) = \\frac{d(\\ln a)}{dt} = \\frac{\\dot{a}(t)}{a(t)}$.",
-        "interpretation": "The Hubble parameter, $H(t)$, represents the instantaneous fractional rate of expansion of the universe. A positive value for $H(t)$ indicates an expanding universe, which is what we observe. Its value changes over cosmic time, reflecting the evolving influence of the universe's constituents, such as matter (baryonic and dark), radiation, and dark energy. While often colloquially referred to as the 'Hubble constant', it is indeed a function of cosmic time $t$. Its present-day value is denoted as $H_0$, the Hubble constant, which is a key cosmological parameter.",
-        "limits_and_boundary": "In standard cosmological models, as cosmic time $t \\to 0$ (approaching the Big Bang singularity), the Hubble parameter diverges, $H(t) \\to \\infty$. In a universe dominated by a cosmological constant $\\Lambda$ at late times ($t \\to \\infty$), the Hubble parameter approaches a constant value, $H(t) \\to \\sqrt{\\Lambda/3}$, leading to exponential expansion (a de Sitter universe).",
-        "symmetry_origin": "The dynamics of the Hubble parameter are governed by the Friedmann equations, which are derived from Einstein's field equations under the assumption of a homogeneous and isotropic spacetime, as described by the Friedmann–Lemaître–Robertson–Walker (FLRW) metric. This reflects the large-scale geometric symmetries of the universe (the Cosmological Principle).",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "cosmology",
-        "semantic_variables": {
-            "H(t)": {
-                "name": "Hubble Parameter",
-                "type": "variable",
-                "unit": "km s⁻¹ Mpc⁻¹",
-                "description": "The time-dependent parameter describing the rate of expansion of the universe."
-            },
-            "a(t)": {
-                "name": "Cosmic Scale Factor",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "A function of time which represents the relative expansion of the universe. It is normalized to $a(t_0) = 1$ at the present time."
-            },
-            "\\dot{a}(t)": {
-                "name": "Time Derivative of the Scale Factor",
-                "type": "operator",
-                "unit": "s⁻¹",
-                "description": "The rate of change of the cosmic scale factor with respect to cosmic time, representing the speed of expansion."
-            },
-            "t": {
-                "name": "Cosmic Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The time coordinate in the comoving frame of the FLRW metric, representing the age of the universe."
-            }
-        },
-        "equation": "H(t) = \\frac{\\dot{a}(t)}{a(t)}",
-        "status": "published",
-        "parent_formula_id": "distance-rule-8abbc5f6",
-        "subcomponents": [
-            "hubble-parameter-9cc37e97",
-            "hubble-parameter-definition-85e192a1",
-            "hubble-parameter-definition-scale-99037107",
-            "squared-hubble-parameter-4e00bfca",
-            "squared-normalized-hubble-parameter-84c03860"
-        ],
-        "id": "hubble-parameter-definition-99037107",
-        "intuitive_summary": "Imagine the universe as a loaf of raisin bread rising in an oven. The Hubble parameter measures how fast the distance between any two raisins is increasing at any given moment, divided by that distance. A higher Hubble parameter means the bread is rising faster.",
-        "category": "astrophysics",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "second-event-spacetime-coordinates-7498ec9c": {

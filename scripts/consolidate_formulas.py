@@ -658,6 +658,355 @@ def build_stage2_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
     return groups
 
 
+RELATIONAL_OP_RE = re.compile(
+    r"(?:=|\\equiv|\\approx|\\sim|\\simeq|\\cong|<|>|\\le|\\leq|\\ge|\\geq|\\ll|\\gg|\\propto|\\to|\\rightarrow|\\mapsto|\\implies|\\iff)"
+)
+MAX_NOTATION_VARIANTS = 4
+
+
+def has_relational_op(latex: str) -> bool:
+    core = strip_trailing_eq_note(latex or "")
+    return bool(RELATIONAL_OP_RE.search(core))
+
+
+def structural_ui_variant_key(latex: str) -> str:
+    """
+    Mirrors public/js/equation_explainer.js structural deduplication so notation_variants
+    only stores genuinely distinct mathematical forms (never redundant q_i vs q^i or \\mathbf vs \\boldsymbol).
+    """
+    s = strip_trailing_eq_note(latex or "")
+    s = re.sub(r"^(?:\\\[|\\\(|[$]+)|(?:\\\]|\\\)|[$]+)$", "", s).strip()
+    s = re.sub(r"\\(?:left|right|quad|qquad|,|;|:|!|limits|\s)", "", s)
+    s = re.sub(r"\\(?:dfrac|tfrac)(?![a-zA-Z])", r"\\frac", s)
+    s = re.sub(r"\\(?:mathrm|text)\{d\}(?=[a-zA-Z\\/])", "d", s)
+    s = re.sub(r"\\(?:mathbf|boldsymbol|vec|mathcal)\{([^{}]+)\}", r"\1", s)
+    s = re.sub(r"\\varepsilon(?![a-zA-Z])", r"\\epsilon", s)
+    s = re.sub(r"\\varphi(?![a-zA-Z])", r"\\phi", s)
+    s = re.sub(r"\((?:t|x|x,t|\\mathbf\{r\}|\\mathbf\{r\},t)\)", "", s)
+    s = re.sub(r"[\^_]\{([a-zA-Z0-9\\]+)\}", r"_\1", s)
+    s = re.sub(r"\^([a-zA-Z0-9])", r"_\1", s)
+    s = re.sub(r"\s+", "", s)
+    return s
+
+
+def extract_equation_physics_signature(latex: str, rec: dict) -> dict:
+    """
+    Extracts physical-constant flags, canonicalized base-symbol tokens, explicit numeric/spatial
+    component indices, and coupling signs for Stage 3B's 4-Check Compatibility Gate.
+    """
+    core = strip_trailing_eq_note(latex or "")
+    core_no_text = re.sub(r"\\(?:text|mathrm|operatorname)\{[^{}]*\}", " ", core)
+    sv = rec.get("semantic_variables") if isinstance(rec.get("semantic_variables"), dict) else {}
+    sv_blob = " ".join(
+        (v.get("name", "") if isinstance(v, dict) else str(v)).lower()
+        for v in sv.values()
+    )
+
+    has_hbar = bool(re.search(r"\\hbar(?![a-zA-Z])", core_no_text)) or (
+        bool(re.search(r"(?<![a-zA-Z\\])h(?![a-zA-Z])", core_no_text)) and "planck" in sv_blob
+    )
+    has_G = bool(re.search(r"(?<![a-zA-Z\\])G(?![a-zA-Z_])", core_no_text)) and (
+        "gravit" in sv_blob or "8\\pi" in core_no_text or "GM" in core_no_text.replace(" ", "")
+    )
+    has_eps0 = bool(re.search(r"\\(?:var)?epsilon_0(?![a-zA-Z0-9])", core_no_text))
+    has_mu0 = bool(re.search(r"\\mu_0(?![a-zA-Z0-9])", core_no_text))
+
+    # Coupling sign (+i vs -i after \partial)
+    plus_i_cov = bool(re.search(r"\\partial(?:_\{?[a-zA-Z0-9\\]+\}?)?\s*\+\s*i(?![a-zA-Z])", core_no_text))
+    minus_i_cov = bool(re.search(r"\\partial(?:_\{?[a-zA-Z0-9\\]+\}?)?\s*-\s*i(?![a-zA-Z])", core_no_text))
+    cov_sign = 1 if (plus_i_cov and not minus_i_cov) else (-1 if (minus_i_cov and not plus_i_cov) else 0)
+
+    # Explicit fixed component labels (e.g. 00 vs ii, _x vs _y)
+    fixed_comps = set(re.findall(r"_\{?(00|11|22|33|ii|jj|xx|yy|zz)\}?(?![a-zA-Z0-9])", core_no_text))
+
+    # Canonicalized mathematical/physical symbol set (mapping standard textbook notation synonyms)
+    norm_s = core_no_text
+    norm_s = re.sub(r"\\(?:left|right|quad|qquad|limits|displaystyle|mathbf|boldsymbol|vec|hat|bar|tilde|mathrm|mathcal)", " ", norm_s)
+    norm_s = norm_s.replace("\\varepsilon", "\\epsilon").replace("\\varphi", "\\phi").replace("\\Psi", "\\psi")
+    raw_tokens = re.findall(r"\\[a-zA-Z]+|[a-zA-Z]+|[0-9]+", norm_s)
+
+    DUMMY_INDICES = {
+        "i", "j", "k", "l", "n", "d", "x", "r",
+        "\\mu", "\\nu", "\\alpha", "\\beta", "\\gamma", "\\lambda", "\\rho", "\\sigma", "\\kappa",
+        "\\partial", "\\frac", "\\dfrac", "\\tfrac", "\\cdot", "\\times", "\\int", "\\oint", "\\sum",
+        "\\sqrt", "\\exp", "\\ln", "\\log", "\\sin", "\\cos", "\\delta", "\\Delta", "\\nabla",
+        "\\langle", "\\rangle", "\\to", "\\implies", "\\equiv", "\\approx", "\\sim", "\\ge", "\\le",
+        "\\infty", "dt", "dx", "dr",
+    }
+    SYNONYM_MAP = {
+        "U": "V", "\\Phi": "V", "\\nu": "f", "\\omega": "f",
+        "crit": "c", "tot": "total", "net": "total", "max": "m",
+        "\\Pi": "\\pi", "P": "p",
+    }
+    phys_tokens = set()
+    op_tokens = set()
+    for tok in raw_tokens:
+        if tok in {"\\int", "\\oint", "\\sum", "\\nabla", "\\partial", "\\sqrt", "\\langle"}:
+            op_tokens.add(tok)
+        if tok in DUMMY_INDICES:
+            continue
+        mapped = SYNONYM_MAP.get(tok, tok)
+        phys_tokens.add(mapped)
+
+    # Normalize bra-ket inner product <-> volume integral norm equivalence
+    if "\\langle" in op_tokens:
+        op_tokens.add("INNER_NORM")
+    if "\\int" in op_tokens and "2" in phys_tokens:
+        op_tokens.add("INNER_NORM")
+
+    # Normalize spacetime interval symbols (ds^2, \Delta s^2, s^2, \eta_{\mu\nu}\Delta x^\mu\Delta x^\nu)
+    if ("s" in phys_tokens and "2" in phys_tokens) or "\\eta" in phys_tokens:
+        phys_tokens.add("INTERVAL_SQ")
+
+    # Primary LHS symbol (before first relational operator)
+    lhs_part = RELATIONAL_OP_RE.split(core)[0].strip() if has_relational_op(core) else ""
+
+    return {
+        "consts": (has_hbar, has_G, has_eps0, has_mu0),
+        "cov_sign": cov_sign,
+        "fixed_comps": fixed_comps,
+        "phys_tokens": phys_tokens,
+        "op_tokens": op_tokens,
+        "lhs_part": lhs_part,
+        "has_sqrt": "\\sqrt" in core_no_text,
+    }
+
+
+def lhs_unit_conflict(mrec: dict, crec: dict, sig_m: dict, sig_c: dict) -> bool:
+    """Vetoes merging two cards whose primary LHS symbols carry incompatible explicit SI units (e.g. J vs V)."""
+    vars_m = mrec.get("semantic_variables") if isinstance(mrec.get("semantic_variables"), dict) else {}
+    vars_c = crec.get("semantic_variables") if isinstance(crec.get("semantic_variables"), dict) else {}
+    lhs_m = sig_m["lhs_part"]
+    lhs_c = sig_c["lhs_part"]
+    if not lhs_m or not lhs_c:
+        return False
+    um = normalize_unit_token((vars_m.get(lhs_m) or {}).get("unit", "") if isinstance(vars_m.get(lhs_m), dict) else "")
+    uc = normalize_unit_token((vars_c.get(lhs_c) or {}).get("unit", "") if isinstance(vars_c.get(lhs_c), dict) else "")
+    if um and uc and um != uc:
+        # Allow squared vs unsquared when one side uses \sqrt (e.g. E^2 [J^2] vs E = \sqrt{...} [J])
+        if sig_m["has_sqrt"] != sig_c["has_sqrt"]:
+            return False
+        equiv_sets = [
+            {"j", "kg*m^2/s^2", "kg*m²/s²", "n*m", "ev", "kev", "mev", "gev"},
+            {"pa", "n/m^2", "n/m²", "j/m^3", "j/m³"},
+            {"w", "j/s"},
+            {"hz", "1/s", "s^-1", "rad/s"},
+            {"dimensionless", "1", "rad"},
+        ]
+        if not any(um in es and uc in es for es in equiv_sets):
+            return True
+    return False
+
+
+def are_stage3_two_sided_compatible(mrec: dict, crec: dict) -> bool:
+    """
+    4-Check Compatibility Gate for Stage 3B Two-Sided Same-Title Notation Variants:
+      1. Domain, Coordinate-System, Shared-Variable Unit, LHS-Unit, & CAS-Dimension Parity
+      2. Fundamental Physical-Constant & Extra-Field Signature Parity
+      3. Coupling Sign & Fixed Tensor-Component Parity
+      4. Structural / Mathematical Symbol Affinity Floor
+    """
+    cat_m = mrec.get("category", "")
+    cat_c = crec.get("category", "")
+    if len({cat_m, cat_c} - UMBRELLA_CATEGORIES) > 1:
+        return False
+
+    if not are_physically_same_identity(mrec, crec):
+        return False
+
+    m_eq = mrec.get("equation") or ""
+    c_eq = crec.get("equation") or ""
+    sig_m = extract_equation_physics_signature(m_eq, mrec)
+    sig_c = extract_equation_physics_signature(c_eq, crec)
+
+    # Check 1b: Primary LHS unit & CAS dimension parity
+    if lhs_unit_conflict(mrec, crec, sig_m, sig_c):
+        return False
+
+    cas_m = mrec.get("cas_validation") if isinstance(mrec.get("cas_validation"), dict) else {}
+    cas_c = crec.get("cas_validation") if isinstance(crec.get("cas_validation"), dict) else {}
+    if cas_m.get("status") == "HOMOGENEOUS" and cas_c.get("status") == "HOMOGENEOUS":
+        dm = cas_m.get("dimension_latex", "")
+        dc = cas_c.get("dimension_latex", "")
+        if dm and dc and dm != dc and (sig_m["has_sqrt"] == sig_c["has_sqrt"]) and "[1]" not in (dm, dc):
+            return False
+
+    # Check 2: Fundamental physical constant parity (\hbar, G, \epsilon_0, \mu_0)
+    if sig_m["consts"] != sig_c["consts"]:
+        return False
+
+    # Guard against vacuum vs dielectric/magnetized medium extra field terms (e.g. +\partial P/\partial t, +M)
+    vars_m_keys = set((mrec.get("semantic_variables") or {}).keys()) if isinstance(mrec.get("semantic_variables"), dict) else set()
+    vars_c_keys = set((crec.get("semantic_variables") or {}).keys()) if isinstance(crec.get("semantic_variables"), dict) else set()
+    for medium_sym in (r"\mathbf{P}", r"\mathbf{M}", r"\vec{P}", r"\vec{M}"):
+        if (medium_sym in vars_m_keys) != (medium_sym in vars_c_keys):
+            return False
+
+    # Check 3: Coupling sign parity (+ig vs -ig) and explicit component index parity (00 vs ii)
+    if sig_m["cov_sign"] and sig_c["cov_sign"] and sig_m["cov_sign"] != sig_c["cov_sign"]:
+        return False
+    if sig_m["fixed_comps"] and sig_c["fixed_comps"] and sig_m["fixed_comps"] != sig_c["fixed_comps"]:
+        return False
+
+    # Scalar opposite-sign RHS guard (e.g. X = -1 vs X = 1)
+    m_core = norm_core_eq_key(m_eq)
+    c_core = norm_core_eq_key(c_eq)
+    if "=" in m_core and "=" in c_core:
+        ml, mr = m_core.split("=", 1)
+        cl, cr = c_core.split("=", 1)
+        if ml == cl and ((mr == "-" + cr) or (cr == "-" + mr)):
+            return False
+
+    # Check 4: Mathematical symbol/operator affinity floor
+    tm = sig_m["phys_tokens"] | sig_m["op_tokens"]
+    tc = sig_c["phys_tokens"] | sig_c["op_tokens"]
+    if not tm or not tc:
+        return False
+    inter = tm & tc
+    union = tm | tc
+    jaccard = len(inter) / len(union)
+    min_overlap = len(inter) / min(len(tm), len(tc))
+    if jaccard < 0.35 and min_overlap < 0.60:
+        return False
+
+    return True
+
+
+def fragment_skeleton(latex: str) -> str:
+    s = strip_trailing_eq_note(latex or "")
+    s = re.sub(r"\\(?:left|right|quad|qquad|,|;|:|!|limits|displaystyle|\s)", "", s)
+    s = re.sub(r"\\(?:dfrac|tfrac)(?![a-zA-Z])", r"\\frac", s)
+    s = re.sub(r"\\(?:mathrm|text)\{d\}(?=[a-zA-Z\\/])", "d", s)
+    s = re.sub(r"\\(?:mathbf|boldsymbol|vec|hat|mathcal)\{([^{}]+)\}", r"\1", s)
+    s = re.sub(r"\\(?:mu|nu|alpha|beta|gamma|lambda|rho|sigma|kappa)(?![a-zA-Z])", "IDX", s)
+    s = re.sub(r"([_^])\{?[ijkmnpq]\}?(?![a-zA-Z])", r"\1IDX", s)
+    s = re.sub(r"\\\\+$", "", s)
+    s = re.sub(r"\s+", "", s)
+    return s
+
+
+def is_stage3_bare_fragment_of_master(mrec: dict, crec: dict) -> bool:
+    """
+    Choice A — Verifies that an operator-less stub card (same title, compatible domain & units)
+    is a direct LHS or RHS mathematical sub-expression of the two-sided Master equation.
+    """
+    cat_m = mrec.get("category", "")
+    cat_c = crec.get("category", "")
+    if len({cat_m, cat_c} - UMBRELLA_CATEGORIES) > 1:
+        return False
+    if not are_physically_same_identity(mrec, crec):
+        return False
+
+    m_eq = mrec.get("equation") or ""
+    c_eq = crec.get("equation") or ""
+    if not has_relational_op(m_eq) or has_relational_op(c_eq):
+        return False
+
+    sk_m = fragment_skeleton(m_eq)
+    sk_c = fragment_skeleton(c_eq)
+    if len(sk_c) < 2:
+        return False
+    if sk_c in sk_m:
+        return True
+
+    # Token subset check (e.g. a + bi vs z = a + ib, or e^{-\beta E_i} vs w_n = e^{-E_n / k_B T}, or \oint p_i dq_i vs J = \oint p dq)
+    sig_m = extract_equation_physics_signature(m_eq, mrec)
+    sig_c = extract_equation_physics_signature(c_eq, crec)
+    tc = sig_c["phys_tokens"] | sig_c["op_tokens"]
+    tm = sig_m["phys_tokens"] | sig_m["op_tokens"]
+    if tc and (len(tc & tm) / len(tc)) >= 0.75:
+        return True
+    return False
+
+
+def build_stage3_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
+    """
+    Constructs Stage 3B consolidation groups:
+      1. 4-Check Guarded Tier B Two-Sided Same-Title Notation-Variant Families (folded into compact Forms: chips)
+      2. Choice A Same-Title Bare LHS/RHS Fragment Stubs (folded silently into their two-sided Master equation)
+    """
+    never_retire = set(GOLDEN_DOMAINS.keys()) | PINNED_PHP_LATEX_IDS
+    by_title_us = collections.defaultdict(list)
+
+    for fid, rec in sorted(formulas.items()):
+        raw_eq = (rec.get("equation") or "").strip()
+        if not raw_eq or raw_eq.startswith("<svg"):
+            continue
+        tk = norm_title_key(rec.get("title") or "")
+        if len(tk) < 10 or tk in GENERIC_PLACEHOLDER_TITLES:
+            continue
+        unit_sys = rec.get("unit_system", "SI")
+        by_title_us[(tk, unit_sys)].append(fid)
+
+    groups = []
+    for (tk, _us), fids in sorted(by_title_us.items()):
+        if len(fids) <= 1:
+            continue
+
+        # Sort so two-sided equations ALWAYS rank ahead of operator-less stubs, then clean human slug / proof
+        def stage3_key(f: str) -> tuple:
+            r = formulas[f]
+            two_sided = 1 if has_relational_op(r.get("equation") or "") else 0
+            no_note = 0 if re.search(r"\(\s*\\(?:text|mathrm)\{", r.get("equation") or "") else 1
+            base = master_election_key(f, r, never_retire)
+            # two_sided right after is_pinned? Wait: even a pinned bare symbol shouldn't swallow a two-sided equation;
+            # keep two_sided at top so only two-sided equations lead Stage 3 clusters!
+            return (two_sided, base[0], base[1], base[2], base[3], no_note) + base[4:]
+
+        ranked = sorted(fids, key=stage3_key, reverse=True)
+        unassigned = list(ranked)
+
+        while len(unassigned) > 1:
+            master_id = unassigned.pop(0)
+            mrec = formulas[master_id]
+            if not has_relational_op(mrec.get("equation") or ""):
+                # Remaining candidates are all operator-less bare terms; do not merge bare terms with each other here
+                break
+
+            m_has_proof = isinstance(mrec.get("derivation_steps"), list) and len(mrec["derivation_steps"]) > 0
+
+            compatible_retire = []
+            silent_fragments = set()
+            remaining = []
+
+            for cand_id in unassigned:
+                crec = formulas[cand_id]
+                c_has_proof = isinstance(crec.get("derivation_steps"), list) and len(crec["derivation_steps"]) > 0
+                c_is_pinned = cand_id in never_retire
+
+                if c_is_pinned or (m_has_proof and c_has_proof):
+                    remaining.append(cand_id)
+                    continue
+
+                c_two_sided = has_relational_op(crec.get("equation") or "")
+                if c_two_sided:
+                    if are_stage3_two_sided_compatible(mrec, crec):
+                        compatible_retire.append(cand_id)
+                        if c_has_proof:
+                            m_has_proof = True
+                    else:
+                        remaining.append(cand_id)
+                else:
+                    if is_stage3_bare_fragment_of_master(mrec, crec):
+                        compatible_retire.append(cand_id)
+                        silent_fragments.add(cand_id)
+                    else:
+                        remaining.append(cand_id)
+
+            unassigned = remaining
+            if compatible_retire:
+                groups.append({
+                    "kind": "tier_b_variants",
+                    "label": mrec.get("title", tk),
+                    "master_id": master_id,
+                    "retire_ids": compatible_retire,
+                    "silent_fragment_ids": sorted(silent_fragments),
+                    "variant_labels": {},
+                })
+
+    return groups
+
+
 def has_ancestor_cycle(start_id: str, candidate_parent: str, formulas: dict) -> bool:
     curr = candidate_parent
     visited = {start_id}
@@ -688,6 +1037,8 @@ def apply_group_in_memory(
     master_id = group["master_id"]
     retire_ids = [r for r in group["retire_ids"] if r in formulas and r != master_id]
     retire_set = set(retire_ids)
+    silent_fragment_set = set(group.get("silent_fragment_ids") or [])
+    retired_equations = [(formulas[r].get("equation") or "").strip() for r in retire_ids if (formulas[r].get("equation") or "").strip()]
     touch(master_id)
     master = formulas[master_id]
     variant_labels = group.get("variant_labels", {})
@@ -723,12 +1074,17 @@ def apply_group_in_memory(
 
     # 1. Enrich Master Record (Transplant proof, CAS verification, richer prose, semantic_variables, notation_variants)
     primary_eq_key = norm_eq_key(master.get("equation") or "")
+    primary_struct_key = structural_ui_variant_key(master.get("equation") or "")
     primary_core_key = norm_core_eq_key(master.get("equation") or "")
     existing_variants = list(master.get("notation_variants") or [])
     seen_variant_keys = {primary_eq_key}
+    seen_struct_keys = {primary_struct_key} if primary_struct_key else set()
     for v in existing_variants:
         v_tex = v["latex"] if isinstance(v, dict) else str(v)
         seen_variant_keys.add(norm_eq_key(v_tex))
+        sk = structural_ui_variant_key(v_tex)
+        if sk:
+            seen_struct_keys.add(sk)
 
     stale_cas_statuses = {"INHOMOGENEOUS", "UNVERIFIED", "PARSE_ERROR", "PARSE_SKIPPED"}
 
@@ -752,8 +1108,14 @@ def apply_group_in_memory(
             not master.get("cas_validation")
             and isinstance(r_cas, dict)
             and r_cas.get("status") not in stale_cas_statuses
+            and rid not in silent_fragment_set
         ):
-            if norm_core_eq_key(rrec.get("equation") or "") == primary_core_key or proof_transplanted_from == rid:
+            same_sqrt_power = ("\\sqrt" in (master.get("equation") or "")) == ("\\sqrt" in (rrec.get("equation") or ""))
+            if (
+                norm_core_eq_key(rrec.get("equation") or "") == primary_core_key
+                or proof_transplanted_from == rid
+                or (group.get("kind") == "tier_b_variants" and same_sqrt_power)
+            ):
                 master["cas_validation"] = deepcopy(r_cas)
                 cas_transplanted_from = rid
 
@@ -765,12 +1127,30 @@ def apply_group_in_memory(
                 if vk not in m_vars:
                     m_vars[vk] = deepcopy(vv)
 
-        # Record genuinely distinct pure-math equation representation in notation_variants
+        # Record genuinely distinct pure-math two-sided representation in notation_variants
+        # (Choice A: skip equationless bare fragments, and cap at MAX_NOTATION_VARIANTS structurally distinct forms)
+        if rid in silent_fragment_set:
+            continue
         r_eq_raw = (rrec.get("equation") or "").strip()
         r_eq = strip_trailing_eq_note(r_eq_raw) if re.search(r"\(\s*\\(?:text|mathrm)\{", r_eq_raw) else r_eq_raw
+        if not has_relational_op(r_eq):
+            continue
         r_eq_key = norm_eq_key(r_eq)
-        if r_eq and not r_eq.startswith("<svg") and r_eq_key and r_eq_key not in seen_variant_keys:
+        r_struct_key = structural_ui_variant_key(r_eq)
+        is_flagship = group.get("kind") == "flagship"
+        under_cap = is_flagship or len(existing_variants) < MAX_NOTATION_VARIANTS
+        struct_novel = is_flagship or (not r_struct_key or r_struct_key not in seen_struct_keys)
+        if (
+            under_cap
+            and struct_novel
+            and r_eq
+            and not r_eq.startswith("<svg")
+            and r_eq_key
+            and r_eq_key not in seen_variant_keys
+        ):
             seen_variant_keys.add(r_eq_key)
+            if r_struct_key:
+                seen_struct_keys.add(r_struct_key)
             entry = {"latex": r_eq}
             lbl = variant_labels.get(rid)
             if lbl and lbl != "Canonical":
@@ -977,6 +1357,8 @@ def apply_group_in_memory(
         "master_id": master_id,
         "retired_count": len(retire_ids),
         "retire_ids": retire_ids,
+        "silent_fragments_count": len(silent_fragment_set & retire_set),
+        "retired_equations": retired_equations,
         "proof_transplanted_from": proof_transplanted_from,
         "cas_transplanted_from": cas_transplanted_from,
         "note_stripped": note_stripped,
@@ -1107,7 +1489,7 @@ def validate_global_invariants(
 
 def main():
     parser = argparse.ArgumentParser(description="Staged Canonical Formula Consolidation Compiler")
-    parser.add_argument("--stage", choices=["stage1", "stage2"], default="stage1")
+    parser.add_argument("--stage", choices=["stage1", "stage2", "stage3"], default="stage1")
     parser.add_argument("--apply", action="store_true", help="Commit verified changes to shards & indices")
     parser.add_argument("--dry-run", action="store_true", help="Preview consolidation without writing files")
     args = parser.parse_args()
@@ -1123,7 +1505,9 @@ def main():
 
     baseline_isolated, baseline_non_recip = compute_baseline_Sets(formulas)
 
-    if args.stage == "stage2":
+    if args.stage == "stage3":
+        candidate_groups = build_stage3_groups(formulas, subtopic_files)
+    elif args.stage == "stage2":
         candidate_groups = build_stage2_groups(formulas, subtopic_files)
     else:
         candidate_groups = build_stage1_groups(formulas, subtopic_files)
@@ -1203,14 +1587,21 @@ def main():
     assert not final_errors, f"Global invariant violations: {final_errors[:10]}"
 
     total_retired = sum(s["retired_count"] for s in accepted_summaries)
+    total_silent_frags = sum(s.get("silent_fragments_count", 0) for s in accepted_summaries)
     flagship_accepted = [s for s in accepted_summaries if s["kind"] == "flagship"]
     tier_a_accepted = [s for s in accepted_summaries if s["kind"] == "tier_a_exact"]
     tier_c_accepted = [s for s in accepted_summaries if s["kind"] == "tier_c_core_eq"]
+    tier_b_accepted = [s for s in accepted_summaries if s["kind"] == "tier_b_variants"]
 
     print("\n========================================================================")
     print(f"{args.stage.upper()} CONSOLIDATION SUMMARY ({'APPLY' if do_apply else 'DRY-RUN'})")
     print("========================================================================")
-    if args.stage == "stage2":
+    if args.stage == "stage3":
+        print(
+            f"  Accepted Groups:      {len(accepted_summaries)} "
+            f"({len(tier_b_accepted)} Guarded Tier B Variant Groups; {total_silent_frags} bare-fragment stubs silently folded)"
+        )
+    elif args.stage == "stage2":
         print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(tier_c_accepted)} Guarded Tier C Core-Equation Groups)")
     else:
         print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(flagship_accepted)} Flagship + {len(tier_a_accepted)} Tier A Exact)")
@@ -1313,7 +1704,7 @@ def main():
             if target in formulas:
                 latex_index[lk] = target
 
-    # Batch-normalize primary equations and notation_variants of all touched masters via PHP LatexSanitizer
+    # Batch-normalize primary equations, notation_variants, and all retired equations via PHP LatexSanitizer
     tex_to_norm = []
     for s in accepted_summaries:
         mrec = formulas[s["master_id"]]
@@ -1322,6 +1713,8 @@ def main():
         for v in (mrec.get("notation_variants") or []):
             vtex = v["latex"] if isinstance(v, dict) else str(v)
             tex_to_norm.append(vtex)
+        for req in s.get("retired_equations", []):
+            tex_to_norm.append(req)
 
     norm_map = batch_php_normalize_latex(tex_to_norm)
     for s in accepted_summaries:
@@ -1336,6 +1729,12 @@ def main():
         for v in (mrec.get("notation_variants") or []):
             vtex = v["latex"] if isinstance(v, dict) else str(v)
             nk = norm_map.get(vtex, "")
+            if nk:
+                existing_target = latex_index.get(nk)
+                if not existing_target or existing_target not in formulas or existing_target in retired_to_master:
+                    latex_index[nk] = mid
+        for req in s.get("retired_equations", []):
+            nk = norm_map.get(req, "")
             if nk:
                 existing_target = latex_index.get(nk)
                 if not existing_target or existing_target not in formulas or existing_target in retired_to_master:

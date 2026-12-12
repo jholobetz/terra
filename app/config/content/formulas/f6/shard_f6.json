@@ -1285,6 +1285,30 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Summation index identifying each particle in the $N$-body system"
+            },
+            "\\dot{\\mathbf{p}}_i": {
+                "name": "Inertial Force",
+                "type": "variable",
+                "unit": "\\text{N}",
+                "description": "The inertial force corresponding to the time rate of change of momentum of the i-th particle."
+            },
+            "\\delta\\mathbf{r}_i": {
+                "name": "Virtual displacement of particle i",
+                "type": "variable",
+                "unit": "m",
+                "description": "An infinitesimal, hypothetical displacement of the i-th particle, consistent with system constraints, imagined to occur at a fixed instant in time."
+            },
+            "\\sum_{i}": {
+                "name": "Summation over particles",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "A summation over the index $i$, which labels each particle in the system."
+            },
+            "\\cdot": {
+                "name": "Dot Product",
+                "type": "operator",
+                "unit": "NA",
+                "description": "The scalar product between two vectors, yielding the virtual work in this context."
             }
         },
         "description": "A fundamental variational principle in classical mechanics establishing that the sum of differences between applied forces and inertial forces produces zero total virtual work for any kinematically admissible virtual displacement.",
@@ -1292,11 +1316,31 @@
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "subcomponents": [
             "discrete-chain-next-element-index-7ff525f6",
-            "virtual-work-equilibrium-d5f27397-4f45c2d1"
+            "dynamical-equilibrium-620cb05d",
+            "work-energy-principle-constrained-systems",
+            "workless-accelerating-forces",
+            "sum-of-forces-virtual-displacements"
         ],
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "cas_validation": {
+            "status": "DIMENSIONAL_EXPRESSION",
+            "tier": "dimensional_expression",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Energy / Work / Hamiltonian",
+            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "\\sum (\\mathbf{F}_i - \\dot{\\mathbf{p}}_i) \\cdot \\delta \\mathbf{r}_i = 0"
+            },
+            {
+                "latex": "\\sum_{i} (\\mathbf{F}_i - \\dot{\\mathbf{p}}_i) \\cdot \\delta\\mathbf{r}_i = 0"
+            }
+        ]
     },
     "proper-time-element": {
         "title": "Proper time element",
@@ -1342,7 +1386,7 @@
         "subcomponents": [
             "normalization-of-4-velocity"
         ],
-        "parent_formula_id": "geodesic-deviation-equation-identity-1-dc084486-10a7b79b",
+        "parent_formula_id": "tidal-forces-a314fdbe",
         "derivation_type": "SPECIAL_CASE",
         "category": "relativity",
         "record_type": "equation",

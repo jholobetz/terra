@@ -63,58 +63,6 @@
             "verified_at": 1796271347
         }
     },
-    "conductivity-ratio-d71d3f06": {
-        "title": "Magnetic Reynolds Number",
-        "equation": "Rm = \\frac{v L}{\\eta} \\quad (\\text{Magnetic Reynolds})",
-        "semantic_variables": {
-            "R_m": {
-                "name": "Magnetic Reynolds Number",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "A dimensionless number comparing the rate of advection of the magnetic field to its rate of diffusion."
-            },
-            "v": {
-                "name": "Characteristic velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The typical velocity of the conducting fluid flow."
-            },
-            "L": {
-                "name": "Characteristic length scale",
-                "type": "variable",
-                "unit": "m",
-                "description": "The characteristic spatial scale over which the magnetic field varies."
-            },
-            "\\eta": {
-                "name": "Magnetic diffusivity",
-                "type": "variable",
-                "unit": "m^2/s",
-                "description": "A material property quantifying the rate of magnetic field diffusion, defined as $\\beta = 1/(\\mu_0 \\sigma)$ where $\\sigma$ is the electrical conductivity."
-            }
-        },
-        "interpretation": "The formula $R_m = \\frac{v L}{\\beta}$ establishes a relationship between the fluid's motion, the scale of the system, and the magnetic properties of the conducting medium. The characteristic velocity $v$ represents the typical speed of the fluid flow; a higher velocity leads to stronger advective transport of the magnetic field. The characteristic length scale $L$ defines the spatial extent over which the interaction occurs; larger scales generally favor advection dominating over diffusion. The magnetic diffusivity $\\beta$ is a material property that measures how easily magnetic field lines can diffuse through the fluid due to finite electrical resistivity; a lower magnetic diffusivity (i.e., higher electrical conductivity) means less diffusion. When $R_m$ is large (typically $R_m \\gg 1$), the advective transport of the magnetic field by the fluid motion dominates over its diffusion, leading to the concept of 'frozen-in' magnetic flux, where field lines are effectively carried with the fluid. Conversely, when $R_m$ is small (typically $R_m \\ll 1$), magnetic diffusion dominates, and the magnetic field can largely penetrate or diffuse through the fluid independently of its motion.",
-        "symmetry_origin": "Derived from the scaling analysis of the magnetic induction equation. The induction equation itself respects the gauge invariance of electromagnetism and the underlying symmetries (Galilean or Lorentz) of the fluid dynamics framework. The Magnetic Reynolds number quantifies the breaking of the 'frozen-in flux' symmetry present in the ideal MHD limit ($\\beta \\to 0$).",
-        "limits_and_boundary": "In the limit of very high conductivity or large scales/velocities, $R_m \\to \\infty$. This corresponds to the ideal MHD limit where the diffusion term in the induction equation is negligible: $\\frac{\\partial \\mathbf{B}}{\\partial t} \\approx \\nabla \\times (\\mathbf{v} \\times \\mathbf{B})$. In this regime, magnetic flux is 'frozen' into the conducting fluid. Conversely, in the limit of very low conductivity or small scales/velocities, $R_m \\to 0$. This is the diffusion-dominated limit where the induction equation becomes a heat-like equation for the magnetic field: $\\frac{\\partial \\mathbf{B}}{\\partial t} \\approx - \\beta \\nabla^2 \\mathbf{B}$, causing the field to decay independently of fluid motion.",
-        "status": "platinum",
-        "conceptual_definition": "The Magnetic Reynolds Number, $R_m$, is defined as the ratio of the magnetic diffusion timescale, $\\tau_d = L^2/\\beta$, to the fluid advection timescale, $\\tau_a = L/v$. This yields the expression $R_m = \\tau_d / \\tau_a = (L^2/\\beta) / (L/v) = vL/\\eta$, which compares the relative importance of magnetic field transport by fluid motion versus its dissipation through resistive effects.",
-        "intuitive_summary": "Imagine a drop of ink (the magnetic field) in a flowing river (the conducting fluid). If the river flows fast, the ink is swept along with the water, a high $R_m$ 'frozen-in' state. If the river is nearly still, the ink simply spreads out on its own, a low $R_m$ diffusive state.",
-        "subcomponents": [],
-        "description": "A dimensionless quantity in magnetohydrodynamics that measures the ratio of the advection of a magnetic field by the motion of a conducting fluid to the diffusion of the magnetic field.",
-        "parent_formula_id": "magnetic-induction-equation-in-mhd-db7505ee",
-        "derivation_type": "DERIVED_FROM",
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Invariant (Natural Units)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        }
-    },
     "efficiency-metric-3fe39304": {
         "title": "Efficiency Metric (Efficiency)",
         "equation": "\\text{Dynamo Number } D = \\frac{\\alpha \\Delta \\Omega L^3}{\\eta^2}",
@@ -548,7 +496,7 @@
             "relic-density-evolution-equation-70d4e71f"
         ],
         "description": "The fundamental equation governing the time evolution of a particle species' number density in a homogeneous and isotropic expanding universe, balancing dilution from cosmic expansion against creation and annihilation from particle interactions.",
-        "parent_formula_id": "thermodynamic-link-29e26808",
+        "parent_formula_id": "conservation-of-stress-energy-tensor",
         "derivation_type": "SPECIAL_CASE",
         "category": "standard-model",
         "record_type": "equation",
@@ -769,7 +717,6 @@
         "subcomponents": [
             "conserved-canonical-momentum-component-b1757a53",
             "escape-region-52eb4ca0",
-            "hamiltons-principal-function-eff47fff",
             "lagrangian-action-integral-0047029c",
             "semiclassical-wave-function-approximation-d133a94e"
         ],
@@ -2072,16 +2019,21 @@
                 "type": "constant",
                 "unit": "rad",
                 "description": "A numerical constant representing the ratio of a circle's circumference to its radius, used to convert between frequency and angular frequency."
+            },
+            "\\pi": {
+                "name": "Pi",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The mathematical constant representing the ratio of a circle's circumference to its diameter."
             }
         },
         "equation": "\\hbar = \\frac{h}{2\\pi}",
         "status": "published",
-        "parent_formula_id": "operator-evolution-928c25c8",
+        "parent_formula_id": "heisenberg-equation-of-motion",
         "subcomponents": [
             "half-reduced-planck-constant-1792ce6a",
             "half-reduced-planck-constant-cfa8a205",
             "planck-constant-and-reduced-planck-constant-relation-ec46565e",
-            "reduced-planck-constant-definition-3d43b1f9",
             "reduced-planck-constant-numerical-value-76a32244",
             "reduced-planck-constant-numerical-value-e5d70563",
             "reduced-planck-constant-value-2d0a86ad",
@@ -2100,7 +2052,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\hbar = h/(2\\pi)"
+            }
+        ]
     },
     "abraham-lorentz-radiation-reaction-coefficient-ea196833": {
         "title": "Abraham-Lorentz Radiation Reaction Coefficient",
@@ -2549,6 +2506,18 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "The scalar product operator, which projects one vector onto another."
+            },
+            "\\Phi_B": {
+                "name": "Magnetic Flux",
+                "type": "variable",
+                "unit": "Wb",
+                "description": "The total magnetic field passing through a surface."
+            },
+            "d\\mathbf{a}": {
+                "name": "Infinitesimal Area Vector",
+                "type": "operator",
+                "unit": "m^2",
+                "description": "A vector differential element of surface area, with direction normal to the surface."
             }
         },
         "equation": "\\Phi = \\int \\mathbf{B} \\cdot d\\mathbf{A}",
@@ -2556,7 +2525,9 @@
         "parent_formula_id": "vector-field-flux-integral-464db223",
         "subcomponents": [
             "field-smoothing-5855676a",
-            "flow-measure-8db41813"
+            "flow-measure-8db41813",
+            "flux-measure-d4a1efc4",
+            "technical-relation-47c5aeeb"
         ],
         "id": "magnetic-flux-definition-9c82f913",
         "intuitive_summary": "Imagine magnetic field lines as streams of water. The magnetic flux is the total rate of water flow passing through a net (the surface). The flow depends on the water's speed (field strength), the size of the net (area), and the angle of the net relative to the flow.",
@@ -2571,7 +2542,12 @@
         },
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\Phi_B = \\int \\mathbf{B} \\cdot d\\mathbf{a}"
+            }
+        ]
     },
     "invalid-input-for-formula-record-eecf85b2": {
         "title": "Covariant Gauge Transformation of the Electromagnetic Four-Potential",

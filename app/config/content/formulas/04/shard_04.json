@@ -433,7 +433,7 @@
         ],
         "description": "A foundational equation of quantum mechanics that relates the energy of photons incident on a material to the maximum kinetic energy of the emitted electrons, expressed in terms of the stopping voltage.",
         "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "conservation-law-907a412f",
+        "parent_formula_id": "energy-conservation-law-741879b0",
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "natural_unit_equation",
@@ -502,11 +502,9 @@
         "intuitive_summary": "Imagine finding the shortest path between two points on a curved surface. The Euler-Lagrange equation is the mathematical tool that finds this 'path of least resistance' not just for distance, but for a physical quantity called 'action'. It essentially says that nature is 'efficient' and follows a path where the difference between kinetic and potential energy, integrated over time, is stationary.",
         "subcomponents": [
             "canonical-momentum-definition-36fd44df",
-            "centrifugal-barrier-c7d4fda9",
             "centripetal-force-equation-d2b45cf6",
             "condition-for-a-cyclic-generalized-coordinate-46f6082c",
             "condition-for-static-equilibrium-4a4bfc2b",
-            "conservation-of-generalized-momentum-a6a937e5",
             "conserved-current-e84c120f",
             "constraint-scalar-47238312",
             "cyclic-conservation-law-9e7b4a3c",
@@ -606,6 +604,18 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "An index running from 0 to 3, representing the time and three spatial dimensions. Repeated upper and lower indices imply summation (Einstein convention)."
+            },
+            "\\mathbf{U}": {
+                "name": "Four-velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "A four-vector representing the relativistic velocity of an object in spacetime, defined as the derivative of the spacetime position with respect to proper time."
+            },
+            "\\cdot": {
+                "name": "Minkowski Inner Product",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The inner product in Minkowski spacetime, defined by the metric tensor $\\eta_{\\mu\\nu}$. For two four-vectors $A$ and $B$, it is $A \\cdot B = A^\\mu B_\\mu = \\eta_{\\mu\\nu} A^\\mu B^\\nu$."
             }
         },
         "interpretation": "The equation $U_\\mu U^\\mu = -c^2$ expresses the inner product of the covariant four-velocity vector $U_\\mu$ and the contravariant four-velocity vector $U^\\mu$. This product implies a summation over the index $\\mu$ according to the Einstein summation convention, and is more explicitly written as $g_{\\mu\\nu} U^\\mu U^\\nu = -c^2$, where $g_{\\mu\\nu}$ is the metric tensor of spacetime. In the context of special relativity (flat spacetime), and using the $(-,+,+,+)$ 'mostly-plus' metric signature, $g_{\\mu\\nu} = \\text{diag}(-1, 1, 1, 1)$. The contravariant four-velocity is defined as $U^\\mu = dX^\\mu/d\\tau = \\gamma(c, \\mathbf{v})$, where $dX^\\mu$ is the differential four-position, $d\\tau$ is the differential proper time, $\\gamma = (1 - v^2/c^2)^{-1/2}$ is the Lorentz factor, and $\\mathbf{v}$ is the ordinary three-velocity. The covariant components $U_\\mu$ are obtained by lowering the index: $U_\\mu = g_{\\mu\\nu} U^\\nu$. The result of the inner product, $-c^2$, is a Lorentz invariant scalar, meaning it has the same value for all observers in inertial frames. This invariance is a direct consequence of its derivation from the spacetime interval $ds^2 = -c^2 d\\tau^2$, which is itself invariant.",
@@ -618,20 +628,34 @@
             "contravariant-four-velocity-components-definition-4e25b07d",
             "four-vector-scalar-product-via-metric-14854201",
             "four-velocity-norm",
-            "four-velocity-proper-acceleration-orthogonality-cf05e69b",
             "invariant-norm-of-four-velocity-48c59408",
             "invariant-square-of-the-speed-of-light-3d1d0a09",
             "lorentz-factor-definition-e2e43898",
             "minkowski-metric-signature-spacetime-convention-0bf7edf9",
             "minkowski-spacetime-metric-signature-convention-bd48ed85",
-            "proper-time-interval-in-flat-spacetime-703ad433"
+            "proper-time-interval-in-flat-spacetime-703ad433",
+            "orthogonality-of-4-velocity-and-4-acceleration-005beb17"
         ],
         "description": "This fundamental relation in special and general relativity states that the squared magnitude (norm) of the four-velocity vector is a Lorentz invariant constant, equal to the negative square of the speed of light.",
         "parent_formula_id": "four-velocity-definition-in-spacetime-f4993858",
         "derivation_type": "DERIVED_FROM",
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic_dim_checked",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "strict_si_equation",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Composite Physical Invariant",
+            "dimension_latex": "[\\text{L}^{2} / (\\text{T}^{2})]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "U \\cdot U = c^2"
+            }
+        ]
     },
     "schmidt-bases-7748d747": {
         "title": "Normalization of Schmidt Coefficients",
@@ -671,7 +695,6 @@
         "subcomponents": [
             "inverse-dimensionality-factor-7c88482c",
             "minimum-subsystem-dimension-for-bipartite-systems-f3de408b",
-            "quantum-state-normalization-condition-2cd8c1e9",
             "schmidt-basis-vector-for-subsystem-a-de45fa12",
             "schmidt-decomposition-of-bipartite-quantum-state-d9476822",
             "normalized-fractional-component-sum-9275dc28",
@@ -1365,72 +1388,11 @@
             "luttingers-theorem-volume-relation-41652abc",
             "microstate-identity-1-9ac5be20-6686dba0",
             "phase-space-partition-1232236c",
-            "quantum-phase-space-volume-factor-349b58bd",
-            "s-k-ln-w-01110557"
+            "quantum-phase-space-volume-factor-349b58bd"
         ],
         "description": "Defines the dimensionless measure of quantum microstates in an infinitesimal classical phase space volume for a system with $f$ degrees of freedom.",
         "derivation_type": "GENERALIZATION",
         "parent_formula_id": "ensemble-size-5c9827e0",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "theoretical-physics-overview-identity-1-hamilton-jacobi-925bad70": {
-        "title": "Hamilton-Jacobi Equation",
-        "equation": "\\frac{\\partial S}{\\partial t} + H\\left(q, \\frac{\\partial S}{\\partial q}, t\\right) = 0",
-        "interpretation": "The equation relates the time rate of change of Hamilton's principal function, $\\frac{\\partial S}{\\partial t}$, to the system's Hamiltonian, $H$. Here, $S(q, t)$ is the classical action, a scalar function of the generalized coordinates $q = (q_1, \\dots, q_N)$ and time $t$. The core insight is to treat the generalized momenta $p$ not as independent variables, but as functions of the action's spatial derivatives, $p = \\frac{\\partial S}{\\partial q}$. Substituting this into the Hamiltonian function $H(q, p, t)$ yields the Hamilton-Jacobi equation. Solving this single first-order partial differential equation for $S$ is equivalent to solving the $2N$ first-order ordinary differential equations of Hamilton's equations. Once $S$ is known, the system's trajectory is recovered through the relations $p_i = \\frac{\\partial S}{\\partial q_i}$ and $\\beta_i = \\frac{\\partial S}{\\partial \\alpha_i} = \\text{const}$, where the $\\alpha_i$ and $\\beta_i$ are constants of integration.",
-        "symmetry_origin": "The equation arises from the principle of canonical transformations. It is the condition for finding a generating function $S$ that transforms the system to a new set of coordinates and momenta in which the Hamiltonian is zero, meaning the new coordinates and momenta are all constants of motion. This represents the ultimate dynamical symmetry: a transformation to a frame where nothing happens.",
-        "limits_and_boundary": "In the semiclassical limit, where the Planck constant $\\hbar \\to 0$, the Schrödinger equation reduces to the Hamilton-Jacobi equation. By positing a wave function of the form $\\Psi = A e^{iS/\\hbar}$ and substituting it into the time-dependent Schrödinger equation, in the limit $\\hbar \\to 0$, the resulting equation for the phase function $S$ becomes the Hamilton-Jacobi equation. This establishes the HJE as the classical, geometric optics limit of quantum wave mechanics.",
-        "semantic_variables": {
-            "S": {
-                "name": "Hamilton's Principal Function",
-                "type": "variable",
-                "unit": "Joule-second (J·s)",
-                "description": "The classical action of the system, which serves as the generating function for a canonical transformation to a trivial Hamiltonian."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "second (s)",
-                "description": "The independent time variable."
-            },
-            "H": {
-                "name": "Hamiltonian",
-                "type": "variable",
-                "unit": "Joule (J)",
-                "description": "The total energy of the system, expressed as a function of generalized coordinates, momenta, and time."
-            },
-            "q": {
-                "name": "Generalized Coordinates",
-                "type": "variable",
-                "unit": "meter (m), radian (rad), etc.",
-                "description": "A set of independent coordinates $q = (q_1, \\dots, q_N)$ that describe the configuration of the system."
-            },
-            "\\frac{\\partial S}{\\partial q}": {
-                "name": "Gradient of Action",
-                "type": "operator",
-                "unit": "kilogram-meter/second (kg·m/s)",
-                "description": "The gradient of Hamilton's principal function with respect to the generalized coordinates, which is identified with the generalized momenta $p$."
-            },
-            "\\frac{\\partial}{\\partial t}": {
-                "name": "Partial Time Derivative",
-                "type": "operator",
-                "unit": "1/second (s⁻¹)",
-                "description": "The operator for the rate of change with respect to time, holding spatial coordinates constant."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The Hamilton-Jacobi equation (HJE) is a formulation of classical mechanics that describes the evolution of a physical system in terms of a single function, Hamilton's principal function $S(q, t)$. This function is the generator for a canonical transformation that renders the new Hamiltonian identically zero. The equation is given by $\\frac{\\partial S}{\\partial t} + H(q, p, t) = 0$, where the generalized momenta $p$ are replaced by the gradient of the action with respect to the generalized coordinates, $p = \\frac{\\partial S}{\\partial q}$.",
-        "intuitive_summary": "Imagine the motion of a particle not as a single path, but as an advancing wavefront of 'action'. The Hamilton-Jacobi equation describes how this wavefront propagates through space and time. The particle's actual trajectory is always perpendicular to this wavefront, like a surfer riding a wave. Solving for the shape of the wave ($S$) allows you to determine all possible paths the particle could take.",
-        "subcomponents": [
-            "generalized-momentum-from-action-variation-derivative-c9fd7224",
-            "hamilton-jacobi-constant-momentum-cd0f1069",
-            "ontological-interpretation-identity-1-0c2c4862-110d6b9e",
-            "tuple-of-generalized-coordinates-2660c075"
-        ],
-        "description": "A fundamental equation in classical mechanics that reformulates the equations of motion as a single, first-order partial differential equation for Hamilton's principal function, the classical action.",
-        "parent_formula_id": "hamiltons-canonical-equation-for-momentum-d6a5e7b8",
-        "derivation_type": "DERIVED_FROM",
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
@@ -1715,8 +1677,7 @@
             "operator-product-difference-e5597c56",
             "paradox-prevention-97250117",
             "philosophical-foundation-d126ab25",
-            "position-momentum-canonical-commutation-relation-c0fbbdec",
-            "reduced-planck-constant-definition-da6cec0a"
+            "position-momentum-canonical-commutation-relation-c0fbbdec"
         ],
         "parent_formula_id": "canonical-commutation-identity-2b78418f",
         "derivation_type": "DERIVED_FROM",
@@ -2442,55 +2403,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "infinitesimal-displacement-in-one-dimension-7034739e": {
-        "title": "Infinitesimal Displacement in One Dimension",
-        "description": "This equation defines the infinitesimal displacement of a particle in one dimension as the product of its instantaneous velocity and the corresponding infinitesimal interval of time.",
-        "conceptual_definition": "In classical mechanics, the instantaneous velocity $v$ of a particle moving along a single spatial dimension is defined as the time rate of change of its position. This equation, $dx = v \\, dt$, is the differential form of this definition. It states that over an infinitesimally small time interval $dt$, the particle's position changes by an infinitesimal amount $dx$. This relationship forms the basis for calculating the total displacement of a particle by integrating its velocity over a finite time interval: $\\Delta x = \\int_{t_1}^{t_2} v(t) \\, dt$.",
-        "interpretation": "The equation $dx = v \\, dt$ is a fundamental differential relation in one-dimensional kinematics. Here, $dx$ represents an infinitesimal displacement along a single axis (e.g., the x-axis). The term $v$ is the instantaneous velocity of the object at a specific moment in time. The term $dt$ is the corresponding infinitesimal interval of time over which the displacement occurs. This equation can be rearranged to give the definition of instantaneous velocity, $v = \\frac{dx}{dt}$, highlighting that velocity is the derivative of position with respect to time. It serves as the fundamental building block for solving problems in kinematics through integration.",
-        "limits_and_boundary": "This equation is valid in the domain of classical mechanics. In the relativistic limit, as velocity $v$ approaches the speed of light $c$, this relationship is no longer sufficient; time dilation and length contraction must be accounted for using the framework of special relativity. In the quantum limit (as action scales approach $\\hbar$), the concept of a definite trajectory breaks down due to the Heisenberg Uncertainty Principle, and this classical description is replaced by the evolution of a probability wave function governed by the Schrödinger equation. The equation remains mathematically consistent in the limit as $dt \\to 0$, which yields $dx \\to 0$, reinforcing its nature as a relationship between infinitesimals.",
-        "symmetry_origin": "This formula is a kinematic definition that operates within a spacetime framework exhibiting continuous translational symmetry in both time and space. The homogeneity of space and time allows for the consistent definition of velocity and displacement, which are the core concepts described by this relation.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "classical-kinematics",
-        "semantic_variables": {
-            "dx": {
-                "name": "Infinitesimal displacement",
-                "type": "variable",
-                "unit": "m",
-                "description": "An infinitesimal change in position along one spatial dimension."
-            },
-            "v": {
-                "name": "Instantaneous velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The instantaneous rate of change of position with respect to time in one dimension."
-            },
-            "dt": {
-                "name": "Infinitesimal time interval",
-                "type": "variable",
-                "unit": "s",
-                "description": "An infinitesimal change in time."
-            }
-        },
-        "equation": "dx = v dt",
-        "status": "published",
-        "parent_formula_id": "infinitesimal-displacement-vector-c5534ece",
-        "subcomponents": [],
-        "id": "infinitesimal-displacement-in-one-dimension-7034739e",
-        "intuitive_summary": "Imagine taking a tiny step. The size of that step ($dx$) is simply how fast you were moving ($v$) multiplied by the tiny amount of time you took to make it ($dt$). To find the total distance you've walked, you just add up all these tiny steps.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "polytropic-exponent-term-c5202157": {
         "title": "Polytropic Exponent Term",
         "description": "A dimensionless term, $1+1/n$, that defines the polytropic gamma, $\\gamma$, in the equation of state $P=K\\rho^\\gamma$. It is central to the theory of polytropes and the Lane-Emden equation for modeling self-gravitating fluid spheres.",
@@ -2814,8 +2726,7 @@
         "parent_formula_id": "position-from-variable-acceleration-80c9612f",
         "subcomponents": [
             "displacement-under-constant-acceleration-67503b29",
-            "distance-constant-gravity-rest",
-            "position-under-constant-velocity-268a5773"
+            "distance-constant-gravity-rest"
         ],
         "id": "position-under-constant-acceleration-515a961d",
         "intuitive_summary": "An object's final position is its starting point, plus the distance it would have covered if it just kept its initial speed, plus an additional distance gained (or lost) because it's constantly speeding up (or slowing down).",

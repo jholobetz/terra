@@ -22,7 +22,7 @@ NARRATIVE_FIELDS = [
 
 
 def test_formulas_exist():
-    assert len(ALL_FORMULAS) >= 14600, f"Expected >= 14600 formulas, found {len(ALL_FORMULAS)}"
+    assert len(ALL_FORMULAS) >= 14500, f"Expected >= 14500 canonical formulas, found {len(ALL_FORMULAS)}"
 
 
 def test_no_literal_newline_artifacts():

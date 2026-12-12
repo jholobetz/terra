@@ -43,7 +43,7 @@
         "subcomponents": [
             "light-capture-73b3b0b3"
         ],
-        "parent_formula_id": "self-parallel-23eec48f",
+        "parent_formula_id": "geodesic-equation",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -628,6 +628,42 @@
                 "type": "operator",
                 "unit": "J",
                 "description": "System Lagrangian defined as kinetic energy minus potential energy"
+            },
+            "q_i": {
+                "name": "Generalized Coordinates",
+                "type": "variable",
+                "unit": "Varies (e.g., m, rad)",
+                "description": "A set of independent coordinates that describe the configuration of the system. The index 'i' runs over the degrees of freedom."
+            },
+            "\\dot{q}_i": {
+                "name": "Generalized Velocities",
+                "type": "variable",
+                "unit": "Varies (e.g., m/s, rad/s)",
+                "description": "The time derivatives of the generalized coordinates, $\\dot{q}_i = \\mathrm{d}q_i/\\mathrm{d}t$."
+            },
+            "t_i": {
+                "name": "Initial Time",
+                "type": "parameter",
+                "unit": "s",
+                "description": "The starting time of the integration interval."
+            },
+            "t_f": {
+                "name": "Final Time",
+                "type": "parameter",
+                "unit": "s",
+                "description": "The ending time of the integration interval."
+            },
+            "\\int": {
+                "name": "Integral Operator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The operator that calculates the definite integral over the specified time interval."
+            },
+            "\\mathrm{d}t": {
+                "name": "Differential of Time",
+                "type": "operator",
+                "unit": "s",
+                "description": "An infinitesimal increment of the integration variable, time."
             }
         },
         "conceptual_definition": "Hamilton's Principal Function $S(q, t)$ represents the indefinite integral of the Lagrangian $L(q, \\dot{q}, t')$ along the extremal trajectory connecting the initial state at $t_0$ to the configuration $q$ at time $t$. As a generating function for canonical transformations, it generates the motion that maps the dynamical state at time $t$ to constant initial coordinates and momenta, satisfying the Hamilton-Jacobi partial differential equation.",
@@ -656,7 +692,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "S(q_i, t_f, t_i) = \\int_{t_i}^{t_f} L(q_i(t), \\dot{q}_i(t), t) \\, \\mathrm{d}t"
+            }
+        ]
     },
     "heisenberg-base-0fa6dffb": {
         "title": "Expectation Value of Momentum in Position Representation",
@@ -3064,8 +3105,8 @@
         "equation": "R_F \\sim b N^{3/(d+2)}",
         "category": "thermodynamics-statistical-mechanics",
         "record_type": "equation",
-        "parent_formula_id": "energy-output-relation",
-        "derivation_type": "THEORETICAL_DERIVATION",
+        "parent_formula_id": "ideal-gaussian-chain-end-to-end-distance",
+        "derivation_type": "GENERALIZATION",
         "description": "Predicts the equilibrium coil radius $R_F$ of a self-avoiding polymer chain of $N$ Kuhn monomers of length $b$ swollen by excluded-volume repulsion in a good solvent in $d$ spatial dimensions.",
         "conceptual_definition": "The Flory scaling exponent $\\nu = 3/(d+2)$ quantifies how steric monomer-monomer repulsion expands a real polymer coil relative to an ideal random walk.",
         "intuitive_summary": "Because two parts of a polymer cannot occupy the same space, a chain in a good solvent swells larger than a pure random walk, scaling as $N^{3/5}$ in three dimensions.",

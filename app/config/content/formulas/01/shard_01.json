@@ -23,7 +23,6 @@
         "conceptual_definition": "In stellar astrophysics, the classification of Population I massive stars spans the zero-age main-sequence (ZAMS) mass range $4\\,M_{\\odot} \\lesssim M \\lesssim 20\\,M_{\\odot}$. The lower boundary ($M \\gtrsim 4\\,M_{\\odot}$) delineates stars that advance beyond carbon-oxygen core degenerate configurations toward advanced nuclear burning stages leading to core-collapse, while the upper boundary ($M \\lesssim 20\\,M_{\\odot}$) separates standard Type II progenitor structures from very massive stars dominated by extreme line-driven mass-loss rates, Wolf-Rayet transitions, and direct black hole formation channels.",
         "intuitive_summary": "This inequality captures the 'sweet spot' for classic massive stars: heavy enough to ignite core-collapse supernovae and form neutron stars or light black holes, but light enough to avoid catastrophic mass stripping or exotic pair instabilities.",
         "subcomponents": [
-            "mass-range-of-massive-metal-rich-stars-50538ca5",
             "upper-mass-limit-for-metal-rich-stars-bf037bd2"
         ],
         "description": "Defines the empirical initial stellar mass boundaries for massive, high-metallicity (Population I) stars subject to standard core-collapse evolutionary pathways without extreme pair-instability effects.",
@@ -637,12 +636,12 @@
             "energy-coupling-465b4023",
             "hubble-parameter-definition-growth-fc511c90",
             "ratio-of-present-to-past-cosmic-scale-factor-66e1524c",
-            "redshift-link-1a6b3722",
             "scale-factor-identity-35177851",
             "scale-factor-identity-999215b3",
             "scale-factor-identity-b2091f89",
             "scale-factor-identity-ba816e83",
-            "scale-factor-ratio-at-equality-42b50eb1"
+            "scale-factor-ratio-at-equality-42b50eb1",
+            "redshift-definition-from-wavelengths-d1050284"
         ],
         "parent_formula_id": "deceleration-parameter",
         "derivation_type": "DERIVED_FROM",
@@ -686,7 +685,7 @@
             "relativistic-velocity-squared-term-cc492740",
             "squared-velocity-to-speed-of-light-ratio-f0845220"
         ],
-        "parent_formula_id": "proper-time-relation-c723cb95",
+        "parent_formula_id": "proper-time-element-non-relativistic-limit",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -1821,6 +1820,12 @@
                 "type": "operator",
                 "unit": "J",
                 "description": "The part of the Hamiltonian in the interaction picture that describes the interactions between particles or fields."
+            },
+            "\\mathcal{T}": {
+                "name": "Time-Ordering Operator",
+                "type": "operator",
+                "unit": "Dimensionless",
+                "description": "An operator that arranges a product of time-dependent operators in chronological order, with the latest time on the left."
             }
         },
         "equation": "S = \\sum_{n=0}^{\\infty} \\frac{(-i/\\hbar)^n}{n!} \\int_{-\\infty}^{\\infty} dt_1 \\dots \\int_{-\\infty}^{\\infty} dt_n T \\left[ H_I(t_1) \\dots H_I(t_n) \\right]",
@@ -1828,13 +1833,19 @@
         "parent_formula_id": "dyson-series-s-matrix-expansion-c19273a3",
         "subcomponents": [
             "scattering-matrix-definition",
-            "second-order-perturbative-expansion-index-c303081f"
+            "second-order-perturbative-expansion-index-c303081f",
+            "path-ordered-exponential-a82d5458"
         ],
         "id": "s-matrix-dyson-series-expansion-bdc1b5d2",
         "intuitive_summary": "This formula is a recipe for calculating the outcome of particle collisions. It breaks down a complex interaction into a sum of simpler steps: a piece for no interaction, a piece for one interaction, one for two, and so on, to infinity. Each step involves integrating over all the possible times the interactions could have happened. The time-ordering operator $T$ acts like a traffic cop, ensuring events happen in a valid past-to-future sequence, which is essential for our understanding of cause and effect.",
         "category": "mathematical-methods",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "S = \\sum_{n=0}^{\\infty} \\frac{1}{n!} \\left(-\\frac{i}{\\hbar}\\right)^n \\int_{-\\infty}^{\\infty} \\mathrm{d}t_1 \\dots \\int_{-\\infty}^{\\infty} \\mathrm{d}t_n \\, \\mathcal{T} \\{ H_I(t_1) \\dots H_I(t_n) \\}"
+            }
+        ]
     },
     "field-action-integral-eb33542d": {
         "title": "Action Integral in Relativistic Field Theory",
@@ -2475,7 +2486,8 @@
         "status": "platinum",
         "lineage_confidence": "heuristic_dim_checked",
         "subcomponents": [
-            "entropic-hookean-polymer-spring-force"
+            "entropic-hookean-polymer-spring-force",
+            "flory-excluded-volume-scaling-law"
         ]
     }
 }

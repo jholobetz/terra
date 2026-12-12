@@ -69,6 +69,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Relative shift in spectral wavelength due to cosmic expansion, defined as $z = (a_0/a) - 1$"
+            },
+            "T_{CMB}": {
+                "name": "Cosmic Microwave Background Temperature (Observed)",
+                "type": "variable",
+                "unit": "K",
+                "description": "The present-day observed temperature of the Cosmic Microwave Background radiation."
+            },
+            "T_{rec}": {
+                "name": "Recombination Temperature",
+                "type": "constant",
+                "unit": "K",
+                "description": "The temperature of the universe at the epoch of recombination, when photons decoupled from matter."
             }
         },
         "interpretation": "The quantity $T(z)$ denotes the effective thermodynamic temperature of the Cosmic Microwave Background (CMB) at cosmological redshift $z$. The parameter $T_0$ is the present-day ($z=0$) CMB temperature, empirically measured to be approximately $2.7255\\text{ K}$. The factor $(1+z) \\equiv a_0/a(t)$ represents the cosmological scale factor ratio between the present epoch $a_0$ and the emission epoch $a(t)$.",
@@ -92,7 +104,12 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "T_{CMB} = T_{rec} / (1+z)"
+            }
+        ]
     },
     "normalization-constant-a1617059": {
         "title": "Quantum Wavefunction Normalization Constant",
@@ -295,7 +312,7 @@
         "conceptual_definition": "The quantum propagator $K(x, t; x_0, t_0) = \\langle x | \\hat{U}(t, t_0) | x_0 \\rangle$ represents the probability amplitude for a particle localized at position $x_0$ at time $t_0$ to transition to position $x$ at time $t$. By inserting the identity operator resolved in the discrete energy eigenbasis $\\hat{I} = \\sum_n |\\psi_n\\rangle \\langle \\psi_n|$, the propagator factorizes into the coherent sum of time-evolved stationary state spatial wavefunctions $K = \\sum_n \\psi_n(x) \\psi_n^*(x_0) e^{-i E_n (t-t_0) / \\hbar}$.",
         "intuitive_summary": "The spectral propagator acts as a transition map: it decomposes an initial localized quantum state into its constituent stationary energy modes, rotates each mode by its characteristic quantum phase frequency $\\omega_n = E_n / \\hbar$, and recombines them at the destination point.",
         "description": "Expresses the non-relativistic quantum mechanical propagator (Feynman kernel) as a spectral expansion over the complete set of energy eigenstates of a time-independent Hamiltonian.",
-        "parent_formula_id": "state-vector-identity-1-eb62c446-39c0e53b",
+        "parent_formula_id": "the-end-of-now-cc58b691",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [],
         "category": "theoretical-physics",
@@ -576,85 +593,6 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "hamilton-s-principle-dd8281ec": {
-        "title": "Hamilton's Principle of Stationary Action",
-        "equation": "\\delta S = \\delta \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt = 0",
-        "semantic_variables": {
-            "S": {
-                "name": "Action Functional",
-                "type": "variable",
-                "unit": "J*s",
-                "description": "Functional integral of the Lagrangian over the time interval between fixed boundary configurations"
-            },
-            "\\delta": {
-                "name": "First Variation Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Functional Gateaux differential representing infinitesimal path variation under fixed boundary conditions"
-            },
-            "\\mathcal{L}": {
-                "name": "Lagrangian Function",
-                "type": "variable",
-                "unit": "J",
-                "description": "System state function representing the difference between kinetic and potential energy in generalized coordinates"
-            },
-            "q": {
-                "name": "Generalized Coordinate",
-                "type": "variable",
-                "unit": "m",
-                "description": "Independent configuration space coordinate parameterizing the degrees of freedom"
-            },
-            "\\dot{q}": {
-                "name": "Generalized Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Total time derivative of the generalized coordinate"
-            },
-            "t": {
-                "name": "Time Parameter",
-                "type": "variable",
-                "unit": "s",
-                "description": "Independent temporal parameter parameterizing the evolution of the trajectory"
-            },
-            "t_1": {
-                "name": "Initial Time Boundary",
-                "type": "constant",
-                "unit": "s",
-                "description": "Fixed starting time of the trajectory"
-            },
-            "t_2": {
-                "name": "Final Time Boundary",
-                "type": "constant",
-                "unit": "s",
-                "description": "Fixed terminal time of the trajectory"
-            }
-        },
-        "interpretation": "The symbol $S$ denotes the classical action functional with SI units of joule-seconds ($\\text{J}\\cdot\\text{s}$). The functional variation operator $\\delta$ represents a directional derivative in infinite-dimensional path space. The Lagrangian $\\mathcal{L}(q, \\dot{q}, t)$ characterizes the dynamics of the system, defined as kinetic energy minus potential energy $\\mathcal{L} = T - V$ for conservative systems. The parameters $t_1$ and $t_2$ represent the fixed boundary times enclosing the trajectory, and setting the variation $\\delta S = 0$ directly yields the Euler-Lagrange equations of motion.",
-        "symmetry_origin": "Hamilton's principle provides the foundation for Noether's theorem, establishing that continuous Lie group symmetries of the action functional $S$ generate conserved dynamical currents and constants of motion.",
-        "limits_and_boundary": "In the classical limit $\\hbar \\to 0$, Hamilton's principle emerges via the stationary phase approximation of Feynman's quantum path integral amplitude $\\int \\mathcal{D}q \\, e^{iS[q]/\\hbar}$. The principle holds for conservative and holonomic constraints, requiring generalized Lagrange multipliers or virtual work terms when non-holonomic constraints or dissipative non-conservative forces are present.",
-        "status": "platinum",
-        "conceptual_definition": "For a holonomic dynamical system described by generalized coordinates $q(t)$ and generalized velocities $\\dot{q}(t)$, the physical path taken by the system between fixed time boundaries $t_1$ and $t_2$ satisfies $\\delta S = 0$, where $S[q] = \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) \\, dt$ is the action functional and the variations vanish at the endpoints $\\delta q(t_1) = \\delta q(t_2) = 0$.",
-        "intuitive_summary": "Among all conceivable paths connecting two configurations in configuration space at specified times, nature selects the specific path for which the cumulative Lagrangian action is stationary against first-order infinitesimal deformations.",
-        "subcomponents": [
-            "humean-supervenience-thesis-ident-38c96cc7",
-            "nomic-necessity-operator-ident-374d862c"
-        ],
-        "description": "Hamilton's principle asserts that the true dynamical trajectory of a physical system between fixed endpoint configurations makes the action functional stationary with respect to arbitrary virtual variations of the path.",
-        "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "hamilton-principle-classical-2d9f46c3",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Action / Angular Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
     },
     "fundamental-lemma-variations-eb03b6c7": {
         "title": "Fundamental Lemma of the Calculus of Variations",
@@ -1245,7 +1183,7 @@
                 "description": "Components of the fundamental non-degenerate differential $(1,1)$-form associated with the complex structure"
             }
         },
-        "parent_formula_id": "conformal-transformation-of-metric",
+        "parent_formula_id": "conformal-metric-transformation",
         "derivation_type": "GENERALIZATION",
         "description": "Defines the complex tensor decomposition of a Hermitian metric into its symmetric Riemannian part and its fundamental non-degenerate differential two-form.",
         "subcomponents": [],
@@ -1848,7 +1786,7 @@
         },
         "equation": "i\\hbar \\frac{d|\\psi\\rangle}{dt} = \\hat{H}|\\psi\\rangle",
         "status": "published",
-        "parent_formula_id": "quantum-time-evolution-operator-c76e695f",
+        "parent_formula_id": "quantum-time-evolution-operator-8625a271",
         "subcomponents": [],
         "id": "time-dependent-schrdinger-equation-dirac-88a94802",
         "intuitive_summary": "The Hamiltonian acts as the quantum 'engine' of time translation: given the total energy operator of a system, this equation deterministically rotates the state vector through Hilbert space while maintaining total probability.",
@@ -1863,7 +1801,12 @@
             "quantity": null,
             "dimension_latex": null,
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "i\\hbar \\frac{\\partial}{\\partial t} | \\psi \\rangle = \\hat{H} | \\psi \\rangle"
+            }
+        ]
     },
     "hamiltonian-annihilation-condition-0bd19314": {
         "title": "Zero-Energy Stationary State Condition (Hamiltonian Annihilation)",
@@ -2078,7 +2021,7 @@
         },
         "equation": "|d_n| < 1.8",
         "status": "published",
-        "parent_formula_id": "neutron-edm-experimental-upper-bound-value-a020e552",
+        "parent_formula_id": "electric-dipole-moment-bound",
         "subcomponents": [],
         "id": "neutron-edm-numerical-upper-bound-ae50e016",
         "intuitive_summary": "This bound provides the dimensionless numerical threshold of $1.8$ derived from experimental measurements of the neutron's electric dipole moment, constraining possible beyond-the-Standard-Model sources of CP violation.",

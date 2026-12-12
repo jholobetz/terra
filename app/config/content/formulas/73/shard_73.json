@@ -26,6 +26,18 @@
                 "type": "variable",
                 "unit": "Dimensionless",
                 "description": "The number of accessible microstates corresponding to a given macrostate of the system."
+            },
+            "k": {
+                "name": "Boltzmann constant",
+                "type": "constant",
+                "unit": "J/K",
+                "description": "Proportionality constant relating microscopic energy to temperature."
+            },
+            "W": {
+                "name": "Multiplicity / Number of microstates",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Number of distinct microscopic configurations consistent with a given macrostate."
             }
         },
         "interpretation": "The equation $S = k_B \\ln \\Omega$ relates the thermodynamic entropy $S$ of an isolated system in equilibrium to its statistical properties. The term $\\Omega$ (Omega) is the multiplicity, representing the total number of accessible quantum or classical microstates consistent with the macroscopic constraints of the system. The constant $k_B$ is the Boltzmann constant, which acts as a conversion factor to give entropy its standard thermodynamic units of Joules per Kelvin (J/K). The use of the natural logarithm ($\\ln$) is crucial, as it ensures that entropy is an extensive property: for two independent subsystems A and B, the total multiplicity is the product $\\Omega_{total} = \\Omega_A \\times \\Omega_B$, and the logarithm transforms this product into a sum, yielding a total entropy of $S_{total} = S_A + S_B$.",
@@ -54,7 +66,12 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "S = k \\ln \\Omega"
+            }
+        ]
     },
     "path-comparison-77e1d7d9": {
         "title": "Phase Difference from Action Difference",
@@ -415,7 +432,7 @@
         ],
         "description": "Defines the vector gravitational force acting on a point-like body as the product of its passive gravitational mass and the local gravitational field vector.",
         "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "conservative-force-field-definition-d87b92ff",
+        "parent_formula_id": "force-from-scalar-potential-gradient-6dda1a39",
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -471,7 +488,7 @@
         "conceptual_definition": "The formula $\\delta \\int \\sqrt{g_{\\mu\\nu} dx^{\\mu} dx^{\\nu}} = 0$ is the geodesic equation in its integral form. It states that the path taken by a free particle (one only influenced by gravity) between two points in spacetime is a geodesic. A geodesic is the 'straightest possible' path in a curved spacetime, analogous to a straight line in flat Euclidean space. The integral represents the proper time (or proper distance in a spatial context) along a path, and the variation $\\delta$ signifies that this path is an extremum (typically a minimum) of this integral.",
         "intuitive_summary": "Free particles travel along the shortest or longest paths (geodesics) in curved spacetime.",
         "subcomponents": [],
-        "parent_formula_id": "self-parallel-23eec48f",
+        "parent_formula_id": "geodesic-equation",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -773,7 +790,7 @@
         "conceptual_definition": "For a scalar field $\\Phi(\\mathbf{r})$ that is harmonic (i.e., satisfies Laplace's equation, $\\nabla^2\\Phi = 0$) within a region of space, its value at any point $\\mathbf{r}_0$ is equal to the average of its values throughout the interior of any sphere centered at $\\mathbf{r}_0$ and fully contained within that region. This property is a direct consequence of the field's smoothness and lack of local extrema, and is a defining characteristic that leads to its analyticity.",
         "intuitive_summary": "Imagine a perfectly stretched, massless membrane representing a 2D harmonic function. The height of the membrane at any given point is exactly the average height of all points within a circle drawn around it. This 'averaging' nature prevents any sharp peaks or troughs, ensuring the function is infinitely smooth.",
         "description": "This formula expresses the volume mean value property of harmonic functions, stating that the value of a harmonic scalar field at a point is equal to its average value over any spherical volume centered at that point.",
-        "parent_formula_id": "mean-value-property-for-harmonic-functions-1336226d",
+        "parent_formula_id": "mean-value-property-harmonic-functions",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [],
         "category": "electromagnetism",
@@ -1337,8 +1354,7 @@
             }
         },
         "subcomponents": [
-            "dipole-definition-520ec8ba",
-            "neutron-edm-experimental-upper-bound-value-a020e552"
+            "dipole-definition-520ec8ba"
         ],
         "description": "Represents the total interaction Hamiltonian for a localized system possessing both an electric dipole moment and a magnetic dipole moment in external static electric and magnetic fields.",
         "derivation_type": "GENERALIZATION",
@@ -1423,69 +1439,6 @@
         "record_type": "equation",
         "description": "The formula $B_{\\perp} = 0$ represents a boundary condition for the magnetic field at an interface between two different media.",
         "lineage_confidence": "heuristic"
-    },
-    "lorentz-force-law-in-electromagnetism-97bbf01e": {
-        "title": "Lorentz Force Law",
-        "description": "This fundamental law of classical electrodynamics quantifies the total force experienced by a point charge moving through a combined electric and magnetic field.",
-        "conceptual_definition": "The Lorentz force law is a foundational principle of classical electrodynamics that defines the electromagnetic field in terms of the force it exerts on a test charge. It states that the total force, $\\vec{F}$, on a charge $q$ is the vector sum of the electric force, $q\\vec{E}$, which is independent of the charge's motion, and the magnetic force, $q(\\vec{v} \\times \\vec{B})$, which depends on the charge's velocity $\\vec{v}$ and is perpendicular to both $\\vec{v}$ and the magnetic field $\\vec{B}$.",
-        "interpretation": "The equation $\\vec{F} = q(\\vec{E} + \\vec{v} \\times \\vec{B})$ quantifies the total force $\\vec{F}$ acting on a point charge $q$ moving with velocity $\\vec{v}$ in the presence of an electric field $\\vec{E}$ and a magnetic field $\\vec{B}$. The term $q\\vec{E}$ represents the electric force, which acts parallel or anti-parallel to the electric field, causing acceleration and changes in the particle's kinetic energy. The term $q(\\vec{v} \\times \\vec{B})$ represents the magnetic force, which, due to the cross product, is always perpendicular to both the particle's velocity $\\vec{v}$ and the magnetic field $\\vec{B}$. Consequently, the magnetic force does no work on the particle ($W = \\int \\vec{F}_B \\cdot d\\vec{l} = \\int q(\\vec{v} \\times \\vec{B}) \\cdot \\vec{v} dt = 0$) and only changes its direction of motion, not its speed or kinetic energy. This combined force dictates the helical or circular trajectories of charged particles in uniform fields, a principle central to technologies like mass spectrometers and particle accelerators.",
-        "limits_and_boundary": "In the non-relativistic limit ($v \\ll c$), this law is highly accurate. As the particle's velocity $\\vec{v}$ approaches the speed of light $c$, this classical form must be replaced by its covariant relativistic counterpart, $K^\\mu = q F^{\\mu\\nu} U_\\nu$. In the static limit where $\\vec{v} = \\mathbf{0}$, the magnetic force term vanishes, and the force simplifies to the electrostatic force, $\\vec{F} = q\\vec{E}$. If either field is zero (e.g., $\\vec{B} = \\mathbf{0}$), the force reduces to the purely electric or purely magnetic component, respectively.",
-        "symmetry_origin": "The structure of the Lorentz force is a direct consequence of the U(1) gauge invariance of electromagnetism when expressed in the Lagrangian or Hamiltonian formalism. The coupling of the charged particle to the electromagnetic field via the potentials $(\\Phi, \\mathbf{A})$ in a gauge-invariant way necessarily yields this force law.",
-        "unit_system": "SI",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "equation_family": "classical-electrodynamics",
-        "semantic_variables": {
-            "\\vec{F}": {
-                "name": "Lorentz Force",
-                "type": "variable",
-                "unit": "N",
-                "description": "The total electromagnetic force vector acting on the charged particle."
-            },
-            "q": {
-                "name": "Electric Charge",
-                "type": "variable",
-                "unit": "C",
-                "description": "The scalar magnitude of the particle's electric charge."
-            },
-            "\\vec{E}": {
-                "name": "Electric Field",
-                "type": "variable",
-                "unit": "V/m or N/C",
-                "description": "The external electric field vector at the location of the charge."
-            },
-            "\\vec{v}": {
-                "name": "Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The velocity vector of the charged particle."
-            },
-            "\\vec{B}": {
-                "name": "Magnetic Field",
-                "type": "variable",
-                "unit": "T",
-                "description": "The external magnetic field vector (magnetic flux density) at the location of the charge."
-            }
-        },
-        "equation": "\\vec{F} = q(\\vec{E} + \\vec{v} \\times \\vec{B})",
-        "status": "published",
-        "parent_formula_id": null,
-        "subcomponents": [
-            "magnetic-lorentz-force-on-a-charge-e14f0b08"
-        ],
-        "id": "lorentz-force-law-in-electromagnetism-97bbf01e",
-        "intuitive_summary": "Imagine a tiny charged bead. An electric field pushes or pulls it along the field lines. A magnetic field, however, only pushes it sideways, perpendicular to its direction of motion, like a deflecting wind that can't speed it up or slow it down, only change its path.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Force",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "lineage_confidence": "root_axiom",
-        "category": "electromagnetism",
-        "record_type": "equation"
     },
     "neutron-number-density-ab8e0301": {
         "title": "Neutron Number Density",
@@ -1708,55 +1661,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "unlensed-source-position-in-gravitational-lensing-47b8b25c": {
-        "title": "Gravitational Lens Equation (Vector Form)",
-        "description": "This fundamental equation of gravitational lensing relates the true angular position of a source ($\\boldsymbol{\\beta}$) to its observed, lensed image position ($\\boldsymbol{\\theta}$) by subtracting the scaled light deflection angle ($\\boldsymbol{\\alpha}$) caused by an intervening mass.",
-        "conceptual_definition": "The gravitational lens equation, $\\boldsymbol{\\beta} = \\boldsymbol{\\theta} - \\boldsymbol{\\alpha}(\\boldsymbol{\\theta})$, provides the fundamental mapping between the source plane and the image plane. It states that the true angular position of the source, $\\boldsymbol{\\beta}$, is equal to the observed angular position of the image, $\\boldsymbol{\\theta}$, minus the scaled deflection angle, $\\boldsymbol{\\alpha}(\\boldsymbol{\\theta})$. This equation essentially traces a light ray backwards from the observer's position ($\\boldsymbol{\\theta}$) to its undeflected path, thereby locating the source's intrinsic position ($\\boldsymbol{\\beta}$). The deflection angle $\\boldsymbol{\\alpha}$ itself is a function of the image position $\\boldsymbol{\\theta}$ and the mass distribution of the lensing object.",
-        "interpretation": "The vector equation $\\boldsymbol{\\beta} = \\boldsymbol{\\theta} - \\boldsymbol{\\alpha}(\\boldsymbol{\\theta})$ is the cornerstone of gravitational lensing theory. Here, all quantities are two-dimensional vectors on the plane of the sky. $\\boldsymbol{\\theta}$ represents the angular position vector of a lensed image as seen by an observer. $\\boldsymbol{\\beta}$ is the intrinsic, unlensed angular position vector of the source. The vector $\\boldsymbol{\\alpha}(\\boldsymbol{\\theta})$ is the scaled deflection angle, which quantifies the angular displacement of the light ray at the image position $\\boldsymbol{\\theta}$ due to the gravitational potential of the lens. The equation is a vector subtraction on the celestial sphere (in the small-angle approximation), geometrically mapping points from the image plane back to the source plane. For a given lens model (which determines $\\boldsymbol{\\alpha}$) and source position ($\\boldsymbol{\\beta}$), solving this equation for $\\boldsymbol{\\theta}$ yields the positions of the lensed images. Conversely, if multiple images are observed, one can use this equation to constrain the lens model and the source position.",
-        "limits_and_boundary": "In the limit of no lensing mass ($M \\to 0$), the deflection angle $\\boldsymbol{\\alpha}(\\boldsymbol{\\theta})$ becomes zero. The equation then simplifies to $\\boldsymbol{\\beta} = \\boldsymbol{\\theta}$, indicating that the observed position is the true position, as expected in flat spacetime. In the strong lensing regime, this equation can have multiple solutions for $\\boldsymbol{\\theta}$ for a single $\\boldsymbol{\\beta}$, corresponding to the formation of multiple images of the same source.",
-        "symmetry_origin": "The formula arises from the principle of equivalence and the geometry of curved spacetime as described by Einstein's General Relativity. Light follows null geodesics, and in the weak-field, thin-lens approximation, the integrated path deviation manifests as a geometric mapping between the source and image planes.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "gravitational-lensing",
-        "semantic_variables": {
-            "\\boldsymbol{\\beta}": {
-                "name": "Unlensed Source Angular Position Vector",
-                "type": "variable",
-                "unit": "radians",
-                "description": "The true angular position of the source on the celestial sphere, as it would appear in the absence of a gravitational lens."
-            },
-            "\\boldsymbol{\\theta}": {
-                "name": "Lensed Image Angular Position Vector",
-                "type": "variable",
-                "unit": "radians",
-                "description": "The observed angular position of a lensed image on the celestial sphere."
-            },
-            "\\boldsymbol{\\alpha}": {
-                "name": "Scaled Deflection Angle Vector",
-                "type": "variable",
-                "unit": "radians",
-                "description": "The angular deflection of a light ray, scaled by the ratio of angular diameter distances ($D_{ls}/D_s$). It is a function of the image position $\\boldsymbol{\\theta}$ and the lens mass distribution."
-            }
-        },
-        "equation": "\\boldsymbol{\\beta}",
-        "status": "published",
-        "parent_formula_id": "mapping-rule-3966ae82",
-        "subcomponents": [],
-        "id": "unlensed-source-position-in-gravitational-lensing-47b8b25c",
-        "intuitive_summary": "Imagine a massive object in space bending the light from a star behind it. The lens equation is the simple geometric rule that tells you where the star *actually* is ($\\boldsymbol{\\beta}$) if you know where you *see* its distorted image ($\\boldsymbol{\\theta}$) and how much the massive object bends light ($\\boldsymbol{\\alpha}$). It's like correcting for a cosmic funhouse mirror.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
     "worldsheet-metric-tensor-component-3b4e4d01": {
         "title": "Worldsheet Metric Tensor Component",
         "description": "A component of the rank-2 symmetric tensor $h_{ab}$ that defines the intrinsic geometry and causal structure of the two-dimensional worldsheet swept out by a string propagating through spacetime.",
@@ -1868,7 +1772,7 @@
         },
         "equation": "\\mathbf{P} = \\sum_i \\mathbf{p}_i = \\mathbf{p}_1 + \\mathbf{p}_2 + \\dots",
         "status": "published",
-        "parent_formula_id": "momentum-is-zero",
+        "parent_formula_id": "zero-momentum",
         "subcomponents": [],
         "id": "total-momentum-of-a-system-3d7d240f",
         "intuitive_summary": "Imagine a swarm of bees. Each bee has its own momentum, flying in various directions. The total momentum of the swarm is like finding the single 'average' momentum vector for the entire group, effectively treating the whole swarm as one object whose motion is described by this total momentum.",
@@ -2349,43 +2253,6 @@
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Retarded Potential (Potential Compensation) by coupling time Parameter ($t$) and reduced Mass ($\\mu$).",
         "lineage_confidence": "heuristic"
-    },
-    "lorentz-scalar-identity-f3dd7e38": {
-        "title": "Relativistic Four-Momentum Mass-Shell Invariant",
-        "equation": "p^\\mu p_\\mu = (m_0 c)^2",
-        "conceptual_definition": "While the momentum vector and energy component transform as parts of a four-vector, their contracted norm $p^\\mu p_\\mu = (m_0 c)^2$ is a fundamental scalar invariant that is conserved in all frames.",
-        "intuitive_summary": "Physical quantities that remain completely invariant under arbitrary Lorentz coordinate transformations define the scalar fields of relativistic mechanics.",
-        "interpretation": "This invariant mass parameter determines the dispersion relation of the wave, ensuring that the quantum mechanical wave equations consistently preserve the underlying Lorentz symmetries of the spacetime manifold. In $p^\\mu p_\\mu = (m_0 c)^2$, $\\mu$ represents the spacetime tensor index.",
-        "symmetry_origin": "In a four-dimensional spacetime, coordinates are transformed between different inertial reference frames by the Lorentz group $\\mathrm{SO}^+(1,3)$.",
-        "limits_and_boundary": "This relativistic scalar framework exhibits a beautiful limiting case in the non-relativistic limit where the relative velocity of the reference frames is much smaller than the speed of light, $v \\ll c$.",
-        "semantic_variables": {
-            "\\mu": {
-                "name": "Spacetime Tensor Index (μ)",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Covariant or contravariant four-dimensional spacetime coordinate index running over $\\mu \\in \\{0, 1, 2, 3\\}$."
-            }
-        },
-        "derivation_type": "THEORETICAL_DERIVATION",
-        "status": "platinum",
-        "parent_formula_id": "technical-relation-80f0c7da",
-        "subcomponents": [],
-        "subtopics": [
-            "lorentz-scalar"
-        ],
-        "category": "relativity",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Algebraic Constitutive Relation in Lorentz Scalars and Invariant Fields by coupling spacetime Tensor Index (μ) ($\\mu$).",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Composite Physical Invariant",
-            "dimension_latex": "[\\text{M}^{2} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        }
     },
     "orthogonality-property-identity-ce579d37": {
         "title": "Quantum State Inner-Product Normalization (The Orthogonality Property)",

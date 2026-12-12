@@ -105,6 +105,18 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "A constant factor that ensures the quantum state vector is normalized, meaning the total probability of all possible outcomes upon measurement is 1."
+            },
+            "|\\Psi\\rangle": {
+                "name": "Composite quantum state vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Maximally entangled antisymmetric two-qubit Bell singlet state vector in Hilbert space $\\mathbb{C}^2 \\otimes \\mathbb{C}^2$"
+            },
+            "1/\\sqrt{2}": {
+                "name": "Normalization Constant",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "A scalar factor that ensures the total probability of the quantum state is 1, satisfying the condition $\\langle\\Psi|\\Psi\\rangle = 1$."
             }
         },
         "interpretation": "The equation $\\Psi_{AB} = \\frac{1}{\\sqrt{2}}(|01\\rangle - |10\\rangle)$ describes a specific quantum state of a two-qubit system, labeled $A$ and $B$. The symbol $\\Psi_{AB}$ (often denoted as $|\\Psi^-\\rangle$ or $|\\psi^-\\rangle$) represents the overall quantum state vector of the combined system. The notation $|0\\rangle$ and $|1\\rangle$ refer to the two orthogonal computational basis states for a single qubit, analogous to classical bits. The term $|01\\rangle$ is a shorthand for the tensor product $|0\\rangle_A \\otimes |1\\rangle_B$, indicating that qubit $A$ is in state $|0\\rangle$ and qubit $B$ is in state $|1\\rangle$. Similarly, $|10\\rangle$ represents the state where qubit $A$ is in state $|1\\rangle$ and qubit $B$ is in state $|0\\rangle$. The entire state $\\Psi_{AB}$ is a linear superposition of these two product states. The factor $\\frac{1}{\\sqrt{2}}$ is a normalization constant, ensuring that the total probability of finding the system in any possible state sums to unity, i.e., $\\langle \\Psi_{AB} | \\Psi_{AB} \\rangle = 1$. The negative sign between the two terms is characteristic of the singlet state, distinguishing it from other Bell states and implying its antisymmetric nature under particle exchange.",
@@ -118,7 +130,8 @@
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
             "holistic-reality-bc40499a",
-            "missing-terms-8a0b93e4"
+            "missing-terms-8a0b93e4",
+            "technical-relation-9b737479"
         ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -131,7 +144,12 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "|\\Psi\\rangle = \\frac{1}{\\sqrt{2}}(|01\\rangle - |10\\rangle)"
+            }
+        ]
     },
     "short-range-link-8a7f4a00": {
         "title": "Quadrature Phase Relationship in Short-Range Interactions",
@@ -529,7 +547,7 @@
         "intuitive_summary": "Imagine a speeding ambulance. The pitch of its siren changes as it moves towards or away from you (Doppler effect). Now, imagine the ambulance is moving near the speed of light. Not only does the pitch shift, but time itself on the ambulance slows down relative to you (time dilation). This formula accounts for both effects simultaneously for light waves, telling us how much the 'color' of light from a fast-moving star or galaxy will change.",
         "subcomponents": [],
         "description": "A fundamental formula in special relativity that relates the observed redshift of electromagnetic radiation to the velocity of the source, incorporating both time dilation and the line-of-sight velocity component.",
-        "parent_formula_id": "relativistic-sum-5e65d748",
+        "parent_formula_id": "relativistic-velocity-addition",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1815,6 +1833,12 @@
                 "type": "variable",
                 "unit": "H/m",
                 "description": "A measure of the ability of a material to support the formation of a magnetic field within itself. It is the product of vacuum permeability $\\mu_0$ and relative permeability $\\mu_r$."
+            },
+            "\\epsilon": {
+                "name": "Electric Permittivity",
+                "type": "variable",
+                "unit": "F/m",
+                "description": "Absolute electric permittivity of the medium, relating displacement field to electric field strength"
             }
         },
         "equation": "v = 1 / \\sqrt{\\varepsilon \\mu}",
@@ -1836,7 +1860,12 @@
         },
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "v = 1 / \\sqrt{\\mu \\epsilon}"
+            }
+        ]
     },
     "lie-algebra-generator-component-aa889eec": {
         "title": "Lie Algebra Generator Component",
@@ -2008,7 +2037,7 @@
         },
         "equation": "\\Omega_m = 1, \\Omega_\\Lambda = 0",
         "status": "published",
-        "parent_formula_id": "flat-universe-density-parameter-sum-2c1832e7",
+        "parent_formula_id": "flat-universe-density-parameter-sum-eb23c79c",
         "subcomponents": [],
         "id": "flat-matter-dominated-universe-parameters-67fa88f3",
         "intuitive_summary": "Imagine the universe's expansion as a rocket launched from Earth. In this specific model, the rocket has *exactly* the escape velocity. It will keep moving away forever, but gravity is constantly slowing it down, so its speed will get closer and closer to zero without ever quite stopping or falling back.",
@@ -2054,73 +2083,6 @@
         "intuitive_summary": "These are the principal quantum numbers for each spatial dimension of a three-dimensional quantum harmonic oscillator.",
         "category": "quantum-physics",
         "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "conservation-of-generalized-momentum-a6a937e5": {
-        "title": "Conservation of Generalized Momentum for a Cyclic Coordinate",
-        "description": "This equation expresses the conservation law for the generalized momentum $p_i$ conjugate to a cyclic coordinate $q_i$. It states that if the Lagrangian $L$ is independent of a generalized coordinate, the corresponding generalized momentum is a constant of motion.",
-        "conceptual_definition": "In Lagrangian mechanics, a generalized coordinate $q_i$ is termed 'cyclic' or 'ignorable' if the Lagrangian $L(q_j, \\dot{q}_j, t)$ does not explicitly depend on it, i.e., $\\frac{\\partial L}{\\partial q_i} = 0$. The Euler-Lagrange equation is $\\frac{d}{dt} \\left( \\frac{\\partial L}{\\partial \\dot{q}_i} \\right) = \\frac{\\partial L}{\\partial q_i}$. When the generalized force $\\frac{\\partial L}{\\partial q_i}$ is zero, the Euler-Lagrange equation simplifies to $\\frac{d}{dt} \\left( \\frac{\\partial L}{\\partial \\dot{q}_i} \\right) = 0$. Since the generalized momentum is defined as $p_i \\equiv \\frac{\\partial L}{\\partial \\dot{q}_i}$, this directly implies $\\frac{dp_i}{dt} = 0$, meaning $p_i$ is conserved.",
-        "interpretation": "This equation is a direct consequence of the Euler-Lagrange equations for a system with a specific symmetry. The term $\\frac{\\partial L}{\\partial \\dot{q_i}}$ represents the generalized momentum $p_i$ conjugate to the generalized coordinate $q_i$. The total time derivative $\\frac{d}{dt}$ acting on this momentum gives its rate of change. The equation sets this rate of change to zero, signifying that $p_i$ is a constant of motion. This conservation arises when the coordinate $q_i$ is 'cyclic,' meaning the Lagrangian $L$ is invariant with respect to changes in $q_i$. This is a foundational result of Noether's theorem, which connects continuous symmetries to conserved quantities.",
-        "limits_and_boundary": "This principle holds universally within the framework of classical Lagrangian mechanics for conservative systems. It is not an approximation. In the quantum mechanical limit (where the classical limit is $\\hbar \\to 0$), this corresponds to the commutation of a momentum operator with the Hamiltonian, $[ \\hat{p}_i, \\hat{H} ] = 0$, leading to the conservation of the expectation value of momentum. In relativistic mechanics, the form of the Lagrangian $L$ changes, but the principle remains valid: a symmetry in the spacetime action leads to a conserved four-momentum component.",
-        "symmetry_origin": "This law is a direct manifestation of Noether's First Theorem. It states that for every continuous, differentiable symmetry of the action of a physical system, there is a corresponding conserved quantity. In this case, the continuous symmetry is the invariance of the Lagrangian $L$ under a translation of a generalized coordinate $q_i$ (i.e., $\\frac{\\partial L}{\\partial q_i} = 0$), and the conserved quantity is the corresponding generalized momentum $p_i = \\frac{\\partial L}{\\partial \\dot{q}_i}$.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "lagrangian-mechanics",
-        "semantic_variables": {
-            "L": {
-                "name": "Lagrangian",
-                "type": "variable",
-                "unit": "Joules (J)",
-                "description": "The Lagrangian of the system, defined as the kinetic energy minus the potential energy ($L = T - V$)."
-            },
-            "q_i": {
-                "name": "Generalized Coordinate",
-                "type": "variable",
-                "unit": "Varies (e.g., m, rad)",
-                "description": "An independent coordinate that parameterizes the configuration of the system. The subscript $i$ denotes a specific coordinate in a system with multiple degrees of freedom."
-            },
-            "\\dot{q_i}": {
-                "name": "Generalized Velocity",
-                "type": "variable",
-                "unit": "Varies (e.g., m/s, rad/s)",
-                "description": "The time derivative of the generalized coordinate $q_i$, representing the velocity component along that coordinate."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "Seconds (s)",
-                "description": "The independent time variable."
-            },
-            "\\frac{d}{dt}": {
-                "name": "Total Time Derivative",
-                "type": "operator",
-                "unit": "1/s",
-                "description": "An operator that computes the rate of change of a function with respect to time, accounting for all explicit and implicit time dependencies."
-            },
-            "\\frac{\\partial}{\\partial \\dot{q_i}}": {
-                "name": "Partial Derivative w.r.t. Generalized Velocity",
-                "type": "operator",
-                "unit": "Varies",
-                "description": "An operator that computes the partial derivative with respect to the generalized velocity $\\dot{q_i}$."
-            }
-        },
-        "equation": "\\frac{d}{dt} \\frac{\\partial L}{\\partial \\dot{q_i}} = 0",
-        "status": "published",
-        "parent_formula_id": "form-invariance-0416c073",
-        "subcomponents": [],
-        "id": "conservation-of-generalized-momentum-a6a937e5",
-        "intuitive_summary": "If you can shift or rotate a system in a certain way without changing its fundamental energy dynamics (the Lagrangian), then the momentum associated with that shift or rotation is conserved. For example, if the laws of physics for a system don't care where it is along the x-axis, its x-momentum will not change over time.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^1",
-            "dimension_latex": "[\\text{E}^{1}]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "information-velocity-equals-speed-of-light-937c379a": {
@@ -2279,7 +2241,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "self-parallel-23eec48f",
+        "parent_formula_id": "geodesic-equation",
         "subcomponents": [],
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",

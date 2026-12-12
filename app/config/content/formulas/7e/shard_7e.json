@@ -2050,8 +2050,7 @@
         "subcomponents": [
             "comoving-entropy-density-conservation-dfa24fb8",
             "continuity-equation-for-baryon-number",
-            "inactive-branches-3595a12b",
-            "probability-continuity-equation-357760c9"
+            "inactive-branches-3595a12b"
         ],
         "id": "continuity-equation-for-conserved-quantities-b0a7fcc9",
         "intuitive_summary": "The local change in the amount of a substance is caused by the flow of that substance into or out of that location.",
@@ -2366,6 +2365,72 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The conjugate-transpose dual vector in the continuous dual Hilbert space."
+            },
+            "\\psi": {
+                "name": "Quantum wave function",
+                "type": "variable",
+                "unit": "m^{-3/2}",
+                "description": "Complex probability amplitude representing the quantum state of the system in configuration space"
+            },
+            "|\\psi|^2": {
+                "name": "Probability density",
+                "type": "variable",
+                "unit": "m^{-3}",
+                "description": "Modulus squared of the wave function, giving the spatial probability per unit volume"
+            },
+            "d\\tau": {
+                "name": "Configuration space volume element",
+                "type": "variable",
+                "unit": "m^3",
+                "description": "Infinitesimal integration volume element spanning all spatial coordinates of the system"
+            },
+            "\\int_{-\\infty}^{\\infty}": {
+                "name": "Integral over all space",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The definite integral evaluated over the entire domain of the spatial coordinates."
+            },
+            "|\\cdot|^2": {
+                "name": "Squared Modulus",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The square of the absolute value of a complex number, calculated as $z^*z$ for a complex number $z$."
+            },
+            "|\\psi\\rangle": {
+                "name": "State Vector (Ket)",
+                "type": "variable",
+                "unit": "dimensionless (abstract vector)",
+                "description": "A vector in a complex Hilbert space representing the quantum state of a system."
+            },
+            "\\langle\\psi|": {
+                "name": "State Vector (Bra)",
+                "type": "variable",
+                "unit": "dimensionless (abstract vector)",
+                "description": "The Hermitian conjugate of the ket $|\\psi\\rangle$, representing a linear functional on the Hilbert space."
+            },
+            "\\langle \\cdot | \\cdot \\rangle": {
+                "name": "Inner Product",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The inner product in the Hilbert space, which yields a complex number representing the projection of one state onto another."
+            },
+            "\\Psi": {
+                "name": "Quantum State Vector",
+                "type": "variable",
+                "unit": "dimensionless (unit norm in Hilbert space)",
+                "description": "State vector representing the quantum system in Hilbert space."
+            },
+            "\\langle\\Psi|": {
+                "name": "Bra Vector",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Conjugate transpose (adjoint) of the quantum state vector."
+            },
+            "|\\Psi\\rangle": {
+                "name": "Ket Vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Column vector representation of the quantum state."
             }
         },
         "equation": "\\langle\\Psi(t)|\\Psi(t)\\rangle = 1",
@@ -2373,7 +2438,12 @@
         "parent_formula_id": "total-100-46c9477d",
         "subcomponents": [
             "quantum-state-normalization-constant-fb90a269",
-            "quantum-state-normalization-constant-ff3031ce"
+            "quantum-state-normalization-constant-ff3031ce",
+            "normalization-constant-f9bc382a",
+            "non-normalized-quantum-state-integral-ad8e80b4",
+            "quantum-state-normalization-constant-ef7bdcb0",
+            "bra-ket-notation-identity-baa434b3",
+            "complete-inner-product-space-identity-859f6f33"
         ],
         "id": "quantum-state-normalization-condition-6f55babe",
         "intuitive_summary": "Guarantees that the total probability of finding a quantum system anywhere across all possible states is always strictly 100%, preserving probability over time under unitary evolution.",
@@ -2388,7 +2458,18 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\int |\\psi|^2 d\\tau = 1"
+            },
+            {
+                "latex": "\\int_{-\\infty}^{\\infty} |\\psi|^2 d\\tau = 1"
+            },
+            {
+                "latex": "\\langle \\psi | \\psi \\rangle = 1"
+            }
+        ]
     },
     "cubic-radial-term-78f7b8ae": {
         "title": "Cubic Radial Distance Term",
@@ -2475,55 +2556,6 @@
             "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
             "verified_at": 1796271347
         }
-    },
-    "conservation-of-angular-momentum-de59558b": {
-        "title": "Conservation of Angular Momentum for an Isolated System",
-        "description": "This fundamental law states that the total angular momentum of a closed system remains constant over time if the net external torque acting on the system is zero.",
-        "conceptual_definition": "The rate of change of a system's total angular momentum, $\\mathbf{L}$, is equal to the net external torque, $\\boldsymbol{\\tau}_{\\text{ext}}$, applied to it: $\\boldsymbol{\\tau}_{\\text{ext}} = d\\mathbf{L}/dt$. For an isolated system, $\\boldsymbol{\\tau}_{\\text{ext}} = 0$, which implies that the time derivative of the total angular momentum is zero, $\\frac{d\\mathbf{L}}{dt} = 0$, meaning $\\mathbf{L}$ is a conserved vector quantity.",
-        "interpretation": "This equation, $\\frac{d\\mathbf{L}}{dt} = 0$, asserts that the total angular momentum vector $\\mathbf{L}$ of a system does not change with respect to time $t$. This is the mathematical statement of the principle of conservation of angular momentum. It is a direct consequence of the more general law $\\boldsymbol{\\tau} = d\\mathbf{L}/dt$ in the specific case where the net external torque $\\boldsymbol{\\tau}$ is zero. This principle is the rotational analogue of the conservation of linear momentum, which holds when the net external force is zero.",
-        "limits_and_boundary": "In the classical limit ($\\hbar \\to 0$), this law is exact. In the relativistic limit ($v \\to c$), the principle holds, though the definition of $\\mathbf{L}$ must be modified to be consistent with the geometry of spacetime. In quantum mechanics, for a system with a spherically symmetric potential, the angular momentum operator $\\hat{\\mathbf{L}}$ commutes with the Hamiltonian $\\hat{H}$, i.e., $[\\hat{H}, \\hat{\\mathbf{L}}] = 0$, implying that the expectation value of angular momentum is a conserved quantity and its components can be simultaneously specified with energy.",
-        "symmetry_origin": "According to Noether's theorem, the conservation of angular momentum is a direct consequence of the rotational invariance of the physical laws governing a system. This means the system's Lagrangian is symmetric under rotations, or in other words, the laws of physics are isotropic (the same in all directions).",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "conservation-laws",
-        "semantic_variables": {
-            "\\boldsymbol{L}": {
-                "name": "Total Angular Momentum",
-                "type": "variable",
-                "unit": "kg⋅m²/s",
-                "description": "The vector sum of the orbital and spin angular momenta of all particles in a system, representing the quantity of rotation."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The independent variable representing the progression of events."
-            },
-            "\\frac{d}{dt}": {
-                "name": "Time Derivative Operator",
-                "type": "operator",
-                "unit": "1/s",
-                "description": "Operator that computes the instantaneous rate of change with respect to time."
-            }
-        },
-        "equation": "\\frac{d\\boldsymbol{L}}{dt} = 0",
-        "status": "published",
-        "parent_formula_id": "torque-as-rate-of-change-of-angular-momentum-49af3285",
-        "subcomponents": [],
-        "id": "conservation-of-angular-momentum-de59558b",
-        "intuitive_summary": "Imagine an ice skater spinning with her arms outstretched. When she pulls her arms in, she spins faster. Her mass distribution changes, decreasing her moment of inertia. To keep her total angular momentum constant (since there's no external twisting force from the ice), her angular velocity must increase. This trade-off perfectly illustrates the conservation of angular momentum.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
     },
     "four-momentum-contravariant-vector-definition-bcd2fba7": {
         "title": "Definition of the Four-Momentum Contravariant Vector in Component Form",

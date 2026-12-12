@@ -26,6 +26,12 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "A dimensionless constant representing the entropy change associated with reducing the number of possible states by a factor of two, corresponding to one bit of information."
+            },
+            "k_{\\text{B}}": {
+                "name": "Boltzmann Constant",
+                "type": "constant",
+                "unit": "J K^{-1}",
+                "description": "Fundamental physical constant relating temperature to thermodynamic energy"
             }
         },
         "interpretation": "The formula $\\Delta Q \\ge k_B T \\ln 2$ provides a rigorous breakdown of the minimum energy cost associated with information erasure. $\\Delta Q$ represents the minimum amount of heat energy, measured in Joules (J), that must be dissipated into the environment during a logically irreversible operation, such as the erasure of one bit of information. The inequality $\\ge$ signifies that this is a theoretical lower bound; practical operations will typically dissipate more heat due to inefficiencies. $k_B$ denotes the Boltzmann constant, a fundamental physical constant with a value of approximately $1.380649 \\times 10^{-23} \\text{ J/K}$. It serves as the conversion factor between energy and entropy, relating the average kinetic energy of particles in a gas with the absolute temperature of the gas. $T$ represents the absolute temperature of the thermodynamic system, measured in Kelvin (K). This temperature is typically that of the thermal reservoir with which the information processing system is in equilibrium. $\\ln 2$ is the natural logarithm of 2, a dimensionless constant approximately equal to $0.693$. It arises from the information content of a single bit, as $\\ln 2$ corresponds to the entropy change associated with reducing the number of possible states by a factor of two (e.g., from two states for a bit to one state after erasure).",
@@ -40,7 +46,12 @@
         "subcomponents": [],
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\Delta Q \\ge k_{\\text{B}} T \\ln 2"
+            }
+        ]
     },
     "nuclear-scaling-aff8f30c": {
         "title": "Astrophysical S-Factor Parameterization of Low-Energy Nuclear Cross-Sections",
@@ -950,58 +961,6 @@
         "record_type": "equation",
         "lineage_confidence": "root_axiom"
     },
-    "completeness-resolution-identity-8f33a2d7": {
-        "title": "Resolution of the Identity for a Complete Orthonormal Basis",
-        "equation": "\\sum_i |i\\rangle\\langle i| = \\mathbb{I}",
-        "interpretation": "The equation $\\sum_i |i\\rangle\\langle i| = \\mathbb{I}$ is a statement of the completeness of an orthonormal basis in a Hilbert space. $\\sum_i$: This represents a summation over all indices $i$ corresponding to the discrete orthonormal basis vectors. For a continuous basis, this sum is replaced by an integral, e.g., $\\int \\mathrm{d}x$. $|i\\rangle$: This is a Dirac ket vector, representing a basis state $i$ in the Hilbert space $\\mathcal{H}$. It is a normalized vector, meaning $\\langle i|i\\rangle = 1$. $\\langle i|$: This is a Dirac bra vector, representing the dual of the basis state $i$. It is a linear functional that maps a ket vector to a complex number, such that $\\langle i|j\\rangle = \\delta_{ij}$ for an orthonormal basis. $|i\\rangle\\langle i|$: This is the projection operator onto the one-dimensional subspace spanned by the basis vector $|i\\rangle$. When applied to an arbitrary state $|\\psi\\rangle$, it projects $|\\psi\\rangle$ onto the component along $|i\\rangle$. $\\mathbb{I}$: This is the identity operator in the Hilbert space $\\mathcal{H}$. When applied to any vector $|\\psi\\rangle$ in the space, it leaves the vector unchanged, i.e., $\\mathbb{I}|\\psi\\rangle = |\\psi\\rangle$.",
-        "symmetry_origin": "This relation is a fundamental property of Hilbert spaces and orthonormal bases, rather than arising directly from a physical symmetry or conservation law. It is a mathematical statement of completeness, essential for the consistent formulation of quantum mechanics.",
-        "limits_and_boundary": "The resolution of the identity holds under specific conditions. Completeness: The set of basis vectors $\\{|i\\rangle\\}$ must be complete, meaning that any vector in the Hilbert space can be expressed as a linear combination of these basis vectors. If the basis is not complete, the sum (or integral) will not yield the identity operator. Orthonormality: The basis vectors must be orthonormal, i.e., $\\langle i|j\\rangle = \\delta_{ij}$ for discrete indices or $\\langle x|x'\\rangle = \\delta(x-x')$ for continuous indices. Discrete vs. Continuous Basis: For a discrete orthonormal basis $\\{|i\\rangle\\}$, the relation is $\\sum_i |i\\rangle\\langle i| = \\mathbb{I}$. For a continuous basis, such as position eigenstates $\\{|x\\rangle\\}$ or momentum eigenstates $\\{|p\\rangle\\}$, the sum is replaced by an integral: $\\int |x\\rangle\\langle x| \\, \\mathrm{d}x = \\mathbb{I}$ or $\\int |p\\rangle\\langle p| \\, \\frac{\\mathrm{d}p}{2\\pi\\hbar} = \\mathbb{I}$. The measure for continuous bases must be chosen appropriately to ensure correct normalization.",
-        "semantic_variables": {
-            "\\sum_i": {
-                "name": "Summation over basis indices",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Represents the sum over all discrete indices $i$ of a complete orthonormal basis."
-            },
-            "|i\\rangle": {
-                "name": "Basis Ket Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "A normalized basis vector in a Hilbert space, representing a quantum state."
-            },
-            "\\langle i|": {
-                "name": "Basis Bra Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The dual vector to $|i\\rangle$, representing a linear functional that maps a ket to a complex number."
-            },
-            "\\mathbb{I}": {
-                "name": "Identity Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "An operator that leaves any state vector in the Hilbert space unchanged when applied."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "In a Hilbert space $\\mathcal{H}$, a set of orthonormal basis vectors $\\{|i\\rangle\\}$ is said to be complete if the sum of the projection operators onto each basis vector, $\\sum_i |i\\rangle\\langle i|$, yields the identity operator $\\mathbb{I}$ acting on $\\mathcal{H}$. This property ensures that any vector $|\\psi\\rangle$ in the space can be uniquely represented as a linear combination of these basis vectors, as shown by applying the identity: $|\\psi\\rangle = \\mathbb{I}|\\psi\\rangle = \\sum_i |i\\rangle\\langle i|\\psi\\rangle = \\sum_i c_i |i\\rangle$, where $c_i = \\langle i|\\psi\\rangle$ are the expansion coefficients.",
-        "intuitive_summary": "Imagine having a set of perfectly aligned, non-overlapping 'filters' that collectively cover every possible direction in a space. If you pass anything through all these filters, one after another, you get back exactly what you started with, because the filters collectively capture all information. This formula is the mathematical way of saying that these 'filters' (projection operators) from a complete basis add up to 'do nothing' (the identity operator) when applied to the whole space.",
-        "subcomponents": [],
-        "description": "This fundamental relation asserts that a complete orthonormal basis in a Hilbert space allows for the decomposition of the identity operator into a sum (or integral) of projection operators onto each basis state.",
-        "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "inner-product-norm-ident-6472517f",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "mathematical-methods",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "string-dynamics-identity-1-93857472-cf87d78e": {
         "title": "String Worldsheet Equation of Motion from Polyakov Action",
         "equation": "\\partial_\\alpha ( \\sqrt{-h} h^{\\alpha\\beta} \\partial_\\beta X^\\mu ) = 0",
@@ -1483,7 +1442,7 @@
         "derivation_type": "DERIVED_FROM",
         "description": "This equation, a fundamental principle in magnetostatics, relates the curl of the magnetic field intensity $\\mathbf{H}$ directly to the free current density $\\mathbf{J}_f$ that produces it. It describes how steady free electric currents are the sources of circulating magnetic fields in materials.",
         "subcomponents": [
-            "boundary-rule-a8f31ed4"
+            "boundary-condition-for-magnetic-field-intensity-parallel-component"
         ],
         "category": "electromagnetism",
         "record_type": "equation",

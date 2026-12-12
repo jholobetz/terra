@@ -957,6 +957,30 @@
                 "type": "operator",
                 "unit": "s/m",
                 "description": "Partial derivative with respect to the i-th generalized velocity"
+            },
+            "p_k": {
+                "name": "canonical momentum",
+                "type": "variable",
+                "unit": "kg*m/s",
+                "description": "Generalized momentum conjugate to the generalized coordinate $q^k$"
+            },
+            "L": {
+                "name": "Lagrangian",
+                "type": "variable",
+                "unit": "J",
+                "description": "System Lagrangian defined as the difference between kinetic and potential energy ($L = T - V$)"
+            },
+            "\\dot{q}^k": {
+                "name": "generalized velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "Time derivative of the $k$-th generalized coordinate $\\frac{\\mathrm{d}q^k}{\\mathrm{d}t}$"
+            },
+            "\\partial": {
+                "name": "partial derivative operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Partial derivative operator with respect to generalized velocity components"
             }
         },
         "subcomponents": [
@@ -970,9 +994,7 @@
             "chirikov-taylor-standard-map",
             "generalized-velocity-dependent-term-0a30dbfa",
             "lagrangian-contact-form",
-            "linear-momentum-definition-a617aed8",
             "partial-derivative-with-respect-to-generalized-velocity-edae359f",
-            "potential-link-125e324c",
             "z-component-of-canonical-momentum-475ce4b0",
             "canonical-momentum-from-action-bddc1fc0",
             "technical-relation-fd1adb0d"
@@ -1014,7 +1036,12 @@
         "parent_formula_id": "stationary-action-principle-8836edf7",
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "p_k = \\frac{\\partial L}{\\partial \\dot{q}^k}"
+            }
+        ]
     },
     "continuity-equation-energy": {
         "title": "Continuity equation for energy",
@@ -1180,11 +1207,10 @@
             }
         },
         "subcomponents": [
-            "inertial-balance-ea10874e",
-            "zero-work-law-d5f27397"
+            "inertial-balance-ea10874e"
         ],
         "description": "D'Alembert's Principle extends the principle of virtual work to dynamic systems by incorporating inertial forces as 'effective forces,' allowing the application of static equilibrium methods to dynamic problems. It states that the total virtual work done by the applied forces and the inertial forces is zero for any virtual displacement consistent with the system's constraints.",
-        "parent_formula_id": "d-alembert-s-principle-118e8cd3",
+        "parent_formula_id": "dalemberts-principle",
         "derivation_type": "GENERALIZATION",
         "category": "classical-mechanics",
         "record_type": "equation",
@@ -1297,66 +1323,6 @@
             "dimension_latex": null,
             "verified_at": 1796271347
         }
-    },
-    "magnetic-field-linear-medium-explicit": {
-        "title": "Constitutive Relation for Linear Isotropic Magnetic Media",
-        "equation": "\\mathbf{B} = \\mu_0 (1 + \\chi_m) \\mathbf{H} = \\mu \\mathbf{H}",
-        "conceptual_definition": "This equation is a constitutive relation that models the magnetic response of a linear, isotropic material. It states that the total magnetic flux density $\\mathbf{B}$ inside the material is directly proportional to the auxiliary magnetic field intensity $\\mathbf{H}$. The constant of proportionality is the material's absolute permeability $\\mu$, which encapsulates both the vacuum response via $\\mu_0$ and the material's intrinsic magnetic properties via its magnetic susceptibility $\\chi_m$.",
-        "intuitive_summary": "Imagine a magnetic field passing through a material. The material itself reacts and contributes to the total field. For simple 'linear' materials, this reaction is proportional to the applied field. This formula says the total field you measure, $\\mathbf{B}$, is just the applied field, $\\mathbf{H}$, scaled by a factor $\\mu$. This factor $\\mu$ tells you exactly how much the material enhances (or slightly weakens) the field passing through it.",
-        "interpretation": "The equation $\\mathbf{B} = \\mu_0 (1 + \\chi_m) \\mathbf{H} = \\mu \\mathbf{H}$ establishes a linear relationship between the magnetic flux density $\\mathbf{B}$ (also known as the magnetic field) and the magnetic field intensity $\\mathbf{H}$ (also known as the auxiliary magnetic field). The term $\\mu_0$ is the permeability of free space, a fundamental constant. The term $\\chi_m$ represents the magnetic susceptibility, a dimensionless quantity that measures how much a material will be magnetized in response to an applied magnetic field. The product $\\mu_0 (1 + \\chi_m)$ is defined as the absolute permeability of the medium, denoted by $\\mu$. This signifies that the total magnetic field $\\mathbf{B}$ is directly proportional to the magnetic field intensity $\\mathbf{H}$, with the proportionality constant being the absolute permeability $\\mu$, which depends on the intrinsic magnetic properties of the material.",
-        "symmetry_origin": "This relation assumes the material is isotropic, meaning its magnetic properties are the same in all directions. This corresponds to a rotational symmetry in the material's response, allowing the permeability $\\mu$ to be treated as a scalar. For anisotropic materials, this symmetry is broken, and $\\mu$ becomes a tensor.",
-        "limits_and_boundary": "In a vacuum, the magnetic susceptibility $\\chi_m = 0$, and the equation simplifies to the vacuum relation $\\mathbf{B} = \\mu_0 \\mathbf{H}$. For superconductors (perfect diamagnets), $\\chi_m \\to -1$, which implies $\\mu \\to 0$ and thus $\\mathbf{B} = 0$ inside the material (the Meissner effect). The relation is a linear approximation and breaks down in very strong fields where magnetic saturation occurs, causing $\\chi_m$ and $\\mu$ to become dependent on the field strength $\\mathbf{H}$.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\mathbf{B}": {
-                "name": "Magnetic Flux Density",
-                "type": "variable",
-                "unit": "T",
-                "description": "The total magnetic field vector within a medium, accounting for both external sources and the material's magnetization."
-            },
-            "\\mu_0": {
-                "name": "Permeability of Free Space",
-                "type": "constant",
-                "unit": "H/m",
-                "description": "A fundamental physical constant representing the ability of a vacuum to support a magnetic field."
-            },
-            "\\chi_m": {
-                "name": "Magnetic Susceptibility",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "A measure of how much a material becomes magnetized in an applied magnetic field."
-            },
-            "\\mathbf{H}": {
-                "name": "Magnetic Field Intensity",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "The auxiliary magnetic field vector, related to free electric currents and independent of the material's magnetic response."
-            },
-            "\\mu": {
-                "name": "Absolute Permeability",
-                "type": "variable",
-                "unit": "H/m",
-                "description": "The total permeability of a magnetic medium, representing the ratio of magnetic flux density B to magnetic field intensity H."
-            }
-        },
-        "subcomponents": [
-            "response-factor-60a483ce"
-        ],
-        "parent_formula_id": "magnetization-and-magnetic-field-strength-06839f82",
-        "derivation_type": "DERIVED_FROM",
-        "description": "Defines the linear relationship between the magnetic flux density (B-field) and the magnetic field intensity (H-field) within a material, governed by the material's magnetic permeability.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "electromagnetic-gauge-group-u1em-c99c46f4": {
         "title": "U(1) Gauge Transformation of Electromagnetism",
@@ -1593,7 +1559,6 @@
             "quantum-time-evolution-operator-01cb9371",
             "quantum-time-evolution-operator-5230c913",
             "quantum-time-evolution-operator-8625a271",
-            "quantum-time-evolution-operator-c76e695f",
             "time-evolution-operator-dyson-series-26c97c6f",
             "time-evolution-operator-for-interval-8bddc065",
             "time-ordering-operator-definition",

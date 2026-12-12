@@ -84,6 +84,48 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "Cosmic time at which the photon was emitted by the source"
+            },
+            "a": {
+                "name": "Cosmic Scale Factor",
+                "type": "function",
+                "unit": "dimensionless",
+                "description": "A function of time, $a(t)$, that represents the relative expansion of the universe. It is normalized such that the scale factor today, $a(t_\\mathrm{obs})$, is often set to 1."
+            },
+            "t_\\mathrm{obs}": {
+                "name": "Time of Observation",
+                "type": "variable",
+                "unit": "s",
+                "description": "The cosmic time at which light from a distant source is observed. Often referred to as 'now'."
+            },
+            "t_\\mathrm{emit}": {
+                "name": "Time of Emission",
+                "type": "variable",
+                "unit": "s",
+                "description": "The cosmic time at which light was emitted by a distant source."
+            },
+            "a(t_0)": {
+                "name": "cosmic scale factor at observation time",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Scale factor of the FLRW metric evaluated at the epoch of observation t_0"
+            },
+            "a(t_{\\mathrm{emit}})": {
+                "name": "cosmic scale factor at emission time",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Scale factor of the FLRW metric evaluated at the epoch of photon emission t_emit"
+            },
+            "t_0": {
+                "name": "observation cosmic time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Cosmological proper time corresponding to the moment of observation"
+            },
+            "t_{\\mathrm{emit}}": {
+                "name": "emission cosmic time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Cosmological proper time corresponding to the moment of photon emission"
             }
         },
         "interpretation": "The quantity $z$ is the dimensionless cosmological redshift parameter. The factor $1+z$ quantifies the cosmic expansion factor between the emission epoch $t_{\\mathrm{emit}}$ and the observation epoch $t_{\\mathrm{obs}}$. The function $a(t)$ represents the dimensionless cosmological scale factor evaluated at observation time $a(t_{\\mathrm{obs}})$ and emission time $a(t_{\\mathrm{emit}})$.",
@@ -92,7 +134,11 @@
         "status": "platinum",
         "conceptual_definition": "In standard FLRW cosmology, null geodesics traversed by photons dictate that the wavelength of light stretches proportionally with the cosmic scale factor $a(t)$. Consequently, the ratio of observed wavelength $\\lambda_{\\mathrm{obs}}$ to emitted wavelength $\\lambda_{\\mathrm{emit}}$ corresponds directly to $1+z = a(t_{\\mathrm{obs}})/a(t_{\\mathrm{emit}})$.",
         "intuitive_summary": "As light travels across expanding space, its wavelength is stretched by the exact same factor by which the universe expanded during its journey.",
-        "subcomponents": [],
+        "subcomponents": [
+            "cosmic-time-of-light-emission-9dbc1bc7",
+            "initial-scale-factor-condition-8607f397",
+            "redshift-definition-f7ba049b"
+        ],
         "description": "Relates the observed cosmological redshift $z$ of electromagnetic radiation to the expansion of the universe via the ratio of Friedmann-Lemaître-Robertson-Walker (FLRW) scale factors at observation and emission times.",
         "parent_formula_id": "redshift-definition-identity-1-5cf97a0d-666935c3",
         "derivation_type": "SPECIAL_CASE",
@@ -107,7 +153,15 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "1+z = \\frac{a(t_\\mathrm{obs})}{a(t_\\mathrm{emit})}"
+            },
+            {
+                "latex": "1 + z = a(t_0) / a(t_{emit})"
+            }
+        ]
     },
     "the-classical-wall-b88cdee7": {
         "title": "WKB Semiclassical Barrier Penetration Probability",
@@ -539,46 +593,6 @@
             "dimension_latex": null,
             "verified_at": 1796271347
         }
-    },
-    "holonomic-form-753688fb": {
-        "title": "Holonomic Constraint Equation",
-        "equation": "f(q_1, q_2, \\dots, q_n, t) = 0",
-        "semantic_variables": {
-            "f": {
-                "name": "constraint function",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Scalar function defining the geometric or kinematic constraint relation"
-            },
-            "q_1, q_2, \\dots, q_n": {
-                "name": "generalized coordinates",
-                "type": "variable",
-                "unit": "varies (e.g., m, rad)",
-                "description": "Set of $n$ parameters specifying the geometric configuration of the system"
-            },
-            "t": {
-                "name": "time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Temporal parameter accounting for rheonomic (time-dependent) boundary conditions"
-            }
-        },
-        "interpretation": "In the equation $f(q_1, q_2, \\dots, q_n, t) = 0$, $f$ is the scalar constraint function defining a hypersurface in configuration-time space. The variables $q_1, q_2, \\dots, q_n$ represent the set of $n$ generalized coordinates specifying the configuration of the system, and $t$ denotes time. When $\\frac{\\partial f}{\\partial t} = 0$, the constraint is termed scleronomic (time-independent), whereas if $\\frac{\\partial f}{\\partial t} \\neq 0$, it is rheonomic (time-dependent). Each independent holonomic constraint allows the analytical elimination of one degree of freedom.",
-        "symmetry_origin": "Diffeomorphism invariance on the configuration manifold; constraints define an embedded sub-manifold preserving the geometric structure under coordinate transformations.",
-        "limits_and_boundary": "In the limit where the constraint is rigid, constraint forces perform zero virtual work (d'Alembert's principle). If velocities cannot be integrated into pure coordinate functions, the system transitions into the non-holonomic regime.",
-        "status": "platinum",
-        "conceptual_definition": "A constraint on a dynamical system is classified as holonomic if it can be formulated as an algebraic or functional relation of the form $f(q_1, q_2, \\dots, q_n, t) = 0$, depending purely on the generalized coordinates $q_i$ and explicit time $t$, without involving non-integrable velocity terms. Such constraints geometrically restrict the motion of an $n$-dimensional configuration space to a sub-manifold of dimension $n - 1$ per independent constraint.",
-        "intuitive_summary": "A holonomic constraint acts like a geometric track or surface that a physical system must strictly adhere to as time evolves, effectively reducing its free degrees of freedom.",
-        "subcomponents": [
-            "inequality-constraint-form-f4e5d6c7",
-            "scleronomic-constraint-form-3c4e20b7"
-        ],
-        "description": "An algebraic or geometric equation relating generalized coordinates and time that restricts the accessible configuration space of a dynamical system.",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "parent_formula_id": null,
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "root_axiom"
     },
     "field-dynamics-4d897494": {
         "title": "Free Dirac Field Lagrangian Density",
@@ -1049,9 +1063,9 @@
         "parent_formula_id": "geometric-necessity-310cc504",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
-            "thermodynamic-link-29e26808",
             "covariant-divergence-of-stress-energy-tensor-bb1743b3",
-            "time-machine-cea07efa"
+            "time-machine-cea07efa",
+            "conservation-of-stress-energy-tensor"
         ],
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -3447,7 +3461,7 @@
         "equation": "\\frac{d}{dt}\\langle \\hat{A} \\rangle = 0",
         "category": "quantum-physics",
         "record_type": "equation",
-        "parent_formula_id": "heisenberg-equation-of-motion-aa361f8d",
+        "parent_formula_id": "heisenberg-equation-of-motion",
         "derivation_type": "SPECIAL_CASE",
         "description": "Expresses quantum conservation in expectation: the time derivative of the expectation value $\\langle \\hat{A} \\rangle = \\operatorname{Tr}(\\rho \\hat{A})$ of an observable $\\hat{A}$ vanishes identically.",
         "conceptual_definition": "Resulting from Ehrenfest's theorem $\\frac{d}{dt}\\langle \\hat{A} \\rangle = \\frac{1}{i\\hbar}\\langle [\\hat{A}, \\hat{H}] \\rangle + \\langle \\frac{\\partial \\hat{A}}{\\partial t} \\rangle$ whenever an explicitly time-independent observable $\\frac{\\partial \\hat{A}}{\\partial t} = 0$ commutes with the Hamiltonian ($[\\hat{A}, \\hat{H}] = 0$) or is evaluated in an energy eigenstate.",

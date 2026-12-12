@@ -137,6 +137,24 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "Symbol for integration over the entire configuration space."
+            },
+            "\\langle \\hat{A} \\rangle": {
+                "name": "Expectation Value of Observable A",
+                "type": "variable",
+                "unit": "Varies (e.g., J for energy, m for position)",
+                "description": "The average value of repeated measurements of the observable $\\hat{A}$ on a quantum system in state $\\Psi$."
+            },
+            "\\Psi": {
+                "name": "Quantum State Wavefunction",
+                "type": "variable",
+                "unit": "m^{-3/2} (for normalized 3D wavefunction)",
+                "description": "A complex-valued function describing the quantum state of a system."
+            },
+            "\\Psi^*": {
+                "name": "Complex Conjugate Wavefunction",
+                "type": "variable",
+                "unit": "m^{-3/2} (for normalized 3D wavefunction)",
+                "description": "The complex conjugate of the quantum state wavefunction $\\Psi$."
             }
         },
         "interpretation": "The formula $\\langle A \\rangle = \\int \\psi^* \\hat{A} \\psi d\\tau$ provides the method for calculating the average value of an observable in quantum mechanics. $\\langle A \\rangle$ represents the expectation value or statistical average of the observable $A$. It is the average value that would be obtained from a large number of measurements on identical systems prepared in the same quantum state. Its unit varies depending on the observable (e.g., Joules for energy, meters for position). $\\psi$ denotes the wavefunction of the quantum system. It contains all the probabilistic information about the system's state. For a 3D system, its unit is $\\text{m}^{-3/2}$ (when normalized). $\\psi^*$ represents the complex conjugate of the wavefunction $\\psi$. Its unit is $\\text{m}^{-3/2}$. $\\hat{A}$ is the quantum mechanical operator corresponding to the observable quantity $A$. For example, for position, $\\hat{A} = \\hat{x}$; for momentum, $\\hat{A} = -i\\hbar\\nabla$; for energy, $\\hat{A} = \\hat{H}$. Its unit varies depending on the observable. $d\\tau$ represents the infinitesimal volume element over which the integration is performed. In 3D Cartesian coordinates, $d\\tau = dx\\,dy\\,dz$. Its unit is $\\text{m}^3$. $\\int$ denotes integration over the entire configuration space of the system.",
@@ -146,11 +164,14 @@
         "conceptual_definition": "The expectation value $\\langle A \\rangle$ of an observable $A$ in quantum mechanics is the statistically averaged value of that observable when measured on an ensemble of identical systems, each prepared in the same quantum state $\\psi$. It is calculated by integrating the product of the complex conjugate of the wavefunction $\\psi^*$, the operator $\\hat{A}$ corresponding to the observable, and the wavefunction $\\psi$ itself, over all relevant configuration space $d\\tau$.",
         "intuitive_summary": "Imagine you have many identical quantum systems, all prepared in the same state. If you measure a specific property (like position or energy) on each system, you'll likely get a range of results. The expectation value is simply the average of all those results. This formula provides the method to calculate that average using the system's wavefunction and the quantum operator for the property being measured.",
         "subcomponents": [
-            "calculational-psi-709588ea",
             "expectation-value-of-an-observable-b4be5460",
             "expectation-value-of-potential-energy-a948dea5",
             "heisenberg-base-0fa6dffb",
-            "mean-square-radial-distance-expectation-value-778ecfaf"
+            "mean-square-radial-distance-expectation-value-778ecfaf",
+            "future-past-link-b42e673b",
+            "interactive-link-d35a8807",
+            "the-i-hbar-link-82579c3c",
+            "time-stability-b7b94930"
         ],
         "description": "This formula defines the expectation value of a quantum mechanical observable $A$ for a system described by the wavefunction $\\psi$ in the position representation, representing the average outcome of many measurements.",
         "parent_formula_id": null,
@@ -166,7 +187,12 @@
         },
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "\\langle \\hat{A} \\rangle = \\int \\Psi^* \\hat{A} \\Psi d\\tau"
+            }
+        ]
     },
     "current-law-0c3dacaf": {
         "title": "Conservation of Four-Current from Inhomogeneous Maxwell's Equations",
@@ -431,92 +457,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "root_axiom"
-    },
-    "relativistic-sum-5e65d748": {
-        "title": "Relativistic Velocity Addition Formula",
-        "equation": "u = \\frac{u' + v}{1 + u'v/c^2}",
-        "semantic_variables": {
-            "u": {
-                "name": "Resultant Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Resultant velocity of an object as observed from the stationary inertial reference frame $S$."
-            },
-            "u'": {
-                "name": "Object Velocity in Moving Frame",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Velocity of the object as measured in the moving inertial reference frame $S'$."
-            },
-            "v": {
-                "name": "Relative Frame Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Relative velocity of the moving inertial reference frame $S'$ with respect to the stationary inertial reference frame $S$."
-            },
-            "c": {
-                "name": "Speed of Light",
-                "type": "constant",
-                "unit": "m/s",
-                "description": "Speed of light in a vacuum, a fundamental physical constant."
-            }
-        },
-        "interpretation": "In this equation, $u$ represents the resultant velocity of an object as observed from a stationary inertial reference frame $S$. The term $u'$ is the velocity of the object as measured in a moving inertial reference frame $S'$, which itself is moving with a velocity $v$ relative to frame $S$. The term $v$ is the relative velocity between the two inertial reference frames, $S$ and $S'$. The denominator, $1 + u'v/c^2$, is the crucial relativistic correction factor. It modifies the classical Galilean addition of velocities ($u = u' + v$) to ensure that the combined velocity $u$ remains less than or equal to the speed of light $c$.",
-        "symmetry_origin": "This formula is a direct consequence of the Lorentz transformations, which form the mathematical basis of special relativity. The Lorentz transformations preserve the spacetime interval $ds^2 = -c^2 dt^2 + dx^2 + dy^2 + dz^2$ and ensure the invariance of the speed of light $c$ in all inertial frames. This invariance is a fundamental symmetry of spacetime in special relativity.",
-        "limits_and_boundary": "In the non-relativistic limit, where both $u'$ and $v$ are much smaller than the speed of light $c$ (i.e., $u' \\ll c$ and $v \\ll c$), the term $u'v/c^2$ in the denominator becomes negligible, approaching zero. In this limit, the formula approximates the classical Galilean velocity addition: $u \\approx u' + v$. If either $u'$ or $v$ (or both) equals $c$, the resultant velocity $u$ will also be $c$, demonstrating that the speed of light is an invariant speed limit.",
-        "status": "platinum",
-        "conceptual_definition": "The relativistic velocity addition formula provides the resultant velocity $u$ of an object as observed from an inertial frame $S$, given its velocity $u'$ in another inertial frame $S'$ and the velocity $v$ of $S'$ relative to $S$. It is a direct consequence of the Lorentz transformations and the constancy of the speed of light.",
-        "intuitive_summary": "Imagine you're on a spaceship moving very fast, and you launch a smaller rocket from your ship. Classically, you'd just add your ship's speed to the rocket's speed. But in relativity, because the speed of light is a universal speed limit, the total speed won't be a simple sum; it will always be less than or equal to the speed of light. This formula tells you exactly how to combine those speeds relativistically.",
-        "subcomponents": [
-            "classical-velocity-addition-996ec4ab",
-            "relativistic-velocity-addition-identity-a418ee56",
-            "relational-speed-a2efc265",
-            "spectral-fingerprint-a4b3568d",
-            "vector-addition-velocities-identity-1-94c9cf13-6143794c",
-            "velocity-addition-relativistic"
-        ],
-        "description": "This formula describes how velocities combine in special relativity, ensuring that the resultant velocity never exceeds the speed of light, a fundamental postulate of the theory. It replaces the classical Galilean velocity addition for speeds approaching the speed of light.",
-        "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "lorentz-transformation-matrix",
-        "derivation_steps": [
-            {
-                "step": 1,
-                "latex": "dx = \\gamma (dx' + v dt'), \\quad dt = \\gamma \\left(dt' + \\frac{v}{c^2} dx'\\right)",
-                "rationale": "Write the differential standard Lorentz transformation between reference frame $S$ and primed frame $S'$ moving with relative velocity $v$."
-            },
-            {
-                "step": 2,
-                "latex": "u \\equiv \\frac{dx}{dt} = \\frac{\\gamma(dx' + v dt')}{\\gamma(dt' + \\frac{v}{c^2}dx')}",
-                "rationale": "Form the coordinate velocity quotient in frame $S$, eliminating the Lorentz boost scale factor $\\gamma = 1/\\sqrt{1 - v^2/c^2}$."
-            },
-            {
-                "step": 3,
-                "latex": "u = \\frac{dx' + v dt'}{dt' + \\frac{v}{c^2}dx'} = \\frac{\\frac{dx'}{dt'} + v}{1 + \\frac{v}{c^2}\\frac{dx'}{dt'}}",
-                "rationale": "Divide numerator and denominator through by the primed differential time increment $dt'$."
-            },
-            {
-                "step": 4,
-                "latex": "u' \\equiv \\frac{dx'}{dt'}",
-                "rationale": "Identify the physical velocity of the test particle as measured in the primed reference frame $S'$."
-            },
-            {
-                "step": 5,
-                "latex": "u = \\frac{u' + v}{1 + u'v/c^2}",
-                "rationale": "Substitute $u'$ to obtain the relativistic composition law, ensuring that speeds strictly bounded by $c$ never exceed $c$ under collinear composition."
-            }
-        ],
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Invariant (Natural Units)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
     },
     "emergent-geometry-286d390c": {
         "title": "Principle of Emergent Geometry",
@@ -1373,73 +1313,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "interaction-hamiltonian-in-interaction-picture-164abee9": {
-        "title": "Interaction Hamiltonian in the Interaction Picture",
-        "description": "This formula defines the operator representing the interaction part of the total Hamiltonian when transformed into the interaction picture, a crucial framework for time-dependent perturbation theory in quantum mechanics and quantum field theory.",
-        "conceptual_definition": "The interaction Hamiltonian in the interaction picture, denoted by $H_I(t)$, describes the time-dependent evolution of the interaction part of the Hamiltonian, $H_{int}$, under the influence of the free Hamiltonian, $H_0$. It is obtained by a unitary transformation from the Schrödinger picture, specifically $H_I(t) = e^{iH_0 t} H_{int} e^{-iH_0 t}$.",
-        "interpretation": "The symbol $H_I(t)$ represents the Interaction Hamiltonian in the Interaction Picture. This operator describes the time-dependent interaction energy of the system when the time evolution due to the free Hamiltonian $H_0$ has been 'transformed away' from the states and into the operators. Its explicit time dependence arises from the free evolution of the interaction operator itself. The transformation involves the Free Hamiltonian $H_0$, which describes the time-independent energy of the non-interacting parts of the system, and the Interaction Hamiltonian $H_{int}$ (in the Schrödinger picture), which describes the interaction energy. The variable $t$ denotes time, $i$ is the imaginary unit, and $e$ is Euler's number, forming the exponential unitary transformation.",
-        "limits_and_boundary": "In the weak interaction limit, as the interaction Hamiltonian $H_{int}$ approaches zero, $H_I(t)$ also approaches zero, indicating no interactions. If the free Hamiltonian $H_0$ commutes with the interaction Hamiltonian $H_{int}$ (i.e., $[H_0, H_{int}] = 0$), then $H_I(t)$ simplifies to $H_{int}$, becoming time-independent. At the initial time $t=0$, the exponential terms become identity operators, so $H_I(0) = H_{int}$, meaning the interaction Hamiltonian in the interaction picture is identical to its Schrödinger picture counterpart at this instant.",
-        "symmetry_origin": "The interaction picture itself is a mathematical transformation, not directly tied to a fundamental symmetry in the same way a conservation law is. However, the form of the transformation $e^{iH_0 t} (\\dots) e^{-iH_0 t}$ arises from the unitary time evolution operator $U_0(t) = e^{-iH_0 t/\\hbar}$ (setting $\\hbar=1$), which preserves the norm of quantum states and ensures the Hermiticity of operators, reflecting the unitary nature of quantum mechanics. The specific form of $H_{int}$ itself would depend on the symmetries of the underlying interaction (e.g., gauge invariance for electromagnetic interactions).",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "quantum-field-theory",
-        "semantic_variables": {
-            "H_I": {
-                "name": "Interaction Hamiltonian in Interaction Picture",
-                "type": "operator",
-                "unit": "J",
-                "description": "The Hamiltonian operator describing the interaction part of the system in the interaction picture."
-            },
-            "H_0": {
-                "name": "Free Hamiltonian",
-                "type": "operator",
-                "unit": "J",
-                "description": "The Hamiltonian operator describing the non-interacting parts of the system."
-            },
-            "H_{int}": {
-                "name": "Interaction Hamiltonian (Schrödinger Picture)",
-                "type": "operator",
-                "unit": "J",
-                "description": "The Hamiltonian operator describing the interaction part of the system in the Schrödinger picture."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The time variable."
-            },
-            "i": {
-                "name": "Imaginary Unit",
-                "type": "constant",
-                "unit": "Dimensionless",
-                "description": "The imaginary unit, $\\sqrt{-1}$."
-            },
-            "e": {
-                "name": "Euler's Number",
-                "type": "constant",
-                "unit": "Dimensionless",
-                "description": "The base of the natural logarithm, used in the exponential operator."
-            }
-        },
-        "equation": "H_I",
-        "status": "published",
-        "parent_formula_id": "h-i-t-cadf5ba6",
-        "subcomponents": [],
-        "id": "interaction-hamiltonian-in-interaction-picture-164abee9",
-        "intuitive_summary": "In quantum systems, the interaction picture allows us to separate the 'free' evolution of particles from the 'interaction' evolution. $H_I(t)$ is the operator that specifically describes how the interactions themselves change over time, making it easier to calculate how these interactions cause transitions between quantum states.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
     "inverse-cube-radial-dependence-62d22d9d": {
         "title": "Inverse Cube Radial Dependence",
         "description": "This expression describes a physical quantity whose magnitude diminishes in proportion to the inverse cube of the radial distance $r$ from a central origin, indicating a rapid spatial decay.",
@@ -1944,46 +1817,6 @@
             "dimension_latex": "[\\text{E}^{2}]",
             "verified_at": 1796271347
         }
-    },
-    "effective-gravitational-source-term-890cf5c6": {
-        "title": "Active Gravitational Mass-Energy Density",
-        "description": "This formula defines the effective mass-energy density, often termed \"active mass,\" that acts as the source of gravity in relativistic theories, particularly in cosmology. It accounts for both the intrinsic mass-energy density $\\rho$ and the contribution from pressure $P$.",
-        "conceptual_definition": "The active gravitational mass-energy density, denoted as $\\rho_{\\text{act}}$, is a scalar quantity representing the total effective source of gravity in General Relativity. It is given by the sum of the proper mass-energy density $\\rho$ and three times the pressure $P$, divided by the speed of light squared $c^2$, i.e., $\\rho_{\\text{act}} = \\rho + 3P/c^2$. This combination dictates the gravitational influence of matter and energy distributions.",
-        "interpretation": "The expression $\\rho + 3P/c^2$ represents the active gravitational mass-energy density. The term $\\rho$ (mass-energy density) is the standard energy density, which always contributes positively to gravitational attraction, similar to Newtonian gravity. It is typically derived from the $T_{00}$ component of the stress-energy tensor in the comoving frame. The term $3P/c^2$ represents the contribution of pressure to the gravitational source. In General Relativity, pressure, like energy density, acts as a source of gravity. Positive pressure (e.g., from radiation or hot gas) enhances gravitational attraction, making the universe decelerate faster. Conversely, negative pressure (e.g., from a cosmological constant or dark energy) can lead to gravitational repulsion, causing accelerated expansion. The factor of $3$ arises from the spatial components of the stress-energy tensor. The division by $c^2$ converts pressure (energy per unit volume) into an equivalent mass-energy density. This relativistic effect is a key distinction from Newtonian gravity, where only mass acts as a source.",
-        "limits_and_boundary": "In the Newtonian Limit ($P \\ll \\rho c^2$), where pressure is negligible compared to the mass-energy density (e.g., for non-relativistic matter), the term $3P/c^2$ becomes insignificant, and the effective source of gravity reduces to just the mass-energy density $\\rho$. This recovers the Newtonian understanding where only mass is the source of gravity. For the Radiation-Dominated Limit ($P = \\rho c^2 / 3$), applicable to ultra-relativistic matter, the effective source becomes $\\rho + 3(\\rho c^2 / 3)/c^2 = \\rho + \\rho = 2\\rho$. This means radiation exerts twice the gravitational pull per unit energy density compared to non-relativistic matter. In the Cosmological Constant/Dark Energy Limit ($P = -\\rho c^2$), the effective source becomes $\\rho + 3(-\\rho c^2)/c^2 = \\rho - 3\\rho = -2\\rho$. This negative effective mass-energy density leads to gravitational repulsion and accelerated expansion.",
-        "symmetry_origin": "This term arises from the components of the stress-energy tensor $T_{\\mu\\nu}$, which is the source term in Einstein's field equations. The stress-energy tensor itself is a consequence of the diffeomorphism invariance of the Einstein-Hilbert action, representing the conserved current associated with spacetime translations (energy-momentum conservation). Specifically, this scalar combination $\\rho + 3P/c^2$ is related to the trace of the stress-energy tensor $T^\\mu_\\mu$ or specific combinations of its components in a cosmological context.",
-        "unit_system": "SI",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "equation_family": "cosmology-general-relativity",
-        "semantic_variables": {
-            "\\rho": {
-                "name": "Mass-Energy Density",
-                "type": "variable",
-                "unit": "kg/m^3",
-                "description": "The proper mass-energy density of matter and energy."
-            },
-            "P": {
-                "name": "Pressure",
-                "type": "variable",
-                "unit": "Pa",
-                "description": "The isotropic pressure exerted by the matter and energy distribution."
-            },
-            "c": {
-                "name": "Speed of Light in Vacuum",
-                "type": "constant",
-                "unit": "m/s",
-                "description": "The fundamental constant representing the speed of light in a vacuum."
-            }
-        },
-        "equation": "\\rho + 3P/c^2 \\\\",
-        "status": "published",
-        "parent_formula_id": null,
-        "subcomponents": [],
-        "id": "effective-gravitational-source-term-890cf5c6",
-        "intuitive_summary": "In general relativity, not just mass, but also pressure contributes to gravity. This formula tells us the total 'gravitational pull' strength from a substance, combining its mass-energy and its internal pressure. Positive pressure adds to gravity, while negative pressure (like dark energy) can make gravity repulsive.",
-        "category": "astrophysics",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "root_axiom"
     },
     "initial-spacetime-event-coordinate-cd06562f": {
         "title": "Initial Spacetime Event Tuple",
@@ -2986,7 +2819,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "virtual-particles-identity-1-1c6e2c03",
+        "parent_formula_id": "causal-boundary-df08bd5f",
         "subcomponents": [],
         "cas_validation": {
             "status": "HOMOGENEOUS",

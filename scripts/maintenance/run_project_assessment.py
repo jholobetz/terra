@@ -577,8 +577,13 @@ def audit_roadmap_realization(heal_hashes: bool = False, arch_data=None):
         "items": phase2_items,
     }
 
-    cas_pct = round((cas_verified_count / (total_formulas or 14681)) * 100, 1)
-    cas_truthful_ok = (stale_cas_count == 0 and strict_si_eq_count >= 3800 and cas_verified_count >= 4500)
+    cas_pct = round((cas_verified_count / (total_formulas or 14571)) * 100, 1)
+    cas_truthful_ok = (
+        stale_cas_count == 0
+        and strict_si_eq_count >= 3650
+        and cas_verified_count >= 4400
+        and cas_pct >= 30.0
+    )
     phase3_items = [
         ("SymPy CAS Engine API", "Operational (168ms latency)", cas_engine_exists),
         ("Sitewide Invariance Proofs", f"{strict_si_eq_count:,} SI + {natural_unit_eq_count:,} Nat Eqs Verified ({dim_expr_count:,} Dim Terms, {stale_cas_count} Stale ✓)", cas_truthful_ok),

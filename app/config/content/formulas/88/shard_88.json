@@ -38,6 +38,36 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "An integral operator denoting integration over a manifold."
+            },
+            "d": {
+                "name": "Exterior Derivative",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "An operator that maps a k-form to a (k+1)-form, generalizing the gradient, curl, and divergence operators of vector calculus."
+            },
+            "M": {
+                "name": "Manifold",
+                "type": "variable",
+                "unit": "m^(k+1)",
+                "description": "A (k+1)-dimensional orientable, differentiable manifold over which the integration is performed."
+            },
+            "\\partial M": {
+                "name": "Boundary of Manifold",
+                "type": "operator",
+                "unit": "m^k",
+                "description": "The k-dimensional boundary of the manifold M. The symbol \\partial denotes the boundary operator."
+            },
+            "\\int_M": {
+                "name": "Integral over Manifold",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The operation of integrating a differential form over the manifold M."
+            },
+            "\\int_{\\partial M}": {
+                "name": "Integral over Boundary",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The operation of integrating a differential form over the boundary of the manifold, \\partial M."
             }
         },
         "interpretation": "The formula $\\oint_{\\partial \\Omega} \\omega = \\int_{\\Omega} d\\omega$ relates an integral over a manifold's boundary to an integral over the manifold itself. The left-hand side, $\\oint_{\\partial \\Omega} \\omega$, represents the integral of the differential form $\\omega$ over the boundary $\\partial \\Omega$ of the manifold $\\Omega$. The symbol $\\oint$ specifically denotes integration over a closed boundary, signifying the total 'circulation' or 'flux' of $\\omega$ across this boundary. The right-hand side, $\\int_{\\Omega} d\\omega$, represents the integral of the exterior derivative $d\\omega$ of the differential form $\\omega$ over the manifold $\\Omega$. The exterior derivative $d\\omega$ generalizes the concepts of gradient, curl, and divergence from vector calculus, measuring the infinitesimal 'circulation' or 'flux' within the region $\\Omega$. The theorem posits that these two quantities are precisely equal.",
@@ -49,14 +79,29 @@
         "subcomponents": [
             "boundary-integral-of-a-differential-form-96f281e5",
             "boundary-of-a-manifold-a39083c0",
-            "boundary-of-a-spatial-volume-888fa252"
+            "boundary-of-a-spatial-volume-888fa252",
+            "boundary-of-a-manifold-98ec5510",
+            "chebyshev-gauss-lobatto-nodes",
+            "exterior-derivative-antisymmetry-ident-4c99b949",
+            "generalized-stokes-identity-0aee38b9",
+            "geometric-closure-law-e8107f09",
+            "incremented-differential-form-degree-6f3ec104",
+            "integral-of-exterior-derivative-over-a-manifold-d5ee5ccc",
+            "manifold-boundary-operator-e89a2cee",
+            "stokes-theorem-alternative",
+            "vortex-winding-number-integral"
         ],
         "description": "The Generalized Stokes' Theorem states that the integral of an exterior derivative of a differential form $\\omega$ over an oriented manifold $\\Omega$ is equal to the integral of the form $\\omega$ itself over its boundary $\\partial \\Omega$.",
-        "parent_formula_id": "generalized-stokes-theorem-manifold-ident-5c15055c",
+        "parent_formula_id": null,
         "derivation_type": "GENERALIZATION",
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\int_M d\\omega = \\int_{\\partial M} \\omega"
+            }
+        ]
     },
     "action-variable-8253923e": {
         "title": "Bohr-Sommerfeld Quantization of the Action Variable",
@@ -121,66 +166,6 @@
             "verified_at": 1796271347
         },
         "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
-    "field-work-52fa9b58": {
-        "title": "Magnetic Energy Density",
-        "equation": "u_m = \\frac{1}{2} \\mathbf{B} \\cdot \\mathbf{H}",
-        "semantic_variables": {
-            "u_m": {
-                "name": "Magnetic Energy Density",
-                "type": "variable",
-                "unit": "J/m^3",
-                "description": "The energy stored per unit volume in a magnetic field."
-            },
-            "\\mathbf{B}": {
-                "name": "Magnetic Flux Density",
-                "type": "variable",
-                "unit": "T",
-                "description": "The magnetic flux density, also known as magnetic induction, quantifying the strength and direction of the magnetic field."
-            },
-            "\\mathbf{H}": {
-                "name": "Magnetic Field Strength",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "The magnetic field strength, also known as the magnetizing field or auxiliary magnetic field."
-            },
-            "\\cdot": {
-                "name": "Dot Product Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Mathematical operator representing the dot product of two vectors."
-            },
-            "\\frac{1}{2}": {
-                "name": "Constant Factor",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "A constant factor of one-half."
-            }
-        },
-        "interpretation": "The equation $u_m = \\frac{1}{2} \\mathbf{B} \\cdot \\mathbf{H}$ is a fundamental relation in electromagnetism, describing the energy density stored within a magnetic field. The term $u_m$ represents the magnetic energy density, measured in Joules per cubic meter ($\\text{J/m}^3$). This quantity is the energy stored per unit volume of space occupied by the magnetic field. The term $\\mathbf{B}$ is the magnetic flux density, also known as the magnetic induction, with SI units of Teslas ($\\text{T}$). It quantifies the strength and direction of the magnetic field. The term $\\mathbf{H}$ is the magnetic field strength, often referred to as the magnetizing field or auxiliary magnetic field, with SI units of Amperes per meter ($\\text{A/m}$). The dot product $\\mathbf{B} \\cdot \\mathbf{H}$ signifies that the energy density depends on the alignment of these two field vectors; it is maximized when they are parallel and zero when they are perpendicular (though in most physical situations, they are parallel in isotropic media). In linear, isotropic magnetic materials, the relationship between $\\mathbf{B}$ and $\\mathbf{H}$ is given by $\\mathbf{B} = \\mu \\mathbf{H}$, where $\\mu$ is the magnetic permeability of the material. In such cases, the formula simplifies to $u_m = \\frac{1}{2} \\mathbf{B} \\cdot \\left(\\frac{\\mathbf{B}}{\\mu}\\right) = \\frac{B^2}{2\\mu}$ or $u_m = \\frac{1}{2} (\\mu \\mathbf{H}) \\cdot \\mathbf{H} = \\frac{1}{2} \\mu H^2$. This energy density is crucial for understanding phenomena like magnetic potential energy, forces on magnetic dipoles, and the behavior of electromagnetic waves.",
-        "symmetry_origin": "This formula arises from the energy conservation principle in electromagnetism, specifically from the Poynting theorem, which describes the flow and storage of electromagnetic energy. It reflects the inherent capacity of electromagnetic fields to store energy, a consequence of the underlying symmetries of Maxwell's equations under spacetime transformations (though not a direct Noether current for a specific symmetry in this static form).",
-        "limits_and_boundary": "In vacuum, the permeability $\\mu$ becomes the permeability of free space $\\mu_0$, and the relation simplifies to $u_m = \\frac{1}{2\\mu_0} B^2 = \\frac{1}{2} \\mu_0 H^2$. For static magnetic fields, this formula directly gives the stored energy density. For time-varying fields, it represents the instantaneous energy density, and its integral over volume and time is related to the total energy flow and dissipation as described by the Poynting theorem. The simplified forms $u_m = \\frac{B^2}{2\\mu}$ and $u_m = \\frac{1}{2} \\mu H^2$ are valid only for linear, isotropic, and homogeneous magnetic materials where $\\mathbf{B} = \\mu \\mathbf{H}$. For non-linear materials, the relationship between $\\mathbf{B}$ and $\\mathbf{H}$ is more complex, and the energy density is generally given by $u_m = \\int_0^{\\mathbf{B}} \\mathbf{H} \\cdot d\\mathbf{B}$.",
-        "status": "platinum",
-        "conceptual_definition": "The magnetic energy density, denoted by $u_m$, is the energy stored per unit volume in a magnetic field, expressed as half the dot product of the magnetic flux density $\\mathbf{B}$ and the magnetic field strength $\\mathbf{H}$.",
-        "intuitive_summary": "Imagine a region of space filled with a magnetic field. This formula tells you how much energy is packed into every tiny bit of that space due to the presence of the magnetic field. The stronger the magnetic field (both $\\mathbf{B}$ and $\\mathbf{H}$), the more energy is stored per unit volume.",
-        "subcomponents": [
-            "magnetic-energy-density-in-vacuum-8eebab9b"
-        ],
-        "parent_formula_id": "auxiliary-field-1a047c8d",
-        "derivation_type": "DEFINITION",
-        "description": "This formula defines the energy density stored within a magnetic field, representing the amount of magnetic energy per unit volume in a given region of space. It is a fundamental relation in electromagnetism, crucial for understanding energy storage in magnetic fields and electromagnetic waves.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Pressure / Energy Density",
-            "dimension_latex": "[\\text{M} / (\\text{L} \\cdot \\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
@@ -287,8 +272,7 @@
         "conceptual_definition": "The Gravitational Lens Equation, in this form, describes how the path of light from a distant source is bent by the gravitational field of a massive object (the lens) situated between the source and the observer. This bending causes the apparent position of the source, $\\mathbf{\\theta}$, to differ from its true, unlensed position, $\\mathbf{\\beta}$. The term $\\frac{D_{ls}}{D_s} \\hat{\\mathbf{\\alpha}}(\\mathbf{\\theta})$ quantifies this angular shift, where $\\hat{\\mathbf{\\alpha}}(\\mathbf{\\theta})$ is the physical deflection angle, and $\\frac{D_{ls}}{D_s}$ is a geometric factor accounting for the relative distances between observer, lens, and source. The negative sign indicates that the apparent image is shifted away from the true source position in the direction opposite to the deflection, effectively moving towards the lens center.",
         "intuitive_summary": "Imagine looking at a star through a giant, invisible magnifying glass in space – a galaxy or black hole. This equation tells you where you *actually* see the star ($\\mathbf{\\theta}$) compared to where it *would be* if the magnifying glass wasn't there ($\\mathbf{\\beta}$). The difference is due to the gravity of the 'magnifying glass' bending the starlight, and how far away everything is from each other.",
         "subcomponents": [
-            "mapping-rule-3966ae82-24f7a59d",
-            "unlensed-source-position-in-gravitational-lensing-47b8b25c"
+            "mapping-rule-3966ae82-24f7a59d"
         ],
         "description": "This equation, a fundamental relation in gravitational lensing, maps the true angular position of a distant source, $\\mathbf{\\beta}$, to its observed apparent angular position, $\\mathbf{\\theta}$, as distorted by an intervening gravitational lens. It incorporates the physical deflection angle, $\\hat{\\mathbf{\\alpha}}(\\mathbf{\\theta})$, scaled by a geometric distance ratio.",
         "parent_formula_id": null,
@@ -464,58 +448,6 @@
         "record_type": "equation",
         "description": "The EMF Integral Definition, represented by the equation $\\mathcal{E} = \\oint \\mathbf{E} \\cdot$ d$\\mathbf{l}$, defines the electromotive force (EMF) as the line integral of the electric field $\\mathbf{E}$ around a closed loop.",
         "lineage_confidence": "heuristic"
-    },
-    "magnetic-divergence-5fc32a45": {
-        "title": "Motional Electromotive Force",
-        "equation": "\\mathcal{E} = B l v",
-        "semantic_variables": {
-            "\\mathcal{E}": {
-                "name": "Motional Electromotive Force",
-                "type": "variable",
-                "unit": "V",
-                "description": "The induced electromotive force (EMF) across the conductor."
-            },
-            "B": {
-                "name": "Magnetic Field Magnitude",
-                "type": "variable",
-                "unit": "T",
-                "description": "The magnitude of the uniform external magnetic field."
-            },
-            "l": {
-                "name": "Length of Conductor",
-                "type": "variable",
-                "unit": "m",
-                "description": "The effective length of the conductor perpendicular to both the magnetic field and the velocity."
-            },
-            "v": {
-                "name": "Speed of Conductor",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The speed at which the conductor is moving perpendicular to the magnetic field."
-            }
-        },
-        "interpretation": "In this equation, $\\mathcal{E}$ represents the induced electromotive force, measured in Volts ($V$). The term $B$ is the magnitude of the uniform magnetic field, quantified in Teslas ($T$), which is the external magnetic flux density. The symbol $l$ denotes the effective length of the conductor that is perpendicular to both the magnetic field and the velocity, measured in meters ($m$). Finally, $v$ is the speed at which the conductor is moving, measured in meters per second ($m/s$). The equation implies that the induced EMF is directly proportional to the strength of the magnetic field, the length of the conductor cutting through the field lines, and the speed of this relative motion. This relationship arises because the magnetic force on the charge carriers within the conductor, given by the Lorentz force $\\mathbf{F} = q(\\mathbf{v} \\times \\mathbf{B})$, drives them to move along the conductor, creating a potential difference.",
-        "symmetry_origin": "This phenomenon is a direct consequence of the Lorentz force, which itself arises from the fundamental interaction between moving charges and magnetic fields, consistent with the principles of special relativity and the gauge invariance of electromagnetism. It is also a specific manifestation of Faraday's Law of Induction, which is deeply connected to the time-reversal symmetry breaking in electromagnetic phenomena.",
-        "limits_and_boundary": "If the magnetic field $B$ is zero, the induced EMF $\\mathcal{E}$ is zero, as there is no magnetic force to act on the charges. If the length of the conductor $l$ within the magnetic field is zero, or if the conductor is not cutting across field lines (e.g., moving parallel to the field), the induced EMF $\\mathcal{E}$ is zero. If the conductor's speed $v$ is zero, or if its velocity is parallel to the magnetic field $\\mathbf{B}$ (i.e., $\\mathbf{v} \\times \\mathbf{B} = 0$), then no magnetic force acts perpendicular to the conductor's length, and thus the induced EMF $\\mathcal{E}$ is zero. This formula is an approximation valid for a straight conductor moving perpendicular to a uniform magnetic field. For more complex geometries or non-uniform fields, the general form of motional EMF, $\\mathcal{E} = \\oint (\\mathbf{v} \\times \\mathbf{B}) \\cdot d\\mathbf{l}$, derived from Faraday's Law, must be used.",
-        "status": "platinum",
-        "conceptual_definition": "The motional electromotive force, denoted by $\\mathcal{E}$, is the potential difference generated across a conductor when it moves through a magnetic field, resulting from the Lorentz force acting on the charge carriers within the conductor. For a straight conductor of length $l$ moving with velocity $v$ perpendicular to a uniform magnetic field $B$, the induced EMF is given by $\\mathcal{E} = B l v$.",
-        "intuitive_summary": "When a wire cuts through magnetic field lines, the magnetic force pushes the electrons inside the wire to one end, creating a voltage difference, much like a battery. The faster the wire moves, the stronger the magnetic field, or the longer the wire, the greater this induced voltage.",
-        "subcomponents": [],
-        "description": "This formula quantifies the electromotive force (EMF) induced across a conductor of length $l$ moving with speed $v$ perpendicular to a uniform magnetic field $B$.",
-        "parent_formula_id": "magnetic-braking-31bfd0df",
-        "derivation_type": "SPECIAL_CASE",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^1",
-            "dimension_latex": "[\\text{E}^{1}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "potential-source-identity-7c82dc4e": {
         "title": "Potential-Source Identity",
@@ -2157,46 +2089,6 @@
             "verified_at": 1796271347
         },
         "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "non-relativistic-kinetic-energy-from-momentum-027da197": {
-        "title": "Non-Relativistic Kinetic Energy in Terms of Momentum",
-        "description": "This fundamental equation quantifies the kinetic energy of a particle based on its momentum and mass, valid under non-relativistic conditions where its speed is much less than the speed of light.",
-        "conceptual_definition": "The non-relativistic kinetic energy $E$ of a particle is defined as half the square of its momentum $p$ divided by its mass $m$, expressed as $E = p^2 / (2m)$. This formulation highlights the intrinsic relationship between a particle's motion and its associated energy.",
-        "interpretation": "The equation $E = p^2 / (2m)$ quantifies the energy associated with the translational motion of a particle. $E$ represents the kinetic energy of the particle, measured in Joules (J) in SI units. It is the energy associated with the particle's motion. $p$ denotes the magnitude of the particle's linear momentum, measured in kilogram-meters per second ($\\text{kg} \\cdot \\text{m/s}$) in SI units. Momentum is a measure of the mass in motion, defined as $p = mv$. $m$ represents the invariant mass (or rest mass) of the particle, measured in kilograms (kg) in SI units. It is an intrinsic property of the particle. The factor $1/2$: A dimensionless constant arising from the derivation of kinetic energy from work done, or from the relationship between momentum and velocity.",
-        "limits_and_boundary": "This equation is strictly valid in the non-relativistic regime, where the particle's speed $v$ is much less than the speed of light $c$ ($v \\ll c$). As the particle's speed approaches $c$, relativistic effects become significant, and the kinetic energy must be described by the relativistic kinetic energy formula, $E_k = (\\gamma - 1)mc^2$, where $\\gamma = 1/\\sqrt{1 - v^2/c^2}$. In the limit $v \\to 0$, both the momentum $p$ and kinetic energy $E$ approach zero.",
-        "symmetry_origin": "This formula is a direct consequence of the definitions of kinetic energy ($E = \\frac{1}{2}mv^2$) and momentum ($p = mv$) in classical mechanics. The conservation of energy, of which kinetic energy is a component, arises from the time-translation invariance of physical laws, as described by Noether's theorem.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "classical-mechanics-kinematics",
-        "semantic_variables": {
-            "E": {
-                "name": "Kinetic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "The energy associated with the motion of a particle."
-            },
-            "p": {
-                "name": "Linear Momentum",
-                "type": "variable",
-                "unit": "kg·m/s",
-                "description": "The product of a particle's mass and its velocity, representing its quantity of motion."
-            },
-            "m": {
-                "name": "Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The invariant (rest) mass of the particle, an intrinsic property."
-            }
-        },
-        "equation": "E = p^2 / 2m",
-        "status": "published",
-        "parent_formula_id": "non-relativistic-kinetic-energy-5368cde7",
-        "subcomponents": [],
-        "id": "non-relativistic-kinetic-energy-from-momentum-027da197",
-        "intuitive_summary": "Imagine pushing an object. The harder you push (more momentum), the more energy it has. But also, if two objects have the same 'push,' the lighter one will have more energy because it's easier to get it moving fast. This formula captures that idea for everyday speeds.",
-        "category": "classical-mechanics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },

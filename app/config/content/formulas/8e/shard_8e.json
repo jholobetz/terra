@@ -1201,15 +1201,41 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "The elapsed time from the initial moment."
+            },
+            "\\mathbf{x}(t)": {
+                "name": "Position vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "The position vector of the object at time t."
+            },
+            "\\mathbf{v}_0": {
+                "name": "Initial velocity vector",
+                "type": "constant",
+                "unit": "m/s",
+                "description": "The constant velocity vector of the object, evaluated at t=0."
+            },
+            "\\mathbf{x}_0": {
+                "name": "Initial position vector",
+                "type": "constant",
+                "unit": "m",
+                "description": "The position vector of the object at time t=0."
             }
         },
         "description": "This fundamental kinematic equation describes the trajectory of a particle moving with a constant velocity, where its position changes linearly with time from an initial point.",
         "parent_formula_id": "steady-state-velocity-condition",
         "derivation_type": "DERIVED_FROM",
-        "subcomponents": [],
+        "subcomponents": [
+            "constant-velocity-component-37ec3dfb",
+            "horizontal-position-projectile"
+        ],
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{x}(t) = \\mathbf{v}_0 t + \\mathbf{x}_0"
+            }
+        ]
     },
     "complex-scalar-field-conserved-current": {
         "title": "Conserved Noether Current for a Complex Scalar Field",
@@ -1806,12 +1832,45 @@
                 "type": "variable",
                 "unit": "N·m",
                 "description": "The vector sum of all external torques acting on a system, representing the rotational effect of forces."
+            },
+            "\\boldsymbol{\\tau}_i": {
+                "name": "i-th Torque Vector",
+                "type": "variable",
+                "unit": "N·m",
+                "description": "The torque produced by the i-th external force about a chosen pivot point."
+            },
+            "\\mathbf{r}_i": {
+                "name": "i-th Position Vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "The position vector from the pivot point to the point of application of the i-th force."
+            },
+            "\\mathbf{F}_i": {
+                "name": "i-th Force Vector",
+                "type": "variable",
+                "unit": "N",
+                "description": "The i-th external force applied to the body."
+            },
+            "\\sum_i": {
+                "name": "Summation over index i",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "Represents the vector sum over all discrete external forces acting on the body."
+            },
+            "\\mathbf{0}": {
+                "name": "Zero Vector",
+                "type": "constant",
+                "unit": "N·m",
+                "description": "The additive identity in vector space, representing zero net torque."
             }
         },
         "equation": "\\tau = 0",
         "status": "published",
         "parent_formula_id": "rotational-dynamics-743c8260",
-        "subcomponents": [],
+        "subcomponents": [
+            "strong-form-condition-f5e20a06",
+            "zero-net-torque"
+        ],
         "id": "condition-for-rotational-equilibrium-7b0d9dda",
         "intuitive_summary": "Imagine trying to spin a top. If you push it equally hard on opposite sides, it won't spin faster or slower; it will either stay still or keep spinning at the same rate. That's rotational equilibrium – no net twisting force.",
         "cas_validation": {
@@ -1825,7 +1884,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\sum_i \\boldsymbol{\\tau}_i = \\sum_i (\\mathbf{r}_i \\times \\mathbf{F}_i) = \\mathbf{0}"
+            }
+        ]
     },
     "reference-metric-tensor-component-9a59294d": {
         "title": "Reference Metric Tensor Component",
@@ -2531,7 +2595,7 @@
         },
         "equation": "\\frac{1}{\\sqrt{2}}",
         "status": "platinum",
-        "parent_formula_id": "normalization-constant-for-quantum-states-534794e9",
+        "parent_formula_id": "quantum-state-normalization-condition-6f55babe",
         "subcomponents": [],
         "id": "quantum-state-normalization-constant-ef7bdcb0",
         "intuitive_summary": "Imagine a coin that's perfectly balanced between heads and tails. In quantum mechanics, if a particle can be in two states with exactly equal chances, this $\\frac{1}{\\sqrt{2}}$ factor is what makes sure that when you add up the probabilities for each state, you get a total of 100%. It's like the 'fairness' factor for quantum probabilities.",
@@ -3118,7 +3182,6 @@
             "condition-for-attractive-electrostatic-interaction-421c2e4d",
             "coulomb-barrier-identity-2891c89b",
             "coulomb-barrier-identity-2c669453",
-            "coulomb-barrier-identity-2f03dc8d",
             "coulomb-barrier-identity-346aa8a0",
             "coulomb-barrier-identity-42de5723",
             "coulomb-barrier-identity-5f30ce9d",

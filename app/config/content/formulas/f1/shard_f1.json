@@ -108,67 +108,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "shape-encoding-82073958": {
-        "title": "Inertia Tensor for a Continuous Mass Distribution",
-        "equation": "I_{ij} = \\int \\rho(r) (r^2 \\delta_{ij} - x_i x_j) d^3x",
-        "semantic_variables": {
-            "I_{ij}": {
-                "name": "Inertia tensor component",
-                "type": "variable",
-                "unit": "kg*m^2",
-                "description": "Component of the moment of inertia tensor corresponding to spatial indices $i$ and $j$."
-            },
-            "\\rho(r)": {
-                "name": "Mass density",
-                "type": "variable",
-                "unit": "kg/m^3",
-                "description": "Spatial distribution of mass density at position vector $\\mathbf{r}$."
-            },
-            "r": {
-                "name": "Radial distance",
-                "type": "variable",
-                "unit": "m",
-                "description": "Euclidean distance from the origin to the differential mass element, $r = \\sqrt{x_1^2 + x_2^2 + x_3^2}$."
-            },
-            "\\delta_{ij}": {
-                "name": "Kronecker delta",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "Standard discrete metric tensor component in Cartesian coordinates, equal to 1 if $i = j$ and 0 otherwise."
-            },
-            "x_i": {
-                "name": "Spatial coordinate along the $i$-th axis",
-                "type": "variable",
-                "unit": "m",
-                "description": "Cartesian coordinate component of the position vector along the $i$-th spatial dimension."
-            },
-            "x_j": {
-                "name": "Spatial coordinate along the $j$-th axis",
-                "type": "variable",
-                "unit": "m",
-                "description": "Cartesian coordinate component of the position vector along the $j$-th spatial dimension."
-            },
-            "d^3x": {
-                "name": "Differential volume element",
-                "type": "operator",
-                "unit": "m^3",
-                "description": "Three-dimensional volume integration measure $dx_1 dx_2 dx_3$."
-            }
-        },
-        "interpretation": "The component $I_{ij}$ is an element of a symmetric rank-2 tensor. The diagonal elements ($i = j$) correspond to the moments of inertia about the Cartesian coordinate axes, where $r^2 = x_1^2 + x_2^2 + x_3^2$ represents the squared distance from the origin. The off-diagonal elements ($i \\neq j$) are the negative products of inertia $- \\int \\rho(\\mathbf{r}) x_i x_j d^3x$, quantifying mass asymmetry relative to the coordinate planes. The symbol $\\delta_{ij}$ represents the Kronecker delta, and $d^3x$ is the three-dimensional volume element.",
-        "symmetry_origin": "Originates from the rotational group $SO(3)$ in 3D Euclidean space; the tensor is symmetric ($I_{ij} = I_{ji}$) and positive semi-definite, guaranteeing real eigenvalues corresponding to the principal moments of inertia under orthogonal transformations.",
-        "limits_and_boundary": "In the limit of a discrete point mass distribution $\\rho(\\mathbf{r}) = \\sum_a m_a \\delta^{(3)}(\\mathbf{r} - \\mathbf{r}_a)$, the integral reduces to the discrete sum $I_{ij} = \\sum_a m_a (r_a^2 \\delta_{ij} - x_{a,i} x_{a,j})$. For a spherically symmetric density $\\rho(r)$, the off-diagonal elements vanish and $I_{ij} = \\frac{2}{3} \\delta_{ij} \\int r^2 \\rho(r) d^3x$.",
-        "status": "platinum",
-        "conceptual_definition": "The inertia tensor $I_{ij}$ characterizes the rotational inertia of a continuous mass distribution with density $\\rho(\\mathbf{r})$ about a specified origin. It maps the angular velocity vector $\\boldsymbol{\\omega}$ to the total angular momentum vector $\\mathbf{L} = \\mathbf{I}\\boldsymbol{\\omega}$ via the volumetric integral $I_{ij} = \\int \\rho(\\mathbf{r}) (r^2 \\delta_{ij} - x_i x_j) d^3x$.",
-        "intuitive_summary": "While scalar mass measures inertia against linear acceleration, the inertia tensor captures rotational inertia across all spatial orientations, accounting for both directional resistance and off-diagonal cross-axis rotational coupling.",
-        "subcomponents": [],
-        "description": "Defines the second-rank inertia tensor components for a continuous mass distribution, relating the spatial distribution of mass to rotational dynamics and angular momentum.",
-        "parent_formula_id": "moment-of-inertia-tensor",
-        "derivation_type": "DEFINITION",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "energy-loss-8d543e0a": {
         "title": "Gravitational Wave Luminosity of a Circular Binary System (Peters-Mathews Formula)",
         "equation": "\\dot{E} = -\\frac{32}{5} \\frac{G^4}{c^5} \\frac{M_1^2 M_2^2 (M_1+M_2)}{a^5}",
@@ -1355,6 +1294,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Dual linear functional corresponding to ket $|\\psi_i\\rangle$"
+            },
+            "\\rho": {
+                "name": "Density Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Positive semi-definite, unit-trace statistical operator describing the quantum state"
+            },
+            "\\langle\\psi_i|": {
+                "name": "Pure State Bra",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Hermitian conjugate dual vector to the pure state ket $|\\psi_i\\rangle$"
             }
         },
         "status": "platinum",
@@ -1362,7 +1313,6 @@
         "intuitive_summary": "While a pure state represents complete quantum knowledge, a mixed state incorporates classical uncertainty about which pure state the system was prepared in, blending quantum superposition with classical probability.",
         "subcomponents": [
             "density-matrix-idempotence-property",
-            "probability-basis-3c70bfab",
             "pure-state-density-matrix-0c45f08e",
             "purity-criterion-ident-169f7a1a",
             "trace-of-density-matrix-squared-6c9f2fa1",
@@ -1382,7 +1332,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\rho = \\sum w_i |\\psi_i \\rangle \\langle \\psi_i |"
+            }
+        ]
     },
     "seesaw-mechanism-mass-relation-ident-3ffc1ac1": {
         "title": "Type-I Seesaw Effective Light Neutrino Mass Matrix",
@@ -1434,75 +1389,6 @@
         "parent_formula_id": "fermion-mass-origin-identity-1-9f0dc3ac-91a95b88",
         "derivation_type": "DERIVED_FROM",
         "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "residue-theorem-summation-ident-f13655a7": {
-        "title": "Cauchy Residue Theorem",
-        "equation": "\\oint_C f(z) \\, \\mathrm{d}z = 2\\pi i \\sum_{k=1}^n \\mathrm{Res}(f, z_k)",
-        "interpretation": "The left-hand side $\\oint_C f(z) \\, \\mathrm{d}z$ represents the counterclockwise closed contour integral of the complex-valued function $f(z)$ along the simple closed path $C$. On the right-hand side, the factor $2\\pi i$ arises from the fundamental winding integral $\\oint (z - z_k)^{-1} \\, \\mathrm{d}z = 2\\pi i$. The summation $\\sum_{k=1}^n$ aggregates all isolated singular points $z_k$ enclosed strictly within the domain bounded by $C$. The term $\\mathrm{Res}(f, z_k)$ is the residue, defined as the $a_{-1}$ Laurent series coefficient of $f(z)$ expanded around $z_k$, which isolates the only order of singularity possessing a non-vanishing closed path integral.",
-        "symmetry_origin": "Topological invariance under continuous deformations of the contour within the holomorphic domain (homotopy invariance / de Rham cohomology) and Cauchy-Riemann conformal symmetry.",
-        "limits_and_boundary": "In the limit where the enclosed region contains zero singularities ($n = 0$), the right-hand side vanishes, recovering Cauchy's Integral Theorem $\\oint_C f(z) \\, \\mathrm{d}z = 0$. For a single simple pole $f(z) = g(z)/(z - z_0)$ with holomorphic $g(z)$, it directly reduces to Cauchy's Integral Formula $g(z_0) = \\frac{1}{2\\pi i} \\oint_C \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z$.",
-        "semantic_variables": {
-            "C": {
-                "name": "Integration Contour",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Positively oriented, piecewise smooth, simple closed curve in the complex plane"
-            },
-            "f(z)": {
-                "name": "Complex Function",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Meromorphic function holomorphic on $C$ and in its interior except at isolated singularities"
-            },
-            "z": {
-                "name": "Complex Variable",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Independent complex coordinate $x + iy$"
-            },
-            "\\mathrm{d}z": {
-                "name": "Complex Differential Form",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Differential 1-form along the contour $C$"
-            },
-            "i": {
-                "name": "Imaginary Unit",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "Fundamental imaginary unit satisfying $i^2 = -1$"
-            },
-            "z_k": {
-                "name": "Singular Point",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Location of the $k$-th isolated singularity enclosed by contour $C$"
-            },
-            "\\mathrm{Res}(f, z_k)": {
-                "name": "Residue Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Coefficient of the $(z - z_k)^{-1}$ term in the Laurent expansion of $f(z)$ about $z_k$"
-            },
-            "n": {
-                "name": "Number of Enclosed Singularities",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Total integer count of isolated singularities within the region bounded by $C$"
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The Cauchy Residue Theorem states that if $f(z)$ is holomorphic on and inside a positively oriented, simple closed contour $C$, except for a finite number of isolated singularities $\\{z_k\\}_{k=1}^n$ lying in the interior of $C$, then the line integral along $C$ satisfies $\\oint_C f(z) \\, \\mathrm{d}z = 2\\pi i \\sum_{k=1}^n \\mathrm{Res}(f, z_k)$. It reduces global boundary integration over complex manifolds to local algebraic properties at singular points.",
-        "intuitive_summary": "Integrating around a loop in the complex plane measures the net 'topological charge' or vorticity contributed by enclosed poles, with each pole contributing exactly $2\\pi i$ times its residue.",
-        "description": "Relates the contour integral of a meromorphic complex function along a closed path to the sum of the residues at its enclosed isolated singularities.",
-        "parent_formula_id": "cauchy-integral-theorem-boundary-ident-8815feaa",
-        "derivation_type": "GENERALIZATION",
-        "subcomponents": [
-            "residue-theorem-integral"
-        ],
-        "category": "mathematical-methods",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
@@ -1936,52 +1822,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "left-handed-chirality-projection-operator": {
-        "title": "Left-Handed Chirality Projection Operator",
-        "equation": "P_L = (1-\\gamma_5)/2 \\,",
-        "conceptual_definition": "The left-handed chirality projection operator $P_L = \\frac{1}{2}(1 - \\gamma_5)$ is a projection operator acting on the Dirac spinor space $\\mathbb{C}^4$. Because the chirality operator $\\gamma_5$ satisfies $(\\gamma_5)^2 = \\mathbb{I}$ and anticommutes with the Dirac matrices $\\{\\gamma^\\mu, \\gamma^5\\} = 0$, $P_L$ satisfies idempotency $P_L^2 = P_L$ and forms an orthogonal, complete set of projectors with $P_R = \\frac{1}{2}(1 + \\gamma_5)$.",
-        "intuitive_summary": "It acts as a quantum-mechanical filter that isolates the left-handed chiral component of a relativistic spin-$1/2$ fermion, which is uniquely coupled to the $W^\\pm$ bosons in the Standard Model electroweak interaction.",
-        "interpretation": "In this definition, $P_L$ denotes the $4 \\times 4$ left-handed projection operator. The symbol $1$ (or identity matrix $\\mathbb{I}_{4 \\times 4}$) represents the identity transformation on Dirac spinors. The matrix $\\gamma_5 \\equiv i\\gamma^0\\gamma^1\\gamma^2\\gamma^3$ is the fifth Dirac gamma matrix possessing eigenvalues $+1$ and $-1$. When acting on an arbitrary Dirac field $\\psi$, the operator produces the left-handed chiral state $\\psi_L = P_L \\psi$, for which $\\gamma_5 \\psi_L = -\\psi_L$. The factor of $1/2$ normalizes the projection operator such that $P_L + P_R = \\mathbb{I}$.",
-        "symmetry_origin": "Originates from the decomposition of the Lorentz group representation $(1/2, 0) \\oplus (0, 1/2)$ for Dirac spinors into irreducible left- and right-handed Weyl representations, and is fundamental to the chiral $SU(2)_L \\times U(1)_Y$ electroweak gauge symmetry.",
-        "limits_and_boundary": "In the ultra-relativistic or massless limit ($m \\to 0$ or $E \\gg m$), chirality corresponds directly to helicity, meaning $P_L$ projects precisely onto negative-helicity (spin antiparallel to momentum) particle states and positive-helicity antiparticle states.",
-        "status": "platinum",
-        "semantic_variables": {
-            "1": {
-                "name": "Identity operator",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "Four-dimensional identity matrix on the Dirac spinor space"
-            },
-            "P_L": {
-                "name": "Left-handed projection operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Orthogonal projection operator onto the left-handed chiral subspace"
-            },
-            "\\gamma_5": {
-                "name": "Chirality matrix (Gamma-5)",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Fifth Dirac gamma matrix defined as $\\gamma_5 = i\\gamma^0\\gamma^1\\gamma^2\\gamma^3$"
-            }
-        },
-        "subcomponents": [],
-        "description": "Defines the chiral projection operator $P_L$ that projects a four-component Dirac spinor onto its left-handed chiral subspace using the fifth Dirac matrix $\\gamma_5$.",
-        "parent_formula_id": "chirality-operator-gamma-five",
-        "derivation_type": "DEFINITION",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "energy-conservation-simple-harmonic-oscillator": {
         "title": "Hamiltonian Formulation of Energy Conservation for a Simple Harmonic Oscillator",
         "equation": "\\frac{p^2}{2m} + \\frac{1}{2} k q^2 = E",
@@ -2292,7 +2132,7 @@
         },
         "equation": "\\mathbf{r}_i \\to \\mathbf{r}_i + \\mathbf{a}",
         "status": "published",
-        "parent_formula_id": "general-translation",
+        "parent_formula_id": "spatial-translation",
         "subcomponents": [],
         "id": "particle-position-translation-transformation-618f7dfd",
         "intuitive_summary": "Shifting every particle in a physical system by the exact same vector displacement leaves the internal structure and relative distances of the system completely unchanged.",
@@ -3270,7 +3110,12 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Potential Difference Physical Relation by coupling speed of Light in Vacuum ($c$).",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\Delta \\Phi = -\\mathbf{E}_0 \\cdot \\mathbf{d}"
+            }
+        ]
     },
     "motional-emf-identity-c16ec466": {
         "title": "Mechanical-to-Electrical Power Balance in Motional Induction",

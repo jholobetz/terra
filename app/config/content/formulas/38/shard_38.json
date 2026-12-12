@@ -426,6 +426,24 @@
                 "type": "operator",
                 "unit": "Joule (J)",
                 "description": "The partial derivative of the action $S$ with respect to time, equal to the negative of the Hamiltonian."
+            },
+            "q": {
+                "name": "Generalized Coordinates",
+                "type": "variable",
+                "unit": "meter (m), radian (rad), etc.",
+                "description": "A set of independent coordinates $q = (q_1, \\dots, q_N)$ that describe the configuration of the system."
+            },
+            "\\frac{\\partial S}{\\partial q}": {
+                "name": "Gradient of Action",
+                "type": "operator",
+                "unit": "kilogram-meter/second (kg·m/s)",
+                "description": "The gradient of Hamilton's principal function with respect to the generalized coordinates, which is identified with the generalized momenta $p$."
+            },
+            "\\frac{\\partial}{\\partial t}": {
+                "name": "Partial Time Derivative",
+                "type": "operator",
+                "unit": "1/second (s⁻¹)",
+                "description": "The operator for the rate of change with respect to time, holding spatial coordinates constant."
             }
         },
         "interpretation": "The Hamilton-Jacobi equation, $H(q_i, \\frac{\\partial S}{\\partial q_i}, t) + \\frac{\\partial S}{\\partial t} = 0$, provides a crucial bridge between classical and quantum mechanics. The term $H(q_i, p_i, t)$ is the Hamiltonian, representing the system's total energy as a function of generalized coordinates $q_i$, their conjugate momenta $p_i$, and time $t$. The equation is formulated by substituting the definition of the conjugate momenta in terms of Hamilton's principal function $S$, namely $p_i = \\frac{\\partial S}{\\partial q_i}$, directly into the Hamiltonian function. The resulting equation states that the Hamiltonian is equal to the negative partial time derivative of the action, $H = -\\frac{\\partial S}{\\partial t}$. This single, first-order partial differential equation for the scalar function $S(q_i, t)$ encapsulates the complete dynamics of the system, replacing the $2N$ first-order ordinary differential equations of the standard Hamiltonian formulation.",
@@ -437,11 +455,15 @@
         "subcomponents": [
             "dimensional-formula-9e2c3624",
             "energy-from-hamilton-jacobi-generating-function-027a2758",
-            "time-dependent-energy-term-in-action-2ca13cae"
+            "time-dependent-energy-term-in-action-2ca13cae",
+            "generalized-momentum-from-action-variation-derivative-c9fd7224",
+            "hamilton-jacobi-constant-momentum-cd0f1069",
+            "ontological-interpretation-identity-1-0c2c4862-110d6b9e",
+            "tuple-of-generalized-coordinates-2660c075"
         ],
         "description": "A formulation of classical mechanics, equivalent to Hamiltonian mechanics, that describes the evolution of a system using a single first-order partial differential equation for Hamilton's principal function.",
         "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "reduced-dynamics-25516862",
+        "parent_formula_id": "legendre-transform-08d8c224",
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -453,7 +475,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\frac{\\partial S}{\\partial t} + H\\left(q, \\frac{\\partial S}{\\partial q}, t\\right) = 0"
+            }
+        ]
     },
     "thermodynamic-wall-03db104a": {
         "title": "Nuclear Binding Energy per Nucleon (Saturation Value)",
@@ -878,8 +905,7 @@
             "inertia-tensor-rotation",
             "moment-of-inertia-tensor-component-f5f1c9f0",
             "moment-of-inertia-tensor-component-point-mass-5dfaba4f",
-            "product-of-cartesian-spatial-coordinates-8b00835a",
-            "shape-encoding-82073958"
+            "product-of-cartesian-spatial-coordinates-8b00835a"
         ],
         "parent_formula_id": "angular-momentum-definition-6f8a0efa",
         "derivation_type": "DERIVED_FROM",
@@ -1140,6 +1166,30 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "The operator that, when applied to any state vector, leaves the vector unchanged. Often denoted as $\\hat{I}$ or $\\hat{\\mathbb{1}}$."
+            },
+            "\\sum_i": {
+                "name": "Summation over basis indices",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Represents the sum over all discrete indices $i$ of a complete orthonormal basis."
+            },
+            "|i\\rangle": {
+                "name": "Basis Ket Vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A normalized basis vector in a Hilbert space, representing a quantum state."
+            },
+            "\\langle i|": {
+                "name": "Basis Bra Vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The dual vector to $|i\\rangle$, representing a linear functional that maps a ket to a complex number."
+            },
+            "\\mathbb{I}": {
+                "name": "Identity Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "An operator that leaves any state vector in the Hilbert space unchanged when applied."
             }
         },
         "equation": "\\sum_n |n\\rangle\\langle n| = I",
@@ -1159,7 +1209,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\sum_i |i\\rangle\\langle i| = \\mathbb{I}"
+            }
+        ]
     },
     "cotangent-bundle-of-configuration-space-6d779948": {
         "title": "Cotangent Bundle of the Configuration Space",
@@ -1877,61 +1932,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "free-space-greens-function-scalar-field-891d2d61": {
-        "title": "Free-Space Green's Function for the 3D Laplacian Operator",
-        "description": "The fundamental solution to the 3D Poisson equation for a unit point source in an infinite, homogeneous, and isotropic domain, representing the potential at an observation point.",
-        "conceptual_definition": "The Free-Space Green's Function, $G_0(\\mathbf{r}, \\mathbf{r}')$, is defined as the solution to the differential equation $\\nabla^2 G(\\mathbf{r}, \\mathbf{r}') = -4\\pi \\delta^{(3)}(\\mathbf{r} - \\mathbf{r}')$, subject to the boundary condition that $G_0 \\to 0$ as $|\\mathbf{r} - \\mathbf{r}'| \\to \\infty$. This equation describes the response of a system governed by the Laplacian operator to an idealized point source represented by the Dirac delta function $\\delta^{(3)}$.",
-        "interpretation": "The formula $G_0(\\mathbf{r}, \\mathbf{r}') = \\frac{1}{4\\pi|\\mathbf{r} - \\mathbf{r}'|}$ quantifies the influence at an observation point $\\mathbf{r}$ from a unit point source located at $\\mathbf{r}'$. The value of the function, $G_0$, represents a scalar potential per unit source strength. For instance, in electrostatics, if we multiply $G_0$ by a source charge density $\\rho(\\mathbf{r}')$ and integrate over all source points, we obtain the total electrostatic potential $\\Phi(\\mathbf{r})$. The term $|\\mathbf{r} - \\mathbf{r}'|$ is the Euclidean distance between the source and observation points, and the $1/|\\mathbf{r} - \\mathbf{r}'|$ dependence is the mathematical signature of the inverse-square law for forces (like electrostatic or gravitational forces) in three dimensions.",
-        "limits_and_boundary": "In the limit that the observation point approaches the source point, $|\\mathbf{r} - \\mathbf{r}'| \\to 0$, the function diverges, $G_0 \\to \\infty$, which is characteristic of an idealized point source. Conversely, in the limit of infinite separation, $|\\mathbf{r} - \\mathbf{r}'| \\to \\infty$, the function vanishes, $G_0 \\to 0$, satisfying the physical requirement that the influence of a localized source diminishes to zero at great distances. This is a static, classical result, so limits involving the speed of light $c$ or Planck's constant $\\hbar$ are not directly applicable.",
-        "symmetry_origin": "The form of this function, depending only on the scalar distance $|\\mathbf{r} - \\mathbf{r}'|$, is a direct consequence of the translational and rotational symmetry of free space. The Laplacian operator $\\nabla^2$ is invariant under translations and rotations, so its fundamental solution in a symmetric (isotropic and homogeneous) environment must also respect these symmetries.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "classical-field-theory",
-        "semantic_variables": {
-            "G_0": {
-                "name": "Free-Space Green's Function",
-                "type": "variable",
-                "unit": "m⁻¹",
-                "description": "The scalar potential per unit source strength in free space, acting as the kernel for the 3D Laplacian operator."
-            },
-            "\\mathbf{r}": {
-                "name": "Observation Point Position Vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of the point where the potential or field is being measured."
-            },
-            "\\mathbf{r}'": {
-                "name": "Source Point Position Vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of the point source generating the potential or field."
-            },
-            "\\pi": {
-                "name": "Pi",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The mathematical constant representing the ratio of a circle's circumference to its diameter, approximately 3.14159."
-            }
-        },
-        "equation": "G_0(\\mathbf{r}, \\mathbf{r}') = \\frac{1}{4\\pi|\\mathbf{r} - \\mathbf{r}'|}",
-        "status": "published",
-        "parent_formula_id": "three-dimensional-greens-function-normalization-constant-3294eb01",
-        "subcomponents": [],
-        "id": "free-space-greens-function-scalar-field-891d2d61",
-        "intuitive_summary": "Imagine space as a vast, still pond. The Green's function is the exact shape of the ripple created by dropping a single, infinitesimally small pebble at a specific point. It serves as a universal 'response blueprint'; to find the total surface disturbance from any number of pebbles thrown in, you simply add up the individual ripple blueprints, scaled by the size of each pebble.",
-        "category": "mathematical-methods",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Wavenumber / Inverse Length",
-            "dimension_latex": "[1 / (\\text{L})]",
-            "verified_at": 1796271347
-        }
-    },
     "coupling-constant-renormalization-group-term-48c486a2": {
         "title": "Coupling Constant Flow Term in the Renormalization Group Equation",
         "description": "An operator term within the Callan-Symanzik equation that accounts for the change in a correlation function due to the running of the coupling constant with the energy scale.",
@@ -2280,7 +2280,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "density-profile-545c6841",
+        "parent_formula_id": "the-1-r-rule-a546ccff",
         "subcomponents": [],
         "subtopics": [
             "dark-matter"

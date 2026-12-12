@@ -57,62 +57,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "boundary-rule-a8f31ed4": {
-        "title": "Boundary Condition for the Tangential Magnetic Field Intensity",
-        "equation": "\\hat{\\mathbf{n}} \\times (\\mathbf{H}_2 - \\mathbf{H}_1) = \\mathbf{K}_f",
-        "semantic_variables": {
-            "\\hat{\\mathbf{n}}": {
-                "name": "Unit Normal Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Unit vector perpendicular to the interface pointing from medium 1 to medium 2"
-            },
-            "\\mathbf{H}_1": {
-                "name": "Magnetic Field Intensity in Medium 1",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "Magnetic intensity vector evaluated on the side of medium 1"
-            },
-            "\\mathbf{H}_2": {
-                "name": "Magnetic Field Intensity in Medium 2",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "Magnetic intensity vector evaluated on the side of medium 2"
-            },
-            "\\mathbf{K}_f": {
-                "name": "Free Surface Current Density",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "Free electric current per unit width flowing along the boundary interface"
-            }
-        },
-        "interpretation": "The equation involves the unit normal vector $\\hat{\\mathbf{n}}$ directed from medium 1 into medium 2. The magnetic field intensity vectors in the two adjacent media are denoted by $\\mathbf{H}_1$ and $\\mathbf{H}_2$. The cross product $\\hat{\\mathbf{n}} \\times (\\mathbf{H}_2 - \\mathbf{H}_1)$ extracts the tangential component of the vector difference across the boundary. This discontinuity is sustained exclusively by the free surface current density $\\mathbf{K}_f$ residing on the interface. If the free surface current vanishes ($\\mathbf{K}_f = 0$), the tangential components of $\\mathbf{H}$ are continuous across the boundary.",
-        "symmetry_origin": "Originates from the integral form of Maxwell-Ampère's law, reflecting the microscopic behavior of magnetic fields near localized macroscopic current distributions.",
-        "limits_and_boundary": "In the limit where the free surface current density approaches zero ($\\mathbf{K}_f \\to 0$), the tangential component of the magnetic field intensity becomes completely continuous across the boundary, yielding $\\hat{\\mathbf{n}} \\times (\\mathbf{H}_2 - \\mathbf{H}_1) = 0$.",
-        "status": "platinum",
-        "conceptual_definition": "The boundary condition is derived from Ampère's circuital law in integral form applied to an infinitesimally thin Amperian loop straddling the interface. It relates the jump in the tangential magnetic field vectors $\\mathbf{H}_1$ and $\\mathbf{H}_2$ to the free surface current density $\\mathbf{K}_f$ via the cross product with the unit normal vector $\\hat{\\mathbf{n}}$ pointing from medium 1 to medium 2.",
-        "intuitive_summary": "Just as a sheet of electric charge creates a sudden step change in the electric field, a moving sheet of charge (a surface current) creates a sudden jump in the magnetic field intensity as you cross the boundary.",
-        "description": "This equation states that the discontinuity in the tangential component of the magnetic field intensity across an interface between two different media is directly supported by the free surface current density flowing along that interface.",
-        "parent_formula_id": "ampere-law-free-current",
-        "derivation_type": "DERIVED_FROM",
-        "subcomponents": [
-            "boundary-condition-for-magnetic-field-intensity-parallel-component",
-            "magnetic-interface-condition-identity-1-5ed3f98d-d889a4e7",
-            "tangential-magnetic-field-continuity-73d5eef8"
-        ],
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "motion-bounds-73382dac": {
         "title": "Motion Bounds in Classical Mechanics",
         "equation": "v = \\sqrt{\\frac{2}{m}(E - V(\\mathbf{r}))}",
@@ -201,6 +145,30 @@
                 "type": "variable",
                 "unit": "m^{-2} \\times [\\phi]",
                 "description": "The external distribution driving the scalar field"
+            },
+            "k": {
+                "name": "Wavenumber",
+                "type": "variable",
+                "unit": "m^{-1}",
+                "description": "The spatial frequency of the wave, defined as $k = 2\\pi/\\lambda$ (where $\\lambda$ is wavelength) or $k = \\omega/c$ (where $\\omega$ is angular frequency and $c$ is wave speed)."
+            },
+            "\\Phi": {
+                "name": "Scalar Wave Field",
+                "type": "variable",
+                "unit": "V (electric potential), Pa (acoustic pressure), or general scalar field units",
+                "description": "A complex-valued scalar field representing the amplitude and phase of the time-harmonic wave at a given position."
+            },
+            "\\mathbf{r}": {
+                "name": "Position Vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "The position vector in three-dimensional space, indicating a specific location."
+            },
+            "\\rho": {
+                "name": "Source Distribution",
+                "type": "variable",
+                "unit": "C/m^3 (charge density), N/m^3 (force density), or general source density units",
+                "description": "A complex-valued scalar field representing the strength and phase of the external sources driving the wave field per unit volume."
             }
         },
         "interpretation": "In the equation $(\\nabla^2 - m^2) \\phi = \\text{source}$, the scalar field $\\phi$ represents a physical potential or wave amplitude with no directional degrees of freedom. The Laplacian operator $\\nabla^2$ quantifies the local spatial curvature of $\\phi$. The parameter $m^2$ represents the squared mass or inverse squared screening length, dictating exponential decay of field perturbations over distance. The term $\\text{source}$ acts as the physical generator or driver of the field.",
@@ -210,14 +178,20 @@
         "conceptual_definition": "The equation is given by $(\\nabla^2 - m^2) \\phi = \\text{source}$, where $\\nabla^2$ represents the spatial Laplacian operator, $m$ is the inverse characteristic length or mass parameter, $\\phi$ is the scalar field, and $\\text{source}$ is the driving inhomogeneity.",
         "intuitive_summary": "This equation balances spatial curvature against exponential damping from the mass term, showing how local sources generate fields that drop off faster than standard inverse-square laws.",
         "subcomponents": [
-            "real-scalar-field-lagrangian-density-f0153dc8"
+            "real-scalar-field-lagrangian-density-f0153dc8",
+            "helmholtz-equation"
         ],
         "description": "The inhomogeneous Helmholtz equation (or screened Poisson equation) governs scalar field configurations with an effective mass term driven by an external source.",
         "parent_formula_id": "point-source-response-6a0a64e1",
         "derivation_type": "GENERALIZATION",
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "(\\nabla^2 + k^2)\\Phi(\\mathbf{r}) = \\rho(\\mathbf{r})"
+            }
+        ]
     },
     "greater-than-sum-f271c316": {
         "title": "Purity Condition and Zero Von Neumann Entropy for Quantum Pure States",
@@ -262,82 +236,6 @@
             "verified_at": 1796271347
         },
         "category": "philosophy-of-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "peak-search-c168a41d": {
-        "title": "Hamilton's Principle of Stationary Action",
-        "equation": "\\delta \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt = 0",
-        "semantic_variables": {
-            "\\delta": {
-                "name": "Variation Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Denotes an infinitesimal variation or virtual displacement of a path or functional."
-            },
-            "S": {
-                "name": "Action",
-                "type": "variable",
-                "unit": "\\text{J} \\cdot \\text{s}",
-                "description": "The action functional defined as the time integral of the Lagrangian."
-            },
-            "t_1": {
-                "name": "Initial Time",
-                "type": "variable",
-                "unit": "\\text{s}",
-                "description": "The fixed starting time of the trajectory."
-            },
-            "t_2": {
-                "name": "Final Time",
-                "type": "variable",
-                "unit": "\\text{s}",
-                "description": "The fixed ending time of the trajectory."
-            },
-            "\\mathcal{L}": {
-                "name": "Lagrangian",
-                "type": "variable",
-                "unit": "\\text{J}",
-                "description": "The difference between kinetic and potential energy representing system dynamics."
-            },
-            "q": {
-                "name": "Generalized Coordinates",
-                "type": "variable",
-                "unit": "various",
-                "description": "Coordinates specifying the configuration space of the system."
-            },
-            "\\dot{q}": {
-                "name": "Generalized Velocities",
-                "type": "variable",
-                "unit": "\\text{unit}(q) \\cdot \\text{s}^{-1}",
-                "description": "Time derivatives of the generalized coordinates."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "\\text{s}",
-                "description": "Independent temporal evolution variable."
-            }
-        },
-        "interpretation": "The equation $\\delta \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt = 0$ represents Hamilton's principle of stationary action. Here, $\\delta$ denotes an infinitesimal variation of the path. The integral $\\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt$ is the action functional $S$, representing the accumulated path integral of the Lagrangian $\\mathcal{L}(q, \\dot{q}, t)$ between initial time $t_1$ and final time $t_2$. The Lagrangian depends on generalized coordinates $q$, generalized velocities $\\dot{q}$, and time $t$. Setting the variation to zero, $\\delta S = 0$, implies that the actual physical path is an extremum (or stationary point) of the action with respect to variations $\\delta q(t)$ that vanish at the boundary times $t_1$ and $t_2$.",
-        "symmetry_origin": "Originates from time-translation invariance and the principle of least action in calculus of variations, closely tied to Noether's theorem regarding continuous time symmetries.",
-        "limits_and_boundary": "Valid for classical non-relativistic and relativistic mechanical systems where the action can be defined. In the quantum limit ($\\hbar \\to 0$), the path integral formulation collapses to this stationary classical trajectory due to destructive interference of off-path phases.",
-        "status": "platinum",
-        "conceptual_definition": "The condition that the first variation of the action functional $S = \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt$ vanishes under infinitesimal path variations with fixed endpoints, expressed as $\\delta \\int_{t_1}^{t_2} \\mathcal{L}(q, \\dot{q}, t) dt = 0$.",
-        "intuitive_summary": "Nature chooses paths that make the accumulated Lagrangian action stationary, which serves as the foundational variational principle underlying classical mechanics.",
-        "subcomponents": [],
-        "description": "Hamilton's principle states that the actual trajectory taken by a mechanical system between two fixed times is one that renders the action functional stationary.",
-        "parent_formula_id": "action-integral-definition-b9df0aaf",
-        "derivation_type": "GENERALIZATION",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Action / Angular Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
@@ -886,7 +784,6 @@
             "minkowski-metric-tensor",
             "minkowski-spacetime-coordinates",
             "relativistic-doppler-law-b5a0f700",
-            "relativistic-sum-5e65d748",
             "spatial-distance-element-curved-spacetime",
             "technical-relation-d94d632e",
             "vector-push-cd4c831d",
@@ -2765,9 +2662,7 @@
         "equation": "\\mathbf{F}_{fict} = -m \\mathbf{a}_{frame}",
         "status": "published",
         "parent_formula_id": "pseudo-force-d9573dbe",
-        "subcomponents": [
-            "standard-inertia-15f8c8fa"
-        ],
+        "subcomponents": [],
         "id": "pseudo-force-in-non-inertial-frames-cb01b814",
         "intuitive_summary": "Physically links non-Inertial Fictitious Pseudo-Force Vector ($\\mathbf{F}_{fict}$), particle or Body Mass ($m$) and linear Acceleration Vector of the Non-Inertial Reference Frame ($\\mathbf{a}_{frame}$) to govern the operational behavior of Pseudo-Force in Non-Inertial Frames.",
         "cas_validation": {

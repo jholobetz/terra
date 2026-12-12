@@ -100,7 +100,7 @@
     },
     "quantum-crowding-75f2839b": {
         "title": "Non-Relativistic Electron Degeneracy Pressure",
-        "equation": "P_{deg} = \\frac{(3\\pi^2)^{2/3} \\hbar^2}{5m_e} n_e^{5/3} \\quad (\\text{Non-rel})",
+        "equation": "P_{deg} = \\frac{(3\\pi^2)^{2/3} \\hbar^2}{5m_e} n_e^{5/3}",
         "semantic_variables": {
             "P_{deg}": {
                 "name": "Degeneracy Pressure",
@@ -131,6 +131,30 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "The mathematical constant representing the ratio of a circle's circumference to its diameter."
+            },
+            "P_{\\text{non-rel}}": {
+                "name": "Non-Relativistic Degeneracy Pressure",
+                "type": "variable",
+                "unit": "Pa",
+                "description": "The pressure exerted by a degenerate electron gas in the non-relativistic limit."
+            },
+            "\\rho": {
+                "name": "Mass Density",
+                "type": "variable",
+                "unit": "kg/m³",
+                "description": "The total mass per unit volume of the stellar material."
+            },
+            "\\mu_e": {
+                "name": "Mean Molecular Weight per Free Electron",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The average mass of the material per free electron, in units of the atomic mass unit."
+            },
+            "m_u": {
+                "name": "Atomic Mass Unit",
+                "type": "constant",
+                "unit": "kg",
+                "description": "A standard unit of mass that quantifies mass on an atomic or molecular scale. Approximately the mass of one proton or neutron."
             }
         },
         "interpretation": "The degeneracy pressure $P_{deg}$ (in Pascals) of a non-relativistic electron gas is proportional to the electron number density $n_e$ (electrons per cubic meter) raised to the power of $5/3$. The proportionality constant depends on fundamental physical constants: the reduced Planck constant $\\hbar$ and the electron rest mass $m_e$. The numerical factor $(3\\pi^2)^{2/3}/5$ is derived from integrating the kinetic energy of all electrons within a spherical volume in momentum space, up to the Fermi momentum.",
@@ -404,6 +428,12 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "The independent time variable, parameterizing the evolution of the system."
+            },
+            "q": {
+                "name": "Generalized Coordinates",
+                "type": "variable",
+                "unit": "Context-dependent",
+                "description": "A set of independent parameters, $q = \\{q_1, \\dots, q_n\\}$, that uniquely specify the configuration of the system."
             }
         },
         "interpretation": "The scalar function $f(q_1, q_2, \\dots, q_n, t)$ depends on the system's $n$ generalized coordinates, represented by the set $\\{q_i\\}_{i=1}^n$, and may also have an explicit dependence on time $t$. The generalized coordinates $q_i$ are a minimal set of parameters (e.g., positions, angles) that uniquely describe the system's configuration. The inequality $f \\ge 0$ defines the physically accessible region of the configuration space. A state where $f(q, t) = 0$ lies on the boundary of this region, typically corresponding to physical contact with a constraining surface. A state where $f(q, t) > 0$ is located in the interior of the allowed region. Any configuration for which $f(q, t) < 0$ is considered physically impossible.",
@@ -413,12 +443,11 @@
         "conceptual_definition": "A unilateral constraint is a restriction on the motion of a mechanical system expressed as an inequality, $f(q_1, \\dots, q_n, t) \\ge 0$. The scalar function $f$ defines a boundary surface in the $(n+1)$-dimensional configuration-time space. This condition dictates that the system's state must always reside on one side of this boundary or on the boundary itself, distinguishing it from bilateral holonomic constraints which confine the system to a specific surface.",
         "intuitive_summary": "Imagine a ball on a large table. The table surface acts as a unilateral constraint: the ball's vertical position $z$ must be greater than or equal to zero ($z \\ge 0$). It can be on or above the table, but not below. This formula is the general mathematical expression for such one-way physical barriers.",
         "subcomponents": [
-            "non-holonomic-inequality-boundary-5e0afe31",
             "potential-energy-function-in-generalized-coordinates-fbbc1b44",
             "set-of-generalized-coordinates-ef616a1d"
         ],
         "description": "Defines a unilateral or one-sided constraint in classical mechanics, restricting a system's configuration to a region of its configuration space defined by the condition $f \\ge 0$.",
-        "parent_formula_id": "holonomic-form-753688fb",
+        "parent_formula_id": "constraint-function",
         "derivation_type": "GENERALIZATION",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -431,7 +460,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "f(q, t) \\ge 0"
+            }
+        ]
     },
     "lqg-entropy-calculation-027e1107": {
         "title": "Loop Quantum Gravity Black Hole Entropy Proportionality",
@@ -879,7 +913,6 @@
         "subcomponents": [
             "existence-rule-3db68d81",
             "function-lock-0ed1957a",
-            "normalization-dc6b4c44",
             "normalization-integral-unity-f360debd",
             "wave-function-continuity-fddbd9b8"
         ],
@@ -1250,7 +1283,7 @@
             "eos-probe-54c0f28c",
             "geodesic-deviation-identity-4fdbe70b"
         ],
-        "parent_formula_id": "geodesic-deviation-equation-identity-1-dc084486-10a7b79b",
+        "parent_formula_id": "tidal-forces-a314fdbe",
         "derivation_type": "DERIVED_FROM",
         "description": "This equation describes the relative acceleration between two nearby freely-falling particles, demonstrating that spacetime curvature, quantified by the Riemann tensor, manifests as tidal forces.",
         "category": "relativity",
@@ -1792,10 +1825,37 @@
                 "type": "variable",
                 "unit": "A/m",
                 "description": "The magnitude of the free electric current flowing per unit length on the interface."
+            },
+            "\\hat{\\mathbf{n}}": {
+                "name": "Unit Normal Vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Unit vector perpendicular to the interface pointing from medium 1 to medium 2"
+            },
+            "\\mathbf{H}_1": {
+                "name": "Magnetic Field Intensity in Medium 1",
+                "type": "variable",
+                "unit": "A/m",
+                "description": "Magnetic intensity vector evaluated on the side of medium 1"
+            },
+            "\\mathbf{H}_2": {
+                "name": "Magnetic Field Intensity in Medium 2",
+                "type": "variable",
+                "unit": "A/m",
+                "description": "Magnetic intensity vector evaluated on the side of medium 2"
+            },
+            "\\mathbf{K}_f": {
+                "name": "Free Surface Current Density",
+                "type": "variable",
+                "unit": "A/m",
+                "description": "Free electric current per unit width flowing along the boundary interface"
             }
         },
-        "subcomponents": [],
-        "parent_formula_id": "boundary-rule-a8f31ed4",
+        "subcomponents": [
+            "magnetic-interface-condition-identity-1-5ed3f98d-d889a4e7",
+            "tangential-magnetic-field-continuity-73d5eef8"
+        ],
+        "parent_formula_id": "ampere-law-free-current",
         "derivation_type": "SPECIAL_CASE",
         "description": "This equation establishes the boundary condition for the tangential component of the magnetic field intensity ($\\mathbf{H}$) at an interface, relating its discontinuity to the free surface current density ($\\mathbf{K}_f$).",
         "category": "electromagnetism",
@@ -1809,7 +1869,12 @@
             "dimension_latex": "[\\text{E}^{2}]",
             "verified_at": 1796271347
         },
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\hat{\\mathbf{n}} \\times (\\mathbf{H}_2 - \\mathbf{H}_1) = \\mathbf{K}_f"
+            }
+        ]
     },
     "velocity-acceleration-orthogonality-condition-46ba4f98": {
         "title": "Velocity-Acceleration Orthogonality Condition",
@@ -1997,7 +2062,7 @@
         },
         "equation": "M_{total}",
         "status": "published",
-        "parent_formula_id": "total-mass-system",
+        "parent_formula_id": "total-mass-as-sum-of-individual-masses",
         "subcomponents": [],
         "id": "total-gravitating-mass-9a8b3d6b",
         "intuitive_summary": "Imagine weighing a galaxy on a giant cosmic scale. The total gravitating mass is the final reading on that scale. This weight includes not just the visible stars and gas you can see, but also the invisible 'dark matter' whose presence is only revealed by its gravitational pull on the visible parts.",

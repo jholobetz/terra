@@ -276,8 +276,7 @@
         "subcomponents": [
             "constant-magnetic-flux-condition-192f5651",
             "inductance-link-30f8051f",
-            "lenzs-law-identity-8f394ac2",
-            "magnetic-divergence-5fc32a45"
+            "lenzs-law-identity-8f394ac2"
         ],
         "category": "electromagnetism",
         "record_type": "equation",
@@ -999,68 +998,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "galilean-boosts-physics-identity-1-d9b2cfa1-f9bd5770": {
-        "title": "Galilean Space-Time Coordinate Boosts",
-        "equation": "\\mathbf{x}' = \\mathbf{x} - \\mathbf{v} t, \\quad t' = t",
-        "interpretation": "The spatial position vector $\\mathbf{x}'$ in frame $S'$ is obtained by subtracting the coordinate translation $\\mathbf{v} t$ from the original position vector $\\mathbf{x}$ in frame $S$, where $\\mathbf{v}$ represents the relative boost velocity and $t$ is the elapsed duration. The temporal component $t' = t$ enforces the Newtonian postulate of absolute simultaneity across all reference frames.",
-        "symmetry_origin": "Forms a non-compact, three-parameter Lie subgroup of the ten-parameter Galilean group $\\mathrm{Gal}(3)$. Under Noether's theorem, invariance of an isolated mechanical system under Galilean boosts yields conservation of the center-of-mass motion $(\\mathbf{P} t - M \\mathbf{R}_{\\text{cm}} = \\text{const})$.",
-        "limits_and_boundary": "Valid strictly in the non-relativistic limit where velocities are negligible compared to the speed of light ($v/c \\to 0$). At relativistic velocities ($v \\sim c$), Galilean boosts break down and are superseded by Lorentz boosts, which mix space and time coordinates.",
-        "semantic_variables": {
-            "\\mathbf{x}'": {
-                "name": "Transformed position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Spatial position vector of an event measured in the primed inertial frame S'"
-            },
-            "\\mathbf{x}": {
-                "name": "Original position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Spatial position vector of an event measured in the unprimed inertial frame S"
-            },
-            "\\mathbf{v}": {
-                "name": "Relative boost velocity",
-                "type": "constant",
-                "unit": "m s^-1",
-                "description": "Uniform relative velocity vector of reference frame S' with respect to frame S"
-            },
-            "t": {
-                "name": "Time coordinate",
-                "type": "variable",
-                "unit": "s",
-                "description": "Universal absolute time coordinate measured in frame S"
-            },
-            "t'": {
-                "name": "Transformed time coordinate",
-                "type": "variable",
-                "unit": "s",
-                "description": "Time coordinate measured in frame S', identical to t under Galilean relativity"
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "In classical Newtonian mechanics, a Galilean boost describes the mapping of space-time events $(\\mathbf{x}, t)$ recorded by an inertial observer $S$ to coordinates $(\\mathbf{x}', t')$ measured by an observer $S'$ translating at a constant relative velocity $\\mathbf{v}$, governed by the assumption of a universal absolute time $t' = t$ and vector subtraction $\\mathbf{x}' = \\mathbf{x} - \\mathbf{v} t$.",
-        "intuitive_summary": "If you walk steadily across a train moving at a constant speed, an observer on the platform sees your position as the sum of your position on the train and the train's displacement, while clocks on both the train and platform tick at the exact same rate.",
-        "description": "Defines the kinematic transformation connecting spatial coordinates and absolute time between two inertial reference frames in relative uniform rectilinear motion within non-relativistic mechanics.",
-        "parent_formula_id": "galilean-transformation-identity-1-f4d9e315-ab13b73c",
-        "derivation_type": "GENERALIZATION",
-        "subcomponents": [
-            "f-ma-preservation-72329e92",
-            "galilean-boosts-physics-identity-f9bd5770",
-            "galilean-transformation-f9f600b6"
-        ],
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        }
-    },
     "small-angle-approximation-tangent": {
         "title": "First-Order Small-Angle Approximation for Tangent",
         "equation": "\\tan \\theta \\approx \\theta",
@@ -1142,9 +1079,31 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "Discrete label indexing individual particles within the $N$-body system, where $\\alpha \\in \\{1, \\dots, N\\}$."
+            },
+            "\\mathbf{r}_i": {
+                "name": "Position vector of the i-th particle",
+                "type": "variable",
+                "unit": "m",
+                "description": "The vector pointing from the origin of the coordinate system to the location of the i-th particle."
+            },
+            "q_j": {
+                "name": "j-th Generalized Coordinate",
+                "type": "variable",
+                "unit": "Context-dependent (e.g., m, rad)",
+                "description": "One of a set of independent parameters that define the configuration of the system. Its physical dimension depends on what it represents (e.g., distance, angle)."
+            },
+            "i": {
+                "name": "Particle Index",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An integer index that labels a specific particle within the system."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "generalized-coordinates-for-system-configuration-d16f31d5",
+            "mapping-rule-a8bdcab1",
+            "particle-position-in-generalized-coordinates-70af8270"
+        ],
         "description": "Defines the kinematic mapping from the $n$-dimensional configuration manifold parameterized by generalized coordinates $q^i$ and time $t$ to the Cartesian position vectors $\\mathbf{r}_\\alpha$ of a classical $N$-particle system.",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
@@ -1159,7 +1118,12 @@
         "parent_formula_id": "velocity-generalized-coordinates",
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{r}_i = \\mathbf{r}_i(q_1, q_2, \\dots, q_n, t)"
+            }
+        ]
     },
     "schwarzschild-radius-ratio": {
         "title": "Schwarzschild radius to total radius ratio",
@@ -2058,7 +2022,7 @@
         },
         "equation": "\\exp(-i \\hat{H}t/ \\hbar)",
         "status": "published",
-        "parent_formula_id": "quantum-time-evolution-operator-c76e695f",
+        "parent_formula_id": "quantum-time-evolution-operator-8625a271",
         "subcomponents": [],
         "id": "quantum-time-evolution-exponential-factor-f4effee6",
         "intuitive_summary": "Acting as a continuous dynamical phase rotator across energy eigenstates, this operator advances a quantum state through time while strictly preserving total probability.",
@@ -2762,7 +2726,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "self-parallel-23eec48f",
+        "parent_formula_id": "geodesic-equation",
         "subcomponents": [],
         "subtopics": [
             "null-geodesics"
@@ -2811,7 +2775,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "field-equations-bd49b95e",
+        "parent_formula_id": "euler-lagrange-equation-for-fields",
         "subcomponents": [],
         "subtopics": [
             "born-rule"

@@ -503,7 +503,7 @@
         "conceptual_definition": "The condition $ds^2 = 0$ defines null (lightlike) trajectories in general relativity. Light rays and all massless physical perturbations travel along curves whose spacetime interval between any two infinitesimally close points vanishes identically, tracing the boundary of causal domains (the light cone).",
         "intuitive_summary": "Light rays and massless particles move through spacetime along paths where the spacetime interval is zero, meaning they always travel at the invariant speed of light locally.",
         "subcomponents": [],
-        "parent_formula_id": "self-parallel-23eec48f",
+        "parent_formula_id": "geodesic-equation",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -771,6 +771,30 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "An operator defined as $\\{A, B\\} = AB + BA$."
+            },
+            "\\{\\cdot, \\cdot\\}": {
+                "name": "Anticommutator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The anticommutator of two operators A and B is defined as {A, B} = AB + BA."
+            },
+            "I": {
+                "name": "Identity Matrix",
+                "type": "operator",
+                "unit": "Dimensionless",
+                "description": "The 4x4 identity matrix in the space of Dirac spinors."
+            },
+            "\\mu": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "A Lorentz index running from 0 to 3, representing time (0) and spatial (1, 2, 3) components."
+            },
+            "\\nu": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "A Lorentz index running from 0 to 3, representing time (0) and spatial (1, 2, 3) components."
             }
         },
         "interpretation": "This equation specifies the Clifford algebra $Cl_{1,3}(\\mathbb{R})$. The term $\\{ \\gamma^\\mu, \\gamma^\\nu \\}$ is the anticommutator, defined as $\\gamma^\\mu \\gamma^\\nu + \\gamma^\\nu \\gamma^\\mu$. The symbols $\\gamma^\\mu$ for $\\mu \\in \\{0, 1, 2, 3\\}$ are the four Dirac gamma matrices, which are typically represented as $4 \\times 4$ complex matrices. The term $\\beta^{\\mu\\nu}$ is the inverse Minkowski metric tensor, which has the value $+1$ for $\\mu=\\nu=0$ and $-1$ for $\\mu=\\nu \\in \\{1, 2, 3\\}$ (in the $(-, +, +, +)$ signature), and $0$ otherwise. The right side of the equation implicitly includes the $4 \\times 4$ identity matrix, $I_4$, which is often suppressed in notation. This relation is the cornerstone for constructing Lorentz-invariant theories of spin-1/2 particles.",
@@ -796,7 +820,12 @@
             "quantity": null,
             "dimension_latex": null,
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "\\{\\gamma^\\mu, \\gamma^\\nu\\} = -2 \\eta^{\\mu\\nu}I"
+            }
+        ]
     },
     "interaction-map-8d4c78b3": {
         "title": "S-Matrix Operator in Quantum Field Theory",
@@ -959,6 +988,12 @@
                 "type": "operator",
                 "unit": "1/s",
                 "description": "An operator that calculates the instantaneous rate of change with respect to time."
+            },
+            "\\mathbf{\\tau}_{ext}": {
+                "name": "Net External Torque",
+                "type": "variable",
+                "unit": "N·m",
+                "description": "The vector sum of all external torques acting on the system, $\\mathbf{\\tau}_{ext} = \\sum_i \\mathbf{r}_i \\times \\mathbf{F}_i^{(ext)}$."
             }
         },
         "interpretation": "The term $\\sum \\boldsymbol{\\tau}$ represents the vector sum of all external torques acting on a physical system. A single torque $\\boldsymbol{\\tau}$ is the rotational equivalent of force, defined as the cross product of the position vector $\\mathbf{r}$ (from the axis of rotation to the point of force application) and the force vector $\\mathbf{F}$, i.e., $\\boldsymbol{\\tau} = \\mathbf{r} \\times \\mathbf{F}$. The term $d\\mathbf{L}/dt$ is the time derivative of the system's total angular momentum $\\mathbf{L}$. Angular momentum is the rotational analogue of linear momentum. For a single particle, it is defined as $\\mathbf{L} = \\mathbf{r} \\times \\mathbf{p}$, where $\\mathbf{p}$ is the linear momentum. For a rigid body, it is given by $\\mathbf{L} = \\mathbf{I} \\boldsymbol{\\omega}$, where $\\mathbf{I}$ is the moment of inertia tensor and $\\boldsymbol{\\omega}$ is the angular velocity vector. The equality asserts that a non-zero net external torque will cause the angular momentum vector to change over time. This change can be in magnitude (speeding up or slowing down rotation), direction (precession), or both.",
@@ -975,7 +1010,6 @@
             "condition-for-rotational-equilibrium-7b0d9dda",
             "dynamical-law-1a062f12",
             "moment-of-inertia-point-mass",
-            "rotational-balance-593cd83e",
             "rotational-dynamics-identity-461ee417",
             "rotational-dynamics-identity-b1b39901",
             "time-derivative-rotating-frame",
@@ -993,7 +1027,12 @@
             "quantity": "Energy / Work / Hamiltonian",
             "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "\\frac{d\\mathbf{L}}{dt} = \\mathbf{\\tau}_{ext}"
+            }
+        ]
     },
     "isotropy-e549fb8e": {
         "title": "Rotational Invariance of the Lagrangian (Isotropy of Space)",
@@ -1089,6 +1128,42 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "Summation over all indices $n$ of the basis states."
+            },
+            "|n\\rangle": {
+                "name": "Basis State Vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A specific orthonormal basis state in Dirac ket notation, forming a complete set."
+            },
+            "\\langle n | \\psi \\rangle": {
+                "name": "Probability Amplitude",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The complex scalar projection of the state $ |\\psi\\rangle $ onto the basis state $ |n\\rangle $. Its squared modulus gives the probability of measuring the system in state $ |n\\rangle $."
+            },
+            "\\delta_{n'n}": {
+                "name": "Kronecker Delta",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "A function that is 1 if $ n' = n $ and 0 otherwise, representing the orthogonality of discrete basis states $ \\langle n' | n \\rangle $."
+            },
+            "|\\langle n | \\psi \\rangle|^2": {
+                "name": "Probability",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The probability of finding the quantum system in the state $ |n\\rangle $ upon measurement."
+            },
+            "|\\phi\\rangle": {
+                "name": "quantum state ket",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Arbitrary state vector in the system Hilbert space"
+            },
+            "\\langle n|": {
+                "name": "basis state bra",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Dual bra vector corresponding to basis state ket $|n\\rangle$"
             }
         },
         "interpretation": "The formula $|\\psi\\rangle = \\sum_n |\\phi_n\\rangle \\langle \\phi_n | \\psi\\rangle = \\sum_n c_n |\\phi_n\\rangle$ provides a fundamental representation of quantum states. $|\\psi\\rangle$ represents an arbitrary quantum state vector in a Hilbert space, describing the state of a physical system. Its unit is dimensionless (normalized). $|\\phi_n\\rangle$ denotes the $n$-th basis vector from a complete orthonormal set $\\{|\\phi_n\\rangle\\}$ spanning the Hilbert space. These vectors are typically dimensionless and normalized. $\\langle \\phi_n |$ represents the dual vector (bra) corresponding to the basis ket $|\\phi_n\\rangle$. It is used to form inner products. Dimensionless. $\\langle \\phi_n | \\psi \\rangle$: This is the inner product between the basis vector $|\\phi_n\\rangle$ and the state vector $|\\psi\\rangle$. It yields a complex scalar, $c_n$, which is the projection of $|\\psi\\rangle$ onto $|\\phi_n\\rangle$. Dimensionless. $c_n$ denotes a complex scalar coefficient, defined as $c_n = \\langle \\phi_n | \\psi \\rangle$. It represents the amplitude of finding the system in the state $|\\phi_n\\rangle$ if a measurement is performed. Dimensionless. $\\sum_n$ represents a summation over all possible indices $n$ of the basis states. This sum can be finite or infinite, depending on the dimensionality of the Hilbert space.",
@@ -1098,12 +1173,14 @@
         "conceptual_definition": "In quantum mechanics, any arbitrary state vector $|\\psi\\rangle$ in a Hilbert space can be uniquely represented as a linear combination of a complete set of orthonormal basis vectors $\\{|\\phi_n\\rangle\\}$. This representation, known as basis expansion, is a direct consequence of the completeness relation, which states that the sum of outer products of basis vectors forms the identity operator $\\hat{\\mathbb{I}}$.",
         "intuitive_summary": "Imagine describing any complex sound as a combination of pure musical notes. This formula shows how to break down any quantum state (like a complex sound) into its fundamental 'pure notes' (basis states) and tells you exactly how much of each 'note' (coefficient $c_n$) is present, allowing you to reconstruct the original state from these components.",
         "description": "This formula expresses an arbitrary quantum state as a linear superposition of orthonormal basis states, demonstrating how the state's components are determined by its projection onto each basis vector.",
-        "parent_formula_id": "orthonormal-basis-identity-1-fd13e6fe-6a8ea5c6",
+        "parent_formula_id": "completeness-relation-states",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
             "linear-superposition-identity-50b2dad3",
             "multi-qubit-computational-basis-state-74c19e8f",
-            "normalization-of-quantum-state-probability-amplitudes-baae4bbc"
+            "normalization-of-quantum-state-probability-amplitudes-baae4bbc",
+            "coefficient-projection-db0be712",
+            "identity-resolution-relation-98a3a6a6"
         ],
         "category": "quantum-physics",
         "record_type": "equation",
@@ -1116,7 +1193,15 @@
             "quantity": null,
             "dimension_latex": null,
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "|\\psi\\rangle = \\sum_n \\langle n | \\psi \\rangle |n\\rangle"
+            },
+            {
+                "latex": "|\\phi\\rangle = \\sum_n c_n |n\\rangle"
+            }
+        ]
     },
     "stefan-boltzmann-total-a323e6aa": {
         "title": "Stefan-Boltzmann Law (Total Radiated Power)",
@@ -2397,8 +2482,7 @@
         "parent_formula_id": "technical-relation-c7c9ede2",
         "subcomponents": [
             "initial-position-of-simple-harmonic-oscillator-ac23d75d",
-            "simple-harmonic-oscillator-displacement-bounds-9b94293c",
-            "simple-harmonic-oscillator-initial-position-e68dc733"
+            "simple-harmonic-oscillator-displacement-bounds-9b94293c"
         ],
         "id": "position-of-simple-harmonic-oscillator-c7c9ede2",
         "intuitive_summary": "This equation describes the displacement of an object undergoing simple harmonic motion as a function of time, characterized by its amplitude, angular frequency, and phase.",
@@ -3082,6 +3166,16 @@
                 "name": "Physical Density Distribution",
                 "unit": "kg/m^3",
                 "description": "The local spatial or energy-mass density distribution across the physical domain."
+            },
+            "T": {
+                "name": "Absolute Temperature",
+                "unit": "K",
+                "description": "The thermodynamic temperature characterizing the thermal energy scale of the system."
+            },
+            "\\sqrt": {
+                "name": "Square Root Operator",
+                "unit": "N/A",
+                "description": "The principal square root operator, which maps a non-negative probability $\\lambda_i$ to its corresponding real-valued amplitude."
             }
         },
         "derivation_type": "THEORETICAL_DERIVATION",
@@ -3094,7 +3188,15 @@
         "category": "astrophysics",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Dimensionless Coupling (The Coulomb Parameter) by coupling physical Density Distribution ($\\rho$).",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\Gamma \\propto T^{-1/2}"
+            },
+            {
+                "latex": "\\Gamma \\propto 1/\\sqrt{a}"
+            }
+        ]
     },
     "second-variation-of-action-entropy-stability-delta-2-s-text-bounded-7f3d8d45": {
         "title": "General Relativistic Singularity Theory Physical Relation",

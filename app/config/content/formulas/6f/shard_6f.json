@@ -1069,13 +1069,26 @@
                 "type": "constant",
                 "unit": "kg",
                 "description": "A proxy for the nucleon mass scale, approximately the mass of a proton or neutron."
+            },
+            "M_{\\text{Ch}}": {
+                "name": "Chandrasekhar Mass Limit",
+                "type": "variable",
+                "unit": "kg",
+                "description": "The maximum mass of a stable, non-rotating white dwarf star."
+            },
+            "m_p": {
+                "name": "Proton Mass",
+                "type": "constant",
+                "unit": "kg",
+                "description": "The rest mass of a proton, used here as the characteristic baryonic mass scale."
             }
         },
         "status": "platinum",
         "conceptual_definition": "The Chandrasekhar limit, $M_{\\mathrm{Ch}}$, represents the maximum mass a white dwarf star can have while being supported by electron degeneracy pressure. This approximate form reveals that the limit is fundamentally determined by a combination of the Planck mass squared, $(\\hbar c/G)$, and the mass scale set by the star's composition, $(\\mu_e m_H)$. It arises from equating the gravitational pressure with the pressure of an ultra-relativistic degenerate electron gas.",
         "intuitive_summary": "Imagine trying to stack more and more weight on a quantum pillow made of electrons. At first, the pillow compresses and pushes back due to the Pauli exclusion principle. But there's a maximum weight it can support before it's completely flattened and can't resist anymore. The Chandrasekhar limit is that maximum weight for a white dwarf star; any more mass causes it to collapse.",
         "subcomponents": [
-            "stability-threshold-identity-1-0a172572-46ab9bd9"
+            "critical-threshold-identity-1c027230",
+            "stability-limit-bddbfe5f"
         ],
         "description": "An approximate formula for the maximum non-rotating mass of a stable white dwarf star, determined by the balance between gravitational collapse and electron degeneracy pressure.",
         "parent_formula_id": "chandrasekhar-limit-identity-1-c9fe8ed6-2e96ed82",
@@ -1118,7 +1131,12 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "M_{\\text{Ch}} \\approx \\left(\\frac{\\hbar c}{G m_p^2}\\right)^{3/2} m_p"
+            }
+        ]
     },
     "newtons-second-law-lagrangian": {
         "title": "Newton's Second Law for a Conservative System in Generalized Coordinates",
@@ -1366,7 +1384,14 @@
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "subcomponents": [
             "periodic-boundary-condition-527f0fd1",
-            "spinor-field-boundary-condition-fermions"
+            "spinor-field-boundary-condition-fermions",
+            "angular-unit-equivalence-cfd34f10",
+            "circle-s1-identity-0b384c3a",
+            "circle-s1-identity-0c2a0cb0",
+            "circle-s1-identity-153e9faa",
+            "circle-s1-identity-79b69dbc",
+            "circle-s1-identity-9cf8f75e",
+            "circle-s1-identity-c9959525"
         ],
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -1379,7 +1404,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "\\theta \\sim \\theta + 2\\pi"
+            }
+        ]
     },
     "antisymmetric-tensor": {
         "title": "Definition of an Antisymmetric Rank-2 Tensor",
@@ -1508,49 +1538,6 @@
         },
         "category": "classical-mechanics",
         "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "invariance-of-lagrangian-density-148abc97": {
-        "title": "Condition for Exact Lagrangian Symmetry",
-        "description": "This equation, $\\delta L = 0$, defines the condition for an exact, continuous symmetry of a physical system, stating that the infinitesimal variation of the Lagrangian ($L$) is zero under the transformation.",
-        "conceptual_definition": "The condition $\\delta L = 0$ signifies that the Lagrangian $L$ (or Lagrangian density $\\mathcal{L}$) is strictly invariant under an infinitesimal transformation of the system's degrees of freedom (coordinates or fields). This is a stronger condition than the action being invariant, which only requires the Lagrangian to change by a total time derivative (or a four-divergence for $\\mathcal{L}$). An exact symmetry where $\\delta L = 0$ directly leads to a conserved quantity via Noether's theorem.",
-        "interpretation": "The equation $\\delta L = 0$ is a cornerstone of theoretical physics. The term $L$ can represent either the total Lagrangian for a system of particles or, more commonly in field theory, the Lagrangian density $\\mathcal{L}$. In either case, it is a scalar function that encapsulates the dynamics of the physical system. The operator $\\delta$ denotes an infinitesimal variation of $L$ resulting from a continuous transformation applied to the generalized coordinates (e.g., $q \\rightarrow q + \\delta q$) or fields (e.g., $\\phi \\rightarrow \\phi + \\delta \\phi$). The condition that this variation is exactly zero, $\\delta L = 0$, signifies an exact symmetry of the theory. According to Noether's theorem, for every such continuous symmetry of the action, there exists a corresponding conserved quantity.",
-        "limits_and_boundary": "The condition $\\delta L = 0$ is a foundational principle and does not have limits in the traditional sense (like temperature $T \\to 0$ or velocity $v \\to c$). Instead, its applicability is universal across classical mechanics and field theory. It is the defining characteristic of an exact symmetry. If a symmetry is broken, either explicitly or spontaneously, this condition no longer holds, and $\\delta L \\neq 0$.",
-        "symmetry_origin": "This condition is the mathematical expression of a continuous symmetry within the Lagrangian formalism. Its profound consequence is articulated by Noether's Theorem, which establishes a direct one-to-one correspondence between such continuous symmetries and the conservation laws of a physical system.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "symmetry-principles",
-        "semantic_variables": {
-            "L": {
-                "name": "Lagrangian / Lagrangian Density",
-                "type": "variable",
-                "unit": "J or J/m^3",
-                "description": "A scalar function summarizing the dynamics of a physical system. Can be the total Lagrangian (unit: Joules) for discrete systems or the Lagrangian density (unit: Joules/meter^3) for fields."
-            },
-            "\\delta": {
-                "name": "Infinitesimal Variation",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "An operator representing the change in a quantity resulting from an infinitesimal continuous transformation of the system's degrees of freedom."
-            }
-        },
-        "equation": "\\delta L = 0",
-        "status": "published",
-        "parent_formula_id": "geometric-group-invariance-cf95e8f4",
-        "subcomponents": [],
-        "id": "invariance-of-lagrangian-density-148abc97",
-        "intuitive_summary": "Imagine a physical system described by a set of rules (the Lagrangian). If you can change something about the system (like shifting it in space, rotating it, or tweaking a field) and the rules themselves don't change at all, then this equation, $\\delta L = 0$, holds true. This perfect 'unchanging' of the rules guarantees that some physical quantity, like momentum or charge, is conserved.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        },
-        "category": "philosophy-of-physics",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "linear-momentum-of-a-single-particle-df4953d5": {

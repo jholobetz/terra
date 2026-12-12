@@ -344,67 +344,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "d-field-rule-61fb92a9": {
-        "title": "Boundary Condition for the Normal Component of the Electric Displacement Field",
-        "equation": "(\\mathbf{D}_1 - \\mathbf{D}_2) \\cdot \\mathbf{\\hat{n}} = \\sigma_f",
-        "semantic_variables": {
-            "\\mathbf{D}_1": {
-                "name": "Electric Displacement Field in Medium 1",
-                "type": "variable",
-                "unit": "C/m^2",
-                "description": "The electric displacement vector just inside medium 1 at the interface."
-            },
-            "\\mathbf{D}_2": {
-                "name": "Electric Displacement Field in Medium 2",
-                "type": "variable",
-                "unit": "C/m^2",
-                "description": "The electric displacement vector just inside medium 2 at the interface."
-            },
-            "\\mathbf{\\hat{n}}": {
-                "name": "Unit Normal Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The unit vector normal to the interface, pointing from medium 2 into medium 1."
-            },
-            "\\sigma_f": {
-                "name": "Free Surface Charge Density",
-                "type": "variable",
-                "unit": "C/m^2",
-                "description": "The density of free (not bound) electric charge residing on the interface."
-            },
-            "\\cdot": {
-                "name": "Dot Product",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "The scalar product operator, which projects one vector onto another."
-            }
-        },
-        "interpretation": "This equation establishes a fundamental boundary condition for the electric displacement field $\\mathbf{D}$. It states that the difference in the normal component of the electric displacement field across an interface between two media is equal to the density of free electric charge $\\sigma_f$ on that interface. The terms $\\mathbf{D}_1$ and $\\mathbf{D}_2$ represent the electric displacement fields in medium 1 and medium 2, respectively, evaluated infinitesimally close to the interface. The vector $\\mathbf{\\hat{n}}$ is a unit vector normal to the interface, pointing from medium 2 to medium 1. The dot product with $\\mathbf{\\hat{n}}$ isolates the component of the vector difference $(\\mathbf{D}_1 - \\mathbf{D}_2)$ that is perpendicular to the interface. The presence of free charges $\\sigma_f$ at the interface is what causes this discontinuity in the normal component of $\\mathbf{D}$. This condition is crucial for solving electrostatics and electrodynamics problems involving multiple dielectric materials or conductors.",
-        "symmetry_origin": "This law is a direct consequence of Gauss's Law, which is tied to the conservation of electric charge. The underlying symmetry is the U(1) gauge invariance of classical electromagnetism.",
-        "limits_and_boundary": "In the absence of free surface charge, where $\\sigma_f = 0$, the equation simplifies to $\\mathbf{D}_1 \\cdot \\mathbf{\\hat{n}} = \\mathbf{D}_2 \\cdot \\mathbf{\\hat{n}}$. This indicates that the normal component of the electric displacement field $\\mathbf{D}$ is continuous across an uncharged interface. This condition holds for both static and time-varying fields.",
-        "status": "platinum",
-        "conceptual_definition": "Derived from the integral form of Gauss's Law for dielectrics, $\\oint_S \\mathbf{D} \\cdot d\\mathbf{a} = Q_{f, \\text{enc}}$, by applying it to an infinitesimally thin 'pillbox' volume that straddles the interface between two media. This law shows that free surface charges $\\sigma_f$ act as sources or sinks for the electric displacement field $\\mathbf{D}$, causing a discontinuity in the component of $\\mathbf{D}$ perpendicular to the surface.",
-        "intuitive_summary": "Imagine the electric displacement field lines as streams of water. A sheet of free positive charges acts like a sprinkler head embedded in the surface, adding more streams of water (field lines) as you cross it. The density of the sprinklers, $\\sigma_f$, determines exactly how much the flow 'jumps' across the boundary.",
-        "subcomponents": [
-            "the-edge-rule-5d8446b1",
-            "the-smoothing-rule-13575e81"
-        ],
-        "description": "This boundary condition of electromagnetism states that the normal component of the electric displacement field, D, is discontinuous across an interface by an amount equal to the free surface charge density at that interface.",
-        "parent_formula_id": "boundary-conditions-identity-1-f3a78161-d64b74ac",
-        "derivation_type": "DERIVED_FROM",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "scale-link-c513f721": {
         "title": "Arc Length Integral on a Riemannian Manifold",
         "equation": "s = \\int ds \\quad (\\text{Minimal distance equivalent})",
@@ -1363,12 +1302,26 @@
                 "type": "variable",
                 "unit": "Hz",
                 "description": "The frequency of the electromagnetic wave associated with the photon."
+            },
+            "c": {
+                "name": "Speed of light in vacuum",
+                "type": "constant",
+                "unit": "m/s",
+                "description": "A universal physical constant representing the speed at which electromagnetic waves propagate in a vacuum."
+            },
+            "\\lambda": {
+                "name": "Wavelength",
+                "type": "variable",
+                "unit": "m",
+                "description": "The wavelength of the electromagnetic radiation, representing the spatial period of the wave."
             }
         },
         "equation": "E = hf",
         "status": "published",
         "parent_formula_id": "momentum-energy-photons",
-        "subcomponents": [],
+        "subcomponents": [
+            "photon-energy-978c251c"
+        ],
         "id": "planck-einstein-relation-for-photon-energy-6379b26c",
         "intuitive_summary": "Think of light not as a continuous stream, but as a shower of tiny energy bullets (photons). The 'color' (frequency) of the light determines how much 'punch' (energy) each bullet has. Bluer, higher-frequency light has more energetic photons than redder, lower-frequency light.",
         "cas_validation": {
@@ -1382,7 +1335,12 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "E = hf = \\frac{hc}{\\lambda}"
+            }
+        ]
     },
     "quantum-field-operator-e5a6dff0": {
         "title": "Quantum Field Operator (Scalar Field)",
@@ -1626,7 +1584,7 @@
         },
         "equation": "\\frac{\\theta^4}{4!}",
         "status": "published",
-        "parent_formula_id": "cosine-taylor-series-expansion-40607348",
+        "parent_formula_id": "maclaurin-series-expansion-for-cosine-efed8c52",
         "subcomponents": [],
         "id": "fourth-order-taylor-series-term-5a3d1191",
         "intuitive_summary": "While a simple parabola, $1 - \\theta^2/2$, can approximate the top of a cosine wave near its peak, this fourth-order term adds a subtle 'flattening' correction. It makes the approximation curve stay closer to the true cosine curve for a wider range of angles by accounting for how the curvature itself changes.",
@@ -1969,9 +1927,7 @@
         "equation": "c = \\frac{1}{\\sqrt{\\epsilon_0 \\mu_0}}",
         "status": "published",
         "parent_formula_id": "poynting-vector-magnitude-in-vacuum",
-        "subcomponents": [
-            "speed-of-electromagnetic-wave-in-medium-125357fd"
-        ],
+        "subcomponents": [],
         "id": "speed-of-light-from-electromagnetic-constants-b23b1a95",
         "intuitive_summary": "Imagine the vacuum of space not as empty, but as a medium with inherent electrical 'stiffness' (related to $\\epsilon_0$) and magnetic 'sluggishness' (related to $\\mu_0$). An electromagnetic wave, like light, is a disturbance that propagates through this medium. Its speed, $c$, is fixed by how quickly the medium can respond to electric and magnetic changes, determined solely by these two fundamental constants.",
         "cas_validation": {
@@ -2766,7 +2722,7 @@
         "equation": "\\psi(x) = \\exp\\!\\left[\\frac{i}{\\hbar}\\left(S_0(x) + \\frac{\\hbar}{i} S_1(x) + \\cdots\\right)\\right]",
         "category": "quantum-physics",
         "record_type": "equation",
-        "parent_formula_id": "action-in-classical-mechanics",
+        "parent_formula_id": "action-classical-mechanics",
         "derivation_type": "DEFINITION",
         "description": "Represents the stationary one-dimensional wavefunction $\\psi(x)$ as a complex exponential whose phase is expanded asymptotically in powers of $\\hbar / i$ around Hamilton's characteristic function $S_0(x)$.",
         "conceptual_definition": "The WKB eikonal ansatz separates rapid quantum phase oscillations governed by the classical action $S_0(x)$ from slowly varying amplitude modulations encoded in $S_1(x)$ and higher-order quantum corrections.",

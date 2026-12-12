@@ -584,7 +584,6 @@
         "subcomponents": [
             "density-matrix-approximation",
             "mixed-state-representation",
-            "probability-normalization-condition-8b13810f",
             "density-matrix-bipartite"
         ],
         "description": "Defines the density operator $\\rho$ for a mixed quantum state as a statistical ensemble of pure states $|\\psi_i\\rangle$, each weighted by a classical probability $p_i$.",
@@ -648,6 +647,30 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "Operator indicating that an element is a member of a set."
+            },
+            "|\\psi_n\\rangle": {
+                "name": "Sequence State Vector",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "The n-th quantum state vector in a sequence, represented in Dirac bra-ket notation."
+            },
+            "|\\psi\\rangle": {
+                "name": "Limit State Vector",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "The limit state vector to which the Cauchy sequence converges."
+            },
+            "||\\cdot||": {
+                "name": "Norm",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The norm induced by the Hilbert space inner product, $||\\psi|| = \\sqrt{\\langle\\psi|\\psi\\rangle}$, which measures the 'length' or 'magnitude' of a state vector."
+            },
+            "n,m": {
+                "name": "Sequence Indices",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Integer indices representing the position of states in an infinite sequence."
             }
         },
         "interpretation": "The equation states that if a sequence of vectors, represented by $\\psi_n$ and $\\psi_m$ from a Hilbert space $\\mathcal{H}$, is a Cauchy sequence, then it must converge to a limit that is also within $\\mathcal{H}$. The term $\\lim_{n,m \\to \\infty} ||\\psi_n - \\psi_m|| = 0$ is the definition of a Cauchy sequence in this context; it means the 'distance' between any two vectors far out in the sequence becomes arbitrarily small as $n$ and $m$ increase. The norm, denoted by $||\\cdot||$, is the notion of vector length induced by the inner product of the Hilbert space. The symbol $\\implies$ signifies logical implication. The conclusion, $\\psi_{lim} \\in \\mathcal{H}$, asserts that the limit of the sequence, $\\psi_{lim}$, is itself a member of the original space $\\mathcal{H}$. This property prevents 'holes' in the space and is crucial for the mathematical consistency of quantum mechanics.",
@@ -664,52 +687,21 @@
         "derivation_type": "SPECIAL_CASE",
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "normalization-dc6b4c44": {
-        "title": "Quantum State Normalization Condition",
-        "equation": "\\int_{-\\infty}^{\\infty} |\\psi|^2 d\\tau = 1",
-        "semantic_variables": {
-            "\\psi": {
-                "name": "Wave Function",
-                "type": "variable",
-                "unit": "m^{-3/2} (in 3D)",
-                "description": "A complex-valued function describing the quantum state of a particle."
-            },
-            "d\\tau": {
-                "name": "Infinitesimal Volume Element",
-                "type": "variable",
-                "unit": "m^3",
-                "description": "An infinitesimal element of volume in configuration space (e.g., $d^3\\mathbf{r}$ in 3D Cartesian coordinates)."
-            },
-            "\\int_{-\\infty}^{\\infty}": {
-                "name": "Integral over all space",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The definite integral evaluated over the entire domain of the spatial coordinates."
-            },
-            "|\\cdot|^2": {
-                "name": "Squared Modulus",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The square of the absolute value of a complex number, calculated as $z^*z$ for a complex number $z$."
-            }
+        "lineage_confidence": "heuristic",
+        "cas_validation": {
+            "status": "OPERATOR_OR_TENSOR",
+            "tier": "operator_or_tensor",
+            "framework": null,
+            "is_homogeneous": null,
+            "quantity": null,
+            "dimension_latex": null,
+            "verified_at": 1796271347
         },
-        "interpretation": "The formula $\\int_{-\\infty}^{\\infty} |\\psi|^2 d\\tau = 1$ expresses the normalization condition for a quantum state. The symbol $\\psi$ represents the complex-valued wave function, which contains all knowable information about the system. The term $|\\psi|^2$, which is equivalent to the product of the wave function and its complex conjugate $\\psi^*\\psi$, is the probability density function. It gives the probability per unit volume of finding the particle at a given point. The integral $\\int_{-\\infty}^{\\infty} \\dots d\\tau$ signifies a summation over all of configuration space. The equation asserts that this sum of all infinitesimal probabilities must equal $1$, corresponding to the certainty of the particle's existence. Any valid physical wave function must satisfy this condition.",
-        "symmetry_origin": "This condition is preserved under time evolution by the unitarity of the Schrödinger operator, $e^{-i\\hat{H}t/\\hbar}$. Unitarity ensures that the total probability remains constant (conserved) over time, meaning if a state is normalized at $t=0$, it remains normalized for all subsequent times.",
-        "limits_and_boundary": "For a physically realistic, localized particle (a bound state), the wave function must vanish at infinity, $|\\psi|^2 \\to 0$ as $r \\to \\infty$, to ensure the integral converges. This is the square-integrability condition. In the classical limit where $\\hbar \\to 0$, the concept of a probabilistic wave function is replaced by a deterministic trajectory, rendering this condition inapplicable.",
-        "status": "platinum",
-        "conceptual_definition": "According to the Born interpretation, the quantity $|\\psi|^2$ represents the probability density function for a particle's position. The normalization condition, $\\int_{-\\infty}^{\\infty} |\\psi|^2 d\\tau = 1$, mandates that integrating this probability density over all possible spatial coordinates must yield a total probability of unity, signifying that the particle is certain to exist somewhere in the universe.",
-        "intuitive_summary": "This equation is the mathematical statement of certainty. It says that if you add up the probabilities of finding a particle in every single possible location in space, the total must be 100%. The particle has to be somewhere.",
-        "subcomponents": [
-            "non-normalized-quantum-state-integral-ad8e80b4"
-        ],
-        "description": "A fundamental postulate of quantum mechanics stating that the total probability of finding a particle described by a wave function anywhere in its configuration space must be equal to 1.",
-        "parent_formula_id": "square-integrable-definition-391cbf09",
-        "derivation_type": "SPECIAL_CASE",
-        "category": "quantum-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "notation_variants": [
+            {
+                "latex": "\\lim_{n,m \\to \\infty} ||\\psi_n - \\psi_m|| = 0 \\implies |\\psi\\rangle \\in \\mathcal{H}"
+            }
+        ]
     },
     "landauer-limit-cf6e67a1": {
         "title": "Landauer Limit for Information Erasure",
@@ -798,6 +790,24 @@
                 "type": "variable",
                 "unit": "K",
                 "description": "The absolute temperature of the thermal reservoir with which the system is in equilibrium."
+            },
+            "\\beta": {
+                "name": "Inverse Temperature",
+                "type": "variable",
+                "unit": "Joule⁻¹",
+                "description": "The thermodynamic beta, defined as $\\beta = (k_B T)^{-1}$, where $k_B$ is the Boltzmann constant and $T$ is the absolute temperature."
+            },
+            "E_i": {
+                "name": "Microstate Energy",
+                "type": "variable",
+                "unit": "Joule",
+                "description": "The energy of the system when it is in the $i$-th microstate."
+            },
+            "i": {
+                "name": "Microstate Index",
+                "type": "variable",
+                "unit": "Dimensionless",
+                "description": "An index that labels a specific, distinct microstate of the system."
             }
         },
         "interpretation": "The Boltzmann factor, given by the expression $w_n = e^{-E_n / k_B T}$, quantifies the relative likelihood of a system in thermal equilibrium occupying a specific microstate $n$. The term $E_n$ represents the energy of that microstate. A higher energy $E_n$ results in a more negative exponent, leading to a smaller Boltzmann factor and thus a lower relative probability of that state being occupied. The absolute temperature $T$ of the heat bath is a crucial parameter: as $T \\to 0$, the exponent $-E_n / k_B T$ becomes a large negative number for any $E_n > 0$, causing $w_n$ to approach zero, meaning only the lowest-energy ground states are populated. Conversely, as $T \\to \\infty$, the exponent approaches zero, and $w_n$ approaches 1, indicating that all energy states become equally accessible. The Boltzmann constant $k_B$ is the fundamental physical constant that converts temperature into units of energy, ensuring the exponent is dimensionless. To find the absolute probability $P_n$ of the system being in state $n$, the factor $w_n$ must be normalized by the canonical partition function $Z = \\sum_i e^{-E_i / k_B T}$, yielding $P_n = w_n / Z$.",
@@ -1725,44 +1735,12 @@
         },
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
-    },
-    "infinite-cosmological-redshift-limit-0ac3dc33": {
-        "title": "Infinite Cosmological Redshift Limit",
-        "description": "This expression represents the asymptotic limit where the cosmological redshift $z$ approaches infinity, a condition corresponding to the earliest moments of the universe (the Big Bang singularity) or objects at an infinite lookback time.",
-        "conceptual_definition": "The limit $z \\to \\infty$ is a fundamental concept in cosmology that describes the state of the universe at the initial singularity, corresponding to cosmic time $t \\to 0$. It is mathematically equivalent to the scale factor of the universe $a(t)$ approaching zero. In this limit, the proper distance to an object becomes infinite, and physical quantities such as temperature $T$ and density $\\rho$ diverge to infinity, as predicted by the standard Friedmann-Lemaître-Robertson-Walker (FLRW) model.",
-        "interpretation": "The condition $z \\to \\infty$ is a theoretical boundary condition in cosmological models, representing the Big Bang singularity. In the context of the Friedmann-Lemaître-Robertson-Walker (FLRW) metric, the cosmological redshift $z$ is related to the scale factor $a(t)$ by the equation $1+z = a(t_0)/a(t)$, where $t_0$ is the present time and $t$ is the time of emission. As $z \\to \\infty$, it implies that the scale factor at the time of emission $a(t) \\to 0$. This corresponds to the initial moment of the universe, where the density $\\rho$ and temperature $T$ are predicted to diverge to infinity. This limit is crucial for studying phenomena like primordial nucleosynthesis and the cosmic microwave background (CMB), as it sets the initial conditions for the universe's subsequent evolution.",
-        "limits_and_boundary": "The limit $z \\to \\infty$ defines a critical boundary in cosmology. It implies the scale factor $a(t) \\to 0$. Consequently, for a radiation-dominated or matter-dominated universe, the Hubble parameter $H(t) \\to \\infty$, the energy density $\\rho(t) \\to \\infty$, and the temperature $T(t) \\to \\infty$. This limit represents the initial singularity from which the universe expands and cools.",
-        "symmetry_origin": "The concept of cosmological redshift arises from the expansion of space, which is a dynamic feature of spacetime described by General Relativity. The specific form of redshift is derived assuming the Cosmological Principle, which posits that the universe is homogeneous and isotropic on large scales. This corresponds to a geometric invariance of the spatial part of the Friedmann-Lemaître-Robertson-Walker (FLRW) metric.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "cosmological-limits",
-        "semantic_variables": {
-            "z": {
-                "name": "Cosmological Redshift",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The fractional change in the wavelength of light due to the expansion of cosmic space between the time of emission and the time of observation."
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "M_W = \\frac{1}{2} g v \\approx 80.4 \\text{ GeV}"
             }
-        },
-        "equation": "z \\to \\infty",
-        "status": "published",
-        "parent_formula_id": "infinite-redshift-limit-d06124d7",
-        "subcomponents": [],
-        "id": "infinite-cosmological-redshift-limit-0ac3dc33",
-        "intuitive_summary": "Imagine looking back in time so far that you are seeing the very birth of the universe. The light from that moment has been stretched by the expansion of space for the entire age of the universe, causing its wavelength to become infinitely long. This infinite stretching is what we call an infinite cosmological redshift, representing the ultimate 'edge' of our observable past.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        ]
     },
     "gravitational-mass-eab908a8": {
         "title": "Gravitational Mass",
@@ -2187,6 +2165,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A dimensionless quantity representing the ratio of magnetic advection to magnetic diffusion in a conducting fluid."
+            },
+            "\\gg": {
+                "name": "Much Greater Than",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "Indicates that the left-hand side is significantly larger than the right-hand side, often by one or more orders of magnitude."
+            },
+            "1": {
+                "name": "Unity",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The scalar value one, serving as the threshold for comparing the relative importance of advection and diffusion."
             }
         },
         "equation": "R_m \\gg 1",
@@ -2206,7 +2196,12 @@
         },
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "Rm \\gg 1"
+            }
+        ]
     },
     "dark-matter-density-parameter-efb220b0": {
         "title": "Dark Matter Density Parameter",

@@ -727,6 +727,24 @@
                 "type": "constant",
                 "unit": "m",
                 "description": "Characteristic radius at which the logarithmic density slope is -2."
+            },
+            "\\rho": {
+                "name": "Mass density",
+                "type": "variable",
+                "unit": "kg m^{-3}",
+                "description": "Radial mass density distribution of the dark matter halo"
+            },
+            "\\rho_s": {
+                "name": "Characteristic density",
+                "type": "constant",
+                "unit": "kg m^{-3}",
+                "description": "Characteristic density normalization parameter of the NFW profile"
+            },
+            "r_s": {
+                "name": "Scale radius",
+                "type": "constant",
+                "unit": "m",
+                "description": "Scale radius at which the logarithmic density slope is exactly -2"
             }
         },
         "interpretation": "In this profile, $\\rho(r)$ represents the spatial mass density of dark matter at radial distance $r$. The parameter $R_s$ is the scale radius where the logarithmic slope of the density profile equals $-2$, transitioning between the inner shallow cusp where $\\rho(r) \\propto r^{-1}$ and the outer envelope where $\\rho(r) \\propto r^{-3}$. The parameter $\\rho_0$ represents a characteristic central density scale related to the critical density of the universe at the halo's formation epoch.",
@@ -735,9 +753,12 @@
         "status": "platinum",
         "conceptual_definition": "The Navarro-Frenk-White (NFW) profile describes the spherically symmetric mass density distribution $\\rho(r)$ of virialized cold dark matter halos as a function of galactocentric radius $r$, parameterized by a characteristic density $\\rho_0$ and a characteristic scale radius $R_s$.",
         "intuitive_summary": "The NFW profile provides a universal mathematical shape for dark matter halos: a moderately steep 'cuspy' core near the center that smoothly transitions into a steeply declining outer envelope.",
-        "subcomponents": [],
+        "subcomponents": [
+            "nfw-characteristic-density-parameter-fc611019",
+            "the-1-r-3-rule-4dd47615"
+        ],
         "description": "An empirical spatial mass density profile characterizing dark matter halos in cosmological N-body simulations under cold dark matter paradigms.",
-        "parent_formula_id": "density-profile-545c6841",
+        "parent_formula_id": "the-1-r-rule-a546ccff",
         "derivation_type": "APPROXIMATION",
         "category": "astrophysics",
         "record_type": "equation",
@@ -750,7 +771,12 @@
             "quantity": "Mass Density",
             "dimension_latex": "[\\text{M} / (\\text{L}^{3})]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "\\rho(r) = \\frac{\\rho_s}{\\frac{r}{r_s} \\left(1 + \\frac{r}{r_s}\\right)^2}"
+            }
+        ]
     },
     "lhc-searches-identity-1-3ee82835-6f7a5e51": {
         "title": "Standard Model Effective Field Theory (SMEFT) Dimension-6 Lagrangian",
@@ -1392,49 +1418,6 @@
             "dimension_latex": "[1] \\text{ (Dimensionless)}",
             "verified_at": 1796271347
         }
-    },
-    "energy-hamiltonian-equivalence-02fb5386": {
-        "title": "Equivalence of Hamiltonian and Total Mechanical Energy",
-        "description": "Equates the canonical Hamiltonian function to the total mechanical energy of a physical system under standard scleronomous and conservative conditions.",
-        "conceptual_definition": "The canonical Hamiltonian $H(q, p, t) = \\sum_i p_i \\dot{q}^i - L(q, \\dot{q}, t)$ is equal to the total mechanical energy $E = T + V$ when the transformation equations between Cartesian and generalized coordinates are independent of explicit time $t$ (scleronomous constraints) and the potential energy $V$ is velocity-independent.",
-        "interpretation": "In this identity, $E$ denotes the total mechanical energy of the system defined as the sum of kinetic energy $T$ and potential energy $V$. The symbol $H$ represents the canonical Hamiltonian function expressed in terms of generalized coordinates $q_i$ and conjugate momenta $p_i$. While $H$ is always a constant of motion for time-independent Lagrangians $\\partial L / \\partial t = 0$, the identity $E = H$ specifically requires scleronomous constraints where kinetic energy $T$ is a strictly homogeneous quadratic function of generalized velocities $\\dot{q}^i$.",
-        "limits_and_boundary": "Breaks down for rheonomous constraints (moving boundaries/frames where $\\mathbf{r}_i = \\mathbf{r}_i(q, t)$) or velocity-dependent potentials (e.g., electromagnetic vector potentials $\\mathbf{A}$ where $H = \\frac{(\\mathbf{p} - q\\mathbf{A})^2}{2m} + q\\phi$), where $H$ remains a constant of motion if $\\partial H/\\partial t = 0$ but does not equal $T + V$.",
-        "symmetry_origin": "Time-translation invariance via Noether's theorem leads to the conservation of the energy function $E_L$; when coordinate transformations have no explicit time dependence, this conserved Noether charge coincides with the canonical Hamiltonian $H$.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "hamiltonian-mechanics",
-        "semantic_variables": {
-            "E": {
-                "name": "Total Mechanical Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Sum of the kinetic and potential energy of the dynamical system"
-            },
-            "H": {
-                "name": "Canonical Hamiltonian",
-                "type": "variable",
-                "unit": "J",
-                "description": "Legendre transform of the Lagrangian expressed in phase space coordinates"
-            }
-        },
-        "equation": "E = H",
-        "status": "published",
-        "parent_formula_id": "lagrangian-energy-function",
-        "subcomponents": [],
-        "id": "energy-hamiltonian-equivalence-02fb5386",
-        "intuitive_summary": "The Hamiltonian serves as the generator of time translations and represents the total physical energy whenever the coordinate grid is stationary and the forces are conservative.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "minkowski-metric-spatial-component-eta33-0617a103": {
         "title": "Minkowski Metric Spatial Component (\\eta_{33})",

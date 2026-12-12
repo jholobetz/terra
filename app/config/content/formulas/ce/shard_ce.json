@@ -406,7 +406,7 @@
             "invariant-relative-velocity-change-a2efc265",
             "vector-relative-velocity-definition-175fffe0"
         ],
-        "parent_formula_id": "relativistic-sum-5e65d748",
+        "parent_formula_id": "relativistic-velocity-addition",
         "derivation_type": "SPECIAL_CASE",
         "category": "relativity",
         "record_type": "equation",
@@ -1027,55 +1027,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "speed-of-electromagnetic-wave-in-medium-125357fd": {
-        "title": "Phase Velocity of an Electromagnetic Wave in a Linear Medium",
-        "description": "Calculates the phase speed of electromagnetic waves propagating through a homogeneous, isotropic, non-dispersive linear dielectric medium.",
-        "conceptual_definition": "The phase velocity $v$ of an electromagnetic wave in a linear, isotropic, homogeneous material is determined by the macroscopic electromagnetic properties of the medium, specifically the product of its magnetic permeability $\\mu$ and electric permittivity $\\epsilon$. It emerges directly from the decoupled wave equations derived from Maxwell's macroscopic equations in the absence of free charges and currents: $\\nabla^2 \\mathbf{E} - \\mu \\epsilon \\frac{\\partial^2 \\mathbf{E}}{\\partial t^2} = 0$.",
-        "interpretation": "The phase velocity $v$ is inversely proportional to the square root of the medium's absolute magnetic permeability $\\mu$ and absolute electric permittivity $\\epsilon$. Higher values of $\\epsilon$ and $\\mu$ signify greater capacity of the material to store electrical and magnetic energy respectively, resulting in a lower wave propagation speed $v = c / n$, where $n = \\sqrt{\\epsilon_r \\mu_r}$ is the refractive index.",
-        "limits_and_boundary": "In the vacuum limit where $\\epsilon \\to \\epsilon_0$ and $\\mu \\to \\mu_0$, the speed approaches the universal constant $c = 1 / \\sqrt{\\mu_0 \\epsilon_0} \\approx 2.998 \\times 10^8\\text{ m/s}$. In non-magnetic media ($\\mu \\approx \\mu_0$), $v \\approx c / \\sqrt{\\epsilon_r}$. In highly dense or polarizable media ($\\epsilon \\to \\infty$), $v \\to 0$.",
-        "symmetry_origin": "Emerges from macroscopic $U(1)$ gauge invariance and spatial-temporal translation invariance of isotropic linear media.",
-        "unit_system": "SI",
-        "derivation_type": "GENERALIZATION",
-        "equation_family": "electromagnetic-wave-propagation",
-        "semantic_variables": {
-            "v": {
-                "name": "Phase Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Phase propagation speed of the electromagnetic wavefront in the medium"
-            },
-            "\\mu": {
-                "name": "Magnetic Permeability",
-                "type": "variable",
-                "unit": "H/m",
-                "description": "Absolute magnetic permeability of the medium, relating magnetic flux density to magnetic field strength"
-            },
-            "\\epsilon": {
-                "name": "Electric Permittivity",
-                "type": "variable",
-                "unit": "F/m",
-                "description": "Absolute electric permittivity of the medium, relating displacement field to electric field strength"
-            }
-        },
-        "equation": "v = 1 / \\sqrt{\\mu \\epsilon}",
-        "status": "published",
-        "parent_formula_id": "speed-of-light-from-electromagnetic-constants-b23b1a95",
-        "subcomponents": [],
-        "id": "speed-of-electromagnetic-wave-in-medium-125357fd",
-        "intuitive_summary": "As light travels through matter, the oscillating electric and magnetic fields induce polarization and magnetization in the surrounding atoms. This dynamic response stores and exchanges electromagnetic energy, effectively dragging and slowing the wavefront down compared to its propagation in vacuum.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Invariant (Natural Units)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "undefined-latex-fragment-extlarge-9a0787a9": {
         "title": "Position-Dependent Mass Hamiltonian (BenDaniel-Duke Form)",
         "description": "Defines the Hermitian quantum Hamiltonian for a particle or quasiparticle whose effective mass varies continuously with spatial position.",
@@ -1248,6 +1199,12 @@
                 "type": "variable",
                 "unit": "m/s",
                 "description": "Time rate of change of spatial position"
+            },
+            "\\boldsymbol{p}": {
+                "name": "linear momentum",
+                "type": "variable",
+                "unit": "kg*m/s",
+                "description": "Instantaneous classical linear momentum vector"
             }
         },
         "equation": "\\mathbf{p} = m\\boldsymbol{v}",
@@ -1303,6 +1260,114 @@
                 "type": "operator",
                 "unit": "m^{-1}",
                 "description": "Coordinate partial derivative with respect to the $\\alpha$-th spacetime coordinate $x^\\alpha$"
+            },
+            "\\Gamma^\\alpha_{\\beta\\gamma}": {
+                "name": "Christoffel Symbol of the Second Kind",
+                "type": "variable",
+                "unit": "m^-1",
+                "description": "Connection coefficients of the Levi-Civita connection, describing spacetime curvature."
+            },
+            "\\alpha": {
+                "name": "Spacetime Index (Contravariant)",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Upper index indicating the contravariant component of the Christoffel symbol."
+            },
+            "\\beta": {
+                "name": "Spacetime Index (Covariant)",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Lower index indicating the first covariant component of the Christoffel symbol."
+            },
+            "\\gamma": {
+                "name": "Spacetime Index (Covariant)",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Lower index indicating the second covariant component of the Christoffel symbol."
+            },
+            "g_{\\mu\\nu}": {
+                "name": "Metric Tensor",
+                "type": "variable",
+                "unit": "m^2",
+                "description": "Fundamental tensor defining distances and angles in spacetime."
+            },
+            "g^{\\mu\\nu}": {
+                "name": "Inverse Metric Tensor",
+                "type": "variable",
+                "unit": "m^-2",
+                "description": "Inverse of the metric tensor, used for raising and lowering indices."
+            },
+            "\\partial_\\mu": {
+                "name": "Partial Derivative Operator",
+                "type": "operator",
+                "unit": "m^-1",
+                "description": "Derivative with respect to the spacetime coordinate $x^\\mu$."
+            },
+            "x^\\mu": {
+                "name": "Spacetime Coordinate",
+                "type": "variable",
+                "unit": "m",
+                "description": "A coordinate in the four-dimensional spacetime manifold."
+            },
+            "\\tau": {
+                "name": "Proper Time",
+                "type": "variable",
+                "unit": "s",
+                "description": "The time measured by an observer moving along a worldline, invariant under Lorentz transformations."
+            },
+            "\\Phi": {
+                "name": "Newtonian Gravitational Potential",
+                "type": "variable",
+                "unit": "m^2 s^-2",
+                "description": "The scalar potential describing the gravitational field in Newtonian gravity."
+            },
+            "c": {
+                "name": "Speed of Light in Vacuum",
+                "type": "constant",
+                "unit": "m s^-1",
+                "description": "A fundamental physical constant representing the speed of light in a vacuum."
+            },
+            "\\Gamma^{\\lambda}_{\\mu\\nu}": {
+                "name": "Christoffel Symbol of the Second Kind",
+                "type": "variable",
+                "unit": "1/length",
+                "description": "Connection coefficient describing the change in basis vectors and representing the gravitational field."
+            },
+            "g^{\\lambda\\sigma}": {
+                "name": "Contravariant Metric Tensor",
+                "type": "variable",
+                "unit": "Dimensionless",
+                "description": "Inverse of the covariant metric tensor, used to raise indices."
+            },
+            "\\lambda": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "Abstract index running from 0 to 3, representing spacetime coordinates."
+            },
+            "\\mu": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "Abstract index running from 0 to 3, representing spacetime coordinates."
+            },
+            "\\nu": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "N/A",
+                "description": "Abstract index running from 0 to 3, representing spacetime coordinates."
+            },
+            "\\Gamma^\\sigma_{\\mu\\nu}": {
+                "name": "Christoffel Symbol of the Second Kind",
+                "type": "variable",
+                "unit": "Varies with coordinate system, typically [length]⁻¹",
+                "description": "Connection coefficient that describes the change in basis vectors from point to point. Encodes the gravitational field."
+            },
+            "g^{\\sigma\\rho}": {
+                "name": "Contravariant Metric Tensor",
+                "type": "variable",
+                "unit": "Varies with coordinate system, often dimensionless or [length]⁻²",
+                "description": "The inverse of the covariant metric tensor, used to raise indices of tensors."
             }
         },
         "equation": "\\Gamma^\\mu_{\\alpha\\beta} = \\frac{1}{2} g^{\\mu\\sigma} (\\partial_\\alpha g_{\\beta\\sigma} + \\partial_\\beta g_{\\alpha\\sigma} - \\partial_\\sigma g_{\\alpha\\beta})",
@@ -2011,7 +2076,6 @@
         "subcomponents": [
             "crooks-work-fluctuation-theorem",
             "jarzynski-work-equality",
-            "kubo-linear-response-susceptibility",
             "microscopic-trajectory-entropy-production"
         ],
         "subtopics": [

@@ -1148,17 +1148,51 @@
                 "type": "variable",
                 "unit": "m/s or rad/s",
                 "description": "Time derivative of the $j$-th generalized coordinate."
+            },
+            "a_{ij}": {
+                "name": "Generalized Mass Tensor Component",
+                "type": "variable",
+                "unit": "varies",
+                "description": "Components of the symmetric, positive-definite generalized mass tensor (or metric tensor) encoding the inertial properties of the system in generalized coordinates. Its units depend on the specific generalized coordinates chosen."
+            },
+            "m_{ij}": {
+                "name": "Generalized Mass Tensor Element",
+                "type": "variable",
+                "unit": "kg \\cdot m^2 / [q_i][q_j]",
+                "description": "Components of the symmetric generalized inertia tensor depending on configuration coordinates"
+            },
+            "\\dot{q}_i": {
+                "name": "Generalized Velocity i",
+                "type": "variable",
+                "unit": "[q_i] / s",
+                "description": "First time derivative of the generalized coordinate $q_i$"
+            },
+            "\\dot{q}_j": {
+                "name": "Generalized Velocity j",
+                "type": "variable",
+                "unit": "[q_j] / s",
+                "description": "First time derivative of the generalized coordinate $q_j$"
             }
         },
         "description": "Expresses the total kinetic energy of a scleronomic mechanical system as a positive-definite quadratic form in generalized velocities, governed by the configuration-space Riemannian metric tensor.",
         "parent_formula_id": "velocity-generalized-coordinates",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
-            "kinetic-energy-generalized-velocities"
+            "kinetic-energy-generalized-velocities",
+            "kinetic-energy-curvilinear",
+            "kinetic-energy-of-a-single-particle-746eaecf"
         ],
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "T = \\frac{1}{2} a_{ij} \\dot{q}^i \\dot{q}^j"
+            },
+            {
+                "latex": "T = \\frac{1}{2} \\sum_{i,j} m_{ij} \\dot{q}_i \\dot{q}_j"
+            }
+        ]
     },
     "hamiltonian-principal-function-rate-change": {
         "title": "Hamiltonian in Terms of the Partial Time Derivative of Hamilton's Principal Function",
@@ -1405,7 +1439,7 @@
             }
         },
         "subcomponents": [],
-        "parent_formula_id": "geometric-variation-dc6ff845",
+        "parent_formula_id": "linearized-rotation-6b062cf4",
         "derivation_type": "DERIVED_FROM",
         "category": "classical-mechanics",
         "record_type": "equation",
@@ -1820,9 +1854,6 @@
             }
         },
         "subcomponents": [
-            "electric-field-energy-density-1eaf3c5e",
-            "electric-field-energy-density-394b7380",
-            "electric-field-energy-density-in-vacuum",
             "field-strength-law-8eebab9b",
             "magnetic-field-energy-density-00a7cc33"
         ],
@@ -2461,11 +2492,43 @@
                 "name": "Distance from Point Charge",
                 "unit": "meter",
                 "description": "The radial distance from the center of the point charge to the point where the potential is being calculated."
+            },
+            "V(r)": {
+                "name": "Electrostatic Potential",
+                "type": "variable",
+                "unit": "V",
+                "description": "The electrostatic potential as a function of radial distance $r$."
+            },
+            "Q": {
+                "name": "Electric Charge",
+                "type": "variable",
+                "unit": "C",
+                "description": "The magnitude of the source point charge."
+            },
+            "\\epsilon_0": {
+                "name": "Vacuum Permittivity",
+                "type": "constant",
+                "unit": "F/m",
+                "description": "A fundamental physical constant representing the capability of a vacuum to permit electric fields."
+            },
+            "r": {
+                "name": "Radial Distance",
+                "type": "variable",
+                "unit": "m",
+                "description": "The scalar distance from the point charge to the point where the potential is being measured."
+            },
+            "\\pi": {
+                "name": "Pi",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The mathematical constant Pi, representing the ratio of a circle's circumference to its diameter."
             }
         },
         "subcomponents": [
             "angular-basis-de903d3a",
-            "potential-difference-two-points"
+            "potential-difference-two-points",
+            "electrostatic-potential-inverse-distance-proportionality-11416afa",
+            "induced-charge-conducting-sphere"
         ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -2479,7 +2542,12 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Electrostatic Potential of a Point Charge by coupling electrostatic Potential ($Phi$), permittivity of Free Space ($epsilon_0$) and point Charge ($q$).",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "V(r) = Q/(4\\pi\\epsilon_0 r)"
+            }
+        ]
     },
     "solid-angle-identity-2a8e14fe": {
         "title": "Magnetic Force on a Current Loop from Solid-Angle Gradient",
@@ -2748,67 +2816,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Core Velocity (Core-Collapse Supernova) by coupling speed of Light in Vacuum ($c$).",
-        "lineage_confidence": "heuristic"
-    },
-    "bohmian-velocity-identity-f076b743": {
-        "title": "Heisenberg Uncertainty Principle",
-        "equation": "\\sigma_x \\sigma_p \\ge \\hbar / 2",
-        "conceptual_definition": "The uncertainty in the particle coordinates is purely epistemic, yet it satisfies the fundamental bounds of the quantum uncertainty relation $\\sigma_x \\sigma_p \\ge \\hbar / 2$.",
-        "intuitive_summary": "Deterministic guidance equations relating the spatial velocity of a point particle directly to the phase gradient of the guiding wave function $\\psi(\\mathbf{x}, t)$ establish a trajectory-based formulation of quantum physics that avoids the probabilistic wave function collapse.",
-        "interpretation": "In the context of Bohmian Velocity: Deterministic Particle Flow, any attempt to measure the particle's position $\\mathbf{x}$ inevitably perturbs the guiding wave, altering the future velocity coordinate in a manner that preserves the statistical uncertainty of the quantum measurement. In $\\sigma_x \\sigma_p \\ge \\hbar / 2$, $\\sigma_x$ represents the cross section ($\\text{m^2}$), $\\sigma_p$ represents the cross section ($\\text{m^2}$), $\\sigma$ represents the cross section / stress tensor / pauli matrix ($\\text{m^2}$), and $\\hbar$ represents the reduced planck constant ($\\text{J s}$).",
-        "symmetry_origin": "The geometric structure of this flat spacetime is coordinated by the Minkowski Metric $\\eta_{\\mu\\nu}$, which establishes the invariant spacetime interval $ds^2 = \\eta_{\\mu\\nu} d x^\\mu d x^\\nu$ and dictates the causal propagation of both the guiding wave field $ψ(x)$ and the particle coordinates.",
-        "limits_and_boundary": "In the classical limit, where the quantum potential $Q$ contracts to exactly zero, the non-local force that drives the Bohmian trajectories vanishes completely.",
-        "semantic_variables": {
-            "\\sigma_x": {
-                "name": "Cross Section",
-                "type": "tensor",
-                "unit": "m^2",
-                "description": "Scattering cross section, stress tensor, or spin operator. Specifically represented here by $\\sigma_x$."
-            },
-            "\\sigma_p": {
-                "name": "Cross Section",
-                "type": "tensor",
-                "unit": "m^2",
-                "description": "Scattering cross section, stress tensor, or spin operator. Specifically represented here by $\\sigma_p$."
-            },
-            "\\sigma": {
-                "name": "Cross Section / Stress Tensor / Pauli Matrix",
-                "type": "tensor",
-                "unit": "m^2",
-                "description": "Scattering cross section, stress tensor, or spin operator."
-            },
-            "\\hbar": {
-                "name": "Reduced Planck Constant",
-                "type": "scalar",
-                "unit": "J s",
-                "description": "Fundamental quantum of action divided by $2\\pi$."
-            },
-            "sigma_x": {
-                "name": "Standard deviation of position",
-                "unit": "meter",
-                "description": "The uncertainty or spread in the measurement of a particle's position."
-            },
-            "sigma_p": {
-                "name": "Standard deviation of momentum",
-                "unit": "kilogram meter per second",
-                "description": "The uncertainty or spread in the measurement of a particle's momentum."
-            },
-            "hbar": {
-                "name": "Reduced Planck constant",
-                "unit": "Joule second",
-                "description": "A fundamental physical constant, equal to the Planck constant divided by $2\\pi$, representing the quantum of action."
-            }
-        },
-        "derivation_type": "DERIVED_FROM",
-        "status": "platinum",
-        "parent_formula_id": "quantum-particle-velocity",
-        "subcomponents": [],
-        "subtopics": [
-            "bohmian-velocity"
-        ],
-        "category": "philosophy-of-physics",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Heisenberg Uncertainty Principle by coupling cross Section ($\\sigma_x$), cross Section ($\\sigma_p$) and cross Section / Stress Tensor / Pauli Matrix ($\\sigma$).",
         "lineage_confidence": "heuristic"
     },
     "area-mach-nozzle-relation": {

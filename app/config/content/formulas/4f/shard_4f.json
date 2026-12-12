@@ -646,6 +646,30 @@
                 "type": "operator",
                 "unit": "1/s",
                 "description": "Operator for the total derivative with respect to time."
+            },
+            "q_i": {
+                "name": "Generalized Coordinate",
+                "type": "variable",
+                "unit": "Varies (e.g., m, rad)",
+                "description": "An independent coordinate that parameterizes the configuration of the system. The subscript $i$ denotes a specific coordinate in a system with multiple degrees of freedom."
+            },
+            "\\dot{q_i}": {
+                "name": "Generalized Velocity",
+                "type": "variable",
+                "unit": "Varies (e.g., m/s, rad/s)",
+                "description": "The time derivative of the generalized coordinate $q_i$, representing the velocity component along that coordinate."
+            },
+            "\\frac{d}{dt}": {
+                "name": "Total Time Derivative",
+                "type": "operator",
+                "unit": "1/s",
+                "description": "An operator that computes the rate of change of a function with respect to time, accounting for all explicit and implicit time dependencies."
+            },
+            "\\frac{\\partial}{\\partial \\dot{q_i}}": {
+                "name": "Partial Derivative w.r.t. Generalized Velocity",
+                "type": "operator",
+                "unit": "Varies",
+                "description": "An operator that computes the partial derivative with respect to the generalized velocity $\\dot{q_i}$."
             }
         },
         "interpretation": "This law provides a powerful connection between a system's symmetries and its conserved quantities. A coordinate $q_k$ is defined as 'cyclic' if the Lagrangian $L(q_i, \\dot{q}_i, t)$ does not explicitly depend on it, which mathematically means its partial derivative is zero: $\\frac{\\partial L}{\\partial q_k} = 0$. The Euler-Lagrange equation for this coordinate is $\\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_k}\\right) - \\frac{\\partial L}{\\partial q_k} = 0$. Substituting the cyclic condition into this equation yields $\\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_k}\\right) = 0$. This result shows that the quantity $\\frac{\\partial L}{\\partial \\dot{q}_k}$ must be constant in time. This quantity is defined as the generalized momentum $p_k$ conjugate to the coordinate $q_k$. Therefore, the absence of $q_k$ in the Lagrangian directly implies the conservation of its conjugate momentum, $p_k$.",
@@ -666,7 +690,21 @@
         "derivation_type": "DERIVED_FROM",
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "cas_validation": {
+            "status": "DIMENSIONAL_EXPRESSION",
+            "tier": "dimensional_expression",
+            "framework": "natural_units",
+            "is_homogeneous": true,
+            "quantity": "Natural Invariant [E]^1",
+            "dimension_latex": "[\\text{E}^{1}]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "\\frac{d}{dt} \\frac{\\partial L}{\\partial \\dot{q_i}} = 0"
+            }
+        ]
     },
     "luttingers-theorem-volume-relation-41652abc": {
         "title": "Luttinger's Theorem",
@@ -1194,73 +1232,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "s-matrix-element-for-transition-amplitude-9e2025d6": {
-        "title": "S-matrix Element for Transition Amplitude",
-        "description": "Defines the S-matrix element, $S_{fi}$, which is the complex probability amplitude for a quantum system to transition from a specified initial state $|i\\rangle$ to a final state $|f\\rangle$ after an interaction.",
-        "conceptual_definition": "The S-matrix (Scattering Matrix) is a unitary operator $S$ in quantum field theory that connects asymptotic initial ('in') states to asymptotic final ('out') states. The S-matrix element, $S_{fi} = \\langle f | S | i \\rangle$, is the inner product of an initial state $|i\\rangle$ (at $t \\to -\\infty$) with the state that results from its evolution under $S$ to $t \\to +\\infty$, projected onto a final state $|f\\rangle$. It represents the amplitude for the specific transition $i \\to f$ to occur.",
-        "interpretation": "The S-matrix element $S_{fi}$ is a complex number whose squared modulus, $|S_{fi}|^2$, gives the probability of a transition from an initial state $|i\\rangle$ to a final state $|f\\rangle$. In particle physics, these amplitudes are fundamental for calculating observable quantities like scattering cross-sections and particle decay rates. A common method for calculating $S_{fi}$ is through Dyson's formula, which expresses it as the matrix element of the time-ordered exponential of the interaction Hamiltonian, $S_{fi} = \\langle f | T \\exp(-i \\int \\mathcal{H}_{int}(x) d^4x) | i \\rangle$. The time-ordering operator $T$ ensures that operators are applied in chronological order, correctly accounting for the causal structure of the interactions described by the interaction Hamiltonian density $\\mathcal{H}_{int}$.",
-        "limits_and_boundary": "In the absence of interactions, the interaction Hamiltonian is zero ($\\mathcal{H}_{int} \\to 0$), causing the S-matrix to become the identity operator ($S \\to I$). Consequently, $S_{fi} = \\delta_{fi}$, meaning transitions only occur if the final state is identical to the initial state (no scattering). The formalism is defined for asymptotic states, i.e., states at times $t \\to \\pm\\infty$, which are assumed to be non-interacting.",
-        "symmetry_origin": "The properties of the S-matrix are deeply rooted in the fundamental symmetries of spacetime. Its Lorentz invariance ensures that physical predictions are independent of the observer's inertial reference frame. The unitarity of the S-matrix, $S^\\dagger S = I$, is a direct consequence of the conservation of probability, which is guaranteed by the time-translation symmetry of the underlying physical laws (via Noether's theorem for the Hamiltonian).",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "quantum-field-theory-scattering",
-        "semantic_variables": {
-            "S_{fi}": {
-                "name": "S-matrix element",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The probability amplitude for a transition from initial state i to final state f."
-            },
-            "|i\\rangle": {
-                "name": "Initial state ket",
-                "type": "variable",
-                "unit": "N/A",
-                "description": "The state vector of the system in the distant past (t -> -inf), before interaction."
-            },
-            "|f\\rangle": {
-                "name": "Final state ket",
-                "type": "variable",
-                "unit": "N/A",
-                "description": "The state vector of the system in the distant future (t -> +inf), after interaction."
-            },
-            "S": {
-                "name": "Scattering operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "The operator that evolves states from the distant past to the distant future, encapsulating all interactions."
-            },
-            "T": {
-                "name": "Time-ordering operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "An operator that arranges a product of time-dependent operators in chronological order."
-            },
-            "\\mathcal{H}_{int}": {
-                "name": "Interaction Hamiltonian density",
-                "type": "variable",
-                "unit": "Energy/Volume",
-                "description": "The part of the Hamiltonian density that describes interactions between fields."
-            }
-        },
-        "equation": "S_{fi}",
-        "status": "published",
-        "parent_formula_id": "quantum-transition-amplitude-55bb38de",
-        "subcomponents": [],
-        "id": "s-matrix-element-for-transition-amplitude-9e2025d6",
-        "intuitive_summary": "Imagine setting up a particle collision. You know exactly what particles are going in (the initial state). The S-matrix is the universe's rulebook for this interaction. The S-matrix element $S_{fi}$ is a specific entry in that rulebook; it's a complex number that tells you the amplitude (and thus the probability) of observing a particular set of particles coming out (the final state).",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
     "hermitian-conjugate-dirac-spinor-36f773e8": {
         "title": "Hermitian Conjugate of a Dirac Spinor",
         "description": "The Hermitian conjugate of the Dirac spinor $\\psi$, denoted $\\psi^\\dagger$, which is its complex conjugate transpose. It is a fundamental object required to construct Lorentz-invariant physical observables like probability currents and mass terms in relativistic quantum field theory.",
@@ -1712,61 +1683,6 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "viscous-damping-force-term-7cf00e32": {
-        "title": "Linear Viscous Damping Force",
-        "description": "Represents a dissipative force that is linearly proportional to the velocity of an object, commonly used to model fluid drag at low Reynolds numbers or other forms of energy loss in mechanical systems.",
-        "conceptual_definition": "In classical mechanics, the term $b\\frac{dx}{dt}$ quantifies a non-conservative force that opposes the motion of an object. The magnitude of this force is directly proportional to the object's instantaneous velocity, $\\frac{dx}{dt}$, with the proportionality constant $b$ known as the damping coefficient. This term is a fundamental component in the equation of motion for a damped harmonic oscillator, typically written as $m\\ddot{x} + b\\dot{x} + kx = F_{\\text{ext}}$.",
-        "interpretation": "The term $b\\frac{dx}{dt}$ is a component of the equation of motion describing a system subject to linear drag. The coefficient $b$ is the viscous damping coefficient, which encapsulates the properties of the dissipative medium (e.g., fluid viscosity) and the geometry of the moving object; a larger $b$ signifies stronger damping. The term $\\frac{dx}{dt}$ represents the instantaneous velocity of the object along a single dimension $x$. The entire expression $b\\frac{dx}{dt}$ has units of force and represents the component of the total force that acts to dissipate mechanical energy, typically converting it into thermal energy. In the context of Newton's second law written as $\\sum F_i = m\\ddot{x}$, the damping force enters as $-b\\dot{x}$.",
-        "limits_and_boundary": "In the limit of zero velocity ($\\frac{dx}{dt} \\rightarrow 0$), the damping force vanishes, as a stationary object experiences no drag. Conversely, in the limit of zero damping ($b \\rightarrow 0$), the system becomes an ideal, undamped system where mechanical energy is conserved. This linear model is primarily valid for low velocities (specifically, low Reynolds numbers in fluid dynamics) and is not applicable as velocity approaches the speed of light, $c$, where relativistic effects and non-linear drag terms would dominate.",
-        "symmetry_origin": "This term explicitly breaks time-reversal symmetry ($T$-symmetry). If time were reversed ($t \\rightarrow -t$), velocity would change sign ($\\mathbf{v} \\rightarrow -\\mathbf{v}$), causing the damping force to also change sign. This asymmetry is characteristic of dissipative processes and is linked to the second law of thermodynamics, reflecting an irreversible flow of energy from the mechanical system to its environment.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "classical-mechanics-oscillations",
-        "semantic_variables": {
-            "b": {
-                "name": "Damping Coefficient",
-                "type": "variable",
-                "unit": "kg/s",
-                "description": "A positive scalar constant representing the strength of the dissipative force, dependent on the properties of the medium (e.g., viscosity) and the object's geometry."
-            },
-            "x": {
-                "name": "Position",
-                "type": "variable",
-                "unit": "m",
-                "description": "The one-dimensional position coordinate of the object."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The independent time variable."
-            },
-            "\\frac{dx}{dt}": {
-                "name": "Instantaneous Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The first time derivative of position, representing the object's instantaneous velocity in one dimension."
-            }
-        },
-        "equation": "b\\frac{dx}{dt}",
-        "status": "published",
-        "parent_formula_id": "damping-force-viscous-drag",
-        "subcomponents": [],
-        "id": "viscous-damping-force-term-7cf00e32",
-        "intuitive_summary": "Imagine trying to move your hand through honey. The faster you try to move, the stronger the resistance you feel. This resistive force, which is proportional to your speed and always acts to slow you down, is a viscous damping force. It drains your energy, converting it into heat within the honey.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Force",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
     "poisson-bracket-condition-for-conservation-d13c14bc": {

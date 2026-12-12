@@ -190,7 +190,7 @@
         "intuitive_summary": "No matter the sign or direction of the potential difference $E_1$, the system captures only the absolute magnitude of the work, leading to a strictly monotonic gain in total energy.",
         "subcomponents": [],
         "description": "Formulates the updated total energy of a system undergoing an strictly additive energetic influx or absolute work absorption from an external source.",
-        "parent_formula_id": "thermodynamic-link-29e26808",
+        "parent_formula_id": "conservation-of-stress-energy-tensor",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1748,6 +1748,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Covariant/contravariant Lorentz index running over {0, 1, 2, 3}"
+            },
+            "0": {
+                "name": "Zero",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The numerical value zero, indicating the vanishing of the trace."
+            },
+            "T^{\\mu}_{\\mu}": {
+                "name": "Trace of the Electromagnetic Stress-Energy Tensor",
+                "type": "variable",
+                "unit": "J/m^3",
+                "description": "The trace of the electromagnetic stress-energy tensor, representing the sum of its diagonal components, which is zero for massless fields in vacuum."
             }
         },
         "equation": "T^\\mu_{\\mu} = 0",
@@ -2153,14 +2165,25 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "g-factor (dimensionless)"
+            },
+            "2": {
+                "name": "Dirac tree-level g-factor",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The exact gyromagnetic ratio predicted for an elementary spin-1/2 Dirac fermion without radiative corrections"
+            },
+            "a": {
+                "name": "Anomalous magnetic moment",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Fractional deviation of the gyromagnetic factor from the Dirac value of 2"
             }
         },
         "equation": "a_l = \\frac{g-2}{2}",
         "status": "published",
         "parent_formula_id": null,
         "subcomponents": [
-            "anomalous-magnetic-moment",
-            "vacuum-term-cb0a6293"
+            "anomalous-magnetic-moment"
         ],
         "id": "anomalous-magnetic-moment-definition-42db9dd5",
         "intuitive_summary": "For a fundamental, point-like, spin-1/2 lepton, the Dirac equation predicts $g=2$, which would imply $a_l=0$.",
@@ -2175,7 +2198,12 @@
         },
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "a = \\frac{g-2}{2}"
+            }
+        ]
     },
     "virial-theorem-for-inverse-square-forces-c156f8a1": {
         "title": "Virial Theorem for Inverse-Square Law Forces",
@@ -2476,46 +2504,6 @@
         "category": "theoretical-physics",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "equation-of-motion-for-simple-harmonic-oscillator-edd65145": {
-        "title": "Equation of Motion for a Simple Harmonic Oscillator",
-        "description": "Second-order ordinary differential equation governing the conservative, one-dimensional motion of a particle subjected to a linear Hookean restoring force.",
-        "conceptual_definition": "The equation of motion $m\\ddot{x}_1 = -kx_1$ expresses Newton's second law for a system where the net restoring force is directly proportional and opposite to the displacement from equilibrium $x_1$. It defines the standard undamped simple harmonic oscillator, exhibiting bounded sinusoidal trajectories with constant amplitude and a characteristic natural frequency determined solely by the inertia $m$ and stiffness $k$.",
-        "interpretation": "In this differential equation, $m$ represents the inertial mass of the oscillating body, $\\ddot{x}_1 \\equiv \\frac{\\mathrm{d}^2x_1}{\\mathrm{d}t^2}$ is the second-order temporal derivative representing the instantaneous linear acceleration along coordinate $x_1$, and $k$ denotes the effective Hookean spring constant or stiffness. The term $-kx_1$ constitutes the linear restoring force acting opposite to the instantaneous displacement vector $x_1$.",
-        "limits_and_boundary": "In the limit of small displacements $x_1 \\ll x_{\\text{max}}$, this linear relation represents the leading-order Taylor expansion around any stable local potential minimum. As $k \\to 0$, the equation reduces to free particle motion ($m\\ddot{x}_1 = 0$). For large displacements where Hooke's law fails or relativistic speeds $v = \\dot{x}_1 \\to c$ are reached, non-linear restoring terms and relativistic mass corrections must be included.",
-        "symmetry_origin": "Time-translation invariance of the underlying Lagrangian $L = \\frac{1}{2}m\\dot{x}_1^2 - \\frac{1}{2}kx_1^2$ yields the conservation of total mechanical energy $E = T + V$ via Noether's theorem. Spatial parity symmetry ($x_1 \\to -x_1$) preserves the form of the restoring potential $V(x_1) = \\frac{1}{2}kx_1^2$.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "oscillations",
-        "semantic_variables": {
-            "m": {
-                "name": "inertial mass",
-                "type": "constant",
-                "unit": "kg",
-                "description": "Mass of the oscillating particle or body"
-            },
-            "\\ddot{x}_1": {
-                "name": "acceleration",
-                "type": "variable",
-                "unit": "m/s^2",
-                "description": "Second time derivative of the position coordinate x_1"
-            },
-            "x_1": {
-                "name": "displacement coordinate",
-                "type": "variable",
-                "unit": "m",
-                "description": "Linear displacement of the particle from its mechanical equilibrium position"
-            }
-        },
-        "equation": "m\\ddot{x}_1 = -kx_1",
-        "status": "published",
-        "parent_formula_id": "lagranges-equation-of-motion-dcda7a85",
-        "subcomponents": [],
-        "id": "equation-of-motion-for-simple-harmonic-oscillator-edd65145",
-        "intuitive_summary": "Pulling a mass away from its resting point generates an opposing spring force proportional to how far it was pulled, causing it to continually accelerate back toward the center and overshoot in perpetual oscillation.",
-        "lineage_confidence": "heuristic",
-        "category": "theoretical-physics",
-        "record_type": "equation"
     },
     "connection-coefficient-identity-0623c570": {
         "title": "Levi-Civita Formula (Connection Coefficients)",

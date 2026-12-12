@@ -555,6 +555,54 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "Total density matrix defined on the tensor product Hilbert space H_A \\otimes H_B"
+            },
+            "\\hat{\\rho}_B": {
+                "name": "Reduced Density Matrix of Subsystem B",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The density operator describing the quantum state of subsystem B after tracing out subsystem A."
+            },
+            "\\text{Tr}_A": {
+                "name": "Partial Trace Operator over Subsystem A",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "An operation that sums over the basis states of subsystem A, effectively 'tracing out' its degrees of freedom."
+            },
+            "|\\Psi\\rangle\\langle\\Psi|_{AB}": {
+                "name": "Density Matrix of Composite System AB",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The density operator describing the quantum state of the combined system AB, often assumed to be a pure state."
+            },
+            "|\\Psi\\rangle_{AB}": {
+                "name": "State Vector of Composite System AB",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The quantum state vector of the combined system AB in its Hilbert space."
+            },
+            "|a_i\\rangle_A": {
+                "name": "Basis Vector for Subsystem A",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An orthonormal basis vector spanning the Hilbert space of subsystem A."
+            },
+            "|b_j\\rangle_B": {
+                "name": "Basis Vector for Subsystem B",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An orthonormal basis vector spanning the Hilbert space of subsystem B."
+            },
+            "c_{ij}": {
+                "name": "Complex Amplitude Coefficient",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A complex number representing the amplitude of the product state $|a_i\\rangle_A |b_j\\rangle_B$ in the superposition of the composite state $|\\Psi\\rangle_{AB}$."
+            },
+            "\\sum": {
+                "name": "Summation Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Mathematical operator indicating a sum over a set of indices."
             }
         },
         "interpretation": "In the relation $\\rho_A = \\text{Tr}_B(\\rho_{AB})$, $\\rho_{AB}$ is the global density operator acting on the composite Hilbert space $\\mathcal{H}_{AB} = \\mathcal{H}_A \\otimes \\mathcal{H}_B$. The partial trace operator $\\text{Tr}_B$ performs a sum over an orthonormal basis $\\{|k_B\\rangle\\}$ of $\\mathcal{H}_B$, such that $\\rho_A = \\sum_k \\langle k_B| \\rho_{AB} |k_B\\rangle$. The resulting operator $\\rho_A$ is positive semi-definite and unit-trace, encoding local statistics and exhibiting mixedness whenever $A$ and $B$ are entangled.",
@@ -584,7 +632,12 @@
         },
         "category": "mathematical-methods",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\hat{\\rho}_B = \\text{Tr}_A( |\\Psi\\rangle\\langle\\Psi|_{AB} )"
+            }
+        ]
     },
     "singularity-visualization-db7098b4": {
         "title": "Kerr-Newman Outer Event Horizon Radius",
@@ -739,59 +792,6 @@
             "dimension_latex": "[1 / (\\text{L}^{2} \\cdot \\text{T})]",
             "verified_at": 1796271347
         }
-    },
-    "probability-continuity-equation-357760c9": {
-        "title": "Continuity Equation for Probability Density",
-        "equation": "\\frac{\\partial \\rho}{\\partial t} + \\nabla \\cdot \\mathbf{j} = 0",
-        "interpretation": "The equation $\\frac{\\partial \\rho}{\\partial t} + \\nabla \\cdot \\mathbf{j} = 0$ provides a local description of probability conservation. The term $\\rho(\\mathbf{r}, t)$ is the probability density, representing the probability per unit volume of finding a particle at position $\\mathbf{r}$ at time $t$. The term $\\frac{\\partial \\rho}{\\partial t}$ is its rate of change at a fixed point. The vector field $\\mathbf{j}(\\mathbf{r}, t)$ is the probability current density, which describes the flow of probability; its magnitude is the probability per unit area per unit time. The divergence, $\\nabla \\cdot \\mathbf{j}$, measures the net outflow of probability from an infinitesimal volume. The equation states that the rate of increase of probability density at a point is precisely the negative of the divergence of the current, meaning probability is conserved locally everywhere.",
-        "symmetry_origin": "In quantum mechanics, the conservation of probability is a direct consequence of the hermiticity of the Hamiltonian operator, which ensures unitary time evolution. This unitarity is mathematically linked to the global U(1) gauge symmetry of the wavefunction, i.e., the invariance of physical observables under a global phase shift $\\psi \\rightarrow e^{i\\alpha}\\psi$.",
-        "limits_and_boundary": "For a physically realistic system describing a localized particle, the probability density $\\rho(\\mathbf{r}, t)$ and the probability current $\\mathbf{j}(\\mathbf{r}, t)$ must both approach zero as $|\\mathbf{r}| \\to \\infty$. This boundary condition ensures that the total probability $\\int_V \\rho \\, dV$ is finite and normalizable (typically to 1). The equation is a foundational principle and does not have a classical limit where it breaks down, as conservation laws are central to both classical and quantum physics.",
-        "semantic_variables": {
-            "\\rho": {
-                "name": "Probability Density",
-                "type": "variable",
-                "unit": "m⁻³",
-                "description": "The probability of finding a particle per unit volume at a specific point in space and time. In quantum mechanics, $\\rho = |\\psi|^2$."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The temporal coordinate."
-            },
-            "\\mathbf{j}": {
-                "name": "Probability Current Density",
-                "type": "variable",
-                "unit": "m⁻²⋅s⁻¹",
-                "description": "A vector field representing the flow of probability per unit area per unit time."
-            },
-            "\\nabla \\cdot": {
-                "name": "Divergence Operator",
-                "type": "operator",
-                "unit": "m⁻¹",
-                "description": "Measures the magnitude of a vector field's source or sink at a given point."
-            },
-            "\\frac{\\partial}{\\partial t}": {
-                "name": "Partial Time Derivative",
-                "type": "operator",
-                "unit": "s⁻¹",
-                "description": "The rate of change with respect to time, holding spatial coordinates constant."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The continuity equation for probability, $\\frac{\\partial \\rho}{\\partial t} + \\nabla \\cdot \\mathbf{j} = 0$, is a differential conservation law. It asserts that any local change in probability density $\\rho$ over time $t$ must be accounted for by a corresponding flux of probability, represented by the divergence of the probability current density $\\mathbf{j}$. This ensures that the total probability integrated over all space is a conserved quantity.",
-        "intuitive_summary": "Probability cannot be created or destroyed in a closed system; it can only move from one place to another. This equation is the mathematical accountant that tracks this flow, ensuring that any decrease in probability in one region is perfectly balanced by an increase elsewhere or a flow out of the region.",
-        "subcomponents": [
-            "conservation-of-total-probability-4230060f",
-            "probability-current-density",
-            "probability-density-continuity-equation-07fd9f29"
-        ],
-        "description": "A fundamental equation expressing the local conservation of probability, stating that the rate of change of probability density in a volume is equal to the net flow of probability current across its boundary.",
-        "parent_formula_id": "continuity-equation-for-conserved-quantities-b0a7fcc9",
-        "derivation_type": "SPECIAL_CASE",
-        "category": "quantum-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
     },
     "einstein-hilbert-action-gravitational-8d6bf933": {
         "title": "The Einstein-Hilbert Action for Gravitational Dynamics",
@@ -1413,7 +1413,7 @@
             }
         },
         "description": "Defines the S-duality transformation in string theory, where the coupling constant of a theory is inversely related to the coupling constant of its dual theory, mapping strong coupling to weak coupling and vice versa.",
-        "parent_formula_id": "strong-weak-coupling-swap-ea2d56cf",
+        "parent_formula_id": "coupling-inversion-rule-d6bef2aa",
         "derivation_type": "DEFINITION",
         "subcomponents": [
             "dual-coupling-constant",
@@ -3476,43 +3476,6 @@
         "category": "theoretical-physics",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "einstein-tensor-identity-168f2e16": {
-        "title": "Einstein Field Equations with Cosmological Constant",
-        "equation": "G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = 8\\pi G T_{\\mu\\nu} / c^4",
-        "conceptual_definition": "The governing equations in The Einstein Tensor relate the local curvature of the 4D manifold to the energy density and pressure of the matter fields, established by the identity $G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = 8\\pi G T_{\\mu\\nu} / c^4$.",
-        "intuitive_summary": "Combining the Ricci curvature scalar and tensor into a single, divergence-free geometric object provides the exact mathematical representation of spacetime deformation, defining the Einstein Tensor as the left-hand side of the fundamental field equations.",
-        "interpretation": "In the regime of The Einstein Tensor, the Cosmological Constant ($\\Lambda$) acts as an intrinsic \"Zero-Point\" of the 4D vacuum, while the Stress-Energy Tensor provides the dynamical input that distorts the Minkowski Spacetime. In $G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = 8\\pi G T_{\\mu\\nu} / c^4$, $\\mu$ represents the spacetime tensor index.",
-        "symmetry_origin": "In the rigorous framework of Theoretical Physics, the Einstein tensor is identified as the unique symmetric and divergence-free tensor that characterizes the local curvature of the 4D manifold, representing the geometric side of the Einstein Field Equations.",
-        "limits_and_boundary": "The cosmological limiting case for the Einstein tensor occurs in the limit of weak fields and non-relativistic velocities.",
-        "semantic_variables": {
-            "\\mu": {
-                "name": "Spacetime Tensor Index (μ)",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Covariant or contravariant four-dimensional spacetime coordinate index running over $\\mu \\in \\{0, 1, 2, 3\\}$."
-            }
-        },
-        "derivation_type": "THEORETICAL_DERIVATION",
-        "status": "platinum",
-        "parent_formula_id": "qcd-cornell-potential-interaction-bae38c28",
-        "subcomponents": [],
-        "subtopics": [
-            "einstein-tensor"
-        ],
-        "category": "astrophysics",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Algebraic Constitutive Relation in The Einstein Tensor by coupling spacetime Tensor Index (μ) ($\\mu$).",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
     },
     "coulomb-parameter-identity-a75edd66": {
         "title": "Scale Factor Relation in The Coulomb Parameter",

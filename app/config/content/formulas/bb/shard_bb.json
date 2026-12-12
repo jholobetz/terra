@@ -140,58 +140,6 @@
             "verified_at": 1796271347
         }
     },
-    "circulatory-rule-a2129009": {
-        "title": "Gauss's Law for Magnetism (Integral Form)",
-        "equation": "\\oint \\mathbf{B} \\cdot d\\mathbf{a} = 0 \\quad (\\text{Integral Form})",
-        "semantic_variables": {
-            "\\mathbf{B}": {
-                "name": "Magnetic field (magnetic flux density)",
-                "type": "variable",
-                "unit": "T",
-                "description": "The vector magnetic flux density field evaluated across the closed boundary surface."
-            },
-            "d\\mathbf{a}": {
-                "name": "Differential surface area vector",
-                "type": "variable",
-                "unit": "m^2",
-                "description": "An infinitesimal area element oriented along the outward-pointing unit normal vector."
-            },
-            "\\oint": {
-                "name": "Closed surface integral",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Integration operator spanning the entire closed two-dimensional boundary surface enclosing a three-dimensional volume."
-            },
-            "\\cdot": {
-                "name": "Vector dot product",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Scalar Euclidean inner product projecting the magnetic field vector onto the normal direction of the surface element."
-            }
-        },
-        "interpretation": "In the equation $\\oint_{\\partial V} \\mathbf{B} \\cdot d\\mathbf{a} = 0$, the vector field $\\mathbf{B}$ denotes the magnetic flux density, while $d\\mathbf{a} = \\hat{\\mathbf{n}} \\, da$ represents the outward-pointing infinitesimal differential vector area element on the closed surface $\\partial V$. The inner product $\\mathbf{B} \\cdot d\\mathbf{a}$ calculates the normal magnetic flux passing through that surface patch. Summing these infinitesimal contributions via the closed surface integral $\\oint$ yields a total net flux of zero for every boundary $\\partial V$, demonstrating that magnetic field lines possess zero divergence throughout space.",
-        "symmetry_origin": "Rooted in the gauge symmetry of electrodynamics ($U(1)$ local gauge invariance), which allows the magnetic field to be expressed globally as the curl of a smooth vector potential $\\mathbf{B} = \\nabla \\times \\mathbf{A}$, identically satisfying $\\nabla \\cdot (\\nabla \\times \\mathbf{A}) = 0$ by the Poincaré lemma.",
-        "limits_and_boundary": "In classical electrodynamics and standard quantum electrodynamics, the relation holds exactly across all distance and energy scales. In hypothetical Grand Unified Theories (GUTs) permitting Dirac magnetic monopoles of magnetic charge $q_m$, the right-hand side generalizes to $\\mu_0 q_{m,\\text{enc}}$.",
-        "status": "platinum",
-        "conceptual_definition": "Gauss's Law for Magnetism in integral form asserts that the total outward flux of the magnetic field $\\mathbf{B}$ through any orientable, compact, closed boundary surface $\\partial V$ vanishes: $\\oint_{\\partial V} \\mathbf{B} \\cdot d\\mathbf{a} = 0$. By the divergence theorem, this integral relation is mathematically equivalent to the solenoidal condition $\\nabla \\cdot \\mathbf{B} = 0$, guaranteeing that magnetic field lines form continuous closed loops without sources or sinks.",
-        "intuitive_summary": "Every magnetic field line that enters an arbitrary enclosed volume must also leave it, meaning north and south magnetic poles always occur in inseparable pairs.",
-        "parent_formula_id": "differential-form-magnetism-f092566f",
-        "derivation_type": "DERIVED_FROM",
-        "description": "States that the net magnetic flux through any closed Gaussian surface is identically zero, establishing the absence of isolated magnetic charges (magnetic monopoles) in classical electrodynamics.",
-        "subcomponents": [],
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Invariant (Natural Units)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "theoretical-beauty-41cbb919": {
         "title": "Theoretical Beauty",
         "equation": "G_{\\mu\\nu} + \\Lambda_{\\text{bare}} g_{\\mu\\nu} = \\kappa \\left(T_{\\mu\\nu} + \\langle \\hat{T}_{\\mu\\nu} \\rangle_{\\text{vac}}\\right)",
@@ -331,6 +279,12 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A rank-2 tensor that defines the geometry of spacetime, including distances and angles. It is used to raise and lower tensor indices."
+            },
+            "F^{\\mu\\alpha}": {
+                "name": "Force",
+                "type": "tensor",
+                "unit": "N",
+                "description": "Generalized force vector or gauge field strength tensor. Specifically represented here by $F^{\\mu\\alpha}$."
             }
         },
         "interpretation": "The equation defines the electromagnetic stress-energy tensor, $T^{\\mu\\nu}$, a symmetric rank-2 tensor representing the distribution of energy and momentum in spacetime due to electromagnetic fields. It is expressed in terms of the electromagnetic field tensor, $F^{\\mu\\nu}$, and the metric tensor, $g^{\\mu\\nu}$. The term $F^{\\mu\\alpha} F^{\\nu}{}_{\\alpha}$ describes the flow of energy and momentum components, where indices are contracted according to the rules of tensor algebra. The term $\\frac{1}{4} g^{\\mu\\nu} F_{\\alpha\\beta} F^{\\alpha\\beta}$ is a trace-related term that ensures the tensor has the correct properties, involving the scalar invariant of the electromagnetic field $F_{\\alpha\\beta} F^{\\alpha\\beta}$ and the spacetime metric $g^{\\mu\\nu}$. The prefactor $\\frac{1}{\\mu_0}$ is the inverse of the permeability of free space, which correctly scales the tensor in SI units.",
@@ -345,7 +299,21 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Electromagnetic Stress-Energy Tensor by coupling electromagnetic Stress-Energy Tensor ($T^{\\mu\\nu}$), permeability of Free Space ($\\mu_0$) and electromagnetic Field Tensor ($F^{\\mu\\nu}$).",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "cas_validation": {
+            "status": "OPERATOR_OR_TENSOR",
+            "tier": "operator_or_tensor",
+            "framework": null,
+            "is_homogeneous": null,
+            "quantity": null,
+            "dimension_latex": null,
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "T^{\\mu\\nu} = \\frac{1}{\\mu_0} ( F^{\\mu\\alpha} F^\\nu_{\\ \\alpha} - \\frac{1}{4} g^{\\mu\\nu} F_{\\alpha\\beta} F^{\\alpha\\beta} )"
+            }
+        ]
     },
     "the-deeper-rule-d2609183": {
         "title": "Non-Abelian Chiral Anomaly for Baryon Current Divergence",
@@ -895,51 +863,6 @@
         "category": "condensed-matter",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "wave-equation-vector-potential-inhomogeneous": {
-        "title": "Inhomogeneous Wave Equation for the Magnetic Vector Potential",
-        "equation": "\\Box \\mathbf{A} = -\\mu_0 \\mathbf{J}_f",
-        "conceptual_definition": "The inhomogeneous wave equation for the magnetic vector potential, $\\Box \\mathbf{A} = -\\mu_0 \\mathbf{J}_f$, is derived from Maxwell's equations under the Lorenz gauge condition $\\nabla \\cdot \\mathbf{A} + \\frac{1}{c^2}\\frac{\\partial V}{\\partial t} = 0$. It expresses the spatial and temporal evolution of the vector potential $\\mathbf{A}$ as a hyperbolic partial differential equation sourced by the free current density $\\mathbf{J}_f$, with propagation velocity equal to the speed of light in vacuum $c = 1/\\sqrt{\\mu_0 \\varepsilon_0}$.",
-        "intuitive_summary": "Time-varying electric currents act as local sources radiating ripples in the magnetic vector potential that propagate through spacetime at the speed of light.",
-        "interpretation": "In this equation, $\\Box = \\nabla^2 - \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2}$ is the d'Alembert operator representing the spacetime wave differential operator. The vector field $\\mathbf{A}$ is the magnetic vector potential, related to the magnetic flux density via $\\mathbf{B} = \\nabla \\times \\mathbf{A}$. The physical constant $\\mu_0$ is the permeability of free space, and $\\mathbf{J}_f$ denotes the free electric current density vector serving as the dynamical source. The negative sign ensures consistency with Ampère-Maxwell's law and retarded potential solutions.",
-        "symmetry_origin": "$U(1)$ local gauge invariance of electrodynamics constrained by the Lorenz gauge condition, combined with Lorentz covariance under spacetime transformations $SO(1,3)$.",
-        "limits_and_boundary": "In the magnetostatic limit where $\\frac{\\partial^2 \\mathbf{A}}{\\partial t^2} \\to 0$, the equation reduces to Poisson's equation for the vector potential, $\\nabla^2 \\mathbf{A} = -\\mu_0 \\mathbf{J}_f$. In source-free regions ($\\mathbf{J}_f = \\mathbf{0}$), it reduces to the homogeneous vector wave equation $\\Box \\mathbf{A} = \\mathbf{0}$. As spatial distance $r \\to \\infty$, retarded boundary conditions require radiation fields to behave as outgoing spherical waves.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\Box": {
-                "name": "d'Alembert operator",
-                "type": "operator",
-                "unit": "m^{-2}",
-                "description": "Four-dimensional wave operator defined as $\\nabla^2 - \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2}$"
-            },
-            "\\mathbf{A}": {
-                "name": "magnetic vector potential",
-                "type": "variable",
-                "unit": "T*m",
-                "description": "Vector potential whose curl gives the magnetic field $\\mathbf{B}$"
-            },
-            "\\mu_0": {
-                "name": "vacuum permeability",
-                "type": "constant",
-                "unit": "H/m",
-                "description": "Permeability of free space"
-            },
-            "\\mathbf{J}_f": {
-                "name": "free current density",
-                "type": "variable",
-                "unit": "A/m^2",
-                "description": "Electric current density of free charges acting as source term"
-            }
-        },
-        "parent_formula_id": "wave-equation-four-potential",
-        "derivation_type": "SPECIAL_CASE",
-        "description": "Relates the d'Alembertian of the magnetic vector potential to the free electric current density in the Lorenz gauge, governing electromagnetic wave generation and propagation.",
-        "subcomponents": [
-            "best-system-c5f47330"
-        ],
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
     },
     "position-eigenfunction": {
         "title": "Position Eigenfunction in the Position Representation",
@@ -1843,7 +1766,7 @@
         },
         "equation": "\\frac{\\partial \\rho}{\\partial t} + \\nabla \\cdot (\\rho \\mathbf{v}) = 0",
         "status": "published",
-        "parent_formula_id": "probability-continuity-equation-357760c9",
+        "parent_formula_id": "continuity-equation-4c9de9fa",
         "subcomponents": [
             "probability-flux-42718ed6"
         ],

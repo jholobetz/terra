@@ -493,6 +493,18 @@
                 "type": "variable",
                 "unit": "m",
                 "description": "The initial position vector of the point being rotated."
+            },
+            "\\delta \\theta": {
+                "name": "Infinitesimal rotation angle",
+                "type": "variable",
+                "unit": "rad",
+                "description": "The infinitesimal angle of rotation about the axis $\\hat{\\mathbf{n}}$."
+            },
+            "\\hat{\\mathbf{n}}": {
+                "name": "Rotation axis unit vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A unit vector specifying the direction of the axis of rotation."
             }
         },
         "interpretation": "In this equation, $\\mathbf{r}$ represents the initial position vector of a point in three-dimensional space, with SI units of meters (m). The term $\\delta\\boldsymbol{\\theta}$ is an infinitesimal angular displacement vector; its direction indicates the axis of rotation via the right-hand rule, and its magnitude is the small angle of rotation in radians (rad). The resulting vector $\\delta\\mathbf{r}$ is the infinitesimal change in the position vector, representing the displacement in meters (m). The cross product ($\\times$) operation ensures that the displacement $\\delta\\mathbf{r}$ is mutually perpendicular to both the original position vector $\\mathbf{r}$ and the rotation axis $\\delta\\boldsymbol{\\theta}$. The magnitude of the displacement is given by $|\\delta\\mathbf{r}| = |\\delta\\boldsymbol{\\theta}| |\\mathbf{r}| \\sin(\\phi)$, where $\\phi$ is the angle between $\\delta\\boldsymbol{\\theta}$ and $\\mathbf{r}$.",
@@ -505,14 +517,21 @@
         "parent_formula_id": "infinitesimal-rotation-transformation",
         "derivation_type": "APPROXIMATION",
         "subcomponents": [
-            "geometric-variation-dc6ff845",
             "second-variation-of-action-entropy-stability-delta-2-s-text-bounded-414b06dd",
             "second-variation-of-action-entropy-stability-delta-2-s-text-bounded-8dcd32c1",
-            "velocity-change-due-to-rotation"
+            "velocity-change-due-to-rotation",
+            "function-change-rotation-poisson",
+            "hamiltonian-rotation-operator-commutation",
+            "rotation-operator"
         ],
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\delta \\mathbf{r} = \\delta \\theta (\\hat{\\mathbf{n}} \\times \\mathbf{r})"
+            }
+        ]
     },
     "solid-angle-3a093ab0": {
         "title": "Differential Solid Angle Element",
@@ -615,49 +634,6 @@
         "parent_formula_id": "inverse-momentum-transform-01cd2375",
         "derivation_type": "SPECIAL_CASE",
         "category": "quantum-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "born-rule-5cd0973e": {
-        "title": "Born Rule for Position-Space Probability Density",
-        "equation": "P(\\mathbf{r}, t) = |\\psi(\\mathbf{r}, t)|^2",
-        "semantic_variables": {
-            "P(\\mathbf{r}, t)": {
-                "name": "position probability density",
-                "type": "variable",
-                "unit": "m^-3",
-                "description": "Spatial probability density of finding the particle at position r and time t"
-            },
-            "\\psi(\\mathbf{r}, t)": {
-                "name": "quantum wave function",
-                "type": "variable",
-                "unit": "m^(-3/2)",
-                "description": "Complex-valued spatial projection of the quantum state vector"
-            },
-            "\\mathbf{r}": {
-                "name": "position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Three-dimensional spatial coordinate vector"
-            },
-            "t": {
-                "name": "time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Temporal parameter"
-            }
-        },
-        "interpretation": "The quantity $\\psi(\\mathbf{r}, t)$ represents the complex-valued probability amplitude for a particle at position $\\mathbf{r}$ and time $t$. The absolute square $|\\psi(\\mathbf{r}, t)|^2$ discards the phase to produce $P(\\mathbf{r}, t)$, a real and non-negative probability per unit volume (with SI unit $\\text{m}^{-3}$). Consequently, the probability of finding the particle inside a finite volume $\\Omega$ is $P(\\Omega, t) = \\int_{\\Omega} |\\psi(\\mathbf{r}, t)|^2 d^3\\mathbf{r}$. Total probability conservation requires normalizability, $\\int_{\\mathbb{R}^3} |\\psi(\\mathbf{r}, t)|^2 d^3\\mathbf{r} = 1$.",
-        "symmetry_origin": "Global $U(1)$ gauge invariance ensures that transforming the wave function by a global phase $\\psi(\\mathbf{r}, t) \\to e^{i\\alpha}\\psi(\\mathbf{r}, t)$ leaves the probability density $P(\\mathbf{r}, t)$ invariant, corresponding to the conservation of probability current density via Noether's theorem.",
-        "limits_and_boundary": "In the classical limit $\\hbar \\to 0$, the wave packet spatial dispersion vanishes, yielding the classical probability trajectory governed by the Hamilton-Jacobi and Liouville equations. In the spatial asymptotic limit $|\\mathbf{r}| \\to \\infty$, bound states satisfy $|\\psi(\\mathbf{r}, t)|^2 \\to 0$ sufficiently fast to guarantee square integrability.",
-        "status": "platinum",
-        "conceptual_definition": "In non-relativistic quantum mechanics, the Born rule posits that the probability density $P(\\mathbf{r}, t)$ of locating a quantum particle within an infinitesimal volume element $d^3\\mathbf{r}$ at time $t$ is directly proportional to the absolute square of its complex wave function, $P(\\mathbf{r}, t) = |\\psi(\\mathbf{r}, t)|^2 = \\psi^*(\\mathbf{r}, t)\\psi(\\mathbf{r}, t)$.",
-        "intuitive_summary": "Quantum mechanics describes particles via probability waves; the Born rule acts as the translation key that converts abstract, complex-valued wave amplitudes into real, positive measurement probabilities.",
-        "description": "The Born rule establishes the fundamental bridge between quantum state vectors and empirical measurement outcomes, stating that the spatial probability density of a particle is given by the squared modulus of its complex wave function.",
-        "parent_formula_id": "measurement-postulate-85984f62",
-        "derivation_type": "SPECIAL_CASE",
-        "subcomponents": [],
-        "category": "philosophy-of-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
@@ -872,7 +848,7 @@
             "total-energy-2baab323"
         ],
         "description": "Defines the total relativistic energy of a free particle in terms of its rest mass, velocity via the Lorentz factor, and relativistic three-momentum.",
-        "parent_formula_id": "energy-momentum-invariant-identity-1-cba2f86f",
+        "parent_formula_id": "photon-energy-e6720151",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -983,7 +959,12 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\frac{\\partial L}{\\partial t} = 0"
+            }
+        ]
     },
     "polarization-vector-orthogonal-wave-vector": {
         "title": "Transversality Condition for Polarization Four-Vectors",
@@ -1603,7 +1584,6 @@
         "status": "platinum",
         "parent_formula_id": "non-relativistic-hamiltonian-operator-c05fe4ab",
         "subcomponents": [
-            "fermi-particle-kinetic-energy-5383d914",
             "quantum-kinetic-energy-prefactor-2428af84"
         ],
         "id": "quantum-kinetic-energy-operator-fd78c59f",
@@ -2707,9 +2687,9 @@
                 "type": "operator"
             }
         },
-        "derivation_type": "THEORETICAL_DERIVATION",
+        "derivation_type": "DERIVED_FROM",
         "status": "platinum",
-        "parent_formula_id": "field-equations-bd49b95e",
+        "parent_formula_id": "quantum-state-normalization-condition-6f55babe",
         "subcomponents": [],
         "subtopics": [
             "bra-ket-notation"
@@ -2738,7 +2718,7 @@
         "symmetry_origin": "Invariant under conformal transformations $SO(2,1)$ and Cauchy-Riemann analyticity.",
         "limits_and_boundary": "Exhibits isolated pole singularity as $z \\to z_0$ with non-zero residue.",
         "unit_system": "SI",
-        "parent_formula_id": "custom-physical-relation-fcbf953e",
+        "parent_formula_id": "gauge-theory-identity-ca477fe3",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [],
         "status": "published",
@@ -2796,6 +2776,18 @@
                 "type": "constant",
                 "unit": "Dimensionless",
                 "description": "Phase factor corresponding to a complete $2\\pi$ counter-clockwise circulation in the complex plane."
+            },
+            "f": {
+                "name": "Frequency / Distribution Function",
+                "type": "scalar",
+                "unit": "Hz",
+                "description": "Oscillation frequency or phase-space distribution function."
+            },
+            "g": {
+                "name": "Metric Tensor / Coupling Constant",
+                "type": "tensor",
+                "unit": "1",
+                "description": "Spacetime metric tensor component or interaction coupling strength."
             }
         },
         "category": "standard-model",
@@ -2827,6 +2819,11 @@
                 "step": 5,
                 "latex": "g(z_0) = \\frac{1}{2\\pi i} \\oint_C \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z",
                 "rationale": "Divide both sides by the topological winding factor $2\\pi i$ to obtain the canonical Cauchy integral representation."
+            }
+        ],
+        "notation_variants": [
+            {
+                "latex": "f(z) = \\frac{g(z)}{z - z_0}"
             }
         ]
     },

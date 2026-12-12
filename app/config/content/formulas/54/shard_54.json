@@ -32,6 +32,24 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "The independent variable with respect to which the rate of change of the electric field is measured."
+            },
+            "\\epsilon_0": {
+                "name": "Vacuum Permittivity",
+                "type": "constant",
+                "unit": "F/m",
+                "description": "The electric constant of free space."
+            },
+            "J": {
+                "name": "Angular Momentum / Current Density",
+                "type": "variable",
+                "unit": "kg·m²/s or A/m²",
+                "description": "Rotational momentum vector, or flow of electric charge per unit area."
+            },
+            "E": {
+                "name": "Electric Field Strength",
+                "type": "variable",
+                "unit": "V/m or N/C",
+                "description": "The magnitude of the electric field vector, representing the force per unit charge at a point in space."
             }
         },
         "interpretation": "The equation $\\mathbf{J}_d = \\varepsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}$ states that the displacement current density $\\mathbf{J}_d$ is directly proportional to the rate at which the electric field vector $\\mathbf{E}$ changes with time. The constant of proportionality is the vacuum permittivity, $\\varepsilon_0$. This term reveals that a time-varying electric field acts as a source for a magnetic field, analogous to how a conduction current (moving charges) creates a magnetic field. This concept was Maxwell's crucial addition to Ampère's law, completing the set of equations that describe electromagnetic waves.",
@@ -43,15 +61,16 @@
         "subcomponents": [
             "capacitor-flow-4addd9a4",
             "displacement-current-term-maxwell-amp-re-equation-820cfbd7",
-            "maxwells-correction-identity-1-3bf8c730-a02597ac",
-            "reciprocity-link-53225492"
+            "reciprocity-link-53225492",
+            "ampere-law",
+            "continuity-equation-6cba41ca"
         ],
         "parent_formula_id": "ampere-maxwell-law-identity-1-bcf236a1-3dd45ecc",
         "derivation_type": "SPECIAL_CASE",
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "The displacement current density is a quantity proportional to the time rate of change of the electric field.",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified"
     },
     "infinity-bias-426146e8": {
         "title": "Friedmann–Lemaître–Robertson–Walker (FLRW) Metric (Spatially Flat)",
@@ -568,7 +587,7 @@
             "leftover-mass-7926a37d"
         ],
         "description": "Describes the conservation of total entropy within a comoving volume of an expanding, homogeneous, and isotropic universe, relating the scale factor, temperature, and effective number of relativistic species.",
-        "parent_formula_id": "thermodynamic-link-29e26808",
+        "parent_formula_id": "conservation-of-stress-energy-tensor",
         "derivation_type": "DERIVED_FROM",
         "category": "astrophysics",
         "record_type": "equation",
@@ -1343,7 +1362,6 @@
         "subcomponents": [
             "four-temperature-vector",
             "rest-frame-4-velocity-vector-b4980ed8",
-            "the-local-flat-a7f231e7",
             "world-lines-relativity-identity-1-c64da551-42dd157b"
         ],
         "description": "Defines the contravariant four-velocity vector of a massive particle as the derivative of its spacetime position four-vector with respect to proper time.",
@@ -1570,15 +1588,11 @@
             "christoffel-symbol-gravitational-potential",
             "christoffel-symbol-of-the-second-kind-09dcfde8",
             "christoffel-symbol-of-the-second-kind-2d14835b",
-            "christoffel-symbol-of-the-second-kind-cbf66400",
             "christoffel-symbol-of-the-second-kind-cc93beec",
-            "christoffel-symbol-of-the-second-kind-cecf3c0e",
             "christoffel-symbol-of-the-second-kind-e61d9281",
             "christoffel-symbols-metric-connection-ident-d3dd68d2",
             "connection-rule-448f52d5",
-            "covariant-derivative-of-christoffel-symbol-53837caf",
-            "equivalence-link-1a4f4e72",
-            "parallel-transport-4fb3c258"
+            "covariant-derivative-of-christoffel-symbol-53837caf"
         ],
         "parent_formula_id": "vanishing-connection-7e14eddc",
         "derivation_type": "SPECIAL_CASE",
@@ -1645,8 +1659,6 @@
         "intuitive_summary": "Imagine trying to describe a curvy hill's shape near its bottom. You can start by giving the height at the bottom (zeroth order). Then, you can add a flat slope (first order). For a better fit, you can add a parabolic curve (second order). The Taylor series is the rigorous mathematical way of doing this for any physical potential, adding more and more complex curves (higher-order terms) to get an increasingly accurate local description.",
         "subcomponents": [
             "condition-for-stable-equilibrium-potential-51f8b709",
-            "cosine-taylor-series-expansion-27075025",
-            "cosine-taylor-series-expansion-40607348",
             "effective-spring-constant-from-potential-curvature-554cb21d",
             "elastic-potential-energy-of-a-spring-f2345697",
             "hessian-potential-energy",
@@ -2019,72 +2031,6 @@
             "dimension_latex": "[1] \\text{ (Dimensionless)}",
             "verified_at": 1796271347
         }
-    },
-    "thermal-de-broglie-wavelength": {
-        "title": "Thermal de Broglie Wavelength",
-        "equation": "\\lambda_{\\mathrm{th}} = \\sqrt{\\frac{2\\pi \\hbar^2}{m k_{\\mathrm{B}} T}}",
-        "conceptual_definition": "The thermal de Broglie wavelength, denoted $\\lambda_{\\mathrm{th}}$, represents the characteristic quantum length scale of a particle in a thermal ensemble. It is derived by equating the particle's average thermal kinetic energy, which is on the order of $k_{\\mathrm{B}} T$, with the kinetic energy associated with its quantum mechanical wave nature, $p^2/(2m)$, where the momentum $p$ is related to wavelength by the de Broglie relation $p = h/\\lambda$. When $\\lambda_{\\mathrm{th}}$ becomes comparable to or larger than the average inter-particle spacing, the wavefunctions of the particles overlap, and quantum statistics (Bose-Einstein or Fermi-Dirac) must be used instead of classical Maxwell-Boltzmann statistics.",
-        "intuitive_summary": "Imagine each particle in a hot gas as a fuzzy quantum wave. The thermal de Broglie wavelength is the average 'size' of this fuzziness. For hot, heavy particles, this size is tiny, and they act like classical billiard balls. For cold, light particles, the fuzziness grows, their wave-like nature becomes dominant, and they start to overlap and behave collectively in strange quantum ways.",
-        "interpretation": "The formula $\\lambda_{\\mathrm{th}} = \\sqrt{\\frac{2\\pi \\hbar^2}{m k_{\\mathrm{B}} T}}$ defines the characteristic quantum wavelength for a particle of mass $m$ in thermal equilibrium at a temperature $T$. It is derived by associating the typical thermal energy of a particle, which is on the order of $k_{\\mathrm{B}} T$, with the kinetic energy of a quantum wave packet. The presence of the reduced Planck constant $\\hbar$ signifies its quantum mechanical origin. The wavelength $\\lambda_{\\mathrm{th}}$ is inversely proportional to the square root of both the particle's mass $m$ and the absolute temperature $T$, indicating that quantum effects become most prominent for light particles (e.g., electrons) at very low temperatures.",
-        "symmetry_origin": "This formula does not arise directly from a fundamental symmetry via Noether's theorem. Instead, it emerges from the application of quantum mechanical principles (wave-particle duality) to a system of particles in thermal equilibrium, as described by statistical mechanics. It represents a characteristic length scale where the system's translational symmetry is probed by the quantum nature of its constituents.",
-        "limits_and_boundary": "In the limit of zero temperature ($T \\to 0$), the wavelength diverges ($\\lambda_{\\mathrm{th}} \\to \\infty$), signifying the complete dominance of quantum effects and the breakdown of classical physics. Conversely, as temperature becomes very large ($T \\to \\infty$) or in the classical limit where the reduced Planck constant is taken to zero ($\\hbar \\to 0$), the wavelength approaches zero ($\\lambda_{\\mathrm{th}} \\to 0$), and the system's behavior converges to that of classical point particles.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\lambda_{\\mathrm{th}}": {
-                "name": "Thermal de Broglie Wavelength",
-                "type": "variable",
-                "unit": "m",
-                "description": "The average de Broglie wavelength of a particle in a gas at thermal equilibrium."
-            },
-            "\\hbar": {
-                "name": "Reduced Planck Constant",
-                "type": "constant",
-                "unit": "J·s",
-                "description": "The Planck constant divided by 2π, a fundamental constant in quantum mechanics."
-            },
-            "m": {
-                "name": "Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The mass of a single particle in the gas."
-            },
-            "k_{\\mathrm{B}}": {
-                "name": "Boltzmann Constant",
-                "type": "constant",
-                "unit": "J/K",
-                "description": "A proportionality factor that relates the average relative kinetic energy of particles in a gas with the thermodynamic temperature of the gas."
-            },
-            "T": {
-                "name": "Absolute Temperature",
-                "type": "variable",
-                "unit": "K",
-                "description": "The absolute temperature of the system in thermal equilibrium."
-            },
-            "\\pi": {
-                "name": "Pi",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The mathematical constant representing the ratio of a circle's circumference to its diameter."
-            }
-        },
-        "subcomponents": [
-            "thermal-wavelength"
-        ],
-        "description": "Defines the average de Broglie wavelength of a massive, non-interacting particle in a gas at thermal equilibrium, serving as a key criterion for the onset of quantum statistical effects.",
-        "parent_formula_id": "wave-particle-duality-identity-1-574a3af1-c2161826",
-        "derivation_type": "DERIVED_FROM",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "doppler-broadening": {
         "title": "Doppler Broadening of Spectral Lines",

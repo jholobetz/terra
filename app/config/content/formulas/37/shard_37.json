@@ -687,60 +687,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "parallel-transport-4fb3c258": {
-        "title": "Covariant Derivative of a Contravariant Vector Field",
-        "equation": "\\nabla_\\nu V^\\mu = \\partial_\\nu V^\\mu + \\Gamma^\\mu_{\\rho\\nu} V^\\rho",
-        "semantic_variables": {
-            "\\nabla_\\nu V^\\mu": {
-                "name": "Covariant derivative of contravariant vector field",
-                "type": "variable",
-                "unit": "m^{-1}",
-                "description": "Component of the type-(1,1) tensor representing the intrinsic rate of change of $V^\\mu$ along the $\\nu$-direction"
-            },
-            "\\partial_\\nu V^\\mu": {
-                "name": "Partial derivative of vector component",
-                "type": "variable",
-                "unit": "m^{-1}",
-                "description": "Coordinate partial derivative of the vector component $V^\\mu$ with respect to coordinate $x^\\nu$"
-            },
-            "\\Gamma^\\mu_{\\rho\\nu}": {
-                "name": "Christoffel symbol / Affine connection coefficient",
-                "type": "variable",
-                "unit": "m^{-1}",
-                "description": "Metric-compatible Levi-Civita connection coefficient describing the variation of coordinate basis vectors"
-            },
-            "V^\\rho": {
-                "name": "Contravariant vector field component",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Component of the contravariant vector field being differentiated"
-            }
-        },
-        "interpretation": "The total expression $\\nabla_\\nu V^\\mu$ represents the $(1,1)$ tensor formed by taking the covariant derivative of $V^\\mu$ with respect to the coordinate $x^\\nu$. The ordinary partial derivative $\\partial_\\nu V^\\mu = \\frac{\\partial V^\\mu}{\\partial x^\\nu}$ tracks the component variation across charts, which fails to transform as a tensor on its own. The geometric correction term $\\Gamma^\\mu_{\\rho\\nu} V^\\rho$ uses the affine connection $\\Gamma^\\mu_{\\rho\\nu}$ contracted with the vector $V^\\rho$ to cancel the non-tensorial second derivatives arising under coordinate transformations, ensuring that $\\nabla_\\nu V^\\mu$ transforms covariantly under general diffeomorphisms.",
-        "symmetry_origin": "General covariance and diffeomorphism invariance under the group of general coordinate transformations $\\mathrm{Diff}(M)$ on the spacetime manifold $M$.",
-        "limits_and_boundary": "In flat Minkowski spacetime with global inertial Cartesian coordinates, all Christoffel symbols vanish identically ($\\Gamma^\\mu_{\\rho\\nu} = 0$), reducing the covariant derivative to the standard partial derivative: $\\nabla_\\nu V^\\mu \\to \\partial_\\nu V^\\mu$.",
-        "status": "platinum",
-        "conceptual_definition": "The covariant derivative $\\nabla_\\nu V^\\mu$ of a contravariant vector field $V^\\mu$ expresses the directional rate of change of the vector field along the coordinate basis direction $\\partial_\\nu$, supplemented by the affine connection coefficients (Christoffel symbols) $\\Gamma^\\mu_{\\rho\\nu}$ that account for the intrinsic curvature and coordinate-induced variations of the tangent basis vectors: $\\nabla_\\nu V^\\mu = \\partial_\\nu V^\\mu + \\Gamma^\\mu_{\\rho\\nu} V^\\rho$.",
-        "intuitive_summary": "In curved space or curvilinear coordinates, the basis vectors themselves change from point to point. The covariant derivative accounts for both the change in the vector's numerical components and the rotation/stretching of the underlying basis frames.",
-        "description": "Defines the covariant derivative of a contravariant vector field on a pseudo-Riemannian manifold, incorporating an affine connection to ensure tensorial transformation under arbitrary coordinate transformations.",
-        "derivation_type": "SPECIAL_CASE",
-        "subcomponents": [
-            "parallel-transport-a252f306"
-        ],
-        "parent_formula_id": "affine-connection-inertia-identity-1-ab072107-1a6b420b",
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
-    },
     "maxwell-tension-4da1c608": {
         "title": "Conservation of the Electromagnetic Stress-Energy Tensor in Vacuum",
         "equation": "\\partial_\\mu T^{\\mu\\nu} = 0 \\quad (\\text{in vacuum})",
@@ -770,7 +716,7 @@
         "status": "platinum",
         "conceptual_definition": "The equation $\\partial_\\mu T^{\\mu\\nu} = 0$ is a set of four continuity equations for the electromagnetic field. It states that the four-divergence of the electromagnetic stress-energy tensor $T^{\\mu\\nu}$ is zero. This implies that the total energy and momentum of the field within any given four-volume of spacetime is conserved, changing only by the flux across the volume's boundary.",
         "intuitive_summary": "Imagine the electromagnetic field as a self-contained fluid of energy and momentum. This law states that in empty space, this 'fluid' can flow and redistribute itself, but no energy or momentum can be created or destroyed at any point. The total amount is conserved locally.",
-        "parent_formula_id": "thermodynamic-link-29e26808",
+        "parent_formula_id": "conservation-of-stress-energy-tensor",
         "derivation_type": "SPECIAL_CASE",
         "description": "This equation expresses the local conservation of energy and momentum for the electromagnetic field in a vacuum, where no charges or currents are present to act as sources or sinks.",
         "subcomponents": [
@@ -1073,6 +1019,24 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "Component of the Jacobian matrix of the transformation from the primed to the unprimed coordinate system."
+            },
+            "g_{\\alpha\\beta}": {
+                "name": "Original Metric Tensor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Components of the metric tensor in the original (unprimed) coordinate system $x$."
+            },
+            "x^\\alpha": {
+                "name": "Original Spacetime Coordinates",
+                "type": "variable",
+                "unit": "m",
+                "description": "Coordinates in the original (unprimed) reference frame."
+            },
+            "\\frac{\\partial x^\\alpha}{\\partial x'^{\\mu}}": {
+                "name": "Inverse Jacobian Matrix",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The partial derivative of an original coordinate $x^\\alpha$ with respect to a new coordinate $x'^{\\mu}$, forming the Jacobian of the inverse transformation."
             }
         },
         "status": "platinum",
@@ -1084,7 +1048,8 @@
             "haecceity-point-identity-operator-2345e4b1",
             "manifold-substantivalism-identity-53af3246",
             "metric-pullback-identity-a5bc90b4",
-            "transformed-metric-tensor-component-00d28d2c"
+            "transformed-metric-tensor-component-00d28d2c",
+            "contravariant-coordinate-component-d6dbd2e9"
         ],
         "description": "This equation defines the transformation rule for the components of the metric tensor under a general coordinate transformation (diffeomorphism), ensuring that physical laws expressed in tensorial form are independent of the chosen coordinate system.",
         "parent_formula_id": "invariance-principle-identity-1-874a14da-4eaccf34",
@@ -1100,7 +1065,12 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "g'_{\\mu\\nu}(x) = \\frac{\\partial x^\\alpha}{\\partial x'^\\mu} \\frac{\\partial x^\\beta}{\\partial x'^\\nu} g_{\\alpha\\beta}(x)"
+            }
+        ]
     },
     "total-differential-identity-1-ef9866b2-bc494d06": {
         "title": "Total Differential of a Function of Three Independent Variables",
@@ -2075,52 +2045,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "relativistic-energy-momentum-relation-9238a339": {
-        "title": "Relativistic Energy-Momentum Relation",
-        "description": "This equation establishes the fundamental relationship in special relativity between a particle's total energy, its rest mass, and its relativistic momentum.",
-        "conceptual_definition": "The total relativistic energy $E$ of a particle is the Pythagorean sum of its rest energy $mc^2$ and its momentum energy $pc$. This relationship arises from the geometry of Minkowski spacetime, where the squared norm of the four-momentum vector is a Lorentz invariant.",
-        "interpretation": "This equation, $E = \\sqrt{(mc^2)^2 + (pc)^2}$, reveals that a particle's total energy $E$ is comprised of its rest energy, $mc^2$, and its kinetic energy, which is implicitly contained within the momentum term $pc$. For a particle at rest, its momentum $p$ is zero, and the equation simplifies to the famous mass-energy equivalence, $E = mc^2$. This indicates that mass $m$ itself represents a vast amount of intrinsic energy. For massless particles, such as photons, where $m=0$, the equation reduces to $E=pc$, showing that their energy is solely dependent on their momentum $p$. The relation is a direct consequence of the invariant nature of the four-momentum squared in Minkowski spacetime.",
-        "limits_and_boundary": "In the non-relativistic limit where velocity $v \\ll c$, a Taylor expansion of the equation yields $E \\approx mc^2 + \\frac{p^2}{2m}$, which is the rest energy plus the classical kinetic energy. In the ultra-relativistic limit, where a particle's kinetic energy is much greater than its rest energy ($pc \\gg mc^2$), the equation approximates to $E \\approx pc$. For a particle at rest ($p=0$), the equation simplifies to $E = mc^2$, defining the rest energy.",
-        "symmetry_origin": "The relativistic energy-momentum relation is a direct consequence of the Lorentz invariance of the four-momentum vector's squared norm. This invariance stems from the fundamental symmetries of Minkowski spacetime, specifically the homogeneity of spacetime (leading to energy-momentum conservation via Noether's theorem) and isotropy of space.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "relativistic-kinematics",
-        "semantic_variables": {
-            "E": {
-                "name": "Total Relativistic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "The total energy of a particle, including both its rest energy and kinetic energy."
-            },
-            "m": {
-                "name": "Rest Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The invariant mass of a particle, which is its mass in its own rest frame."
-            },
-            "c": {
-                "name": "Speed of Light in Vacuum",
-                "type": "constant",
-                "unit": "m/s",
-                "description": "The universal constant representing the speed of light in a vacuum."
-            },
-            "p": {
-                "name": "Relativistic Momentum",
-                "type": "variable",
-                "unit": "kg·m/s",
-                "description": "The magnitude of the relativistic momentum vector of the particle."
-            }
-        },
-        "equation": "E = \\sqrt{(mc^2)^2 + (pc)^2}",
-        "status": "published",
-        "parent_formula_id": "relativistic-energy-momentum-relation-0456a5c2",
-        "subcomponents": [],
-        "id": "relativistic-energy-momentum-relation-9238a339",
-        "intuitive_summary": "A particle's total energy has two parts: the energy it has just by existing (its mass) and the energy it has due to its motion (its momentum). This formula combines these two energy components like the sides of a right triangle to find the total energy, which is the hypotenuse.",
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "inter-particle-coupling-force-term-6345487e": {
         "title": "Linear Inter-particle Coupling Force",
         "description": "Represents the linear restoring force exerted on one particle due to its displacement relative to a second particle, characteristic of coupled harmonic oscillators.",
@@ -2720,53 +2644,6 @@
         "description": "Formulates the mathematical identity for Cosmological Scaling of Radiation Energy Density by coupling radiation Energy Density ($rho_r$) and cosmic Scale Factor ($a$).",
         "lineage_confidence": "heuristic"
     },
-    "custom-physical-relation-fcbf953e": {
-        "id": "custom-physical-relation-fcbf953e",
-        "title": "Meromorphic Complex Potential Relation",
-        "equation": "f(z) = \\frac{g(z)}{z - z_0}",
-        "conceptual_definition": "Defines a complex-analytic meromorphic physical relation with a first-order pole singularity at $z = z_0$, governing 2D potential flows and conformal field representations.",
-        "intuitive_summary": "Models physical potentials in the complex plane where an isolated source or vortex singularity of strength $g(z_0)$ is situated at position $z_0$.",
-        "interpretation": "The meromorphic function $f(z) = \\frac{g(z)}{z - z_0}$ characterizes planar electrostatic, magnetostatic, or hydrodynamic flow fields where the complex potential satisfies the Cauchy-Riemann equations everywhere away from the isolated singular point $z_0$.",
-        "symmetry_origin": "Maintains conformal invariance under Möbius transformations $PSL(2, \\mathbb{C})$ and rotational invariance in the complex coordinate plane.",
-        "limits_and_boundary": "Exhibits a simple pole asymptotic singularity as $z \\to z_0$ with residue $\\text{Res}(f, z_0) = g(z_0)$, converging to regular holomorphic behavior when $z \\gg z_0$.",
-        "unit_system": "SI",
-        "parent_formula_id": "gauge-theory-identity-ca477fe3",
-        "derivation_type": "DERIVED_FROM",
-        "subcomponents": [
-            "meromorphic-complex-potential-relation"
-        ],
-        "status": "published",
-        "semantic_variables": {
-            "z_0": {
-                "name": "Isolated singular point",
-                "type": "scalar",
-                "unit": "dimensionless",
-                "description": "Mathematical or physical quantity $z_0}$ entering the relation."
-            },
-            "f": {
-                "name": "Frequency / Distribution Function",
-                "type": "scalar",
-                "unit": "Hz",
-                "description": "Oscillation frequency or phase-space distribution function."
-            },
-            "z": {
-                "name": "Complex Variable ($z = x + iy$)",
-                "type": "scalar",
-                "unit": "dimensionless",
-                "description": "Mathematical or physical quantity $z$ entering the relation."
-            },
-            "g": {
-                "name": "Metric Tensor / Coupling Constant",
-                "type": "tensor",
-                "unit": "1",
-                "description": "Spacetime metric tensor component or interaction coupling strength."
-            }
-        },
-        "category": "standard-model",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Meromorphic Complex Potential Relation by coupling isolated singular point ($z_0$), frequency / Distribution Function ($f$) and complex Variable ($z = x + iy$) ($z$).",
-        "lineage_confidence": "heuristic"
-    },
     "baroclinic-torque": {
         "id": "baroclinic-torque",
         "title": "Baroclinic Torque",
@@ -2853,7 +2730,7 @@
         },
         "derivation_type": "DERIVED_FROM",
         "status": "platinum",
-        "parent_formula_id": "periodic-map-e496b1cb",
+        "parent_formula_id": "periodic-boundary-condition",
         "subcomponents": [],
         "record_type": "equation",
         "lineage_confidence": "heuristic",

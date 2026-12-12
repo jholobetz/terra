@@ -97,7 +97,7 @@
         "conceptual_definition": "The energy-time uncertainty relation $\\Delta E \\Delta t \\ge \\frac{\\hbar}{2}$ permits short-lived quantum fluctuations in the vacuum, allowing virtual particle-antiparticle pairs of energy $\\Delta E$ to exist for a characteristic timescale $\\Delta t \\sim \\hbar / (2 \\Delta E)$. In the presence of a strong gravitational field near a black hole event horizon, tidal gravitational forces can separate the entangled pair before mutual annihilation: one partner falls across the horizon with effectively negative Killing energy relative to infinity, while the surviving partner escapes to asymptotic infinity as real Hawking radiation.",
         "intuitive_summary": "Quantum mechanics allows nature to temporarily 'borrow' energy from the vacuum for an extremely brief instant. When this occurs on the precipice of a black hole horizon, the horizon splits the pair, converting the borrowed virtual excitation into real, detectable thermal radiation while reducing the black hole's mass.",
         "description": "Heuristic mechanism linking the quantum energy-time uncertainty principle to vacuum pair production and particle emission at the black hole event horizon.",
-        "parent_formula_id": "uncertainty-relation-57d318c3",
+        "parent_formula_id": "energy-time-uncertainty-principle",
         "derivation_type": "APPROXIMATION",
         "subcomponents": [],
         "category": "astrophysics",
@@ -804,6 +804,12 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "Standard imaginary unit satisfying $i^2 = -1$"
+            },
+            "D": {
+                "name": "Feynman Propagator",
+                "type": "variable",
+                "unit": "1/GeV^2",
+                "description": "The momentum-space propagator, representing the amplitude for a scalar particle with four-momentum p to propagate."
             }
         },
         "interpretation": "In this expression, $D_F(p)$ is the scalar Feynman propagator in four-momentum space. The four-momentum $p = (p^0, \\mathbf{p})$ satisfies $p^2 = (p^0)^2 - |\\mathbf{p}|^2$ in natural units with metric signature $(+,-,-,-)$. The parameter $m$ is the rest mass of the scalar field excitation. The pole occurs at the mass shell $p^2 = m^2$; the infinitesimal positive term $+i\\epsilon$ (with $\\epsilon \\to 0^+$) regulates the contour integration, displacing the poles at $p^0 = \\pm \\sqrt{|\\mathbf{p}|^2 + m^2} \\mp i\\epsilon$ to ensure Feynman boundary conditions.",
@@ -812,7 +818,14 @@
         "status": "platinum",
         "conceptual_definition": "The momentum-space Feynman propagator $D_F(p) = \\frac{i}{p^2 - m^2 + i\\epsilon}$ is the inverse of the Klein-Gordon differential operator $(\\square + m^2)$ under Fourier transformation, where the infinitesimal $+i\\epsilon$ term shifts the poles in the complex $p^0$-plane to enforce causal time-ordering ($T$-product) in coordinate space.",
         "intuitive_summary": "The Feynman propagator calculates the quantum transition amplitude for a virtual particle to propagate between interaction vertices, with an infinitesimal imaginary term ($+i\\epsilon$) guaranteeing that positive energy modes propagate forward in time while negative energy modes propagate backward in time (as antiparticles).",
-        "subcomponents": [],
+        "subcomponents": [
+            "feynman-propagator-approximation",
+            "force-carrier-identity-1-19f390ec-257f9bb7",
+            "infinitesimal-imaginary-regularization-term-b494f8d9",
+            "inverse-square-divergence-term-73ca8bdb",
+            "massless-scalar-propagator-pole-1105e1fb",
+            "virtual-particles-identity-084e5555"
+        ],
         "description": "Represents the momentum-space Green's function for the Klein-Gordon operator with causal $i\\epsilon$ boundary conditions, describing the propagation amplitude of virtual scalar particles in quantum field theory.",
         "parent_formula_id": "propagators-qft-identity-1-684cdb6e-7047e772",
         "derivation_type": "DERIVED_FROM",
@@ -827,7 +840,12 @@
             "quantity": "Composite Physical Invariant",
             "dimension_latex": "[\\text{T}^{4} / (\\text{M}^{2} \\cdot \\text{L}^{4})]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "D(p) = \\frac{i}{p^2 - m^2 + i\\epsilon}"
+            }
+        ]
     },
     "surface-bound-current-3b15de46": {
         "title": "Surface Bound Current Density",
@@ -1116,6 +1134,30 @@
                 "type": "constant",
                 "unit": "m/s",
                 "description": "Universal speed of light in vacuum"
+            },
+            "\\mathbf{F}": {
+                "name": "Net relativistic force",
+                "type": "variable",
+                "unit": "N",
+                "description": "Relativistic three-force vector defined as the time derivative of relativistic momentum"
+            },
+            "\\mathbf{v}": {
+                "name": "Velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "Instantaneous three-velocity vector of the particle"
+            },
+            "t_1": {
+                "name": "Initial time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Lower bound of the integration time interval"
+            },
+            "t_2": {
+                "name": "Final time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Upper bound of the integration time interval"
             }
         },
         "interpretation": "In this formulation, $W$ represents the net mechanical work performed on a particle of invariant rest mass $m$. The operator $\\Delta$ denotes the finite difference between final and initial states ($\\Delta E = E_f - E_i$). The total relativistic energy is $E = \\gamma m c^2$, where $\\gamma = (1 - v^2/c^2)^{-1/2}$ is the Lorentz factor and $c$ is the invariant speed of light. As work is done on the particle, $\\gamma$ increases, representing both an increase in kinetic energy and effective inertial resistance.",
@@ -1124,9 +1166,12 @@
         "status": "platinum",
         "conceptual_definition": "The relativistic work-energy theorem establishes that the line integral of the relativistic net force $\\mathbf{F} = \\frac{d\\mathbf{p}}{dt} = \\frac{d(\\gamma m \\mathbf{v})}{dt}$ along the trajectory of a particle yields the net work $W$, which directly equals the change in total energy $\\Delta E = \\Delta (\\gamma m c^2) = \\Delta K$. Because the invariant rest energy $m c^2$ remains constant under purely external mechanical acceleration, the net work manifest entirely as an increase in the kinetic energy $K = (\\gamma - 1) m c^2$.",
         "intuitive_summary": "Pushing an object increases its energy; in relativity, as an object approaches the speed of light, applied work goes increasingly into relativistic mass-energy rather than linear speed increments, preventing any massive body from reaching or exceeding the speed of light.",
-        "subcomponents": [],
+        "subcomponents": [
+            "relativistic-power-f82fea6d",
+            "relativistic-work-identity-74ec1016"
+        ],
         "description": "States that the net mechanical work done on a relativistic particle equals the change in its total relativistic energy, which is equivalent to the change in its relativistic kinetic energy.",
-        "parent_formula_id": "relativistic-work-integral-625b38e2",
+        "parent_formula_id": "work-energy-theorem-integral",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1139,7 +1184,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "W = \\int_{t_1}^{t_2} \\mathbf{F} \\cdot \\mathbf{v} \\, \\mathrm{d}t = \\Delta(\\gamma m c^2)"
+            }
+        ]
     },
     "commutative-interaction-identity-5609cb95": {
         "title": "Commutative Interaction Identity",
@@ -3363,7 +3413,7 @@
         },
         "derivation_type": "DERIVED_FROM",
         "status": "platinum",
-        "parent_formula_id": "periodic-map-e496b1cb",
+        "parent_formula_id": "periodic-boundary-condition",
         "subcomponents": [],
         "record_type": "equation",
         "lineage_confidence": "curated",

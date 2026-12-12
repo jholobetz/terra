@@ -584,6 +584,12 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A ket vector representing a specific state from a complete, orthonormal set of basis states spanning the Hilbert space."
+            },
+            "|\\Psi\\rangle": {
+                "name": "State Ket",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Normalized quantum state vector residing in Hilbert space"
             }
         },
         "interpretation": "The equation $ |\\psi\\rangle = \\sum_{n=1}^\\infty c_n |n\\rangle $ describes the expansion of an arbitrary quantum state $ |\\psi\\rangle $ in terms of a complete orthonormal basis. $ |\\psi\\rangle $: This is a ket vector representing the state of a quantum system in a Hilbert space. It is a normalized vector, meaning $ \\langle\\psi|\\psi\\rangle = 1 $. $ \\sum_{n=1}^\\infty $: This is the summation operator, indicating a sum over an infinite, countably discrete set of indices $ n $. This implies the Hilbert space is infinite-dimensional and separable. $ c_n $: These are complex numbers, known as probability amplitudes or expansion coefficients. They quantify the 'amount' or 'weight' of each basis state $ |n\\rangle $ present in the overall state $ |\\psi\\rangle $. The square of their magnitude, $ |c_n|^2 $, gives the probability of measuring the system to be in the state $ |n\\rangle $. $ |n\\rangle $: These are the basis vectors (ket vectors) that form a complete orthonormal set in the Hilbert space. 'Orthonormal' means $ \\langle m|n\\rangle = \\delta_{mn} $, where $ \\delta_{mn} $ is the Kronecker delta. 'Complete' means that any state in the Hilbert space can be expressed as a linear combination of these basis vectors, often expressed by the resolution of identity $ \\sum_{n=1}^\\infty |n\\rangle\\langle n| = I $.",
@@ -596,7 +602,8 @@
         "parent_formula_id": "quantum-superposition-identity-8717c2fb",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
-            "summation-over-quantum-microstates-62945e19"
+            "summation-over-quantum-microstates-62945e19",
+            "infinite-chain-0b2635bf"
         ],
         "category": "theoretical-physics",
         "record_type": "equation",
@@ -609,7 +616,12 @@
             "quantity": null,
             "dimension_latex": null,
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "|\\Psi\\rangle = \\sum c_n |n\\rangle"
+            }
+        ]
     },
     "causal-consistency-6379b26c": {
         "title": "Planck's Relation (Photon Energy)",
@@ -986,46 +998,6 @@
         "category": "standard-model",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "approximation-of-lorentz-factor-for-low-velocities": {
-        "title": "Low-Velocity Approximation of the Lorentz Factor",
-        "equation": "\\gamma \\approx 1 + \\frac{1}{2} \\beta^2",
-        "conceptual_definition": "In special relativity, the Lorentz factor $\\gamma$ quantifies time dilation and length contraction. For low velocities ($v \\ll c$), its value is very close to 1. This formula, $\\gamma \\approx 1 + \\frac{1}{2} \\beta^2$, provides the first and most significant correction term to the Newtonian limit (where $\\gamma = 1$), derived from a Taylor expansion of the full definition $\\gamma = (1 - \\beta^2)^{-1/2}$.",
-        "intuitive_summary": "As an object speeds up from rest, relativistic effects don't just switch on; they grow gradually. This formula shows that the initial deviation from classical physics is not proportional to the speed, but to the square of the speed (as a fraction of light speed). This means at 10% the speed of light, the correction is only about 0.5%, making it tiny for everyday speeds but increasingly important as velocity grows.",
-        "interpretation": "The Lorentz factor, denoted by $\\gamma$, is exactly defined as $\\gamma = (1 - \\beta^2)^{-1/2}$, where $\\beta = v/c$ is the ratio of an object's speed $v$ to the speed of light $c$. The expression $\\gamma \\approx 1 + \\frac{1}{2} \\beta^2$ is a binomial approximation for the full formula in the limit where $\\beta \\ll 1$. This is derived by applying the generalized binomial theorem $(1+x)^n \\approx 1+nx$ for small $x$. Here, we treat the expression as $(1 - \\beta^2)^{-1/2}$, where $x = -\\beta^2$ and $n = -1/2$. The expansion is $\\gamma = 1 + (-\\frac{1}{2})(-\\beta^2) + \\mathcal{O}(\\beta^4) = 1 + \\frac{1}{2}\\beta^2 + \\mathcal{O}(\\beta^4)$. This approximation truncates the series, keeping only the first two terms, which is highly accurate for non-relativistic and weakly relativistic speeds.",
-        "symmetry_origin": "This approximation inherits its fundamental origin from the Lorentz invariance of the spacetime interval in Minkowski space. The Lorentz factor $\\gamma$ is a direct consequence of the postulates of special relativity, which establish a symmetry group (the Poincaré group) for all physical laws.",
-        "limits_and_boundary": "In the limit of zero velocity, $v \\to 0$, which means $\\beta \\to 0$, the formula correctly recovers the Newtonian limit: $\\gamma \\approx 1 + 0 = 1$. The approximation is only valid for low velocities, specifically when $\\beta^2 \\ll 1$. As velocity approaches the speed of light ($v \\to c$ or $\\beta \\to 1$), this approximation fails significantly. For example, at $\\beta=0.9$, the approximation gives $\\gamma \\approx 1.405$, while the true value is $\\gamma \\approx 2.294$. In the limit $\\beta \\to 1$, the approximation yields a finite value of $1.5$, whereas the exact Lorentz factor diverges to infinity.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\gamma": {
-                "name": "Lorentz Factor",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "A factor that quantifies the magnitude of relativistic effects such as time dilation, length contraction, and relativistic mass increase."
-            },
-            "\\beta": {
-                "name": "Speed Parameter",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The ratio of an object's speed to the speed of light in a vacuum, defined as $\\beta = v/c$."
-            }
-        },
-        "subcomponents": [],
-        "description": "A second-order Taylor series approximation of the Lorentz factor, valid for velocities much smaller than the speed of light. It represents the first-order relativistic correction to classical mechanics.",
-        "parent_formula_id": "lorentz-factor-b333adaf",
-        "derivation_type": "APPROXIMATION",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "partial-derivative-lagrangian-position": {
         "title": "Partial Derivative of Lagrangian with respect to Generalized Position Coordinate",
@@ -1527,7 +1499,7 @@
         },
         "equation": "\\hat{n} \\times (\\vec{H}_2 - \\vec{H}_1) = \\vec{K}_f",
         "status": "platinum",
-        "parent_formula_id": "boundary-condition-magnetism-40fbf320",
+        "parent_formula_id": "boundary-condition-normal-magnetic-field",
         "subcomponents": [
             "fresnel-snell-phase-matching-law",
             "optical-fiber-numerical-aperture"
@@ -1815,7 +1787,6 @@
             "energy-approaching-rest-mass-energy-5a24ca78",
             "massless-particle-energy-momentum-relation-26baf871",
             "relativistic-energy-momentum-invariant-term-42579c4e",
-            "relativistic-energy-momentum-relation-9c4d1491",
             "rest-mass-energy-equivalence-3107e682",
             "squared-total-energy-mass-equivalent-e686d4af"
         ],
@@ -1880,12 +1851,34 @@
                 "type": "variable",
                 "unit": "Kelvin (K)",
                 "description": "The absolute temperature of the system, a measure of the average kinetic energy of its constituent particles."
+            },
+            "\\sum_n": {
+                "name": "Summation over States",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "A summation over all possible discrete microstates $n$ of the system."
+            },
+            "\\beta": {
+                "name": "Inverse Temperature",
+                "type": "variable",
+                "unit": "J⁻¹",
+                "description": "A parameter in statistical mechanics defined as $\\beta = 1/(k_B T)$, where $k_B$ is the Boltzmann constant and $T$ is the absolute temperature."
+            },
+            "E_n": {
+                "name": "Discrete Energy Level",
+                "type": "variable",
+                "unit": "J",
+                "description": "The energy of the $n$-th microstate of the system, typically an eigenvalue of the Hamiltonian operator."
             }
         },
         "equation": "Z = \\sum_i e^{-E_i/k_B T}",
         "status": "published",
         "parent_formula_id": "thermodynamic-bridge-c43aced0",
-        "subcomponents": [],
+        "subcomponents": [
+            "canonical-partition-function-energy-integral-f0931056",
+            "partition-function-low-temperature-approximation-769bbf35",
+            "total-energy-sum-eigenenergies"
+        ],
         "id": "canonical-partition-function-f943c27d",
         "intuitive_summary": "Imagine a system that can exist in many different microscopic arrangements, each with a specific energy. The canonical partition function is like a 'weighted count' of all these possible arrangements. It gives more weight to arrangements with lower energy and less weight to arrangements with higher energy, especially at lower temperatures. This 'count' then tells us everything about the system's overall behavior, like its average energy or how much disorder it has.",
         "cas_validation": {
@@ -1899,7 +1892,12 @@
         },
         "category": "thermodynamics-statistical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "Z = \\sum_n e^{-\\beta E_n}"
+            }
+        ]
     },
     "imaginary-quantum-action-scaling-factor-661daea4": {
         "title": "Quantum Action-to-Phase Scaling Factor",
@@ -2670,7 +2668,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "photoelectric-equation-einstein-identity-1-3be3f842-00b8e623",
+        "parent_formula_id": "photoelectric-law-e38dd99b",
         "subcomponents": [],
         "cas_validation": {
             "status": "HOMOGENEOUS",

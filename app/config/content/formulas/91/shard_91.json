@@ -722,6 +722,12 @@
                 "type": "variable",
                 "unit": "C/m²",
                 "description": "The displacement flux density representing electric charge polarization in media."
+            },
+            "\\mathbf{v}_{\\text{E}}": {
+                "name": "E-cross-B Drift Velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The velocity vector of the guiding center drift caused by perpendicular electric and magnetic fields."
             }
         },
         "interpretation": "The $\\mathbf{E} \\times \\mathbf{B}$ drift velocity, $\\mathbf{v}_D = \\frac{\\mathbf{E} \\times \\mathbf{B}}{B^2}$, is a fundamental concept in plasma physics. It describes the net motion of a charged particle's guiding center when subjected to both an electric field $\\mathbf{E}$ and a magnetic field $\\mathbf{B}$ that are perpendicular to each other. $\\mathbf{v}_{D}$ denotes the $\\mathbf{E} \\times \\mathbf{B}$ drift velocity vector, representing the average velocity of the guiding center of a charged particle. Its direction is perpendicular to both $\\mathbf{E}$ and $\\mathbf{B}$, and its magnitude is independent of the particle's charge or mass. Unit: meters per second ($\\text{m/s}$). $\\mathbf{E}$ denotes the electric field vector, which exerts a force $q\\mathbf{E}$ on the charged particle, causing it to accelerate. Unit: volts per meter ($\\text{V/m}$). $\\mathbf{B}$ denotes the magnetic field vector, which causes the charged particle to gyrate due to the magnetic Lorentz force $q(\\mathbf{v} \\times \\mathbf{B})$. Unit: tesla ($\\text{T}$). $\\times$ denotes the vector cross product operator, indicating that the drift velocity is perpendicular to both $\\mathbf{E}$ and $\\mathbf{B}$. $B^2$ denotes the square of the magnitude of the magnetic field vector, $B = |\\mathbf{B}|$. This term normalizes the drift velocity, ensuring its magnitude is inversely proportional to the magnetic field strength. Unit: tesla squared ($\\text{T}^2$).",
@@ -733,7 +739,11 @@
         "parent_formula_id": "generalized-force-drift-0323e3ce",
         "derivation_type": "SPECIAL_CASE",
         "description": "This formula describes the steady-state velocity of a charged particle's guiding center perpendicular to both an electric field $\\mathbf{E}$ and a magnetic field $\\mathbf{B}$, representing a fundamental drift motion in magnetized plasmas.",
-        "subcomponents": [],
+        "subcomponents": [
+            "charge-mass-independence-drift-identity-560a54b2",
+            "magnetic-field-infinity",
+            "squared-electric-drift-velocity-6ff146b6"
+        ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -745,7 +755,12 @@
         },
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{v}_{\\text{E}} = \\frac{\\mathbf{E} \\times \\mathbf{B}}{B^2}"
+            }
+        ]
     },
     "causal-unidirectionality-c5b78f8c": {
         "title": "Causal Structure as a Partially Ordered Set",
@@ -1008,7 +1023,7 @@
         "status": "platinum",
         "conceptual_definition": "The geodesic equation, given by $\\frac{d^2 x^\\mu}{d\\lambda^2} + \\Gamma^\\mu_{\\nu\\rho} \\frac{dx^\\nu}{d\\lambda} \\frac{dx^\\rho}{d\\lambda} = 0$, defines the trajectory of a test particle or light ray that is subject only to gravitational forces. It states that the covariant acceleration of such a particle is zero, meaning its four-velocity is parallel transported along its own path.",
         "intuitive_summary": "Imagine a marble rolling on a stretched rubber sheet. The marble doesn't feel a 'force' pulling it, but rather follows the curves of the sheet. The geodesic equation is the mathematical description of that 'straightest possible path' in the curved fabric of spacetime, where gravity is not a force but a manifestation of geometry. Geodesic incompleteness means some of these paths abruptly end, often at a black hole or the Big Bang singularity.",
-        "parent_formula_id": "technical-relation-6358461b",
+        "parent_formula_id": "geodesic-equation",
         "derivation_type": "DEFINITION",
         "description": "This second-order differential equation describes the path of a free-falling particle or light ray in curved spacetime, representing the 'straightest possible line' or path of extremal proper time. It is fundamental to understanding motion under gravity in General Relativity, with geodesic incompleteness indicating the presence of spacetime singularities.",
         "subcomponents": [
@@ -1146,7 +1161,7 @@
             "potential-function-of-state",
             "normal-magnetic-field-continuity-across-boundary-1e41f186"
         ],
-        "parent_formula_id": "boundary-rule-a8f31ed4",
+        "parent_formula_id": "boundary-condition-for-magnetic-field-intensity-parallel-component",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1651,11 +1666,25 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A dimensionless quantity characterizing the strength of a particle's magnetic dipole moment relative to its spin angular momentum. For a Dirac particle, $g=2$."
+            },
+            "g_l": {
+                "name": "Lepton g-factor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The gyromagnetic ratio of a lepton, a proportionality constant relating its magnetic moment to its spin angular momentum."
             }
         },
         "subcomponents": [
             "nmr-larmor-precession-frequency",
-            "nuclear-schmidt-magnetic-dipole-moment"
+            "nuclear-schmidt-magnetic-dipole-moment",
+            "anomalous-magnetic-moment-identity-1-34d4f69b-5a164abf",
+            "anomalous-magnetic-moment-limit",
+            "dirac-gyromagnetic-ratio-for-leptons-2531e2dc",
+            "electron-anomalous-magnetic-moment-26a2cf45",
+            "leptonic-anomalous-magnetic-moment-d5e06485",
+            "muon-anomalous-magnetic-moment-qed",
+            "muon-g-2-identity-1-e4a71a72",
+            "muon-g-factor-995619c9"
         ],
         "description": "This formula defines the anomalous magnetic moment $a_l$ for a lepton as half the difference between its measured g-factor $g$ and the theoretical Dirac g-factor of 2, quantifying quantum corrections to its magnetic dipole moment.",
         "parent_formula_id": "anomalous-magnetic-moment-definition-42db9dd5",
@@ -1671,7 +1700,12 @@
         },
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "a_l = \\frac{g_l - 2}{2}"
+            }
+        ]
     },
     "laplace-equation-magnetic-vector-potential": {
         "title": "Laplace Equation for the Magnetic Vector Potential in Current-Free Regions",

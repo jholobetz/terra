@@ -141,7 +141,7 @@
     },
     "cooling-law-c4421808": {
         "title": "Temperature Evolution of Radiation in an Expanding Universe",
-        "equation": "T_{rad} \\propto \\frac{1}{a(t)} \\quad (\\text{Cosmological cooling})",
+        "equation": "T_{rad} \\propto \\frac{1}{a(t)}",
         "semantic_variables": {
             "T_{rad}": {
                 "name": "Radiation Temperature",
@@ -160,6 +160,18 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "The proper time as measured by a comoving observer in a homogeneous, isotropic universe since the Big Bang."
+            },
+            "T": {
+                "name": "Temperature",
+                "type": "variable",
+                "unit": "K",
+                "description": "The thermodynamic temperature of a component of the universe, typically the photon gas (CMB)."
+            },
+            "a": {
+                "name": "Scale Factor",
+                "type": "variable",
+                "unit": "Dimensionless",
+                "description": "The cosmological scale factor, a function of time $a(t)$, that describes the relative expansion of the universe."
             }
         },
         "interpretation": "The formula $T_{rad} \\propto \\frac{1}{a(t)}$ establishes a direct inverse relationship between the radiation temperature, $T_{rad}$, and the cosmological scale factor, $a(t)$. The term $T_{rad}$ represents the temperature of the cosmic radiation field, most notably the Cosmic Microwave Background (CMB). The scale factor $a(t)$ is a dimensionless function of cosmic time $t$ that quantifies the expansion of space; by convention, its present-day value is $a(t_0) = 1$. The proportionality implies that the product $T_{rad} \\cdot a(t)$ remains constant throughout the cosmic evolution. This means that as the universe expands and $a(t)$ increases, the radiation temperature $T_{rad}$ must decrease proportionally.",
@@ -172,7 +184,7 @@
         "derivation_type": "DERIVED_FROM",
         "description": "Describes how the temperature of cosmic background radiation decreases as the universe expands, a direct consequence of the stretching of photon wavelengths, known as cosmological redshift.",
         "subcomponents": [
-            "thermal-drop-7be8d6b2"
+            "cmb-theory-identity-81548f6e"
         ],
         "category": "astrophysics",
         "record_type": "equation",
@@ -185,7 +197,12 @@
             "quantity": "Thermodynamic Temperature",
             "dimension_latex": "[\\text{Theta}]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "T \\propto a^{-1}"
+            }
+        ]
     },
     "singularity-logic-9f8ccd4d": {
         "title": "The Symmetry-Constraint-Existence Principle",
@@ -784,6 +801,18 @@
                 "type": "variable",
                 "unit": "procedural",
                 "description": "The set of all conceivable empirical procedures, measurements, or observations that can be used to verify the statement $S$."
+            },
+            "\\text{Meaning}": {
+                "name": "Cognitive meaning operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Functional extracting the cognitive, semantic, and empirical significance of a proposition"
+            },
+            "\\text{Verification}": {
+                "name": "Operational verification operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Set of all empirical measurement procedures and testable conditions that confirm or disconfirm a proposition"
             }
         },
         "interpretation": "In the formula $S \\iff \\bigcup \\{ \\text{Operations}_i \\}$, the symbol $S$ represents a synthetic (non-analytic) scientific statement or theory. The biconditional operator $\\iff$ denotes logical equivalence, meaning 'if and only if'. The symbol $\\bigcup$ signifies the set-theoretic union, which in this context implies the existence of the collective body of operations; the statement is meaningful if the set of possible verification procedures is not empty. The term $\\{ \\text{Operations}_i \\}$ represents the set of all possible and well-defined empirical operations (e.g., experiments, measurements) that can be performed to test the statement $S$. The formula asserts that the meaning of $S$ is reducible to the set of its verification conditions.",
@@ -797,8 +826,7 @@
         "subcomponents": [
             "standard-accuracy-af72fedf",
             "standard-def-2a37b6d8",
-            "standard-proof-7596b44f",
-            "verificationism-1d13940f"
+            "standard-proof-7596b44f"
         ],
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -811,7 +839,12 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "\\text{Meaning}(S) = \\text{Verification}(S)"
+            }
+        ]
     },
     "metric-relation-fc805d65": {
         "title": "Metric Relation",
@@ -996,7 +1029,7 @@
         "conceptual_definition": "A Weyl transformation is a local gauge transformation of the metric tensor $h_{\\alpha\\beta}$ on a manifold. It rescales the metric at each point $\\sigma$ by a factor $\\Omega^2(\\sigma) = e^{2\\omega(\\sigma)}$, where $\\omega(\\sigma)$ is an arbitrary scalar function. This transformation preserves the angles between vectors and hence the causal structure (light cones) of the spacetime, but it does not preserve lengths or proper time intervals.",
         "intuitive_summary": "Imagine a map drawn on a rubber sheet. A Weyl transformation is like non-uniformly stretching or shrinking the sheet. While distances and areas are distorted, the angles at which roads intersect on the map remain unchanged. In physics, this means the 'shape' of spacetime is altered, but the fundamental rules of causality (what can affect what) are preserved.",
         "subcomponents": [],
-        "parent_formula_id": "conformal-transformation-metric",
+        "parent_formula_id": "conformal-metric-transformation",
         "derivation_type": "DEFINITION",
         "description": "Defines the local scaling transformation of a metric tensor, known as a Weyl transformation, which rescales distances but preserves angles, forming the basis of conformal symmetry.",
         "cas_validation": {
@@ -1049,7 +1082,7 @@
         "intuitive_summary": "Imagine a line of dominoes. If the first domino falling causes the second to fall, and the second's fall causes the third to fall, then the fall of the first domino is ultimately the cause for the third one falling. Causality is like a chain; if you can get from link A to B, and from B to C, you can get from A to C.",
         "subcomponents": [],
         "description": "A fundamental axiom of physics stating that if event A can causally influence event B, and B can causally influence C, then A can causally influence C.",
-        "parent_formula_id": "cst-order-identity-1-5cfbf6dd-f1eccd41",
+        "parent_formula_id": "continuum-conjecture-d6202899",
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "category": "philosophy-of-physics",
         "record_type": "equation",
@@ -1705,6 +1738,18 @@
                 "type": "variable",
                 "unit": "K",
                 "description": "A scalar field representing the thermodynamic temperature at each point in space."
+            },
+            "\\boldsymbol{q}": {
+                "name": "Heat Flux Vector",
+                "type": "variable",
+                "unit": "W/m^2",
+                "description": "The rate of heat energy transfer per unit surface area."
+            },
+            "\\kappa": {
+                "name": "Thermal Conductivity",
+                "type": "constant",
+                "unit": "W/(m·K)",
+                "description": "A material property quantifying its ability to conduct heat. It can be temperature-dependent."
             }
         },
         "subcomponents": [
@@ -1712,7 +1757,8 @@
             "core-temperature-gradient-227bf668",
             "radial-temperature-gradient-0d441963",
             "temperature-gradient-d9ca9143",
-            "vertical-temperature-gradient-05007a9b"
+            "vertical-temperature-gradient-05007a9b",
+            "conduction-heat-flux-density-09701602"
         ],
         "description": "A constitutive law in physics that describes heat transport via conduction, stating that the heat flux vector is proportional to the negative of the temperature gradient.",
         "derivation_type": "SPECIAL_CASE",
@@ -1728,7 +1774,12 @@
             "quantity": "Composite Physical Invariant",
             "dimension_latex": "[\\text{M} / (\\text{T}^{3})]",
             "verified_at": 1796271347
-        }
+        },
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{q} = -\\kappa \\nabla T"
+            }
+        ]
     },
     "acceleration-equals-gravitational-field": {
         "title": "Equivalence of Inertial Acceleration and Gravitational Field",
@@ -1874,7 +1925,7 @@
             "squared-energy-momentum-difference-dd0f59dd",
             "tachyon-m-squared"
         ],
-        "parent_formula_id": "photon-momentum-2b60c9e1",
+        "parent_formula_id": "quantum-force-identity-f12540d3",
         "derivation_type": "SPECIAL_CASE",
         "category": "electromagnetism",
         "record_type": "equation",
@@ -2271,7 +2322,6 @@
         "subcomponents": [
             "equation-motion-coupled-oscillator-1",
             "equation-motion-mass-element",
-            "equation-of-motion-for-simple-harmonic-oscillator-edd65145",
             "evolution-math-fa501a2c",
             "lagrange-equations-with-non-conservative-forces"
         ],
@@ -2939,7 +2989,7 @@
         },
         "equation": "x^\\b",
         "status": "published",
-        "parent_formula_id": "diffeomorphism-transformation-identity-74327dc4",
+        "parent_formula_id": "diffeomorphism-invariance-pullback-ident-b947de9b",
         "subcomponents": [],
         "id": "contravariant-coordinate-component-d6dbd2e9",
         "intuitive_summary": "Think of $x^\\beta$ as one number in a multi-dimensional 'address' for a point in space and time. The superscript index indicates that it's a 'contravariant' component, meaning if you stretch your coordinate grid lines, the coordinate numbers for a fixed point get smaller, and vice-versa—they vary 'contra' to the basis vectors.",
@@ -3248,7 +3298,7 @@
         },
         "equation": "\"]\\sum_{n=1}^N |\"\\phi_n\"\\rangle\\langle \"\\phi_n\" | \\neq I",
         "status": "published",
-        "parent_formula_id": "orthonormal-basis-identity-1-fd13e6fe-6a8ea5c6",
+        "parent_formula_id": "completeness-relation-states",
         "subcomponents": [],
         "id": "incomplete-orthonormal-basis-projection-0563b4bb",
         "intuitive_summary": "Imagine trying to describe any location in 3D space using only two directions, like North and East. You can't describe 'up' or 'down'. Similarly, a finite set of quantum basis states is often like having too few directions; it can't describe every possible state in the quantum system's 'space' (Hilbert space).",
@@ -3491,7 +3541,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "cmb-measure-7af4c3d2",
+        "parent_formula_id": "physical-cold-dark-matter-density-parameter-f8d0896d",
         "subcomponents": [],
         "subtopics": [
             "cosmological-density"

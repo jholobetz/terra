@@ -505,6 +505,18 @@
                 "type": "constant",
                 "unit": "kg",
                 "description": "Invariant rest mass of the particle in its proper reference frame"
+            },
+            "m": {
+                "name": "Rest Mass",
+                "type": "variable",
+                "unit": "kg",
+                "description": "The invariant mass of a particle, which is its mass in its own rest frame."
+            },
+            "\\mathbf{p}": {
+                "name": "Relativistic Three-Momentum",
+                "type": "variable",
+                "unit": "kg⋅m/s",
+                "description": "The momentum of a particle, defined as $\\mathbf{p} = \\gamma m \\mathbf{v}$, where $\\gamma$ is the Lorentz factor."
             }
         },
         "interpretation": "In this relation, $E$ denotes the total relativistic energy of the particle, $p = |\\mathbf{p}|$ is the magnitude of its relativistic spatial momentum, $m_0$ represents the invariant rest mass, and $c$ is the universal speed of light in vacuum. The rest energy $m_0 c^2$ represents the invariant floor of energy possessed by the particle at rest, while $pc$ accounts for dynamic kinetic contributions. This equation guarantees that even massless particles ($m_0 = 0$) carry non-zero energy $E = pc$ proportional to their momentum.",
@@ -519,7 +531,16 @@
             "momentum-energy-photons",
             "relativistic-energy-mass-correction-factor-9e4c2a5b",
             "relativistic-mass-approximation-for-high-energy-d2afa2f2",
-            "scalar-field-lagrangian-covariant-derivative"
+            "scalar-field-lagrangian-covariant-derivative",
+            "energy-momentum-relation-for-ultra-relativistic-particles-aa8d2fa5",
+            "photon-momentum-energy-relation-58e162b9",
+            "relativistic-energy-momentum-8b8c1e3b",
+            "relativistic-energy-momentum-invariant-f61a9ff1",
+            "relativistic-energy-momentum-invariant-term-7cdadb35",
+            "relativistic-energy-momentum-relation-for-fermions-5c520f6a",
+            "rest-energy-identity-1-70864a4c-cfc173c0",
+            "rest-energy-mass-equivalence-a84e3ded",
+            "ultra-relativistic-limit-condition-a0b08e4f"
         ],
         "description": "The fundamental dispersion relation of special relativity connecting a particle's total energy, magnitude of linear momentum, and invariant rest mass.",
         "parent_formula_id": "mass-energy-invariant-0bb08cb2",
@@ -535,7 +556,15 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "E = \\sqrt{(mc^2)^2 + (pc)^2}"
+            },
+            {
+                "latex": "E^2 - \\mathbf{p}^2 c^2 = m^2 c^4"
+            }
+        ]
     },
     "magnetic-mixing-d3276e81": {
         "title": "Hall Induction and Magnetic Mixing Equation",
@@ -739,91 +768,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "analytical-mechanics-stationary-action-b2058d09": {
-        "title": "Hamilton's Principle of Stationary Action",
-        "equation": "\\delta S = \\delta \\int_{t_1}^{t_2} L(q_i, \\dot{q}_i, t) \\, \\mathrm{d}t = 0",
-        "interpretation": "In this variational formulation, $S$ denotes the action functional having units of angular momentum ($\\mathrm{J \\cdot s}$). The operator $\\delta$ denotes the first-order Fréchet variation of the functional with respect to the trajectory. The integrand $L(q_i, \\dot{q}_i, t) = T - V$ is the standard Lagrangian expressing the difference between kinetic energy $T$ and potential energy $V$. The generalized coordinates $q_i(t)$ span the configuration manifold, while $\\dot{q}_i(t) = \\frac{\\mathrm{d}q_i}{\\mathrm{d}t}$ are the generalized velocities. The integration is performed over the fixed temporal domain $[t_1, t_2]$. Vanishing of the first variation $\\delta S = 0$ directly yields the Euler-Lagrange equations of motion upon integrating the $\\delta \\dot{q}_i$ terms by parts.",
-        "symmetry_origin": "By Noether's first theorem, continuous Lie group symmetries of the action integral $S$ imply exact local conservation laws along extremal trajectories: temporal translation invariance yields energy conservation, spatial translation invariance yields linear momentum conservation, and spatial rotation invariance yields angular momentum conservation.",
-        "limits_and_boundary": "In the classical limit $\\hbar \\to 0$ of quantum mechanics, Hamilton's principle emerges as the stationary phase approximation of Feynman's path integral $\\int \\mathcal{D}q \\, \\exp(iS[q]/\\hbar)$, where non-stationary paths destructively interfere. For relativistic regimes where speeds approach $v \\to c$, the non-relativistic Lagrangian $L = T - V$ is generalized to Lorentz-invariant forms such as $L = -mc^2 \\sqrt{1 - v^2/c^2} - V$.",
-        "semantic_variables": {
-            "S": {
-                "name": "Action functional",
-                "type": "variable",
-                "unit": "J*s",
-                "description": "Functional mapping a configuration space trajectory over a time interval to a scalar action value"
-            },
-            "\\delta": {
-                "name": "Variational derivative operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Functional variation operator representing first-order directional perturbations of trajectories with fixed boundary conditions"
-            },
-            "L": {
-                "name": "Lagrangian function",
-                "type": "variable",
-                "unit": "J",
-                "description": "Dynamic state function characterizing the system, defined as kinetic energy minus potential energy in standard systems"
-            },
-            "q_i": {
-                "name": "Generalized coordinates",
-                "type": "variable",
-                "unit": "m",
-                "description": "Set of independent configuration parameters specifying the spatial state of the dynamical system"
-            },
-            "\\dot{q}_i": {
-                "name": "Generalized velocities",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Time derivatives of generalized coordinates describing system rate of configuration change"
-            },
-            "t": {
-                "name": "Time coordinate",
-                "type": "variable",
-                "unit": "s",
-                "description": "Independent parameter parameterizing the evolution of the dynamical system"
-            },
-            "t_1": {
-                "name": "Initial boundary time",
-                "type": "constant",
-                "unit": "s",
-                "description": "Fixed starting time of the trajectory variation"
-            },
-            "t_2": {
-                "name": "Final boundary time",
-                "type": "constant",
-                "unit": "s",
-                "description": "Fixed terminal time of the trajectory variation"
-            },
-            "\\mathrm{d}t": {
-                "name": "Differential time element",
-                "type": "operator",
-                "unit": "s",
-                "description": "Infinitesimal time integration measure"
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "Hamilton's principle asserts that the actual path $q_i(t)$ realized by a mechanical system with configuration coordinates $q_i$ and Lagrangian $L(q_i, \\dot{q}_i, t)$ between times $t_1$ and $t_2$ renders the action functional $S[q] = \\int_{t_1}^{t_2} L(q_i, \\dot{q}_i, t) \\, \\mathrm{d}t$ stationary under virtual variations $\\delta q_i(t)$ that vanish at the boundaries: $\\delta q_i(t_1) = \\delta q_i(t_2) = 0$.",
-        "intuitive_summary": "Nature selects the actual path of motion from all conceivable geometric curves between two events such that first-order variations in the total integrated Lagrangian vanish, making the action stationary.",
-        "subcomponents": [
-            "hamiltons-principle-b2058d09",
-            "principle-least-action"
-        ],
-        "description": "States that the physical trajectory traversed by a dynamical system between fixed configurations at two given times is a stationary point of the action functional.",
-        "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "analytical-mechanics-stationary-action-3068fb9c",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Action / Angular Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
-    },
     "far-field-zone-identity-1-a1dbead9-a1bca100": {
         "title": "Fraunhofer Distance (Far-Field Boundary)",
         "equation": "d = \\frac{2 D^2}{\\lambda}",
@@ -1010,15 +954,28 @@
                 "type": "variable",
                 "unit": "kg",
                 "description": "Scalar rest mass of the i-th individual particle."
+            },
+            "N": {
+                "name": "Particle count",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "Total number of discrete particles in the system."
+            },
+            "i": {
+                "name": "Summation index",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Discrete indexing variable identifying each particle."
             }
         },
         "subcomponents": [
             "mass-of-particle-1-e7f7012c",
             "sum-of-constituent-masses-e193ed36",
-            "total-proton-mass-contribution-4cce9d53"
+            "total-proton-mass-contribution-4cce9d53",
+            "total-gravitating-mass-9a8b3d6b"
         ],
         "description": "Defines the total invariant mass of a non-relativistic composite system as the scalar algebraic sum of the individual rest masses of its constituent particles.",
-        "parent_formula_id": "total-mass-system",
+        "parent_formula_id": null,
         "derivation_type": "DEFINITION",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1031,7 +988,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "M = \\sum_{i=1}^{N} m_i"
+            }
+        ]
     },
     "particle-own-antiparticle": {
         "title": "Majorana Fermion Self-Conjugation Condition",
@@ -1158,7 +1120,7 @@
             }
         },
         "description": "Expresses the vanishing first variation of a multi-particle scalar potential or state function under arbitrary kinematically admissible virtual displacements, defining the condition for static equilibrium or stationary configuration.",
-        "parent_formula_id": "zero-work-law-d5f27397",
+        "parent_formula_id": "virtual-work-law-049285fd",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
             "condition-for-stationary-hamiltonian-with-respect-to-momentum-a7caeacb",
@@ -2042,61 +2004,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "quantum-state-basis-expansion-bfa59dbb": {
-        "title": "Quantum State Basis Expansion",
-        "description": "Represents an arbitrary state vector in a Hilbert space as a linear superposition of complete orthonormal basis states weighted by projection amplitudes.",
-        "conceptual_definition": "In quantum mechanics, any state vector $|\\phi\\rangle$ residing in a separable Hilbert space $\\mathcal{H}$ can be decomposed into a linear combination of orthonormal basis kets $\\{|n\\rangle\\}$ via the resolution of identity $\\hat{\\mathbb{I}} = \\sum_n |n\\rangle\\langle n|$. The expansion coefficients $c_n = \\langle n|\\phi\\rangle$ represent complex probability amplitudes corresponding to projection onto each basis state.",
-        "interpretation": "The state ket $|\\phi\\rangle$ represents the physical state of the quantum system. The discrete set $\\{|n\\rangle\\}$ forms a complete, orthonormal basis satisfying $\\langle m|n\\rangle = \\delta_{mn}$. The complex scalar $c_n = \\langle n|\\phi\\rangle$ is the probability amplitude for the state $|\\phi\\rangle$ to be found in state $|n\\rangle$. According to the Born rule, the probability of obtaining the eigenvalue associated with $|n\\rangle$ upon measurement is $P(n) = |c_n|^2 = |\\langle n|\\phi\\rangle|^2$, with total probability conserved such that $\\sum_n |c_n|^2 = 1$.",
-        "limits_and_boundary": "In the continuum limit (e.g., position or momentum basis), the discrete sum $\\sum_n$ transforms into an integral $\\int dq |q\\rangle\\langle q|$ and the Kronecker delta $\\delta_{mn}$ transitions to the Dirac delta distribution $\\delta(x - x')$.",
-        "symmetry_origin": "Unitary invariance of the inner product in complex Hilbert space $\\mathcal{U}(\\mathcal{H})$, ensuring preservation of probability amplitudes and norms under basis transformations.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "quantum-mechanics-fundamentals",
-        "semantic_variables": {
-            "|\\phi\\rangle": {
-                "name": "quantum state ket",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Arbitrary state vector in the system Hilbert space"
-            },
-            "|n\\rangle": {
-                "name": "basis state ket",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Orthonormal basis ket vector"
-            },
-            "\\langle n|": {
-                "name": "basis state bra",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Dual bra vector corresponding to basis state ket $|n\\rangle$"
-            },
-            "c_n": {
-                "name": "expansion coefficient",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Complex probability amplitude $\\langle n|\\phi\\rangle$ of the state along basis vector $|n\\rangle$"
-            }
-        },
-        "equation": "|\\phi\\rangle = \\sum_n c_n |n\\rangle",
-        "status": "published",
-        "parent_formula_id": "math-cleanup-988b480f",
-        "subcomponents": [],
-        "id": "quantum-state-basis-expansion-bfa59dbb",
-        "intuitive_summary": "Just as a geometric vector can be written as a sum over its coordinate components along orthogonal coordinate axes, a quantum state is resolved into a sum over orthogonal basis states with complex amplitude weights.",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
-    },
     "higgs-field-vacuum-expectation-value-numerical-a00f38ea": {
         "title": "Numerical Magnitude of the Electroweak Higgs Vacuum Expectation Value",
         "description": "Empirical numerical value of the Higgs field vacuum expectation value ($v \\approx 246.22\\text{ GeV}$), governing the electroweak symmetry breaking scale.",
@@ -2471,7 +2378,7 @@
         },
         "derivation_type": "SPECIAL_CASE",
         "status": "platinum",
-        "parent_formula_id": "faraday-induction-identity-1-ba5ae29d-9af5f706",
+        "parent_formula_id": "faradays-law-induction",
         "subcomponents": [],
         "subtopics": [
             "gauge-theories"

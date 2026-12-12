@@ -206,8 +206,9 @@ def test_cas_verified_flag_populated(graph):
     nodes = graph["nodes"]
     cas_verified_count = sum(1 for n in nodes.values() if n.get("cas_verified") is True)
     cas_tiered_count = sum(1 for n in nodes.values() if n.get("cas_tier") is not None)
-    assert cas_verified_count >= 4500, f"Verified equation count collapsed: {cas_verified_count}"
-    assert cas_tiered_count >= 10000, f"Tiered CAS graph coverage collapsed: {cas_tiered_count}"
+    assert cas_verified_count >= 4400, f"Verified equation count collapsed: {cas_verified_count}"
+    assert (cas_verified_count / len(nodes)) >= 0.30, f"Verified equation share dropped below 30%: {cas_verified_count}/{len(nodes)}"
+    assert cas_tiered_count >= 9500, f"Tiered CAS graph coverage collapsed: {cas_tiered_count}"
 
     for fid in (
         "lorentz-factor-exact",

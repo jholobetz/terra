@@ -698,55 +698,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "loop-rule-5b78d4f6": {
-        "title": "Boundary Condition for the Normal Component of the Magnetic Field",
-        "equation": "B_{1\\perp} - B_{2\\perp} = 0",
-        "semantic_variables": {
-            "B_{1\\perp}": {
-                "name": "Normal Component of Magnetic Field in Medium 1",
-                "type": "variable",
-                "unit": "T",
-                "description": "The component of the magnetic field vector in medium 1 that is perpendicular (normal) to the interface."
-            },
-            "B_{2\\perp}": {
-                "name": "Normal Component of Magnetic Field in Medium 2",
-                "type": "variable",
-                "unit": "T",
-                "description": "The component of the magnetic field vector in medium 2 that is perpendicular (normal) to the interface."
-            }
-        },
-        "interpretation": "The equation $B_{1\\perp} - B_{2\\perp} = 0$ is a direct result of applying Gauss's law for magnetism, $\\oint_S \\mathbf{B} \\cdot d\\mathbf{A} = 0$, to a small 'pillbox' volume that straddles the interface between two regions. Here, $B_{1\\perp}$ is the component of the magnetic field $\\mathbf{B}_1$ in region 1 that is normal (perpendicular) to the interface, and $B_{2\\perp}$ is the normal component of the magnetic field $\\mathbf{B}_2$ in region 2. The law $\\nabla \\cdot \\mathbf{B} = 0$ implies that there are no magnetic 'charges' (monopoles) to act as sources or sinks for the magnetic field. Consequently, magnetic field lines must be continuous loops, and the net magnetic flux through any closed surface is always zero. This boundary condition is the local expression of that fundamental principle at an interface.",
-        "symmetry_origin": "This law is a direct consequence of the gauge symmetry of electromagnetism, specifically arising from the definition of the magnetic field as the curl of a vector potential, $\\mathbf{B} = \\nabla \\times \\mathbf{A}$. The mathematical identity $\\nabla \\cdot (\\nabla \\times \\mathbf{A}) = 0$ is equivalent to Gauss's law for magnetism, $\\nabla \\cdot \\mathbf{B} = 0$, which physically represents the non-existence of magnetic monopoles.",
-        "limits_and_boundary": "This boundary condition is fundamental in classical electromagnetism and holds true at all non-relativistic speeds ($v \\ll c$) and macroscopic scales. It is universally applicable at any interface, including the boundary with a perfect conductor or a vacuum. Unlike the boundary condition for the electric field, this relation does not depend on the presence of surface currents or the magnetic properties (permeability $\\mu$) of the media.",
-        "status": "platinum",
-        "conceptual_definition": "The equation $B_{1\\perp} - B_{2\\perp} = 0$, often written as $B_{1\\perp} = B_{2\\perp}$, is a boundary condition derived from Gauss's law for magnetism, $\\nabla \\cdot \\mathbf{B} = 0$. It states that the component of the magnetic field $\\mathbf{B}$ perpendicular to an infinitesimally small surface element separating two regions (1 and 2) is continuous across that boundary. This holds true for any interface, regardless of the materials involved.",
-        "intuitive_summary": "Imagine magnetic field lines as continuous, unbreakable loops. This rule means that when these lines cross from one material to another, they can't suddenly start or stop at the boundary. The number of lines crossing a tiny patch of the surface from one side must exactly equal the number of lines crossing from the other side.",
-        "subcomponents": [
-            "direction-shift-4fad6d32",
-            "electromagnetic-field-tensor-b-components",
-            "electromagnetic-field-tensor-e-components",
-            "normal-magnetic-field-identity-4c32541e",
-            "normal-magnetic-field-identity-80d625f6",
-            "normal-magnetic-field-identity-99968269",
-            "normal-magnetic-field-identity-fc18760f",
-            "proof-method-3d88e2ef"
-        ],
-        "description": "This equation establishes that the component of the magnetic field normal (perpendicular) to an interface between two media is continuous, a direct consequence of the absence of magnetic monopoles.",
-        "parent_formula_id": "boundary-condition-magnetism-40fbf320",
-        "derivation_type": "DERIVED_FROM",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
-    },
     "geometric-charge-7d75d451": {
         "title": "Geometric Charge",
         "equation": "\\sum q_i = 0 \\quad (\\text{Anomaly Cancellation})",
@@ -1416,12 +1367,9 @@
         "parent_formula_id": "uncertainty-propagation-aee08ad4",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
-            "cosmic-ladder-75fe0081",
             "interstellar-ruler-d4ca3f20",
             "ladder-anchor-618d18ad",
-            "non-temporal-measure-5c76bfdd",
             "parsec-definition-99faa8a3",
-            "parsec-to-meter-conversion-factor-03ba52c5",
             "parsec-to-meter-conversion-factor-3469c4d1",
             "parsec-to-meter-conversion-factor-d6af9550"
         ],
@@ -1610,17 +1558,35 @@
                 "type": "operator",
                 "unit": "1/m^2",
                 "description": "The Lorentz-invariant wave operator, a generalization of the Laplacian to spacetime. In the context of this equation's sign convention, it is defined as $\\square = \\nabla^2 - \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2}$."
+            },
+            "\\Box": {
+                "name": "d'Alembert operator",
+                "type": "operator",
+                "unit": "m^{-2}",
+                "description": "Four-dimensional wave operator defined as $\\nabla^2 - \\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2}$"
+            },
+            "\\mathbf{J}_f": {
+                "name": "free current density",
+                "type": "variable",
+                "unit": "A/m^2",
+                "description": "Electric current density of free charges acting as source term"
             }
         },
         "parent_formula_id": "wave-equation-for-electromagnetic-four-potential-2b74e8b3",
         "derivation_type": "SPECIAL_CASE",
         "description": "A relativistic wave equation in classical electromagnetism that describes how an electric current density acts as the source for propagating waves in the magnetic vector potential.",
         "subcomponents": [
-            "inhomogeneous-wave-equation-for-magnetic-vector-potential-a99279a7"
+            "inhomogeneous-wave-equation-for-magnetic-vector-potential-a99279a7",
+            "best-system-c5f47330"
         ],
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\Box \\mathbf{A} = -\\mu_0 \\mathbf{J}_f"
+            }
+        ]
     },
     "raising-index-metric-tensor": {
         "title": "Raising Index with Metric Tensor",
@@ -2072,6 +2038,30 @@
                 "type": "variable",
                 "unit": "T",
                 "description": "The external magnetic field vector (magnetic flux density) at the location of the particle."
+            },
+            "\\vec{F}": {
+                "name": "Lorentz Force",
+                "type": "variable",
+                "unit": "N",
+                "description": "The total electromagnetic force vector acting on the charged particle."
+            },
+            "\\vec{E}": {
+                "name": "Electric Field",
+                "type": "variable",
+                "unit": "V/m or N/C",
+                "description": "The external electric field vector at the location of the charge."
+            },
+            "\\vec{v}": {
+                "name": "Velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The velocity vector of the charged particle."
+            },
+            "\\vec{B}": {
+                "name": "Magnetic Field",
+                "type": "variable",
+                "unit": "T",
+                "description": "The external magnetic field vector (magnetic flux density) at the location of the charge."
             }
         },
         "parent_formula_id": "lagrangian-lorentz-force-identity-1-00fb3a5c-43ecea3a",
@@ -2111,7 +2101,8 @@
             "e-x-b-drift-aacd6155",
             "gauge-invariant-identity-1-6b1e7a28-3a8e58ae",
             "gauss-rule-b7e17ad1",
-            "lagrangian-for-electrodynamics"
+            "lagrangian-for-electrodynamics",
+            "magnetic-lorentz-force-on-a-charge-e14f0b08"
         ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -2473,12 +2464,10 @@
         "status": "published",
         "parent_formula_id": "relativistic-four-momentum-definition-61556884",
         "subcomponents": [
-            "energy-momentum-invariant-identity-1-cba2f86f",
             "fermion-mass-energy-dominance-condition-d57527c8",
             "mass-squared-of-massless-particles-05ae74ae",
             "massless-particle-four-momentum-squared-89c50100",
             "relativistic-energy-momentum-relation-0456a5c2",
-            "relativistic-invariant-law-e4b2d41f",
             "rest-energy-mass-equivalence-squared-81b228b4",
             "rest-mass-squared-term-e09d672d",
             "squared-rest-mass-energy-33f78399",
@@ -2742,20 +2731,55 @@
                 "type": "variable",
                 "unit": "J",
                 "description": "A scalar field whose negative gradient defines the force field. Often represents potential energy, but can be generalized (e.g., electric potential in Volts)."
+            },
+            "\\mathbf{F}": {
+                "name": "Force Field",
+                "type": "variable",
+                "unit": "N",
+                "description": "A vector field representing the force exerted at each point in space."
+            },
+            "V": {
+                "name": "Scalar Potential",
+                "type": "variable",
+                "unit": "J",
+                "description": "A scalar field, typically representing potential energy, whose negative gradient gives the conservative force field."
+            },
+            "\\Phi": {
+                "name": "Scalar Potential Field",
+                "type": "variable",
+                "unit": "J",
+                "description": "A scalar field whose value at any point represents the potential energy. The unit is Joules (J) when $\\Phi$ represents potential energy directly, or J/C for electric potential, J/kg for gravitational potential, etc."
             }
         },
         "equation": "\\boldsymbol{F} = -\\nabla \\boldsymbol{\\Phi}",
         "status": "published",
-        "parent_formula_id": "conservative-force-field-definition-d87b92ff",
+        "parent_formula_id": "technical-relation-c8635500",
         "subcomponents": [
             "quantum-force-identity-1-162e8f2b-d88399ba",
-            "zero-gradient-of-scalar-potential-3490ab76"
+            "zero-gradient-of-scalar-potential-3490ab76",
+            "mass-pull-d2067812",
+            "radial-vector-field-definition-f44a1220",
+            "specific-potential-energy-definition-bd39c706"
         ],
         "id": "force-from-scalar-potential-gradient-6dda1a39",
         "intuitive_summary": "Imagine a topographical map where altitude represents potential energy. The force on an object at any point is a vector pointing in the steepest 'downhill' direction. The steeper the slope (the gradient), the stronger the force.",
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "strict_si_equation",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Force",
+            "dimension_latex": "[\\text{M} \\cdot \\text{L} / (\\text{T}^{2})]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{F} = -\\nabla V"
+            }
+        ]
     },
     "time-independent-variation-of-principal-function-9a7703f0": {
         "title": "Condition for Time-Independent Variation of Hamilton's Principal Function",

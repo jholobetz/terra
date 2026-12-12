@@ -430,6 +430,30 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "The matrix function generalization of the natural logarithm, defined via the spectral decomposition of the operator argument."
+            },
+            "k_B": {
+                "name": "Boltzmann constant",
+                "type": "constant",
+                "unit": "J/K",
+                "description": "Fundamental physical constant relating temperature to energy scale"
+            },
+            "\\hat{\\rho}": {
+                "name": "Density operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Positive semi-definite, unit-trace statistical operator representing the quantum state"
+            },
+            "\\text{Tr}": {
+                "name": "Trace functional",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Linear map computing the sum of the diagonal elements/eigenvalues in Hilbert space"
+            },
+            "\\operatorname{Tr}": {
+                "name": "Trace Functional",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Linear functional summing diagonal matrix elements over an orthonormal basis"
             }
         },
         "interpretation": "The formula $S = -k_\\mathrm{B} \\mathrm{Tr}(\\rho \\ln \\rho)$ quantifies the entropy of a quantum system. Here, $S$ is the von Neumann entropy. The term $k_\\mathrm{B}$ is the Boltzmann constant, which scales the dimensionless information-theoretic entropy to thermodynamic units. The symbol $\\rho$ represents the density operator (or density matrix), which provides a complete statistical description of the quantum state. The trace operator, $\\mathrm{Tr}(\\cdot)$, sums the diagonal elements of the enclosed matrix operator, yielding a basis-independent scalar value. The operator logarithm, $\\ln \\rho$, is defined through the spectral decomposition of $\\rho$: if $\\rho = \\sum_j \\lambda_j |j\\rangle\\langle j|$, then $\\ln \\rho = \\sum_j (\\ln \\lambda_j) |j\\rangle\\langle j|$. Consequently, the expression simplifies to $S = -k_\\mathrm{B} \\sum_j \\lambda_j \\ln \\lambda_j$, where the eigenvalues $\\lambda_j$ of $\\rho$ act as the probabilities of the system being found in the corresponding eigenstates $|j\\rangle$. This form highlights its connection to Shannon entropy.",
@@ -443,7 +467,8 @@
             "logarithm-of-density-operator-in-eigenbasis-34dd179a",
             "maximally-mixed-quantum-state-702f4639",
             "von-neumann-entropy-of-a-quantum-state-8f3c20ee",
-            "wave-function-collapse-03266b1a"
+            "wave-function-collapse-03266b1a",
+            "informational-shift-identity-1-c3516cdc-3600e98f"
         ],
         "description": "The quantum mechanical generalization of Gibbs entropy, quantifying the statistical uncertainty or information content of a quantum state described by its density operator.",
         "derivation_type": "DERIVED_FROM",
@@ -459,7 +484,15 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "S = - k_B \\text{Tr}(\\hat{\\rho} \\ln \\hat{\\rho})"
+            },
+            {
+                "latex": "S = -k_B \\operatorname{Tr}(\\hat{\\rho} \\ln \\hat{\\rho})"
+            }
+        ]
     },
     "lane-emden-equation-a15ab42d-cc3dced4": {
         "title": "Lane-Emden Equation for Polytropic Stellar Structures",
@@ -504,7 +537,6 @@
             "lane-emden-dimensionless-temperature-at-boundary-7bc661a8",
             "lane-emden-equation-identity-97183964",
             "number-fermion-flavors",
-            "number-of-fermion-generations",
             "zero-integer"
         ],
         "category": "astrophysics",
@@ -565,7 +597,6 @@
         "conceptual_definition": "The gauge transformation for electromagnetic potentials, showing how the vector potential $\\mathbf{A} and scalar potential \\Phi can be modified by a scalar function \\Lambda without changing the physical electromagnetic fields \\mathbf{E} and \\mathbf{B}$.",
         "intuitive_summary": "Changing the reference point for electromagnetic potential by an arbitrary time-dependent function leaves the observable fields unchanged.",
         "subcomponents": [
-            "coordinate-choice-67ef99cb",
             "gauge-transformation-gradient-scalar",
             "gauge-transformation-potential-time-dependent",
             "gradient-of-a-scalar-gauge-function-0542cae4",
@@ -2082,7 +2113,8 @@
         "parent_formula_id": "technical-relation-4500a388",
         "subcomponents": [
             "photoelectric-equation-5d8baeb6",
-            "photoelectric-equation-einstein-identity-1-3be3f842-00b8e623"
+            "photoelectric-law-e38dd99b",
+            "universal-constant-685e36dd"
         ],
         "id": "photoelectric-energy-balance-equation-391ebd26",
         "intuitive_summary": "Imagine a vending machine where a snack costs a certain amount (the work function, $\\Phi$). If you insert a coin with more value than the snack's price (the photon energy, $hf$), you get the snack and the leftover change (the electron's kinetic energy, $K_{max}$). You cannot get the snack with less money, and the amount of change you receive depends only on the value of your single coin, not on how many coins you have.",
@@ -2097,7 +2129,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "hf = \\Phi + K_{max}"
+            }
+        ]
     },
     "squared-mass-parameter-2ec33449": {
         "title": "Squared Mass Parameter",
@@ -2182,49 +2219,6 @@
             "verified_at": 1796271347
         },
         "category": "classical-mechanics",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "neutron-electric-dipole-moment-upper-bound-30d7f2c6": {
-        "title": "Experimental Upper Bound on the Neutron Electric Dipole Moment",
-        "description": "This inequality represents the current experimental upper limit (at 90% confidence level) on the magnitude of the neutron's electric dipole moment ($d_n$). A non-zero value for $d_n$ would signify a violation of both parity (P) and time-reversal (T) symmetries.",
-        "conceptual_definition": "The neutron, despite being electrically neutral, is a composite particle with a quark substructure. An electric dipole moment ($d_n$) would arise if the distribution of positive and negative charge within the neutron were permanently displaced along its spin axis. The magnitude of this moment, $|d_n|$, is experimentally constrained to be less than $1.8 \\times 10^{-26} \\text{ e}\\cdot\\text{cm}$, an extremely small value.",
-        "interpretation": "The extremely small upper bound on the neutron electric dipole moment, $|d_n| < 1.8 \\times 10^{-26} \\text{ e}\\cdot\\text{cm}$, places stringent constraints on theories beyond the Standard Model of particle physics. A non-zero electric dipole moment for a fundamental particle like the neutron requires a source of CP-violation (Charge-Parity symmetry violation). While the Standard Model does contain a CP-violating phase in the CKM matrix, its contribution to the neutron EDM is predicted to be minuscule, around $d_{SM} \\sim 10^{-32} \\text{ e}\\cdot\\text{cm}$. Many proposed extensions, such as supersymmetry (SUSY), naturally predict EDMs significantly larger than the current bound. The continued absence of a detected neutron EDM at this level rules out large regions of parameter space for these new physics models and suggests that any new sources of CP violation must be very weak or occur at energy scales much higher than currently probed.",
-        "limits_and_boundary": "This is an experimental bound, not a theoretical formula with limits. However, in the limit that new physics introduces no new sources of CP-violation, the neutron EDM would be expected to approach the Standard Model prediction of $d_{SM} \\sim 10^{-32} \\text{ e}\\cdot\\text{cm}$. If CP-violation were an exact symmetry of nature, the neutron EDM would be identically zero, $d_n = 0$. The experimental result represents a limit as experimental sensitivity approaches infinity.",
-        "symmetry_origin": "The existence of a non-zero permanent electric dipole moment ($d_n$) for a fundamental particle with spin $\\mathbf{S}$ is forbidden by both parity (P) and time-reversal (T) symmetries. Under parity, $\\mathbf{d} \\rightarrow -\\mathbf{d}$ while $\\mathbf{S} \\rightarrow \\mathbf{S}$. Under time-reversal, $\\mathbf{d} \\rightarrow \\mathbf{d}$ while $\\mathbf{S} \\rightarrow -\\mathbf{S}$. For the dipole moment to be aligned with the spin ($\\mathbf{d} \\propto \\mathbf{S}$), both symmetries must be violated. The CPT theorem implies that T-violation is equivalent to CP-violation.",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "particle-physics-bounds",
-        "semantic_variables": {
-            "d_n": {
-                "name": "Neutron Electric Dipole Moment",
-                "type": "variable",
-                "unit": "e·cm",
-                "description": "A measure of the separation of positive and negative charges within the neutron, aligned with its spin axis."
-            },
-            "cm": {
-                "name": "Centimeter",
-                "type": "unit",
-                "unit": "m",
-                "description": "A unit of length, equal to 1/100 of a meter."
-            }
-        },
-        "equation": "1.8 \\times 10^{-26} \\text{ e}\\cdot\\text{cm}",
-        "status": "published",
-        "parent_formula_id": "electric-dipole-moment-bound",
-        "subcomponents": [],
-        "id": "neutron-electric-dipole-moment-upper-bound-30d7f2c6",
-        "intuitive_summary": "Imagine the neutron as a tiny spinning sphere. If it had an electric dipole moment, it would be like having a permanent 'north' and 'south' pole for electric charge lined up with its spin axis. Experiments have looked for the wobble this would cause in an electric field and found it to be so small that the neutron is, for all practical purposes, perfectly spherically symmetric in its charge distribution.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^-1",
-            "dimension_latex": "[\\text{E}^{-1}]",
-            "verified_at": 1796271347
-        },
-        "category": "standard-model",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },

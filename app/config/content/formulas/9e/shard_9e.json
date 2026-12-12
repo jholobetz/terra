@@ -239,7 +239,7 @@
         "conceptual_definition": "The ratio $\\frac{n_b}{n_\\gamma} = (6.12 \\pm 0.04) \\times 10^{-10}$ defines the relative abundance of baryonic matter compared to cosmic microwave background photons, serving as a fundamental parameter in Big Bang nucleosynthesis and standard cosmology.",
         "intuitive_summary": "For every billion photons of light filling the universe today, there is only a single baryon making up stars, planets, and living beings, highlighting a delicate asymmetry that allowed matter to survive total annihilation.",
         "description": "The precise ratio of baryon number density to photon number density in the observable universe, quantifying the tiny matter-antimatter asymmetry after early annihilation.",
-        "parent_formula_id": "baryon-to-photon-ratio-784c93ee",
+        "parent_formula_id": "baryon-photon-ratio-eta-ident-3fd62e75",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [],
         "cas_validation": {
@@ -264,6 +264,12 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A combination of statistical correlation functions between measurements on separated systems, calculated under the assumption of local realism."
+            },
+            "S": {
+                "name": "Bell-CHSH Correlator",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A specific linear combination of correlation functions of measurement outcomes on two separated systems."
             }
         },
         "interpretation": "The parameter $S_{classical}$ is a dimensionless quantity representing the Bell-CHSH correlation parameter, often defined as $S = |E(a,b) - E(a,b') + E(a',b) + E(a',b')|$. Here, $E(x,y)$ is the statistical correlation between a measurement with setting $x$ on one subsystem and a measurement with setting $y$ on a second, spatially separated subsystem. The inequality $S_{classical} \\le 2$ is a direct consequence of the joint assumptions of locality and realism. A violation of this inequality, as observed in experiments with entangled quantum systems where $S$ can reach the Tsirelson bound of $2\\sqrt{2}$, demonstrates that at least one of these classical assumptions must be false. The value '2' is therefore a critical threshold separating the predictions of local realist theories from those of quantum mechanics.",
@@ -272,7 +278,9 @@
         "status": "platinum",
         "conceptual_definition": "The formula $S_{classical} \\le 2$ establishes a strict boundary for the Bell parameter, $S_{classical}$, which is a statistical combination of correlation functions from an experiment designed to test local realism. Any classical theory, which assumes that physical properties are predetermined (realism) and that influences cannot travel faster than light (locality), must produce correlations that satisfy this inequality.",
         "intuitive_summary": "Imagine two separated partners, Alice and Bob, who receive entangled particles. If the universe is 'classical' (meaning outcomes are predetermined and no spooky action-at-a-distance exists), the statistics of their measurement results, when combined in a specific way ($S_{classical}$), can never exceed the value of 2. Quantum mechanics predicts this value can go up to $2\\sqrt{2}$, and experiments confirm this, proving the universe is not classically local and real. The '2.0 Barrier' is the wall that classical physics cannot cross.",
-        "subcomponents": [],
+        "subcomponents": [
+            "locality-bound-5d7ea459"
+        ],
         "description": "This inequality represents the fundamental upper limit for correlations between spatially separated measurements, as predicted by any theory based on the principles of local realism (classical physics).",
         "parent_formula_id": "the-bell-wall-b4c299eb",
         "derivation_type": "SPECIAL_CASE",
@@ -287,7 +295,12 @@
         },
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "|S| \\le 2"
+            }
+        ]
     },
     "4d-snapshot-bd173002": {
         "title": "4D Spacetime Infinitesimal Line Element Vector",
@@ -1088,7 +1101,7 @@
         "conceptual_definition": "The root-mean-square amplitude of quantum fluctuations $\\Delta \\phi_k$ for a massless or minimally coupled scalar field (the inflaton) mode crossing the Hubble radius during inflation is determined by the energy scale of inflation, specifically proportional to the Hubble expansion rate $H$.",
         "intuitive_summary": "During cosmic inflation, microscopic quantum fluctuations of the inflaton field are continuously stretched by rapid space expansion, freezing out as macroscopic classical perturbations that eventually seed cosmic structure.",
         "description": "Establishes the characteristic amplitude of quantum vacuum fluctuations for the inflaton field during a quasi-de Sitter inflationary expansion phase.",
-        "parent_formula_id": "uncertainty-relation-57d318c3",
+        "parent_formula_id": "energy-time-uncertainty-principle",
         "derivation_type": "APPROXIMATION",
         "subcomponents": [],
         "category": "astrophysics",
@@ -2214,7 +2227,7 @@
         },
         "equation": "\\boldsymbol{v}=0",
         "status": "published",
-        "parent_formula_id": "momentum-is-zero",
+        "parent_formula_id": "zero-momentum",
         "subcomponents": [
             "velocity-zero"
         ],
@@ -2356,6 +2369,24 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Present-day density parameter for radiation (dimensionless). It represents the ratio of the current radiation energy density to the critical density of the universe."
+            },
+            "\\Omega_{m,0}": {
+                "name": "Present Matter Density Parameter",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "Ratio of the present matter energy density to the critical density of the universe"
+            },
+            "\\Omega_{r,0}": {
+                "name": "Present Radiation Density Parameter",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "Ratio of the present radiation energy density (photons plus relativistic neutrinos) to the critical density"
+            },
+            "a_{\\text{eq}}": {
+                "name": "Scale Factor at Equality",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Cosmic scale factor normalized to unity today at the epoch of matter-radiation equality"
             }
         },
         "equation": "1 + z_{eq} = \\Omega_m / \\Omega_r",
@@ -2363,7 +2394,6 @@
         "parent_formula_id": "causal-imprint-495e51c8",
         "subcomponents": [
             "dynamic-shift-4093607b",
-            "redshift-at-matter-radiation-equality-3c2c4480",
             "redshift-at-matter-radiation-equality-limit-28028c12",
             "redshift-factor-at-matter-radiation-equality-73fa1d2a",
             "redshift-scaled-matter-radiation-density-ratio-67057702"
@@ -2380,91 +2410,6 @@
             "verified_at": 1796271347
         },
         "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
-    "hamiltons-principal-function-eff47fff": {
-        "title": "Hamilton's Principal Function",
-        "description": "Represents the action integral from an initial to a final state, serving as the generating function for canonical transformations in Hamilton-Jacobi theory.",
-        "conceptual_definition": "Hamilton's Principal Function is the action integral evaluated along the physical path of a system, defined as the time integral of the Lagrangian. In Hamilton-Jacobi theory, it serves as a generating function for a canonical transformation that simplifies the equations of motion, effectively encoding the entire dynamics of the system.",
-        "interpretation": "The partial derivatives of Hamilton's Principal Function $S$ with respect to the generalized coordinates $q_i$ yield the canonical momenta, $p_i = \\frac{\\partial S}{\\partial q_i}$. Its partial derivative with respect to time yields the negative of the Hamiltonian, $H = -\\frac{\\partial S}{\\partial t}$, which is the Hamilton-Jacobi equation. In the semi-classical limit, $S$ is proportional to the phase of the quantum mechanical wave function, and surfaces of constant $S$ can be interpreted as wavefronts propagating through configuration space, with the system's trajectory being orthogonal to these surfaces.",
-        "limits_and_boundary": "1. Semi-classical Limit ($\\hbar \\to 0$): In quantum mechanics, the wave function can be written as $\\psi \\approx A e^{iS/\\hbar}$. In the limit $\\hbar \\to 0$, the phase $S$ evolves according to the classical Hamilton-Jacobi equation, connecting classical mechanics to quantum mechanics. 2. Fixed Endpoints: The value of $S$ depends on the initial and final configurations $(q_i(t_i), t_i)$ and $(q_i(t_f), t_f)$. Hamilton's principle states that the variation of $S$ is zero, $\\delta S = 0$, for the true physical path between these fixed endpoints.",
-        "symmetry_origin": "The function is a direct consequence of Hamilton's Principle of Stationary Action, a fundamental variational principle. The symmetries of the Lagrangian, from which the action is constructed, lead to conservation laws via Noether's theorem. For instance, time-translation invariance of the Lagrangian implies the conservation of energy (the Hamiltonian), and spatial translation or rotation invariance implies the conservation of linear or angular momentum, respectively.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "hamiltonian-mechanics",
-        "semantic_variables": {
-            "S": {
-                "name": "Hamilton's Principal Function",
-                "type": "variable",
-                "unit": "J·s",
-                "description": "A scalar function representing the action integral, which serves as a generating function for canonical transformations in Hamilton-Jacobi theory."
-            },
-            "q_i": {
-                "name": "Generalized Coordinates",
-                "type": "variable",
-                "unit": "Varies (e.g., m, rad)",
-                "description": "A set of independent coordinates that describe the configuration of the system. The index 'i' runs over the degrees of freedom."
-            },
-            "\\dot{q}_i": {
-                "name": "Generalized Velocities",
-                "type": "variable",
-                "unit": "Varies (e.g., m/s, rad/s)",
-                "description": "The time derivatives of the generalized coordinates, $\\dot{q}_i = \\mathrm{d}q_i/\\mathrm{d}t$."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The independent variable representing time."
-            },
-            "L": {
-                "name": "Lagrangian",
-                "type": "variable",
-                "unit": "J",
-                "description": "A function that summarizes the dynamics of a system, typically defined as kinetic energy minus potential energy, $L = T - V$."
-            },
-            "t_i": {
-                "name": "Initial Time",
-                "type": "parameter",
-                "unit": "s",
-                "description": "The starting time of the integration interval."
-            },
-            "t_f": {
-                "name": "Final Time",
-                "type": "parameter",
-                "unit": "s",
-                "description": "The ending time of the integration interval."
-            },
-            "\\int": {
-                "name": "Integral Operator",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The operator that calculates the definite integral over the specified time interval."
-            },
-            "\\mathrm{d}t": {
-                "name": "Differential of Time",
-                "type": "operator",
-                "unit": "s",
-                "description": "An infinitesimal increment of the integration variable, time."
-            }
-        },
-        "equation": "S(q_i, t_f, t_i) = \\int_{t_i}^{t_f} L(q_i(t), \\dot{q}_i(t), t) \\, \\mathrm{d}t",
-        "status": "platinum",
-        "parent_formula_id": "phase-origin-120feb01",
-        "subcomponents": [],
-        "id": "hamiltons-principal-function-eff47fff",
-        "intuitive_summary": "This function represents the total 'action' accumulated by a physical system over time, providing a single value that encapsulates its entire dynamical history.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Action / Angular Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },

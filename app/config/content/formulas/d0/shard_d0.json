@@ -156,7 +156,7 @@
         "conceptual_definition": "In quantum mechanics, the statistical interpretation of the wavefunction $\\psi$ requires the total probability of finding a particle across all configuration space to equal $1$. If an unnormalized state amplitude $\\psi$ belongs to the Hilbert space $L^2(\\mathbb{R}^3)$, the normalization constant $A$ is the inverse square root of the total probability measure: $A = \\left[ \\int |\\psi|^2 \\, \\mathrm{d}\\tau \\right]^{-1/2}$, ensuring that $\\psi_{\\text{norm}} = A \\psi$ satisfies $\\int |\\psi_{\\text{norm}}|^2 \\, \\mathrm{d}\\tau = 1$.",
         "intuitive_summary": "The normalization constant acts as a scale factor that rescales the total integrated volume under the probability density curve to exactly one hundred percent certainty.",
         "description": "Computes the multiplicative scaling constant required to normalize an arbitrary square-integrable wavefunction such that the total spatial probability integral equals unity.",
-        "parent_formula_id": "normalization-physics-42044295",
+        "parent_formula_id": "quantum-state-normalization-condition-6f55babe",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
             "normalization-constant-a1617059"
@@ -874,6 +874,18 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "Temporal coordinate"
+            },
+            "P(\\mathbf{r}, t)": {
+                "name": "position probability density",
+                "type": "variable",
+                "unit": "m^-3",
+                "description": "Spatial probability density of finding the particle at position r and time t"
+            },
+            "\\psi(\\mathbf{r}, t)": {
+                "name": "quantum wave function",
+                "type": "variable",
+                "unit": "m^(-3/2)",
+                "description": "Complex-valued spatial projection of the quantum state vector"
             }
         },
         "status": "platinum",
@@ -896,7 +908,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "P(\\mathbf{r}, t) = |\\psi(\\mathbf{r}, t)|^2"
+            }
+        ]
     },
     "sphaleron-transition-rate-symmetric-81c3fcba": {
         "title": "Sphaleron Rate (Symmetric Phase)",
@@ -1062,7 +1079,6 @@
         "intuitive_summary": "Completeness guarantees that the space has no 'missing points' or holes, ensuring that any sequence whose elements become arbitrarily close together will always settle at an actual destination point inside the space.",
         "subcomponents": [
             "cauchy-sequence-condition-in-hilbert-space-23434c40",
-            "distance-math-40bbebf7",
             "hilbert-completeness-condition-393186f6",
             "operator-root-bc639824"
         ],
@@ -1762,55 +1778,6 @@
         "category": "quantum-physics",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "kinetic-energy-in-terms-of-momentum-1a304f46": {
-        "title": "Non-Relativistic Kinetic Energy in Terms of Momentum",
-        "description": "Expresses the kinetic energy of a classical or non-relativistic quantum particle as a quadratic function of its linear momentum and inversely proportional to its mass.",
-        "conceptual_definition": "The kinetic energy $E$ of a massive particle moving non-relativistically is given by $E = \\frac{p^2}{2m}$, where $p = |\\mathbf{p}|$ represents the magnitude of the linear momentum and $m$ is the invariant inertial rest mass. It corresponds to the Hamiltonian $\\mathcal{H}(q, p)$ of a free particle in canonical mechanics.",
-        "interpretation": "The quantity $E$ denotes the translational kinetic energy in joules ($\\text{J}$). The parameter $p$ denotes the canonical or mechanical linear momentum in kilogram meters per second ($\\text{kg}\\cdot\\text{m}/\\text{s}$), and $m$ denotes the inertial mass in kilograms ($\\text{kg}$). The quadratic dependence on $p$ reflects the standard Legendre transform of the Lagrangian $L = \\frac{1}{2}m v^2$.",
-        "limits_and_boundary": "In the limit $p \\to 0$, the kinetic energy vanishes smoothly as $E \\to 0$. In the ultra-relativistic limit where $p \\gg m c$, the equation breaks down and must be replaced by the relativistic dispersion $E_k = \\sqrt{p^2 c^2 + m^2 c^4} - m c^2 \\approx p c$.",
-        "symmetry_origin": "Originates from spatial translation invariance via Noether's theorem yielding momentum conservation, coupled with the Galilean boost symmetry of Newtonian spacetime.",
-        "unit_system": "SI",
-        "derivation_type": "LIMITING_CASE",
-        "equation_family": "classical-mechanics",
-        "semantic_variables": {
-            "E": {
-                "name": "Kinetic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Translational kinetic energy of the particle"
-            },
-            "p": {
-                "name": "Linear Momentum Magnitude",
-                "type": "variable",
-                "unit": "kg*m/s",
-                "description": "Magnitude of the linear momentum vector of the particle"
-            },
-            "m": {
-                "name": "Inertial Mass",
-                "type": "constant",
-                "unit": "kg",
-                "description": "Inertial rest mass of the particle"
-            }
-        },
-        "equation": "E = \\frac{p^2}{2m}",
-        "status": "published",
-        "parent_formula_id": "e-mc-2-source-497c6024",
-        "subcomponents": [],
-        "id": "kinetic-energy-in-terms-of-momentum-1a304f46",
-        "intuitive_summary": "Kinetic energy scales quadratically with momentum; consequently, for two particles carrying identical momentum, the lighter particle carries strictly greater kinetic energy.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "scalar-field-potential-energy-density-57e9e519": {
         "title": "Mexican Hat Potential Energy Density for a Complex Scalar Field",
@@ -2522,33 +2489,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Leading-Order Approximation in Mestel's Cooling Law by coupling eigenvalue ($-1$).",
-        "lineage_confidence": "heuristic"
-    },
-    "coulomb-parameter-identity-a9fbe988": {
-        "title": "Dimensionless Coupling (The Coulomb Parameter)",
-        "equation": "\\Gamma \\propto T^{-1/2}",
-        "conceptual_definition": "In the adiabatic changes of The Coulomb Parameter, the temperature and density of the fluid evolve without heat exchange with the environment, causing the Coulomb parameter $\\Gamma \\propto \\rho^{1/3}/T$ to scale as $\\Gamma \\propto T^{-1/2}$ for a non-relativistic gas with $\\gamma = 5/3$.",
-        "intuitive_summary": "Electrostatic potential energy between neighboring ions $V_{ij} = \\frac{Z^2 e^2}{a_i}$ compared to their average thermal kinetic energy $k_B T$ defines the dimensionless coupling parameter $\\Gamma$ in dense plasma mixtures.",
-        "interpretation": "This scaling behavior dictates the stability of Astrophysical Fluids in stellar interiors, where the transition from liquid to solid phase releases latent heat that delays the cooling of the star. In $\\Gamma \\propto T^{-1/2}$, $T$ represents the absolute temperature ($\\text{K}$).",
-        "symmetry_origin": "This scaling ensured that the plasma remained weakly coupled until recombination occurred, preventing the premature crystallization of baryonic matter and allowing the smooth, isotropic expansion of the cosmic metric to proceed without spatial fragmentation.",
-        "limits_and_boundary": "In this asymptotic limit $\\Gamma \\to 0$, the electrostatic potential energy $V_{\\text{coul}} \\sim Z^2 e^2/a_i$ becomes completely negligible compared to the average thermal kinetic energy $k_B T$.",
-        "semantic_variables": {
-            "T": {
-                "name": "Absolute Temperature",
-                "unit": "K",
-                "description": "The thermodynamic temperature characterizing the thermal energy scale of the system."
-            }
-        },
-        "derivation_type": "THEORETICAL_DERIVATION",
-        "status": "platinum",
-        "parent_formula_id": "early-universe-friedmann-equation-adb23e6e",
-        "subcomponents": [],
-        "subtopics": [
-            "coulomb-parameter"
-        ],
-        "category": "astrophysics",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Dimensionless Coupling (The Coulomb Parameter) by coupling absolute Temperature ($T$).",
         "lineage_confidence": "heuristic"
     },
     "epr-pairs-identity-0cfb0e9a": {

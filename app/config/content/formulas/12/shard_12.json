@@ -501,7 +501,6 @@
         "intuitive_summary": "This identity provides a powerful trade-off: it equates the net difference in 'source density' (represented by the Laplacians $\\nabla^2\\phi$ and $\\nabla^2\\psi$) within a volume to the net exchange of field 'fluxes' (represented by the normal derivatives $\\frac{\\partial\\phi}{\\partial n}$ and $\\frac{\\partial\\psi}{\\partial n}$) across the volume's boundary. It allows one to determine properties of fields inside a region by only knowing their behavior on the surface, forming the basis for solving many boundary-value problems in physics.",
         "subcomponents": [
             "green-s-function-identity-f10ee4c9",
-            "mean-value-property-for-harmonic-functions-1336226d",
             "mean-value-property-harmonic-functions",
             "normal-derivative-operator-1fff8b99",
             "one-way-force-4b4a3989",
@@ -631,7 +630,7 @@
     },
     "noether-rule-7b3c60a5": {
         "title": "Absolute Time in Newtonian Mechanics",
-        "equation": "t' = t \\quad (\\text{Classical Assumption})",
+        "equation": "t' = t",
         "semantic_variables": {
             "t": {
                 "name": "Time in Frame S",
@@ -644,6 +643,24 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "The time coordinate of the same event as measured in an inertial reference frame S' moving relative to S."
+            },
+            "\\Delta t_{1-2}": {
+                "name": "Time Interval",
+                "type": "variable",
+                "unit": "s",
+                "description": "The duration of time elapsed between event 1 and event 2."
+            },
+            "\\text{const}": {
+                "name": "Constant",
+                "type": "constant",
+                "unit": "s",
+                "description": "A value that does not change, signifying invariance across all inertial reference frames in Galilean relativity."
+            },
+            "\\Delta": {
+                "name": "Difference Operator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "Represents the change or interval in a physical quantity."
             }
         },
         "interpretation": "The equation $t' = t$ formally posits the existence of a universal, absolute time. Here, $t$ represents the time coordinate measured in an inertial reference frame $S$, and $t'$ represents the time coordinate of the same event measured in another inertial frame $S'$, which is in motion relative to $S$. The equality asserts that the passage of time is independent of the observer's state of motion. A direct consequence is the absoluteness of simultaneity: if two events are simultaneous for one observer (occurring at the same time $t$), they are simultaneous for all observers (occurring at the same time $t'$).",
@@ -669,7 +686,12 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "notation_variants": [
+            {
+                "latex": "\\Delta t_{1-2} = \\text{const}"
+            }
+        ]
     },
     "frame-shift-682ffb9f": {
         "title": "Effective Force in a General Non-Inertial Frame",
@@ -815,6 +837,18 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "Standard imaginary unit satisfying $i^2 = -1$"
+            },
+            "H_I": {
+                "name": "Interaction Hamiltonian in Interaction Picture",
+                "type": "operator",
+                "unit": "J",
+                "description": "The Hamiltonian operator describing the interaction part of the system in the interaction picture."
+            },
+            "e": {
+                "name": "Euler's Number",
+                "type": "constant",
+                "unit": "Dimensionless",
+                "description": "The base of the natural logarithm, used in the exponential operator."
             }
         },
         "interpretation": "The operator $H_I(t)$ represents the interaction Hamiltonian at time $t$ in the interaction representation. The unperturbed Hamiltonian $H_0$ generates the unitary dressing $e^{i H_0 t}$ and $e^{-i H_0 t}$, which rotates the static Schrödinger interaction Hamiltonian $H_{\\text{int}}$ into the moving frame of the free theory. If $[H_0, H_{\\text{int}}] = 0$, the transformation is trivial and $H_I(t) = H_{\\text{int}}$ for all $t$. Otherwise, $H_I(t)$ acquires explicit time dependence governed by the free field mode frequencies.",
@@ -825,7 +859,6 @@
         "intuitive_summary": "The interaction picture absorbs the fast, trivial time evolution of the free particles into the operators themselves, leaving only the genuine dynamical scattering or coupling effects in $H_I(t)$ to drive state transitions.",
         "subcomponents": [
             "interaction-hamiltonian-at-zero-time-c25b1908",
-            "interaction-hamiltonian-in-interaction-picture-164abee9",
             "interaction-hamiltonian-in-interaction-picture-cadf5ba6",
             "interaction-hamiltonian-simplification-condition-934b82f8",
             "interaction-picture-hamiltonian-vanishes-9269da67"
@@ -843,40 +876,6 @@
             "verified_at": 1796271347
         },
         "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
-    "abundance-ratios-63f1dceb": {
-        "title": "Observed Cosmic Flatness Condition",
-        "equation": "\\Omega_{tot} = 1.000 \\pm 0.002",
-        "semantic_variables": {
-            "\\Omega_{tot}": {
-                "name": "Total Cosmological Density Parameter",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The ratio of the total energy density of the universe to the critical density required for a flat geometry."
-            }
-        },
-        "interpretation": "The total density parameter, $\\Omega_{tot}$, is a dimensionless quantity that dictates the large-scale geometry of the universe. A value of $\\Omega_{tot} = 1$ signifies a geometrically flat universe, where Euclidean geometry holds true over cosmic distances; parallel lines remain parallel. If $\\Omega_{tot} > 1$, the universe would be positively curved, resembling the surface of a sphere, implying eventual recollapse. Conversely, if $\\Omega_{tot} < 1$, the universe would be negatively curved, akin to a saddle shape, and would expand indefinitely. The observed value of $1.000 \\pm 0.002$ is remarkably close to unity, providing strong observational evidence from experiments like WMAP and Planck that the universe is spatially flat. This precise measurement supports the theory of cosmic inflation, which predicts a flat universe as a natural outcome of its early, rapid expansion phase. The small uncertainty reflects the current precision of cosmological measurements.",
-        "symmetry_origin": "This observational result strongly supports the Cosmological Principle, a foundational assumption in cosmology stating that the universe is homogeneous and isotropic on large scales. A flat spatial geometry ($k=0$) is the simplest and most symmetric solution to the Friedmann equations under this principle, and this observation confirms that our universe embodies this specific geometric symmetry.",
-        "limits_and_boundary": "The 'flatness problem' highlights the significance of this value. According to the Friedmann equations, any deviation of $\\Omega_{tot}$ from 1 is amplified over cosmic time. For $\\Omega_{tot}$ to be so close to 1 today, it must have been extraordinarily close to 1 in the early universe (e.g., $\\Omega_{tot} = 1 \\pm 10^{-60}$ at the Planck time). The theory of cosmic inflation provides a mechanism to drive the universe toward this flat state, making the observed value a natural consequence rather than an arbitrary initial condition.",
-        "status": "platinum",
-        "conceptual_definition": "The total density parameter, $\\Omega_{tot}$, is defined as the ratio of the total observed energy density of the universe, $\\rho_{total}$, to the critical density, $\\rho_{crit}$, required for a flat geometry: $\\Omega_{tot} = \\rho_{total} / \\rho_{crit}$. The statement $\\Omega_{tot} = 1.000 \\pm 0.002$ is the observational result from cosmic microwave background experiments (like Planck and WMAP) indicating that these two densities are equal to within 0.2% precision, implying the universe is geometrically flat.",
-        "intuitive_summary": "Imagine the universe's fate is balanced on a knife's edge. If there's too much 'stuff' (matter and energy), it collapses back on itself like a sphere. If there's too little, it expands forever like a saddle. This measurement shows the universe has exactly the 'critical' amount of stuff, causing it to expand like a flat sheet of paper, where parallel lines stay parallel forever.",
-        "subcomponents": [],
-        "description": "The empirically determined value of the total cosmological density parameter, $\\Omega_{tot}$, which is the ratio of the universe's total energy density to the critical density. Its measured value of unity provides the strongest evidence for a spatially flat universe.",
-        "parent_formula_id": "geometric-result-dd62089f",
-        "derivation_type": "SPECIAL_CASE",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
@@ -1037,7 +1036,6 @@
         "intuitive_summary": "Imagine two identical charged particles. The Weak Gravity Conjecture demands that their electrical repulsion must be stronger than or equal to their gravitational attraction. This simple idea, that 'gravity is the weakest force,' is believed to be a crucial consistency check for any theory aiming to unite gravity with quantum mechanics, effectively preventing the universe from being cluttered with tiny, ultra-stable black holes.",
         "subcomponents": [
             "charge-to-mass-ratio-001131a8",
-            "charge-to-mass-ratio-3a8ede0a",
             "charge-to-mass-ratio-condition",
             "effective-charge",
             "weak-gravity-conjecture-condition-b6c456aa"
@@ -1206,7 +1204,7 @@
             "statistical-variance-definition-249790dc"
         ],
         "description": "Defines the true mean (expectation value) of a random variable as the limit of the arithmetic mean of an infinitely large sample of observations.",
-        "parent_formula_id": "arithmetic-mean-of-a-sample-5be09435",
+        "parent_formula_id": null,
         "derivation_type": "DEFINITION",
         "category": "quantum-physics",
         "record_type": "equation",
@@ -1272,91 +1270,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "state-vector-identity-1-eb62c446-39c0e53b": {
-        "title": "Unitary Time Evolution of a Quantum State (Time-Independent Hamiltonian)",
-        "equation": "|\\psi(t)\\rangle = e^{-\\frac{i}{\\hbar} \\hat{H} (t - t_0)} |\\psi(t_0)\\rangle",
-        "interpretation": "The equation $|\\psi(t)\\rangle = e^{-\\frac{i}{\\hbar} \\hat{H} (t - t_0)} |\\psi(t_0)\\rangle$ describes the time evolution of a quantum state. Here, $|\\psi(t)\\rangle$ represents the quantum state vector of the system at time $t$ in the Schrödinger picture, while $|\\psi(t_0)\\rangle$ is the initial quantum state vector at the reference time $t_0$. The exponential term, $e^{-\\frac{i}{\\hbar} \\hat{H} (t - t_0)}$, is the unitary time evolution operator, often denoted as $\\hat{U}(t, t_0)$, which propagates the quantum state from $t_0$ to $t$. This specific exponential form is valid when the Hamiltonian operator $\\hat{H}$, representing the total energy of the system, is time-independent. The imaginary unit $i$ and the reduced Planck constant $\\hbar$ are fundamental to quantum mechanics, leading to the characteristic wave-like and oscillatory behavior of quantum states. The unitarity of the operator $\\hat{U}(t, t_0)$ ensures that the norm of the state vector, $\\langle\\psi(t)|\\psi(t)\\rangle$, remains constant, thereby conserving total probability.",
-        "symmetry_origin": "This formula's existence and the unitarity of the time evolution operator are deeply connected to the time-translation invariance of the system's Hamiltonian, $\\hat{H}$. If $\\hat{H}$ is time-independent, then the laws of physics are the same at all times, which, by Noether's theorem, implies the conservation of energy. The unitarity of the operator, $\\hat{U}^\\dagger \\hat{U} = \\hat{\\mathbb{I}}$, ensures the conservation of probability (i.e., the norm of the state vector, $\\langle\\psi(t)|\\psi(t)\\rangle$, remains constant and equal to 1), which is a fundamental requirement for a consistent quantum theory.",
-        "limits_and_boundary": "This specific exponential form is valid only when the Hamiltonian operator $\\hat{H}$ is time-independent. If $\\hat{H}$ depends on time, a more general form involving a time-ordering operator $\\mathcal{T}$ (e.g., $\\hat{U}(t, t_0) = \\mathcal{T} e^{-\\frac{i}{\\hbar} \\int_{t_0}^{t} \\hat{H}(t') \\mathrm{d}t'}$) is required. In the classical limit where $\\hbar \\to 0$, quantum effects vanish, and the concept of a quantum state vector is replaced by classical trajectories. For very short time intervals, $\\Delta t = t - t_0 \\to 0$, the exponential can be approximated by a Taylor expansion: $e^{-\\frac{i}{\\hbar} \\hat{H} \\Delta t} \\approx \\hat{\\mathbb{I}} - \\frac{i}{\\hbar} \\hat{H} \\Delta t$. If the initial state $|\\psi(t_0)\\rangle$ is an eigenstate of the Hamiltonian, $\\hat{H}|\\psi(t_0)\\rangle = E|\\psi(t_0)\\rangle$, then the time evolution simplifies to $|\\psi(t)\\rangle = e^{-\\frac{i}{\\hbar} E (t - t_0)} |\\psi(t_0)\\rangle$, which is a stationary state up to a phase factor.",
-        "semantic_variables": {
-            "|\\psi(t)\\rangle": {
-                "name": "Quantum State Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The quantum state vector of the system at time $t$ in the Schrödinger picture."
-            },
-            "e": {
-                "name": "Euler's Number",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The base of the natural logarithm."
-            },
-            "i": {
-                "name": "Imaginary Unit",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The imaginary unit, $\\sqrt{-1}$."
-            },
-            "\\hbar": {
-                "name": "Reduced Planck Constant",
-                "type": "constant",
-                "unit": "Joule-second (J·s)",
-                "description": "The reduced Planck constant, a fundamental constant in quantum mechanics."
-            },
-            "\\hat{H}": {
-                "name": "Hamiltonian Operator",
-                "type": "operator",
-                "unit": "Joule (J)",
-                "description": "The Hamiltonian operator, representing the total energy of the quantum system."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "second (s)",
-                "description": "The final time."
-            },
-            "t_0": {
-                "name": "Initial Time",
-                "type": "variable",
-                "unit": "second (s)",
-                "description": "The initial reference time."
-            },
-            "|\\psi(t_0)\\rangle": {
-                "name": "Initial Quantum State Vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The quantum state vector of the system at the initial time $t_0$."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The time evolution of a quantum state vector, $|\\psi(t)\\rangle$, from an initial state $|\\psi(t_0)\\rangle$ at time $t_0$ to a later time $t$ is governed by the exponential of the Hamiltonian operator, $\\hat{H}$, scaled by the imaginary unit $i$ and the reduced Planck constant $\\hbar$. This exponential forms the unitary time evolution operator, $e^{-\\frac{i}{\\hbar} \\hat{H} (t - t_0)}$, which preserves the norm of the state vector and thus the total probability.",
-        "intuitive_summary": "Imagine a quantum particle's 'state' as a wave. This formula tells you exactly how that wave changes over time, assuming the forces acting on it (represented by the Hamiltonian) don't change. It's like a mathematical 'time machine' for quantum states, showing how they smoothly transform from one moment to the next while conserving probability.",
-        "subcomponents": [
-            "information-preserving-8170a9cc",
-            "interference-2676890b",
-            "propagator-position-representation",
-            "quantum-superposition-identity-8717c2fb",
-            "real-state-fe1623e8",
-            "state-transition-ffcc9abc",
-            "stationary-states-identity-1-7c522ea0-107bbb02",
-            "wave-mover-ccb6e5fb"
-        ],
-        "description": "This formula provides the formal solution to the Time-Dependent Schrödinger Equation for a quantum system with a time-independent Hamiltonian, describing how a quantum state vector evolves over time.",
-        "parent_formula_id": "time-dependent-schrodinger-e3d395cd",
-        "derivation_type": "DERIVED_FROM",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
     },
     "anti-de-sitter-identity-1-5c335cab-b793bf2e": {
         "title": "Anti-de Sitter Spacetime Riemann Curvature Tensor",
@@ -1671,7 +1584,6 @@
             "photon-rest-mass-001cbeae",
             "rest-mass-of-particle-one-377b1a53",
             "electron-mass-assignment-2d53d057",
-            "nuclear-binding-energy-definition-9515853c",
             "rest-mass-from-energy-zero-momentum-ef68a028",
             "rest-mass-of-the-electron-7a885aa9",
             "squared-relativistic-momentum-energy-term-1fbfd78b"
@@ -1765,12 +1677,25 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "An operation on two operators $\\hat{A}$ and $\\hat{B}$ defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$, which quantifies the extent to which their application is order-dependent."
+            },
+            "a": {
+                "name": "Bosonic Annihilation Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Lowers the number of particles (or energy quanta) in a given quantum state by one."
+            },
+            "a^\\dagger": {
+                "name": "Bosonic Creation Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Raises the number of particles (or energy quanta) in a given quantum state by one. It is the Hermitian conjugate of the annihilation operator $a$."
             }
         },
         "subcomponents": [
             "anharmonic-molecular-vibrational-energy",
             "canonical-bosonic-ladder-commutators",
-            "oscillator-ladder-operators-ad77d493"
+            "oscillator-ladder-operators-ad77d493",
+            "holstein-primakoff-spin-boson-mapping-a535e73d"
         ],
         "parent_formula_id": "canonical-position-momentum-commutation-relation-2b78418f",
         "derivation_type": "DERIVED_FROM",
@@ -1786,7 +1711,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "[a, a^\\dagger] = 1"
+            }
+        ]
     },
     "unit-vector-field": {
         "title": "Normalization of a Vector Field",
@@ -2431,6 +2361,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The fractional shift in wavelength of light from a distant source due to the expansion of space between the source and the observer."
+            },
+            "\\d_{\\mathrm{comov}}": {
+                "name": "Comoving Distance",
+                "type": "variable",
+                "unit": "m",
+                "description": "The distance between two points in space at a specific cosmological time, with the expansion of the universe factored out. It remains constant over time for objects moving with the Hubble flow."
+            },
+            "\\z": {
+                "name": "Cosmological Redshift",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The fractional shift in the wavelength of light from a distant object due to the expansion of space between the source and the observer."
             }
         },
         "equation": "D_L = d_{\\mathrm{comov}} (1+z)",

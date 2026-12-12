@@ -215,7 +215,7 @@
         "subcomponents": [],
         "description": "Specifies that the volumetric density of a physical quantity (such as charge or mass) identically vanishes throughout an interior spatial domain, requiring all net sources to reside on the boundary surface.",
         "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "d-field-rule-61fb92a9",
+        "parent_formula_id": "boundary-condition-electric-displacement",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
             "tier": "dimensional_expression",
@@ -299,6 +299,24 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "An index that enumerates the states in a complete orthonormal basis."
+            },
+            "|\\mathbf{a}_n\\rangle": {
+                "name": "Ket Vector",
+                "type": "variable",
+                "unit": "State Vector",
+                "description": "A vector in Hilbert space representing the $n$-th basis state. It is assumed to be part of a complete orthonormal set."
+            },
+            "\\langle\\mathbf{a}_n|": {
+                "name": "Bra Vector",
+                "type": "variable",
+                "unit": "Dual State Vector",
+                "description": "The Hermitian conjugate of the ket vector $|\\mathbf{a}_n\\rangle$, an element of the dual Hilbert space."
+            },
+            "I": {
+                "name": "Identity Operator",
+                "type": "operator",
+                "unit": "Dimensionless",
+                "description": "The operator that, when applied to any state vector, returns the same vector unchanged."
             }
         },
         "interpretation": "In the equation $\\sum_n |n\\rangle \\langle n | = \\hat{I}$, the symbol $\\sum_n$ represents a summation over all possible quantum states $n$ that form a complete basis. Each $|n\\rangle$ is a 'ket' vector, an eigenstate of some observable, which forms part of an orthonormal basis for the Hilbert space of the quantum system. The term $\\langle n |$ is the corresponding 'bra' vector, which is the Hermitian conjugate (dual vector) of the ket $|n\\rangle$. The product $|n\\rangle\\langle n |$ is an outer product, which acts as a projection operator onto the state $|n\\rangle$. The sum of these projection operators over a complete basis set reconstructs the identity operator $\\hat{I}$. This implies that for any arbitrary quantum state $|\\psi\\rangle$, applying the identity operator leaves it unchanged: $\\hat{I}|\\psi\\rangle = (\\sum_n |n\\rangle \\langle n |) |\\psi\\rangle = \\sum_n |n\\rangle \\langle n | \\psi \\rangle = |\\psi\\rangle$. The completeness ensures that no information is lost when representing a state in this basis.",
@@ -313,7 +331,7 @@
         ],
         "description": "A fundamental property of quantum mechanics stating that the sum of all projection operators onto a complete orthonormal basis of states reconstructs the identity operator for that Hilbert space.",
         "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "state-basis-expansion-8fc30eed",
+        "parent_formula_id": "basis-expansion-9eb67de6",
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -325,7 +343,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\sum_n | \\mathbf{a}_n \\rangle \\langle \\mathbf{a}_n | = I"
+            }
+        ]
     },
     "impact-breakup-b7c2fa25": {
         "title": "Cosmic Ray Spallation of Oxygen",
@@ -1301,14 +1324,38 @@
                 "type": "constant",
                 "unit": "m/s",
                 "description": "A universal physical constant, the speed at which all massless particles and associated fields travel in vacuum."
+            },
+            "d\\tau": {
+                "name": "Infinitesimal Proper Time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Lorentz-invariant infinitesimal time interval measured by a comoving clock along its worldline."
+            },
+            "ds^2": {
+                "name": "Infinitesimal Spacetime Interval Squared",
+                "type": "variable",
+                "unit": "m^2",
+                "description": "Invariant Minkowski line element $ds^2 = -c^2 dt^2 + d\\mathbf{x}^2$, which is negative ($ds^2 < 0$) for timelike separations."
+            },
+            "dt": {
+                "name": "Infinitesimal Coordinate Time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Infinitesimal coordinate time interval measured in the reference inertial frame."
             }
         },
         "subcomponents": [
             "non-relativistic-limit",
-            "proper-time-limit-non-relativistic"
+            "proper-time-limit-non-relativistic",
+            "four-velocity-norm-squared-in-flat-spacetime",
+            "proper-time-and-coordinate-time-relation-40e91d9a",
+            "proper-time-approximation",
+            "proper-time-low-velocity-approximation",
+            "proper-time-to-coordinate-time-limit-821ad6fd",
+            "squared-proper-time-differential-relation-c112202d"
         ],
         "description": "Defines the infinitesimal interval of proper time, $\\mathrm{d}\\tau$, experienced by a moving observer, in terms of the coordinate time interval, $\\mathrm{d}t$, and the observer's velocity, $v$, within the framework of special relativity.",
-        "parent_formula_id": "proper-time-relation-c723cb95",
+        "parent_formula_id": "infinitesimal-proper-time-from-spacetime-interval-45e29a39",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1321,7 +1368,12 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "d\\tau = \\frac{\\sqrt{-ds^2}}{c} = dt \\sqrt{1 - v^2/c^2}"
+            }
+        ]
     },
     "permittivity-dielectric-medium": {
         "title": "Permittivity of a linear dielectric medium",
@@ -1410,7 +1462,8 @@
         "subcomponents": [
             "electromagnetic-four-potential-component-9067a134",
             "four-vectors-9a453053",
-            "spatial-components-of-electromagnetic-four-potential-9beb02e3"
+            "spatial-components-of-electromagnetic-four-potential-9beb02e3",
+            "zero-time-component-of-a-four-vector-b4162d06"
         ],
         "parent_formula_id": "inhomogeneous-maxwell-c987c84c",
         "derivation_type": "SPECIAL_CASE",
@@ -1873,7 +1926,7 @@
         },
         "equation": "E = \\sqrt{(pc)^2 + (m_f c^2)^2}",
         "status": "published",
-        "parent_formula_id": "energy-momentum-invariant-identity-1-cba2f86f",
+        "parent_formula_id": "photon-energy-e6720151",
         "subcomponents": [],
         "id": "relativistic-energy-momentum-relation-for-fermions-5c520f6a",
         "intuitive_summary": "A particle's total energy is a combination of its energy from motion (momentum) and its intrinsic energy from just existing (mass). This formula shows that mass is a form of energy, and that you need more and more energy to increase the momentum of a massive particle as it approaches the speed of light.",

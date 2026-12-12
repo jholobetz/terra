@@ -1316,7 +1316,7 @@
             }
         },
         "description": "Expresses the static equilibrium condition of a mechanical system subject to ideal holonomic constraints in terms of generalized forces and independent virtual displacements.",
-        "parent_formula_id": "zero-work-law-d5f27397",
+        "parent_formula_id": "virtual-work-law-049285fd",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [],
         "category": "classical-mechanics",
@@ -1401,6 +1401,12 @@
                 "type": "constant",
                 "unit": "kg",
                 "description": "Inertial mass of the moving particle."
+            },
+            "p": {
+                "name": "Linear momentum magnitude",
+                "type": "variable",
+                "unit": "kg*m/s",
+                "description": "Magnitude of the classical linear momentum vector"
             }
         },
         "subcomponents": [],
@@ -1626,6 +1632,18 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "Integral over the closed two-dimensional boundary surface \\partial V."
+            },
+            "\\mathbf{A}": {
+                "name": "Vector Field",
+                "type": "variable",
+                "unit": "varies",
+                "description": "The vector field evaluated."
+            },
+            "A": {
+                "name": "Area / Vector Potential",
+                "type": "variable",
+                "unit": "m² or V·s/m",
+                "description": "The measure of a 2D surface, or the electrodynamic magnetic vector potential."
             }
         },
         "description": "A fundamental theorem of vector calculus that relates the total flux of a vector field through a closed surface to the volume integral of the divergence of that field over the enclosed volume.",
@@ -1633,7 +1651,8 @@
         "subcomponents": [
             "inside-to-outside-ff1d782c",
             "outward-pointing-identity-80dfaebc",
-            "outward-pointing-identity-8bad3206"
+            "outward-pointing-identity-8bad3206",
+            "gauss-s-divergence-law-fef2f62f"
         ],
         "parent_formula_id": "divergence-identity-identity-1-19261ceb",
         "cas_validation": {
@@ -1647,7 +1666,12 @@
         },
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\int_V (\\nabla \\cdot \\mathbf{A}) \\, dV = \\oint_{\\partial V} \\mathbf{A} \\cdot d\\mathbf{a}"
+            }
+        ]
     },
     "curie-law-paramagnetism": {
         "title": "Curie's Law for Paramagnetism (Magnetization Form)",
@@ -1702,48 +1726,6 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "electric-field-energy-density-in-vacuum": {
-        "id": "electric-field-energy-density-in-vacuum",
-        "title": "Electric Field Energy Density in Vacuum",
-        "equation": "\\frac{\\varepsilon_0}{2} |\\mathbf{E}|^2",
-        "conceptual_definition": "The electric field energy density $u_E = \\frac{\\varepsilon_0}{2} |\\mathbf{E}|^2$ represents the differential work required per unit volume to establish an electric field configuration against electrostatic forces, localized directly in the spatial geometry of the field $\\mathbf{E}$.",
-        "intuitive_summary": "Electric fields act as spatial reservoirs of potential energy, where the stored energy density grows quadratically with the field strength.",
-        "interpretation": "The scalar quantity $u_E = \\frac{\\varepsilon_0}{2} |\\mathbf{E}|^2$ defines the local volumetric energy density of an electric field in vacuum. The parameter $\\varepsilon_0$ represents the electric permittivity of free space, and $\\mathbf{E}$ is the local electric field vector. Because the energy density depends quadratically on the magnitude $|\\mathbf{E}|$, the stored energy is strictly non-negative everywhere ($u_E \\ge 0$) and corresponds to the purely electric contribution to the $T^{00}$ component of the electromagnetic stress-energy tensor.",
-        "symmetry_origin": "Originates from continuous time-translation symmetry via Noether's theorem applied to the electromagnetic action, producing the conserved canonical energy-momentum tensor $T^{\\mu\\nu}$.",
-        "limits_and_boundary": "In the limit $|\\mathbf{E}| \\to 0$, $u_E \\to 0$. For extremely strong fields approaching the Schwinger limit $|\\mathbf{E}| \\sim E_{\\text{crit}} = m_e^2 c^3 / (e \\hbar) \\approx 1.3 \\times 10^{18}\\text{ V/m}$, classical linear electrodynamics breaks down, requiring non-linear corrections from the Euler-Heisenberg Lagrangian.",
-        "unit_system": "SI",
-        "parent_formula_id": "energy-density-em-field",
-        "derivation_type": "SPECIAL_CASE",
-        "status": "published",
-        "semantic_variables": {
-            "\\varepsilon_0": {
-                "name": "vacuum permittivity",
-                "type": "constant",
-                "unit": "F/m",
-                "description": "Permittivity of free space (electric constant)"
-            },
-            "\\mathbf{E}": {
-                "name": "electric field vector",
-                "type": "variable",
-                "unit": "V/m",
-                "description": "Local electric field vector"
-            }
-        },
-        "subcomponents": [],
-        "description": "Quantifies the local energy stored per unit volume within an electrostatic or electrodynamic field in free space.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Pressure / Energy Density",
-            "dimension_latex": "[\\text{M} / (\\text{L} \\cdot \\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
     },
     "relativistic-velocity-parameter-ef613140": {
         "title": "Relativistic Velocity Parameter",
@@ -2457,52 +2439,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "definition-of-canonical-momentum-94e0e33b": {
-        "title": "Definition of Canonical Momentum",
-        "description": "Defines the canonical (or conjugate) momentum $p_k$ associated with a generalized coordinate $q^k$ as the partial derivative of the Lagrangian with respect to the corresponding generalized velocity $\\dot{q}^k$.",
-        "conceptual_definition": "In Lagrangian mechanics and the geometric formulation of classical mechanics, canonical momentum $p_k$ is defined via the Legendre transformation mapping the tangent bundle $TQ$ (configuration velocities) to the cotangent bundle $T^*Q$ (phase space). It represents the exact dynamic response of the system Lagrangian $L(q, \\dot{q}, t)$ to infinitesimal variations in the generalized velocity $\\dot{q}^k$, satisfying $p_k = \\frac{\\partial L}{\\partial \\dot{q}^k}$.",
-        "interpretation": "In this relation, $p_k$ is the canonical momentum conjugate to the $k$-th generalized coordinate $q^k$, $L$ is the Lagrangian function of the dynamical system ($L = T - V$ in standard non-relativistic mechanics), and $\\dot{q}^k = \\frac{\\mathrm{d}q^k}{\\mathrm{d}t}$ is the generalized velocity. When the Lagrangian does not explicitly depend on $q^k$ (a cyclic coordinate), the Euler-Lagrange equations $\\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}^k}\\right) - \\frac{\\partial L}{\\partial q^k} = 0$ imply that $\\dot{p}_k = 0$, making $p_k$ a strictly conserved quantity of motion.",
-        "limits_and_boundary": "In the standard Newtonian limit with velocity-independent potentials $V(q)$, $p_k$ reduces to mechanical momentum $m_k \\dot{q}^k$. In relativistic dynamics, it incorporates the Lorentz factor $\\gamma m \\mathbf{v}$. In the presence of electromagnetic gauge fields, it yields the canonical momentum $p = m\\mathbf{v} + q\\mathbf{A}$, diverging from purely kinetic momentum.",
-        "symmetry_origin": "Canonical momentum serves as the generator of spatial translations in generalized coordinate space. By Noether's theorem, continuous invariance of the action under coordinate shifts along $q^k$ guarantees the time-conservation of its conjugate momentum $p_k$.",
-        "unit_system": "SI",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "equation_family": "classical-mechanics-lagrangian-hamiltonian",
-        "semantic_variables": {
-            "p_k": {
-                "name": "canonical momentum",
-                "type": "variable",
-                "unit": "kg*m/s",
-                "description": "Generalized momentum conjugate to the generalized coordinate $q^k$"
-            },
-            "L": {
-                "name": "Lagrangian",
-                "type": "variable",
-                "unit": "J",
-                "description": "System Lagrangian defined as the difference between kinetic and potential energy ($L = T - V$)"
-            },
-            "\\dot{q}^k": {
-                "name": "generalized velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Time derivative of the $k$-th generalized coordinate $\\frac{\\mathrm{d}q^k}{\\mathrm{d}t}$"
-            },
-            "\\partial": {
-                "name": "partial derivative operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Partial derivative operator with respect to generalized velocity components"
-            }
-        },
-        "equation": "p_k = \\frac{\\partial L}{\\partial \\dot{q}^k}",
-        "status": "published",
-        "parent_formula_id": "lagranges-equations-conserved-quantity",
-        "subcomponents": [],
-        "id": "definition-of-canonical-momentum-94e0e33b",
-        "intuitive_summary": "Canonical momentum generalizes ordinary linear momentum to arbitrary coordinate systems; for spatial coordinates it recovers linear momentum, for angular coordinates it yields angular momentum, and for charges in electromagnetic fields it includes magnetic vector potential contributions.",
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "final-entropy-e67fe851": {
         "title": "Final Thermodynamic Entropy State",
         "description": "Quantifies the total thermodynamic or statistical entropy of a physical system upon reaching its final state or thermal equilibrium following an arbitrary dynamical process.",
@@ -3064,52 +3000,6 @@
             "dimension_latex": null,
             "verified_at": 1796271347
         }
-    },
-    "kinetic-energy-in-generalized-coordinates-3c2b24b5": {
-        "title": "Kinetic Energy in Generalized Coordinates",
-        "description": "Expresses the total kinetic energy of a scleronomous classical multi-particle system as a homogeneous quadratic form of generalized velocities weighted by the configuration-dependent generalized mass (inertia) tensor.",
-        "conceptual_definition": "For a system of particles whose Cartesian positions $\\mathbf{r}_k(q)$ depend solely on generalized coordinates $q = (q_1, \\dots, q_n)$ without explicit time dependence (scleronomous constraints), the kinetic energy $T$ is given by $T = \\frac{1}{2} \\sum_{i,j} m_{ij}(q) \\dot{q}_i \\dot{q}_j$, where $m_{ij}(q)$ represents the symmetric, positive-definite generalized mass matrix encoding the Riemannian metric of configuration space.",
-        "interpretation": "The scalar $T$ denotes total kinetic energy. The generalized velocities $\\dot{q}_i = \\frac{dq_i}{dt}$ and $\\dot{q}_j = \\frac{dq_j}{dt}$ describe time rates of change of independent configuration parameters. The elements $m_{ij}(q) = \\sum_k m_k \\frac{\\partial \\mathbf{r}_k}{\\partial q_i} \\cdot \\frac{\\partial \\mathbf{r}_k}{\\partial q_j}$ define the symmetric generalized inertia tensor, which depends directly on coordinate configuration $q$.",
-        "limits_and_boundary": "In Cartesian coordinates where $\\frac{\\partial \\mathbf{r}_k}{\\partial q_i} = \\delta_{ki}$, $m_{ij}$ reduces to a diagonal constant matrix $\\operatorname{diag}(m_1, \\dots, m_N)$, recovering $T = \\frac{1}{2} \\sum_k m_k v_k^2$. In relativistic regimes where $\\dot{q}_i$ yields physical velocities approaching $c$, the quadratic non-relativistic approximation breaks down and Lorentz covariance must replace the Galilean kinetic metric.",
-        "symmetry_origin": "Invariance under arbitrary coordinate transformations (diffeomorphisms) on the configuration manifold $\\mathcal{Q}$; time-translation invariance via Noether's theorem ensures conservation of energy $E = T + V$ when constraints and potentials are time-independent.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "lagrangian-mechanics",
-        "semantic_variables": {
-            "T": {
-                "name": "Kinetic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Total non-relativistic kinetic energy of the mechanical system"
-            },
-            "m_{ij}": {
-                "name": "Generalized Mass Tensor Element",
-                "type": "variable",
-                "unit": "kg \\cdot m^2 / [q_i][q_j]",
-                "description": "Components of the symmetric generalized inertia tensor depending on configuration coordinates"
-            },
-            "\\dot{q}_i": {
-                "name": "Generalized Velocity i",
-                "type": "variable",
-                "unit": "[q_i] / s",
-                "description": "First time derivative of the generalized coordinate $q_i$"
-            },
-            "\\dot{q}_j": {
-                "name": "Generalized Velocity j",
-                "type": "variable",
-                "unit": "[q_j] / s",
-                "description": "First time derivative of the generalized coordinate $q_j$"
-            }
-        },
-        "equation": "T = \\frac{1}{2} \\sum_{i,j} m_{ij} \\dot{q}_i \\dot{q}_j",
-        "status": "published",
-        "parent_formula_id": "inertia-tensor-generalized-coordinates",
-        "subcomponents": [],
-        "id": "kinetic-energy-in-generalized-coordinates-3c2b24b5",
-        "intuitive_summary": "In generalized coordinates like angles or curvilinear distances, inertial mass transforms into a matrix of generalized inertia that varies across configuration space, turning the classical kinetic energy into a Riemannian metric length of velocity vectors.",
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
     },
     "infinitesimal-area-element-in-polar-coordinates-ccc55d0f": {
         "title": "Infinitesimal Swept Sector Area Element in Polar Coordinates",

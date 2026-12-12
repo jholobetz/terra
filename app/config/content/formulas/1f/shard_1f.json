@@ -216,7 +216,6 @@
         "intuitive_summary": "For a quantity to be truly constant as a system evolves, any change it experiences due to the system's motion (its 'dance' with the total energy) must be perfectly cancelled by its own internal, clock-like change. If the quantity has no internal clock, it's conserved simply if its dance with the energy leaves it unchanged.",
         "subcomponents": [
             "condition-for-a-conserved-quantity-6e5f4e3a",
-            "conservation-of-dynamical-quantity-73c8a493",
             "conserved-charge",
             "differential-of-a-conserved-quantity",
             "hamiltonian-time-evolution-zero"
@@ -500,6 +499,12 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "The imaginary unit, i^2 = -1."
+            },
+            "S": {
+                "name": "Scattering operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The operator that evolves states from the distant past to the distant future, encapsulating all interactions."
             }
         },
         "interpretation": "The formula for the S-matrix element, $S_{fi} = \\langle f | T e^{-i \\int \\mathcal{H}_{int} d^4x} | i \\rangle$, is a cornerstone of perturbative quantum field theory. The term $S_{fi}$ is the complex amplitude for the transition from an initial state $|i\\rangle$ to a final state $|f\\rangle$. The probability of this transition is given by $|S_{fi}|^2$. The states $|i\\rangle$ and $|f\\rangle$ are asymptotic, non-interacting states in the Fock space, representing particles long before and long after the scattering event. The operator $S = T e^{-i \\int \\mathcal{H}_{int} d^4x}$ is the S-matrix, or scattering operator. The symbol $T$ denotes the time-ordering operator, which arranges products of field operators chronologically to maintain causality. The exponential contains the interaction Hamiltonian density, $\\mathcal{H}_{int}$, which defines the specific forces between the quantum fields. The integral is taken over all of four-dimensional spacetime, $d^4x = dt \\, d^3\\mathbf{x}$, ensuring all possible interaction events are included. This expression is typically evaluated using a Dyson series expansion of the exponential, which generates the Feynman diagrams for the process.",
@@ -910,7 +915,6 @@
             "maximum-possible-information-identity-0b28b96c",
             "maximum-possible-information-identity-1202e25a",
             "maximum-possible-information-identity-994a8e17",
-            "pure-state-identity-6240668b",
             "pure-state-identity-94735a9f",
             "pure-state-identity-a2e0be29"
         ],
@@ -965,7 +969,7 @@
             "structural-mapping-isomorphism-40096cb2"
         ],
         "description": "This equation defines the eigenvalue for the particle exchange operator acting on a quantum state of two identical fermions. The eigenvalue of -1 demonstrates the fundamental principle of antisymmetry for fermionic wavefunctions.",
-        "parent_formula_id": "eigenbasis-identity-1-81d972c9-613b743f",
+        "parent_formula_id": "operator-eigenvalue-equation-4cf093f4",
         "derivation_type": "SPECIAL_CASE",
         "category": "philosophy-of-physics",
         "record_type": "equation",
@@ -1110,11 +1114,26 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "An index that enumerates the particles or points of force application within the system."
+            },
+            "\\delta \\mathbf{r}_i": {
+                "name": "Virtual Displacement",
+                "type": "variable",
+                "unit": "m",
+                "description": "An infinitesimal, hypothetical vector displacement of the i-th particle, consistent with the system's constraints."
+            },
+            "\\delta": {
+                "name": "Virtual Displacement Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "An operator denoting an infinitesimal variation or virtual change, distinct from a differential change over time $d$."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "virtual-work-by-actual-forces-at-equilibrium-ac6ee216",
+            "virtual-work-law-049285fd"
+        ],
         "description": "A foundational principle of classical statics stating that for a mechanical system in equilibrium, the total virtual work done by all applied forces is zero for any set of virtual displacements consistent with the system's constraints.",
-        "parent_formula_id": "dalemberts-principle-identity-1-2201a52f-1580ff55",
+        "parent_formula_id": "dalemberts-principle",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -1127,7 +1146,12 @@
         },
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\sum_i \\mathbf{F}_i \\cdot \\delta \\mathbf{r}_i = 0"
+            }
+        ]
     },
     "quantum-state-ket-vector-bc44429c": {
         "title": "Quantum State Ket Vector in Dirac Notation",
@@ -1295,6 +1319,12 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A specific set of outcomes of an experiment, defined as an impossible event in this context."
+            },
+            "b": {
+                "name": "Impossible Event",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An event or outcome that is not an element of the sample space of possible outcomes."
             }
         },
         "equation": "P(A) = 0",
@@ -1314,7 +1344,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "P(b) = 0"
+            }
+        ]
     },
     "condition-for-maximum-perpendicular-vector-component-1292f3df": {
         "title": "Condition for Maximum Sine Value and Vector Perpendicularity",
@@ -1569,7 +1604,7 @@
         },
         "equation": "\\Delta E \\Delta t \\approx \\hbar",
         "status": "published",
-        "parent_formula_id": "uncertainty-relation-57d318c3",
+        "parent_formula_id": "energy-time-uncertainty-principle",
         "subcomponents": [
             "characteristic-time-scale"
         ],

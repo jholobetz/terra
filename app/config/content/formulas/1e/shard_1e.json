@@ -186,7 +186,7 @@
     },
     "stable-state-255e5951": {
         "title": "Wien's Displacement Law",
-        "equation": "\\lambda_{max} T_{eff} = b \\quad (\\text{Wien's Law})",
+        "equation": "\\lambda_{max} T_{eff} = b",
         "semantic_variables": {
             "\\lambda_{max}": {
                 "name": "Peak Emission Wavelength",
@@ -205,6 +205,18 @@
                 "type": "constant",
                 "unit": "m·K",
                 "description": "The constant of proportionality, approximately equal to 2.898 x 10^-3 m·K."
+            },
+            "T": {
+                "name": "Absolute Temperature",
+                "type": "variable",
+                "unit": "K",
+                "description": "The thermodynamic temperature of the blackbody, measured in Kelvin."
+            },
+            "\\text{const}": {
+                "name": "Wien's Displacement Constant",
+                "type": "constant",
+                "unit": "m·K",
+                "description": "A physical constant of proportionality, denoted by $b$, with a value of approximately $2.898 \\times 10^{-3}$ m·K. It is derived from other fundamental constants: $b = hc/k_B x$, where $x \\approx 4.965$ is a dimensionless constant."
             }
         },
         "interpretation": "The equation $\\lambda_{max} T_{eff} = b$ quantifies how the peak emission wavelength of an ideal thermal radiator (a blackbody) changes with its temperature. The term $\\lambda_{max}$ represents the specific wavelength at which the emitted radiation intensity is highest. The term $T_{eff}$ is the effective temperature of the blackbody, a measure of the temperature of a blackbody that would radiate the same total amount of electromagnetic energy, measured in Kelvin (K). The constant $b$ is Wien's displacement constant, with an approximate value of $2.898 \\times 10^{-3} \\, \\text{m} \\cdot \\text{K}$. The inverse relationship implies that as the temperature $T_{eff}$ of an object increases, the wavelength $\\lambda_{max}$ at which it emits most of its radiation decreases, shifting the light's apparent color from red to blue-white. Conversely, a decrease in temperature shifts the peak emission to longer, redder wavelengths.",
@@ -228,7 +240,12 @@
         },
         "category": "astrophysics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\lambda_{max} \\cdot T = \\text{const}"
+            }
+        ]
     },
     "decoupled-potential-identity-aafeaf77": {
         "title": "Decoupled Potential Identity",
@@ -960,17 +977,55 @@
                 "type": "variable",
                 "unit": "kg",
                 "description": "The effective inertial mass in a two-body problem, calculated as $\\mu = \\frac{m_1 m_2}{m_1 + m_2}$."
+            },
+            "V_{eff}": {
+                "name": "Effective Potential Energy",
+                "type": "variable",
+                "unit": "J",
+                "description": "The effective potential energy as a function of radial distance, combining the true potential and the centrifugal potential."
+            },
+            "L": {
+                "name": "Angular Momentum Magnitude",
+                "type": "variable",
+                "unit": "kg·m²/s",
+                "description": "The magnitude of the conserved angular momentum of the particle."
+            },
+            "m": {
+                "name": "Mass",
+                "type": "variable",
+                "unit": "kg",
+                "description": "The mass of the particle undergoing motion. In a two-body problem, this is the reduced mass $\\mu$."
             }
         },
         "subcomponents": [
-            "effective-potential-function-4331d14b"
+            "effective-potential-function-4331d14b",
+            "centrifugal-potential-energy-term-81711c3a",
+            "effective-potential-in-central-force-problems-8df1ec92",
+            "technical-relation-ff391cdf"
         ],
         "description": "A mathematical construct in classical mechanics that reduces a two-body central force problem to an equivalent one-dimensional problem by incorporating the repulsive centrifugal potential energy into the central potential.",
         "parent_formula_id": "hamiltonian-effective-potential",
         "derivation_type": "DEFINITION",
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "strict_si_equation",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Energy / Work / Hamiltonian",
+            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "V_{eff}(r) = V(r) + \\frac{L^2}{2mr^2}"
+            },
+            {
+                "latex": "V_{\\mathrm{eff}}(r) = V(r) + \\frac{L^2}{2mr^2}"
+            }
+        ]
     },
     "outward-fluid-velocity": {
         "title": "Outward Fluid Velocity Condition",
@@ -2746,7 +2801,6 @@
         "status": "published",
         "parent_formula_id": "absolute-measure-ef818fe7",
         "subcomponents": [
-            "coincident-spacetime-events-condition-6d270c6c",
             "null-spacetime-interval-condition-9ad02782"
         ],
         "id": "causal-spacetime-interval-condition-3ba1d6cf",
@@ -2781,7 +2835,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "cmb-measure-7af4c3d2",
+        "parent_formula_id": "physical-cold-dark-matter-density-parameter-f8d0896d",
         "subcomponents": [],
         "cas_validation": {
             "status": "HOMOGENEOUS",

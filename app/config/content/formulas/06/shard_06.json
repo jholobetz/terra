@@ -272,6 +272,12 @@
                 "type": "variable",
                 "unit": "Varies",
                 "description": "A placeholder for the set of differential equations (e.g., Euler-Lagrange equations) that describe the system's trajectory as a function of time."
+            },
+            "S_{obs}": {
+                "name": "Observed Action",
+                "type": "variable",
+                "unit": "Joule-second",
+                "description": "The action functional, defined as the time integral of the Lagrangian, evaluated along the physically realized path of the system."
             }
         },
         "interpretation": "The formula $\\delta S = 0 \\implies \\text{Equations of Motion}$ represents the principle of stationary action. Here, $S$ is the 'action' of the system, a scalar functional that encapsulates the system's dynamics over a period of time. It is typically defined as the time integral of the Lagrangian ($L$) along a path: $S = \\int_{t_1}^{t_2} L(q, \\dot{q} , t) dt$. The Lagrangian $L$ is a function of generalized coordinates $q$, generalized velocities $\\dot{q}$, and time $t$. For many classical systems, it is the difference between the kinetic energy $T$ and the potential energy $V$ ($L = T - V$). The term $\\delta S$ denotes the first variation of the action. The condition $\\delta S = 0$ means that the action is stationary (a minimum, maximum, or saddle point) for the actual physical path taken by the system, compared to infinitesimally nearby virtual paths that have the same start and end points. Applying the calculus of variations to this condition directly yields the Euler-Lagrange equations, which are the differential equations describing the system's motion.",
@@ -283,7 +289,6 @@
         "subcomponents": [
             "quantum-mechanical-phase-factor-dad88b8f",
             "quantum-phase-factor-f5096eb6",
-            "second-variation-7c86b0a7",
             "second-variation-of-action-principle-ee1e505d"
         ],
         "description": "A fundamental postulate of mechanics and field theory stating that the true physical trajectory of a system between two configurations is an extremum (stationary point) of the action functional.",
@@ -300,7 +305,12 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "notation_variants": [
+            {
+                "latex": "\\delta S_{obs} = 0 \\iff \\text{Adequate Path link}"
+            }
+        ]
     },
     "curl-free-rule-9c2a2687": {
         "title": "Curl of a Gradient Identity",
@@ -1727,55 +1737,6 @@
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
     },
-    "probability-normalization-condition-8b13810f": {
-        "title": "Normalization Condition for Discrete Probability Distributions",
-        "description": "This axiom states that the sum of probabilities for all possible outcomes in a complete, mutually exclusive set of events must equal unity.",
-        "conceptual_definition": "The normalization condition, $\\sum_i p_i = 1$, is a fundamental axiom of probability theory. It mandates that for any system, the sum over the probabilities $p_i$ of all possible, mutually exclusive outcomes $i$ must be exactly one. This ensures that the probability space is exhaustive, meaning one of the outcomes is guaranteed to occur.",
-        "interpretation": "This principle ensures the conservation of total probability. For a quantum mechanical ensemble described by a density operator $\\rho = \\sum_i p_i |\\psi_i\\rangle\\langle\\psi_i|$, this condition on the probabilities $p_i$ guarantees that the operator is physical. Specifically, it ensures that the trace of the density operator, $\\text{Tr}(\\rho) = \\sum_i p_i \\langle\\psi_i|\\psi_i\\rangle$, equals one (assuming orthonormal states $|\\psi_i\\rangle$). This is a cornerstone of the statistical interpretation of both classical and quantum mechanics, asserting that the system must be found in *some* state.",
-        "limits_and_boundary": "As a foundational axiom, this condition holds universally and does not have meaningful physical limits. It is a definitional constraint on any set of probabilities $p_i$ regardless of temperature, velocity, or scale (e.g., it is independent of the values of $\\hbar$, $c$, or $k_B$). The number of terms in the sum may approach infinity for systems with countably infinite states, but the sum must still converge to 1.",
-        "symmetry_origin": "This condition is not derived from a dynamical symmetry via Noether's theorem. Instead, it is a fundamental axiom of probability theory, representing a logical consistency requirement for any probabilistic physical theory. It ensures the conservation of the total probability measure over the state space.",
-        "unit_system": "SI",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "equation_family": "probability-theory-axioms",
-        "semantic_variables": {
-            "p_i": {
-                "name": "Probability of i-th outcome",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The probability of a specific, discrete outcome 'i' occurring. Each $p_i$ must satisfy $0 \\le p_i \\le 1$."
-            },
-            "i": {
-                "name": "State Index",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "An index that enumerates all possible, mutually exclusive outcomes or states in the system."
-            },
-            "\\sum": {
-                "name": "Summation Operator",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "An operator that sums a sequence of numbers; in this context, it sums the probabilities over all possible states $i$."
-            }
-        },
-        "equation": "\\sum p_i = 1",
-        "status": "published",
-        "parent_formula_id": "non-physical-collapse-efcafda8",
-        "subcomponents": [],
-        "id": "probability-normalization-condition-8b13810f",
-        "intuitive_summary": "If you list every single possible thing that can happen in a situation, the chances of all those things, when added up, must equal 100%. Something *has* to happen.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "philosophy-of-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "generalized-metric-tensor-component-9db2e3b4": {
         "title": "Metric Tensor Component in Generalized Coordinates",
         "description": "A component of the metric tensor $g_{ij}$ which defines the geometry of a system's configuration space and serves as a position-dependent mass matrix in the Lagrangian formulation of kinetic energy.",
@@ -2238,7 +2199,7 @@
         },
         "equation": "a = \\frac{d^2x}{dt^2}",
         "status": "published",
-        "parent_formula_id": "instantaneous-acceleration-definition-b112b313",
+        "parent_formula_id": "instantaneous-acceleration-of-particle-2-e585b8b1",
         "subcomponents": [],
         "id": "definition-of-instantaneous-acceleration-587af7ce",
         "intuitive_summary": "Imagine you're in a car. Your acceleration is how quickly your speedometer's reading is changing at any given instant. A high acceleration means your speed is changing rapidly, like when you floor the gas pedal or slam on the brakes. Zero acceleration means you're moving at a constant speed or are stationary.",
@@ -2929,19 +2890,60 @@
                 "type": "scalar",
                 "unit": "s",
                 "description": "Temporal coordinate."
+            },
+            "\\mathbf{x}'": {
+                "name": "Transformed position vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "Spatial position vector of an event measured in the primed inertial frame S'"
+            },
+            "\\mathbf{x}": {
+                "name": "Original position vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "Spatial position vector of an event measured in the unprimed inertial frame S"
+            },
+            "\\mathbf{v}": {
+                "name": "Relative boost velocity",
+                "type": "constant",
+                "unit": "m s^-1",
+                "description": "Uniform relative velocity vector of reference frame S' with respect to frame S"
+            },
+            "t'": {
+                "name": "Transformed time coordinate",
+                "type": "variable",
+                "unit": "s",
+                "description": "Time coordinate measured in frame S', identical to t under Galilean relativity"
             }
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "galilean-boosts-physics-identity-1-d9b2cfa1-f9bd5770",
-        "subcomponents": [],
+        "parent_formula_id": "galilean-transformation-identity-1-f4d9e315-ab13b73c",
+        "subcomponents": [
+            "f-ma-preservation-72329e92",
+            "galilean-transformation-f9f600b6"
+        ],
         "subtopics": [
             "galilean-boosts-physics"
         ],
         "category": "relativity",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Galilean Space-Time Coordinate Boosts by coupling time Parameter ($t$).",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "strict_si_equation",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Length / Spatial Extent / Radius",
+            "dimension_latex": "[\\text{L}]",
+            "verified_at": 1796271347
+        },
+        "notation_variants": [
+            {
+                "latex": "\\mathbf{x}' = \\mathbf{x} - \\mathbf{v} t, \\quad t' = t"
+            }
+        ]
     },
     "relativity-overview-identity-8facd943": {
         "title": "Weak-Field Metric Perturbation Around Minkowski Spacetime",

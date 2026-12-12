@@ -253,6 +253,42 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "Represents the operation of integration with respect to a specified variable, in this case, time."
+            },
+            "q_i": {
+                "name": "Generalized Coordinate",
+                "type": "variable",
+                "unit": "Varies (e.g., meters, radians)",
+                "description": "A set of independent coordinates that describe the configuration of a system."
+            },
+            "\\dot{q}_i": {
+                "name": "Generalized Velocity",
+                "type": "variable",
+                "unit": "Varies (e.g., m/s, rad/s)",
+                "description": "The time derivative of a generalized coordinate, $dq_i/dt$."
+            },
+            "t_1": {
+                "name": "Initial Time",
+                "type": "variable",
+                "unit": "seconds (s)",
+                "description": "The starting time of the system's path."
+            },
+            "t_2": {
+                "name": "Final Time",
+                "type": "variable",
+                "unit": "seconds (s)",
+                "description": "The ending time of the system's path."
+            },
+            "\\delta q_i": {
+                "name": "Variation of Path",
+                "type": "variable",
+                "unit": "Same as q_i",
+                "description": "An infinitesimal variation of the path $q_i(t)$ in configuration space."
+            },
+            "\\frac{d}{dt}": {
+                "name": "Total Time Derivative",
+                "type": "operator",
+                "unit": "1/s",
+                "description": "The operator for the total derivative with respect to time."
             }
         },
         "interpretation": "In the equation $\\delta S = \\delta \\int L \\, dt = 0$, the symbol $\\delta$ represents the variational operator, which calculates the first-order change in a functional due to an infinitesimal variation of its argument function (the path). The action, $S$, is the time integral of the Lagrangian, $L$. The Lagrangian is a scalar function, typically defined as the difference between the system's kinetic energy $T$ and potential energy $V$, so $L = T - V$. It is a function of the system's generalized coordinates $q_i(t)$, generalized velocities $\\dot{q}_i(t)$, and time $t$. The integral is taken over the time interval $[t_1, t_2]$ during which the system evolves. The principle asserts that for the actual physical path taken by the system, the action $S$ is at an extremum, hence its variation $\\delta S$ is zero. This condition is the starting point for deriving the Euler-Lagrange equations of motion.",
@@ -280,7 +316,10 @@
             "principle-least-action-lagrangian",
             "principle-least-action-unconstrained",
             "total-differential-lagrangian",
-            "expansion-victory-a850e024"
+            "expansion-victory-a850e024",
+            "equation-of-motion-92bda0da",
+            "field-action-variation-03a17ae6",
+            "hamilton-jacobi-pde-timedep-f9059356"
         ],
         "description": "A fundamental principle of classical mechanics stating that the true path taken by a physical system is one that renders the action functional stationary.",
         "derivation_type": "AXIOMATIC_FOUNDATION",
@@ -295,7 +334,12 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "cas_verified"
+        "lineage_confidence": "cas_verified",
+        "notation_variants": [
+            {
+                "latex": "\\delta S = \\delta \\int_{t_1}^{t_2} L(q_i, \\dot{q}_i, t) \\, dt = \\int_{t_1}^{t_2} \\sum_i \\left( \\frac{\\partial L}{\\partial q_i} - \\frac{d}{dt} \\frac{\\partial L}{\\partial \\dot{q}_i} \\right) \\delta q_i \\, dt = 0"
+            }
+        ]
     },
     "time-dilation-e99abb80": {
         "title": "Metric Potential Gradient in Relativistic Hydrostatic Equilibrium",
@@ -615,64 +659,6 @@
         "record_type": "equation",
         "lineage_confidence": "root_axiom"
     },
-    "potential-link-125e324c": {
-        "title": "Canonical Momentum in an Electromagnetic Field",
-        "equation": "\\mathbf{p}_{canonical} = m\\mathbf{v} + q\\mathbf{A}",
-        "semantic_variables": {
-            "\\mathbf{p}_{canonical}": {
-                "name": "Canonical Momentum",
-                "type": "variable",
-                "unit": "kg⋅m/s",
-                "description": "The momentum of a particle that is conjugate to its position coordinate in Lagrangian or Hamiltonian formalism."
-            },
-            "m": {
-                "name": "Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The rest mass of the particle."
-            },
-            "\\mathbf{v}": {
-                "name": "Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The velocity vector of the particle."
-            },
-            "q": {
-                "name": "Electric Charge",
-                "type": "variable",
-                "unit": "C",
-                "description": "The electric charge of the particle."
-            },
-            "\\mathbf{A}": {
-                "name": "Magnetic Vector Potential",
-                "type": "variable",
-                "unit": "T⋅m",
-                "description": "A vector field from which the magnetic field can be derived via the curl operation, $\\mathbf{B} = \\nabla \\times \\mathbf{A}$."
-            }
-        },
-        "interpretation": "The equation $\\mathbf{p}_{\\text{canonical}} = m\\mathbf{v} + q\\mathbf{A}$ defines the canonical momentum, $\\mathbf{p}_{\\text{canonical}}$, for a particle within an electromagnetic field. The term $m\\mathbf{v}$ is the standard kinetic (or mechanical) momentum, where $m$ is the particle's rest mass and $\\mathbf{v}$ is its velocity. The term $q\\mathbf{A}$ represents the contribution of the electromagnetic field to the momentum. Here, $q$ is the particle's electric charge and $\\mathbf{A}$ is the magnetic vector potential, which is related to the magnetic field $\\mathbf{B}$ by the relation $\\mathbf{B} = \\nabla \\times \\mathbf{A}$. The presence of the $q\\mathbf{A}$ term is a direct consequence of the minimal coupling prescription in classical and quantum mechanics and is essential for describing phenomena like the Aharonov-Bohm effect.",
-        "symmetry_origin": "This form of the canonical momentum is derived from the Lagrangian for a charged particle in an electromagnetic field, $L = \\frac{1}{2}mv^2 - q\\phi + q\\mathbf{v} \\cdot \\mathbf{A}$. Applying the definition of canonical momentum, $\\mathbf{p} = \\partial L / \\partial \\mathbf{v}$, directly yields this result. The structure of the Lagrangian itself is dictated by the principle of gauge invariance under the transformation $\\mathbf{A} \\to \\mathbf{A} + \\nabla\\chi$ and $\\phi \\to \\phi - \\partial\\chi/\\partial t$. Conservation of a component of $\\mathbf{p}_{\\text{canonical}}$ is linked via Noether's theorem to translational symmetry in the corresponding spatial direction.",
-        "limits_and_boundary": "In the absence of a magnetic field ($\\mathbf{A} = 0$) or for a neutral particle ($q=0$), the equation reduces to the classical kinetic momentum, $\\mathbf{p}_{\\text{canonical}} = m\\mathbf{v}$. For particle speeds approaching the speed of light ($v \\to c$), this non-relativistic form is insufficient; the kinetic momentum term $m\\mathbf{v}$ must be replaced by its relativistic counterpart, $\\gamma m\\mathbf{v}$, where $\\gamma$ is the Lorentz factor. In quantum mechanics, the canonical momentum becomes the operator $\\hat{\\mathbf{p}} = -i\\hbar\\nabla$, and this relation is fundamental to the Schrödinger equation for a particle in a magnetic field.",
-        "status": "platinum",
-        "conceptual_definition": "In Lagrangian and Hamiltonian mechanics, the canonical momentum $\\mathbf{p}_{\\text{canonical}}$ is the quantity conjugate to the position coordinate $\\mathbf{q}$. For a particle of charge $q$ moving in an electromagnetic field, this momentum is not simply the mechanical momentum $m\\mathbf{v}$, but also includes a term $q\\mathbf{A}$ derived from the magnetic vector potential $\\mathbf{A}$. This 'potential momentum' term is crucial for correctly formulating the dynamics in the presence of magnetic fields.",
-        "intuitive_summary": "The canonical momentum represents the total momentum of a charged particle, combining its own motion-based momentum with the momentum 'stored' in the surrounding magnetic field that it interacts with. The magnetic vector potential $\\mathbf{A}$ acts as a kind of 'momentum potential energy' for the particle.",
-        "parent_formula_id": "definition-of-canonical-momentum",
-        "derivation_type": "DERIVED_FROM",
-        "description": "Defines the canonical momentum for a charged particle moving in an electromagnetic field, extending the concept of kinetic momentum to include the contribution from the magnetic vector potential.",
-        "subcomponents": [],
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Linear Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "boson-charge-1afdac66": {
         "title": "Yang-Mills Field Strength Tensor (Compact Form)",
         "equation": "F^a_{\\mu\\nu} = 2 \\partial_{[\\mu} A^a_{\\nu]} + g f^{abc} A^b_\\mu A^c_\\nu",
@@ -924,7 +910,7 @@
         "conceptual_definition": "The path-ordered exponential, or holonomy $h_e(A)$, is the operator that parallel transports a field $\\psi$ from a point $x_i$ to $x_f$ along a path $e$. It is the solution to the parallel transport equation $\\frac{D}{ds}\\psi(s) = \\left(\\frac{d}{ds} + A_\\mu(x(s)) \\frac{dx^\\mu}{ds}\\right)\\psi(s) = 0$, where $s$ parameterizes the path. The solution relating the field at the endpoints is $\\psi(x_f) = h_e(A) \\psi(x_i)$, where $h_e(A)$ is given by the path-ordered exponential of the connection $A$.",
         "intuitive_summary": "Imagine walking on a curved surface while holding a compass needle fixed relative to your path. The path-ordered exponential is the mathematical rule that tells you how much the needle has rotated by the time you reach your destination. The final orientation depends not just on the start and end points, but on the specific path taken. In gauge theory, it tracks the accumulated 'internal' rotation of a particle's quantum state as it moves through a force field.",
         "description": "A mathematical object in gauge theory that describes the parallel transport of a field along a specified path. It represents the total gauge transformation accumulated along the curve and is fundamental to defining gauge-invariant observables like Wilson loops.",
-        "parent_formula_id": "qft-s-matrix-dyson-109f2c08",
+        "parent_formula_id": "s-matrix-dyson-series-expansion-bdc1b5d2",
         "derivation_type": "GENERALIZATION",
         "subcomponents": [
             "holonomies-identity-1-2fd6e20c-9d9d655c"
@@ -1778,7 +1764,7 @@
         },
         "equation": "(\\mu=0, 1, 2, 3)",
         "status": "published",
-        "parent_formula_id": "spacetime-index-range-definition-667d6a7c",
+        "parent_formula_id": "spacetime-index-range-definition-64c46364",
         "subcomponents": [],
         "id": "minkowski-spacetime-index-range-55c1481c",
         "intuitive_summary": "Think of spacetime as a four-dimensional 'map'. Just as you need two numbers (latitude, longitude) to pinpoint a location on Earth's surface, you need four numbers (one for time, three for space) to pinpoint an event in spacetime. The index $\\mu$ is simply a counter that ticks through these four required numbers: 0 for time, and 1, 2, 3 for the spatial directions.",
@@ -2147,12 +2133,26 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "Calculates the square of the absolute value of a complex number, e.g., $|\\Psi|^2 = \\Psi^* \\Psi$."
+            },
+            "\\psi": {
+                "name": "Wave Function",
+                "type": "variable",
+                "unit": "m^(-3/2)",
+                "description": "A complex-valued function describing the quantum state of a particle. Its squared modulus is the probability density."
+            },
+            "d^3x": {
+                "name": "Infinitesimal Volume Element",
+                "type": "operator",
+                "unit": "m^3",
+                "description": "An infinitesimal element of volume in three-dimensional Cartesian space, over which the integration is performed."
             }
         },
         "equation": "\\int |\\Psi|^2 dV = 1",
         "status": "published",
         "parent_formula_id": "probability-density-condition-psi1",
-        "subcomponents": [],
+        "subcomponents": [
+            "wave-function-normalization-condition-38214c5c"
+        ],
         "id": "wave-function-normalization-condition-34672f47",
         "intuitive_summary": "Imagine the wave function creates a 'probability map' for a particle's location. This rule is a simple statement of certainty: if you add up the probabilities of finding the particle in every single possible location, the total must be 100%. The particle has to be somewhere.",
         "cas_validation": {
@@ -2166,7 +2166,12 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "heuristic_dim_checked",
+        "notation_variants": [
+            {
+                "latex": "\\int |\\psi|^2 d^3x = 1"
+            }
+        ]
     },
     "gradient-of-scalar-field-is-zero-84df5310": {
         "title": "Zero Gradient Condition for a Scalar Field",

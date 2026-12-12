@@ -299,31 +299,6 @@
         "description": "The Work Rule, specifically as it applies to electrostatic fields, states that the work done by an electrostatic force in moving a charge around any closed path is zero.",
         "lineage_confidence": "heuristic"
     },
-    "flavor-link-82c4eb4d": {
-        "title": "Higgs Vacuum Expectation Value Scale in Flavor Physics",
-        "equation": "v \\approx 246 \\text{ GeV} \\quad (\\text{Higgs VEV})",
-        "semantic_variables": {
-            "v": {
-                "name": "Higgs vacuum expectation value",
-                "type": "constant",
-                "unit": "GeV",
-                "description": "The electroweak symmetry breaking scale defined by the vacuum state of the Higgs field"
-            }
-        },
-        "interpretation": "The parameter $v$ represents the vacuum expectation value (VEV) of the neutral component of the scalar Higgs doublet, measured empirically to be approximately $246\\text{ GeV}$. In the context of flavor dynamics, $v$ sets the universal dimensionful normalization factor; the observed spectrum of charged lepton and quark masses emerges directly from the hierarchy of dimensionless Yukawa couplings $y_f$ interacting with $v$.",
-        "symmetry_origin": "Spontaneous symmetry breaking of the electroweak gauge symmetry $SU(2)_L \\times U(1)_Y$ down to the electromagnetic subgroup $U(1)_{EM}$ by the non-zero vacuum expectation value of a complex scalar doublet.",
-        "limits_and_boundary": "At temperatures above the electroweak phase transition critical temperature ($T > T_c \\sim 160\\text{ GeV}$), thermal corrections restore the electroweak symmetry, yielding an effective VEV $\\langle \\Phi \\rangle = 0$ and rendering all fermions massless at tree level.",
-        "status": "platinum",
-        "conceptual_definition": "In the Standard Model, the Higgs doublet develops a non-vanishing vacuum expectation value $v = ( \\sqrt{2} G_F )^{-1/2} \\approx 246\\text{ GeV}$, which spontaneously breaks the electroweak symmetry group $SU(2)_L \\times U(1)_Y \\to U(1)_{EM}$. In flavor physics, this scale linearly scales all chiral fermion masses according to $m_f = y_f v / \\sqrt{2}$, where $y_f$ denotes the flavor Yukawa coupling eigenvalue.",
-        "intuitive_summary": "The Higgs vacuum expectation value provides the universal energy scale that fills all space, determining how heavily fundamental particles drag against the vacuum to acquire their masses.",
-        "subcomponents": [],
-        "description": "The characteristic scale of the electroweak symmetry breaking vacuum expectation value, which sets the baseline mass scale for fundamental fermions via Yukawa coupling interactions.",
-        "parent_formula_id": "vev-fermi-constant-relation-2edb61e8",
-        "derivation_type": "APPROXIMATION",
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
-    },
     "gauge-freedom-85d1948f": {
         "title": "Gauge Freedom of the Electromagnetic Four-Potential",
         "equation": "A_\\mu \\to A'_\\mu = A_\\mu + \\partial_\\mu \\Lambda",
@@ -351,6 +326,12 @@
                 "type": "variable",
                 "unit": "V*s",
                 "description": "Arbitrary smooth scalar function of spacetime parameterizing the local gauge shift."
+            },
+            "\\mu": {
+                "name": "Spacetime Index",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "A Lorentz index running from 0 to 3, representing the components of a four-vector."
             }
         },
         "interpretation": "The transformation replaces the original four-potential $A_\\mu$ with a transformed four-potential $A'_\\mu = A_\\mu + \\partial_\\mu \\Lambda$, where $\\partial_\\mu = (c^{-1}\\partial/\\partial t, \\nabla)$ is the covariant four-gradient operator and $\\Lambda(x)$ is an arbitrary smooth scalar function on spacetime. Because physical observables such as the electric field $\\mathbf{E}$ and magnetic field $\\mathbf{B}$ depend solely on the antisymmetric curl components $F_{\\mu\\nu}$, the gradient term $\\partial_\\mu \\Lambda$ carries zero curl and does not alter the electromagnetic dynamics.",
@@ -634,6 +615,18 @@
                 "type": "variable",
                 "unit": "m^{-1}",
                 "description": "Affine connection coefficients representing the metric derivatives and coordinate basis variation"
+            },
+            "g_{\\mu\\nu}": {
+                "name": "Spacetime metric tensor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Metric tensor defining the spacetime interval"
+            },
+            "\\eta_{\\mu\\nu}": {
+                "name": "Minkowski metric tensor",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "Flat spacetime metric tensor with signature (-1, 1, 1, 1)"
             }
         },
         "interpretation": "In this equation, $\\Gamma^\\mu_{\\alpha\\beta}$ represents the components of the Christoffel connection of the second kind, where $\\mu$ is the contravariant upper index and $\\alpha, \\beta$ are covariant lower indices ranging across spacetime dimensions $0, 1, 2, 3$. The right-hand side zero ($0$) indicates that all connection coefficients vanish simultaneously. Because the connection encapsulates both coordinate system acceleration (fictitious forces) and intrinsic metric gradients, setting $\\Gamma^\\mu_{\\alpha\\beta} = 0$ at a point eliminates coordinate acceleration, rendering the geodesic equation $\\frac{d^2 x^\\mu}{d\\tau^2} + \\Gamma^\\mu_{\\alpha\\beta} \\frac{dx^\\alpha}{d\\tau} \\frac{dx^\\beta}{d\\tau} = 0$ into the unaccelerated free-particle form $\\frac{d^2 x^\\mu}{d\\tau^2} = 0$.",
@@ -642,13 +635,16 @@
         "status": "platinum",
         "conceptual_definition": "The condition $\\Gamma^\\mu_{\\alpha\\beta} = 0$ signifies the vanishing of the Levi-Civita connection components (Christoffel symbols of the second kind). In differential geometry and General Relativity, this condition indicates that covariant derivatives reduce to standard partial derivatives, $\\nabla_\\alpha = \\partial_\\alpha$, meaning coordinate basis vectors do not change along coordinate directions. While $\\Gamma^\\mu_{\\alpha\\beta}$ is not a true tensor and can always be made to vanish at any single chosen point $p$ via Riemann normal coordinates (local inertial frame), the global vanishing $\\Gamma^\\mu_{\\alpha\\beta}(x) = 0$ throughout a finite neighborhood implies the vanishing of the Riemann curvature tensor $R^\\rho_{\\sigma\\mu\\nu} = 0$ and establishes Euclidean or Minkowski geometry.",
         "intuitive_summary": "When the connection vanishes, coordinate grid lines behave like truly straight, non-accelerating paths; parallel transport preserves the numerical components of vectors, and apparent fictitious forces disappear entirely.",
-        "subcomponents": [],
+        "subcomponents": [
+            "pure-geometry-d474727e",
+            "vanishing-local-connection-ebb4d501"
+        ],
         "description": "Specifies the condition under which all components of the Christoffel symbols of the second kind vanish identically, characterizing globally flat spacetime in Cartesian coordinates or the origin of a local inertial frame via the Einstein equivalence principle.",
         "parent_formula_id": "christoffel-symbol-of-the-second-kind-2d14835b",
         "derivation_type": "SPECIAL_CASE",
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic",
+        "lineage_confidence": "cas_verified",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
             "tier": "operator_or_tensor",
@@ -788,7 +784,7 @@
         "intuitive_summary": "Clocks located higher in a gravitational potential well tick faster than clocks deeper within the well, directly reflecting the curvature of spacetime induced by mass-energy.",
         "subcomponents": [],
         "description": "Quantifies the fractional difference in elapsed proper time between two static observers at different elevations in a weak, uniform gravitational field.",
-        "parent_formula_id": "horizon-wall-f069d586",
+        "parent_formula_id": "buchdahl-limit-6568789c",
         "derivation_type": "APPROXIMATION",
         "category": "relativity",
         "record_type": "equation",
@@ -1122,7 +1118,7 @@
                 "description": "Zero-mean turbulent fluctuation or peculiar velocity field"
             }
         },
-        "parent_formula_id": "fixed-ruler-00a2e217",
+        "parent_formula_id": "f-ma-preservation-72329e92",
         "derivation_type": "DEFINITION",
         "description": "Decomposes the instantaneous velocity field of a fluid or dynamical system into an ensemble- or time-averaged mean component and a fluctuating perturbation field.",
         "subcomponents": [],

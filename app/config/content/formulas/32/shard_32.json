@@ -105,7 +105,7 @@
     },
     "existence-bias-cd89ac90": {
         "title": "Bayes' Theorem",
-        "equation": "P(A | B) = \\frac{P(B | A) P(A)}{P(B)} \\quad (\\text{Bayesian correction})",
+        "equation": "P(A|B) = \\frac{P(B|A)P(A)}{P(B)}",
         "semantic_variables": {
             "P(A | B)": {
                 "name": "Posterior Probability",
@@ -142,6 +142,30 @@
                 "type": "variable",
                 "unit": "N/A",
                 "description": "The observed data or event used to update the probability of the hypothesis."
+            },
+            "P": {
+                "name": "Probability",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The probability function, which assigns a value between 0 and 1 to an event."
+            },
+            "|": {
+                "name": "Conditional Operator",
+                "type": "operator",
+                "unit": "none",
+                "description": "A vertical bar used in probability notation to mean 'given that' or 'conditioned on'."
+            },
+            "P(A|B)": {
+                "name": "Posterior Probability",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Conditional probability of hypothesis or event $A$ given the occurrence of evidence $B$"
+            },
+            "P(B|A)": {
+                "name": "Likelihood",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Conditional probability of observing evidence $B$ given that hypothesis $A$ holds"
             }
         },
         "interpretation": "The formula $P(A | B) = \\frac{P(B | A) P(A)}{P(B)}$ is a cornerstone of statistical inference in physics. The term $P(A|B)$ is the 'posterior probability,' representing our updated belief in hypothesis $A$ after observing data $B$. The term $P(A)$ is the 'prior probability,' our initial degree of belief in $A$ before the experiment. The term $P(B|A)$ is the 'likelihood,' which quantifies how probable the observed data $B$ is, assuming hypothesis $A$ is true; this is typically derived from a physical model. Finally, $P(B)$ is the 'marginal likelihood' or 'evidence,' which is the total probability of observing the data $B$ over all possible hypotheses. It acts as a normalization factor, ensuring the posterior probabilities sum to one.",
@@ -152,7 +176,8 @@
         "intuitive_summary": "Bayes' Theorem is a formal method for updating our beliefs in light of new data. It tells us how to rationally adjust our confidence in a theory (the 'prior') after an experiment yields a particular result (the 'evidence'). If the evidence is what the theory predicted, our confidence increases; if the evidence was unlikely under the theory, our confidence decreases.",
         "subcomponents": [
             "bayesian-probabilistic-failure-2d77b1d9",
-            "efficiency-rule-a5eda47b"
+            "bayesian-inference",
+            "success-link-3025f176"
         ],
         "description": "A fundamental theorem of probability theory that describes how to update the probability for a hypothesis based on new evidence.",
         "derivation_type": "AXIOMATIC_FOUNDATION",
@@ -185,7 +210,16 @@
         ],
         "category": "philosophy-of-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "strict_si_equation",
+            "framework": "SI",
+            "is_homogeneous": true,
+            "quantity": "Dimensionless Quantity (Ratio / Angle)",
+            "dimension_latex": "[1] \\text{ (Dimensionless)}",
+            "verified_at": 1796271347
+        }
     },
     "emf-generator-e6152ec8": {
         "title": "Faraday's Law of Induction (Integral Form)",
@@ -332,7 +366,7 @@
     },
     "mathematical-shield-a3d8bf31": {
         "title": "Gauge Anomaly Cancellation Condition",
-        "equation": "\\text{Tr}(\\{T^a, T^b\\} T^c) = 0 \\quad (\\text{Anomaly Cancellation})",
+        "equation": "\\text{Tr}(\\{T^a, T^b\\} T^c) = 0",
         "semantic_variables": {
             "T^a": {
                 "name": "Gauge Group Generator",
@@ -357,6 +391,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Indices that label the generators of the gauge group's Lie algebra, running from 1 to the dimension of the algebra."
+            },
+            "T^b": {
+                "name": "Gauge Generator b",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Matrix generator of the non-Abelian gauge group corresponding to index $b$."
+            },
+            "T^c": {
+                "name": "Gauge Generator c",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Matrix generator of the non-Abelian gauge group corresponding to index $c$."
             }
         },
         "interpretation": "This equation is a constraint on the generators of a gauge group, summed over all chiral fermions in the theory. Here, $T^a$, $T^b$, and $T^c$ are the matrix representations of the generators of the gauge group's Lie algebra, acting on the vector space of the fermions. The indices $a, b, c$ label the different generators. The expression $\\{T^a, T^b\\} = T^a T^b + T^b T^a$ represents the anti-commutator of two generators. The trace, $\\text{Tr}$, is taken over the indices of the fermion representation. The condition that this trace vanishes for all $a, b, c$ ensures that the Feynman diagrams responsible for the gauge anomaly (specifically, triangle diagrams with fermions in the loop) sum to zero. Failure to meet this condition implies the theory is anomalous, non-renormalizable, and physically inconsistent.",
@@ -366,7 +412,6 @@
         "conceptual_definition": "In a quantum gauge theory with chiral fermions, the gauge symmetry, which is fundamental to the theory's consistency, can be broken by quantum effects known as anomalies. This equation, $\\text{Tr}(\\{T^a, T^b\\} T^c) = 0$, provides the algebraic condition that the particle content (specifically, the chiral fermions) must satisfy for these anomalies to cancel out. The trace, $\\text{Tr}$, is taken over all fermion representations, and the condition must hold for all combinations of the gauge group generators $T^a$, $T^b$, and $T^c$.",
         "intuitive_summary": "Imagine a classical symmetry as a perfectly balanced scale. When you quantize the theory, quantum fluctuations can add tiny, unexpected weights to one side, unbalancing the scale and breaking the symmetry. This equation is the rule for how to choose your set of fundamental particles (the 'weights') so that their quantum contributions perfectly cancel each other out, keeping the scale of gauge symmetry balanced and the theory consistent.",
         "subcomponents": [
-            "abelian-check-8d5a433d",
             "anomaly-cancellation-91a8bb2a",
             "net-charge-anomaly-cancellation-condition-39ffe745"
         ],
@@ -2243,7 +2288,14 @@
         "equation": "r^2 + a^2 \\cos^2\\theta = 0",
         "status": "published",
         "parent_formula_id": "kerr-metric-auxiliary-function-sigma-ed39ea1c",
-        "subcomponents": [],
+        "subcomponents": [
+            "angular-condition-for-kerr-singularity-8ad66772",
+            "condition-for-orthogonal-angle-891b0b4c",
+            "kerr-angular-momentum-parameter-angular-projection-a83eb139",
+            "kerr-parameter-equatorial-condition-255db103",
+            "non-negativity-of-kerr-angular-term-1e24aca8",
+            "radial-coordinate-squared-zero-condition-61baf49f"
+        ],
         "id": "kerr-ring-singularity-condition-a311d2a8",
         "intuitive_summary": "Unlike the point-like singularity of a non-rotating black hole, the singularity of a rotating (Kerr) black hole is smeared out into a ring by its own angular momentum. This equation identifies the location of that ring: it has a zero radial coordinate ($r=0$) and lies entirely within the equatorial plane ($\\theta=\\pi/2$).",
         "cas_validation": {
@@ -2407,7 +2459,7 @@
         },
         "equation": "\\mathrm{d}s^2 = c^2 \\mathrm{d}t^2 - (\\mathrm{d}x^2 + \\mathrm{d}y^2 + \\mathrm{d}z^2) > 0",
         "status": "platinum",
-        "parent_formula_id": "infinitesimal-spacetime-interval-element-db330970",
+        "parent_formula_id": "infinitesimal-spacetime-interval-squared-e21aba46",
         "subcomponents": [],
         "id": "condition-for-timelike-spacetime-interval-4f79c970",
         "intuitive_summary": "If you can travel between two very close points in spacetime without exceeding the speed of light, the path connecting them is 'timelike'. This means one event happens unambiguously after the other for all observers, allowing for cause and effect.",
@@ -2423,48 +2475,6 @@
         "category": "relativity",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "symmetry-of-the-stress-tensor-05aa3f6a": {
-        "id": "symmetry-of-the-stress-tensor-05aa3f6a",
-        "title": "Symmetry of the Classical Stress Tensor",
-        "equation": "\\sigma_{ij} = \\sigma_{ji}",
-        "conceptual_definition": "The symmetry of the stress tensor, expressed as $\\sigma_{ij} = \\sigma_{ji}$, implies that the component of stress acting on a plane perpendicular to the $i$-th axis, in the direction of the $j$-th axis, is equal to the component of stress acting on a plane perpendicular to the $j$-th axis, in the direction of the $i$-th axis.",
-        "intuitive_summary": "Imagine a tiny cube within a material. The internal forces trying to twist one face clockwise are precisely balanced by the forces trying to twist an adjacent face counter-clockwise. This balance prevents the cube from spontaneously rotating due to internal stresses alone, simplifying the description of internal forces.",
-        "interpretation": "The equation $\\sigma_{ij} = \\sigma_{ji}$ describes the symmetry property of the stress tensor. $\\sigma_{ij}$ represents the stress tensor component, which is the $j$-th component of the force per unit area acting on a surface element whose normal is in the $i$-th direction. Its SI unit is Pascals ($\\text{Pa}$), equivalent to newtons per square meter ($\\text{N/m}^2$). $i$ denotes an index (e.g., $1, 2, 3$ or $x, y, z$) representing the direction of the normal vector to the surface element on which the stress acts. $j$ denotes an index (e.g., $1, 2, 3$ or $x, y, z$) representing the direction of the force component acting on the surface element. $=$ denotes the equality between the two stress components, indicating that the shear stress $\\sigma_{xy}$ is equal to $\\sigma_{yx}$, $\\sigma_{xz}$ to $\\sigma_{zx}$, and $\\sigma_{yz}$ to $\\sigma_{zy}$.",
-        "symmetry_origin": "This symmetry arises from the fundamental principle of conservation of angular momentum applied to an infinitesimal volume element within a continuum. It holds true under the assumption that there are no body couples (external torques per unit volume) or couple stresses (internal torques per unit area) acting on the material.",
-        "limits_and_boundary": "This symmetry is a cornerstone of classical continuum mechanics. It holds when the material can be treated as a continuum and when internal torques (couple stresses) and external torques (body couples) are absent or negligible. In more advanced theories, such as micropolar or Cosserat continua, where the material microstructure allows for independent rotational degrees of freedom and internal torques, the stress tensor can be asymmetric. Similarly, in the presence of strong electromagnetic fields or spin interactions, an asymmetric stress tensor might be required.",
-        "unit_system": "SI",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\sigma_{ij}": {
-                "name": "Stress Tensor Component",
-                "type": "variable",
-                "unit": "Pa",
-                "description": "The component of the stress tensor, representing the $j$-th component of force per unit area acting on a surface element with normal in the $i$-th direction."
-            },
-            "i": {
-                "name": "Index for Normal Direction",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "An index indicating the direction of the normal vector to the surface element (e.g., $x, y, z$ or $1, 2, 3$). For a 3D Cartesian system, $i \\in \\{1, 2, 3\\}$."
-            },
-            "j": {
-                "name": "Index for Force Direction",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "An index indicating the direction of the force component acting on the surface element (e.g., $x, y, z$ or $1, 2, 3$). For a 3D Cartesian system, $j \\in \\{1, 2, 3\\}$."
-            }
-        },
-        "description": "This fundamental principle in continuum mechanics states that the classical stress tensor is symmetric, meaning its shear stress components are equal across perpendicular planes. It is a direct consequence of the conservation of angular momentum for an infinitesimal volume element.",
-        "derivation_type": "DEFINITION",
-        "subcomponents": [],
-        "parent_formula_id": null,
-        "subtopics": [
-            "stress-energy-tensor"
-        ],
-        "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "root_axiom"
     },
     "divergence-theorem-identity-aaa6c186": {
         "title": "Differential Field Equation in The Divergence Theorem (Gauss's Theorem)",

@@ -1161,9 +1161,21 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Column index of the metric tensor, ranging from 0 to 3, representing temporal and spatial components."
+            },
+            "\\text{diag}": {
+                "name": "Diagonal matrix operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Constructs a square diagonal matrix with the specified elements on the principal diagonal and zeros elsewhere"
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "boltzmann-distribution",
+            "cardinality-of-set",
+            "set-definition",
+            "spatially-separated-operator-commutation",
+            "supersymmetry-algebra-38e10795"
+        ],
         "parent_formula_id": "hydrodynamic-stability-identity-1-2331b432-0e706a9a",
         "derivation_type": "SPECIAL_CASE",
         "category": "fluids-nonlinear",
@@ -1532,52 +1544,6 @@
             "verified_at": 1796271347
         }
     },
-    "harmonic-oscillator-potential-energy-12b7f0c3": {
-        "title": "Potential Energy of a One-Dimensional Simple Harmonic Oscillator",
-        "description": "Defines the potential energy stored in a one-dimensional simple harmonic oscillator, such as an ideal mass-spring system, as a quadratic function of its displacement from the equilibrium position.",
-        "conceptual_definition": "The potential energy $V(x)$ of a simple harmonic oscillator is derived from the work done against the linear restoring force $F = -kx$ (Hooke's Law). By integrating the force with respect to displacement from the equilibrium position ($x=0$), we obtain the potential energy: $V(x) = -\\int_0^x F(x') dx' = -\\int_0^x (-kx') dx' = \\frac{1}{2}kx^2$. This parabolic potential is the cornerstone of the harmonic approximation for any system near a point of stable equilibrium.",
-        "interpretation": "The term $V(x)$ represents the potential energy, measured in Joules (J), stored within the system at a given displacement $x$. The constant $k$ is the spring constant or force constant, measured in Newtons per meter (N/m), which quantifies the stiffness of the restoring force. The variable $x$ is the displacement from the stable equilibrium position ($x=0$), measured in meters (m). The quadratic dependence on displacement, $x^2$, ensures that the potential energy is always non-negative and symmetric about the equilibrium point, forming a parabolic potential well that confines the motion.",
-        "limits_and_boundary": "As the displacement approaches the equilibrium position, $x \\to 0$, the potential energy vanishes, $V(x) \\to 0$. As the displacement grows infinitely large, $x \\to \\pm\\infty$, the potential energy also grows infinitely, $V(x) \\to \\infty$, ensuring that the particle is always bound within the potential. In the classical limit where Planck's constant $\\hbar \\to 0$, a particle can have zero energy by remaining at rest at $x=0$. However, quantum mechanics dictates a non-zero minimum energy, the zero-point energy.",
-        "symmetry_origin": "The potential $V(x) = \\frac{1}{2}kx^2$ possesses a spatial reflection symmetry, $V(x) = V(-x)$, known as parity invariance. In quantum mechanics, this symmetry leads to eigenstates of definite parity (either even or odd). The time-translation invariance of the full Lagrangian, which includes this potential, gives rise to the conservation of total energy via Noether's theorem.",
-        "unit_system": "SI",
-        "derivation_type": "APPROXIMATION",
-        "equation_family": "classical-mechanics",
-        "semantic_variables": {
-            "V(x)": {
-                "name": "Potential Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "The potential energy of the oscillator as a function of its displacement from equilibrium."
-            },
-            "x": {
-                "name": "Displacement",
-                "type": "variable",
-                "unit": "m",
-                "description": "The displacement of the oscillator from its equilibrium position."
-            }
-        },
-        "equation": "V(x) = \\frac{1}{2}kx^2",
-        "status": "published",
-        "parent_formula_id": "harmonic-approximation-potential-energy-term-14b43c02",
-        "subcomponents": [
-            "harmonic-oscillator-potential-energy-1658d9ca",
-            "potential-energy-coupled-oscillator"
-        ],
-        "id": "harmonic-oscillator-potential-energy-12b7f0c3",
-        "intuitive_summary": "Imagine stretching or compressing a spring. The farther you pull or push it from its resting position, the more energy you store in it. This stored energy increases much faster than the distance you stretch it, following a U-shaped energy curve, because the spring fights back harder the more it's deformed.",
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        }
-    },
     "electromagnetic-field-tensor-component-f0i-4ccd1c5f": {
         "title": "Time-Space Components of the Contravariant Electromagnetic Field Tensor",
         "description": "Defines the time-space components ($0i$) of the contravariant electromagnetic field tensor, $F^{\\mu\\nu}$, as being proportional to the components of the electric field vector, $\\mathbf{E}$.",
@@ -1831,7 +1797,7 @@
         },
         "equation": "\\text{Tr}(\\hat{P}_n \\rho \\hat{P}_n)",
         "status": "published",
-        "parent_formula_id": "ensemble-expectation-trace-02d3c609",
+        "parent_formula_id": "expectation-value-of-an-observable-02d3c609",
         "subcomponents": [],
         "id": "probability-from-quantum-density-matrix-41f56bb8",
         "intuitive_summary": "Imagine a quantum system as a blurry mixture of different possibilities, described by the density matrix $\\rho$. To find the chance of observing one specific outcome $n$, you apply a 'filter', the projection operator $\\hat{P}_n$, which isolates only that outcome. The total 'amount' of the state that passes through this filter, calculated by the trace, gives you the probability of that specific outcome.",
@@ -1929,7 +1895,7 @@
         },
         "equation": "1/\\sqrt{1 - v^2/c^2}",
         "status": "published",
-        "parent_formula_id": "proper-dilation-law-854e1541",
+        "parent_formula_id": "proper-time-differential-relation-11e8f2ed",
         "subcomponents": [],
         "id": "lorentz-factor-92e57c8b",
         "intuitive_summary": "As an object approaches the speed of light, its measured time slows down and its length contracts from the perspective of a stationary observer. The Lorentz factor is the number that tells you exactly 'how much' these effects occur; it is close to 1 at everyday speeds but grows to infinity as the object's speed nears that of light.",

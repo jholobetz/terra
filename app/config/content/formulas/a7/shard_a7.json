@@ -744,7 +744,7 @@
         "conceptual_definition": "A smooth vector field $\\mathbf{A}(\\mathbf{r})$ on a 3-dimensional Euclidean manifold $\\mathbb{R}^3$ is uniquely characterized by its projection onto an orthonormal Cartesian basis $\\{\\hat{\\mathbf{i}}, \\hat{\\mathbf{j}}, \\hat{\\mathbf{k}}\\}$, represented as $\\mathbf{A}(\\mathbf{r}) = A_x(\\mathbf{r})\\hat{\\mathbf{i}} + A_y(\\mathbf{r})\\hat{\\mathbf{j}} + A_z(\\mathbf{r})\\hat{\\mathbf{k}} \\equiv (A_x, A_y, A_z)$, where each $A_i: \\mathbb{R}^3 \\to \\mathbb{R}$ is a scalar field.",
         "intuitive_summary": "Assigning a distinct magnitude and direction to every point in space can be fully broken down into three independent scalar values denoting the field's strength along each spatial dimension.",
         "subcomponents": [],
-        "parent_formula_id": "vector-fields-identity-1-426c5fbd-293835a3",
+        "parent_formula_id": "the-zero-rule-aa54e8bb",
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "description": "Decomposes a three-dimensional classical vector field into an ordered triplet of scalar coordinate fields evaluated at a given spatial position vector.",
         "category": "electromagnetism",
@@ -796,7 +796,7 @@
             "commutator-complementarity-7c13c4f9"
         ],
         "description": "A set-theoretic formalization of Niels Bohr's principle of complementarity, stating that the wave-like and particle-like operational descriptions of a quantum entity at a given energy $E$ are mutually exclusive within any single experimental arrangement.",
-        "parent_formula_id": "bohr-s-rule-18f2909d",
+        "parent_formula_id": "canonical-commutation-relation-position-momentum",
         "derivation_type": "DERIVED_FROM",
         "category": "quantum-physics",
         "record_type": "equation",
@@ -1007,7 +1007,7 @@
         "intuitive_summary": "Each spin deviation from maximal alignment along the quantization axis behaves like a bosonic quasiparticle (magnon), with the square-root factor dynamically constraining the Hilbert space so that no more than $2S$ deviations can occur on a single spin.",
         "subcomponents": [],
         "description": "An exact operator representation that maps the quantum spin algebra $\\mathfrak{su}(2)$ onto a single bosonic Fock space of creation and annihilation operators.",
-        "parent_formula_id": "boson-charge-d847f056",
+        "parent_formula_id": "bosonic-commutation-relation-d566ff75",
         "derivation_type": "DERIVED_FROM",
         "category": "condensed-matter",
         "record_type": "equation",
@@ -1838,9 +1838,29 @@
                 "type": "variable",
                 "unit": "T·m",
                 "description": "The magnetic vector potential is a vector field whose curl is equal to the magnetic field. It is a fundamental quantity in electromagnetism and quantum mechanics, defined such that$\\mathbf{B}$ = ∇ x q. It is related to the current density$\\mathbf{J}$and electric potential $\\phi$ through Maxwell's equations."
+            },
+            "B": {
+                "name": "Magnetic Field",
+                "type": "variable",
+                "unit": "T",
+                "description": "The magnetic field vector, representing the strength and direction of the magnetic influence at a point in space. Its SI unit is the Tesla (T)."
+            },
+            "A": {
+                "name": "Magnetic Vector Potential",
+                "type": "variable",
+                "unit": "T·m",
+                "description": "The magnetic vector potential, a vector field whose curl is the magnetic field. It is a fundamental potential in electromagnetism, with SI units of Tesla-meters (T·m). It is not unique and is subject to gauge transformations."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "aharonov-bohm-link-19c525d5",
+            "field-definition-identity-1-d3934851-f11a1678",
+            "magnetic-field-gauge-invariance-demonstration-50ef90cf",
+            "non-existence-of-monopoles-5fd1c662",
+            "potential-freedom-8e481cff",
+            "vector-potential-identity-b88ddf72",
+            "vector-relation-potential-identity-1-50f70efd-0e0064f7"
+        ],
         "parent_formula_id": "vector-poisson-equation-768a0e19",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
@@ -2093,7 +2113,7 @@
         },
         "equation": "\\cos^2\\theta = 0",
         "status": "published",
-        "parent_formula_id": "kerr-singularity-condition-7bee9eaf",
+        "parent_formula_id": "kerr-ring-singularity-condition-a311d2a8",
         "subcomponents": [
             "polar-angle-value-for-kerr-singularity-8222df31"
         ],
@@ -2346,7 +2366,7 @@
         },
         "equation": "ds^2 = c^2 dt^2",
         "status": "published",
-        "parent_formula_id": "invariant-interval-identity-e0c992a8",
+        "parent_formula_id": "minkowski-spacetime-line-element",
         "subcomponents": [],
         "id": "purely-temporal-spacetime-interval-753217d5",
         "intuitive_summary": "When an observer remains stationary relative to a coordinate frame, their journey through spacetime is purely forward in time, meaning the invariant spacetime interval directly measures elapsed coordinate time multiplied by $c$.",
@@ -2610,7 +2630,7 @@
         },
         "equation": "m_\\gamma \\approx 10^{-10}",
         "status": "published",
-        "parent_formula_id": "zero-rest-mass-of-photon-12d4efd1",
+        "parent_formula_id": "photon-mass-zero",
         "subcomponents": [
             "upper-bound-magnitude-3025a4c6"
         ],
@@ -2700,55 +2720,6 @@
             "is_homogeneous": true,
             "quantity": "Frequency / Angular Rate",
             "dimension_latex": "[1 / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "general-constraint-function-3a34c35d": {
-        "title": "General Holonomic Rheonomic Constraint Function",
-        "description": "Defines an algebraic constraint relating the spatial coordinate vector of a particle (or collection of particles) and explicit time, restricting the system's configuration manifold.",
-        "conceptual_definition": "A general holonomic constraint is expressed as a scalar algebraic condition $f(\\mathbf{r}_i, t) = 0$ on the position vectors $\\mathbf{r}_i$ and time $t$. It defines an embedded $(3N - k)$-dimensional configuration submanifold within the $3N$-dimensional Euclidean configuration space, where $k$ is the number of linearly independent constraints. Explicit dependence on $t$ denotes a rheonomic (time-varying) constraint, whereas absence of $t$ indicates a scleronomic (stationary) constraint.",
-        "interpretation": "The function $f(\\mathbf{r}_i, t)$ evaluates to zero for all kinematically admissible configurations of the system. The index $i \\in \\{1, \\dots, N\\}$ designates the individual particle position vectors $\\mathbf{r}_i$, while $t$ accounts for prescribed external temporal evolution. Holonomic constraints reduce the active degrees of freedom, permitting the introduction of independent generalized coordinates $q_j$.",
-        "limits_and_boundary": "In the stationary limit where $\\frac{\\partial f}{\\partial t} \\to 0$, the constraint reduces to a scleronomic condition $f(\\mathbf{r}_i) = 0$. For unconstrained free motion, the constraint gradient vanishes $\\nabla_i f \\to 0$, restoring full $3N$ translational degrees of freedom.",
-        "symmetry_origin": "Diffeomorphism invariance on the configuration manifold; constraints that are invariant under time translations (scleronomic, $\\partial f / \\partial t = 0$) preserve energy conservation by Noether's theorem.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "classical-mechanics",
-        "semantic_variables": {
-            "f": {
-                "name": "Constraint function",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Scalar-valued algebraic function specifying the holonomic geometric restriction"
-            },
-            "\\mathbf{r}_i": {
-                "name": "Particle position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Spatial position vector of the $i$-th particle in three-dimensional Euclidean space"
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Temporal parameter governing rheonomic boundary movements"
-            }
-        },
-        "equation": "f(\\mathbf{r}_i, t) = 0",
-        "status": "published",
-        "parent_formula_id": "general-constraint-on-n-particle-positions-6b1e4a1a",
-        "subcomponents": [],
-        "id": "general-constraint-function-3a34c35d",
-        "intuitive_summary": "A geometric rule or physical boundary (like a moving surface, rigid rod, or track) that forces particles to stay on a specific, possibly moving, geometric manifold.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
             "verified_at": 1796271347
         },
         "category": "classical-mechanics",

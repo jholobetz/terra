@@ -126,6 +126,18 @@ PINNED_PHP_LATEX_IDS = {
     "quartic-scalar-symmetry-breaking-potential",
     "square-wave-fourier-partial-sum",
     "mass-energy-equivalence",
+    "einstein-tensor-bf76061d",
+    "dirac-adjoint",
+    "bosonic-algebra-48a4aef2",
+    "trace-of-the-stress-energy-tensor-edb4a2fb",
+    "minkowski-spacetime-coordinates",
+    "origin-of-chance-f54dd2b4",
+    "time-dependent-schrdinger-equation-dirac-88a94802",
+    "gravitational-potential",
+    "inverse-distance-potential-relation-c66bfbfb",
+    "born-rule-823b20e1",
+    "infinitesimal-spacetime-interval-and-proper-time-849509ea",
+    "mayers-relation-for-ideal-gases-a9860c08",
 }
 
 GENERIC_PLACEHOLDER_TITLES = {
@@ -242,6 +254,8 @@ def master_election_key(fid: str, rec: dict, pinned_never_retire: set[str]) -> t
     conf = CONFIDENCE_RANK.get(rec.get("lineage_confidence", "heuristic"), 0)
     is_eq = 1 if rec.get("record_type", "equation") == "equation" else 0
     children_cnt = len(rec.get("subcomponents") or [])
+    clean_len_tiebreak = -len(fid) if clean_slug else 0
+    title_specificity = len(extract_title_content_words(rec.get("title", "")))
     return (
         is_pinned,
         clean_slug,
@@ -249,7 +263,9 @@ def master_election_key(fid: str, rec: dict, pinned_never_retire: set[str]) -> t
         has_proof,
         conf,
         is_eq,
+        clean_len_tiebreak,
         min(children_cnt, 15),
+        title_specificity,
         -len(fid),
         fid,
     )
@@ -654,24 +670,59 @@ def apply_group_in_memory(
     aliases: dict,
     subtopic_files: dict,
     topic_files: dict,
+    undo_f: dict | None = None,
 ) -> dict:
-    """Applies a single consolidation group to deep-copied dicts and returns delta telemetry."""
+    """Applies a single consolidation group in memory (recording undo entries in undo_f) and returns delta telemetry."""
+    def touch(fid: str) -> None:
+        if undo_f is not None and fid not in undo_f:
+            undo_f[fid] = deepcopy(formulas[fid]) if fid in formulas else None
+
     master_id = group["master_id"]
     retire_ids = [r for r in group["retire_ids"] if r in formulas and r != master_id]
     retire_set = set(retire_ids)
+    touch(master_id)
     master = formulas[master_id]
     variant_labels = group.get("variant_labels", {})
 
     proof_transplanted_from = None
     cas_transplanted_from = None
+    note_stripped = False
+
+    # 0. Polish: If surviving Master's equation carries a trailing (\text{...}) commentary note,
+    #    adopt the clean pure-math equation from an absorbed clone (or strip the trailing note).
+    master_raw_eq = (master.get("equation") or "").strip()
+    if re.search(r"\(\s*\\(?:text|mathrm)\{", master_raw_eq):
+        master_core = norm_core_eq_key(master_raw_eq)
+        adopted_clean = None
+        for rid in retire_ids:
+            cand_eq = (formulas[rid].get("equation") or "").strip()
+            if (
+                cand_eq
+                and not cand_eq.startswith("<svg")
+                and not re.search(r"\(\s*\\(?:text|mathrm)\{", cand_eq)
+                and norm_core_eq_key(cand_eq) == master_core
+            ):
+                adopted_clean = cand_eq
+                break
+        if adopted_clean:
+            master["equation"] = adopted_clean
+            note_stripped = True
+        else:
+            stripped_eq = strip_trailing_eq_note(master_raw_eq)
+            if stripped_eq and stripped_eq != master_raw_eq:
+                master["equation"] = stripped_eq
+                note_stripped = True
 
     # 1. Enrich Master Record (Transplant proof, CAS verification, richer prose, semantic_variables, notation_variants)
     primary_eq_key = norm_eq_key(master.get("equation") or "")
+    primary_core_key = norm_core_eq_key(master.get("equation") or "")
     existing_variants = list(master.get("notation_variants") or [])
     seen_variant_keys = {primary_eq_key}
     for v in existing_variants:
         v_tex = v["latex"] if isinstance(v, dict) else str(v)
         seen_variant_keys.add(norm_eq_key(v_tex))
+
+    stale_cas_statuses = {"INHOMOGENEOUS", "UNVERIFIED", "PARSE_ERROR", "PARSE_SKIPPED"}
 
     for rid in retire_ids:
         rrec = formulas[rid]
@@ -683,14 +734,19 @@ def apply_group_in_memory(
             master["derivation_steps"] = deepcopy(r_steps)
             proof_transplanted_from = rid
 
-        # Upgrade CAS validation & lineage_confidence if clone has stronger verification on equivalent equation
+        # Upgrade CAS validation & lineage_confidence if clone has stronger verification on equivalent core equation
         r_conf = CONFIDENCE_RANK.get(rrec.get("lineage_confidence", "heuristic"), 0)
         m_conf = CONFIDENCE_RANK.get(master.get("lineage_confidence", "heuristic"), 0)
         if r_conf > m_conf:
             master["lineage_confidence"] = rrec["lineage_confidence"]
-        if not master.get("cas_validation") and rrec.get("cas_validation"):
-            if norm_eq_key(rrec.get("equation") or "") == primary_eq_key or proof_transplanted_from == rid:
-                master["cas_validation"] = deepcopy(rrec["cas_validation"])
+        r_cas = rrec.get("cas_validation")
+        if (
+            not master.get("cas_validation")
+            and isinstance(r_cas, dict)
+            and r_cas.get("status") not in stale_cas_statuses
+        ):
+            if norm_core_eq_key(rrec.get("equation") or "") == primary_core_key or proof_transplanted_from == rid:
+                master["cas_validation"] = deepcopy(r_cas)
                 cas_transplanted_from = rid
 
         # Union missing semantic_variables keys without overwriting master's curated definitions
@@ -701,8 +757,9 @@ def apply_group_in_memory(
                 if vk not in m_vars:
                     m_vars[vk] = deepcopy(vv)
 
-        # Record distinct equation representation in notation_variants
-        r_eq = (rrec.get("equation") or "").strip()
+        # Record genuinely distinct pure-math equation representation in notation_variants
+        r_eq_raw = (rrec.get("equation") or "").strip()
+        r_eq = strip_trailing_eq_note(r_eq_raw) if re.search(r"\(\s*\\(?:text|mathrm)\{", r_eq_raw) else r_eq_raw
         r_eq_key = norm_eq_key(r_eq)
         if r_eq and not r_eq.startswith("<svg") and r_eq_key and r_eq_key not in seen_variant_keys:
             seen_variant_keys.add(r_eq_key)
@@ -738,6 +795,7 @@ def apply_group_in_memory(
             if replacement_dtype and not master.get("derivation_type"):
                 master["derivation_type"] = replacement_dtype
             if replacement_parent and replacement_parent in formulas:
+                touch(replacement_parent)
                 p_subs = list(formulas[replacement_parent].get("subcomponents") or [])
                 if master_id not in p_subs:
                     p_subs.append(master_id)
@@ -747,6 +805,7 @@ def apply_group_in_memory(
     for rid in retire_ids:
         old_p = formulas[rid].get("parent_formula_id")
         if old_p and old_p in formulas and old_p not in retire_set:
+            touch(old_p)
             p_subs = [c for c in (formulas[old_p].get("subcomponents") or []) if c != rid]
             formulas[old_p]["subcomponents"] = p_subs
 
@@ -777,6 +836,8 @@ def apply_group_in_memory(
             # cid is already an upstream ancestor of master_id; repoint cid's retired parent to a valid non-cyclic parent or root DEFINITION
             fallback_p = master.get("parent_formula_id")
             if fallback_p and fallback_p != cid and fallback_p not in retire_set and fallback_p in formulas and not has_ancestor_cycle(cid, fallback_p, formulas):
+                touch(cid)
+                touch(fallback_p)
                 formulas[cid]["parent_formula_id"] = fallback_p
                 fp_subs = list(formulas[fallback_p].get("subcomponents") or [])
                 if cid not in fp_subs:
@@ -786,12 +847,15 @@ def apply_group_in_memory(
                 old_rid = formulas[cid]["parent_formula_id"]
                 gp = formulas.get(old_rid, {}).get("parent_formula_id")
                 if gp and gp != cid and gp not in retire_set and gp in formulas and not has_ancestor_cycle(cid, gp, formulas):
+                    touch(cid)
+                    touch(gp)
                     formulas[cid]["parent_formula_id"] = gp
                     gp_subs = list(formulas[gp].get("subcomponents") or [])
                     if cid not in gp_subs:
                         gp_subs.append(cid)
                     formulas[gp]["subcomponents"] = gp_subs
                 else:
+                    touch(cid)
                     formulas[cid]["parent_formula_id"] = None
                     if formulas[cid].get("derivation_type") not in ROOT_DERIVATION_TYPES:
                         formulas[cid]["derivation_type"] = "DEFINITION"
@@ -803,6 +867,7 @@ def apply_group_in_memory(
     overflow_children = safe_children[MAX_DIRECT_CHILDREN:]
 
     for cid in direct_children:
+        touch(cid)
         formulas[cid]["parent_formula_id"] = master_id
 
     if overflow_children:
@@ -816,12 +881,15 @@ def apply_group_in_memory(
             for carrier in carrier_candidates:
                 c_subs = list(formulas[carrier].get("subcomponents") or [])
                 if len(c_subs) < 16 and not has_ancestor_cycle(ocid, carrier, formulas):
+                    touch(carrier)
+                    touch(ocid)
                     c_subs.append(ocid)
                     formulas[carrier]["subcomponents"] = c_subs
                     formulas[ocid]["parent_formula_id"] = carrier
                     placed = True
                     break
             if not placed:
+                touch(ocid)
                 direct_children.append(ocid)
                 formulas[ocid]["parent_formula_id"] = master_id
 
@@ -829,23 +897,30 @@ def apply_group_in_memory(
 
     # 6. Repoint related_formula_ids across remaining formulas and delete retired records
     for rid in retire_ids:
+        touch(rid)
         del formulas[rid]
 
     for fid, frec in formulas.items():
         if isinstance(frec.get("subcomponents"), list):
+            old_subs = frec["subcomponents"]
             new_subs = []
-            for c in frec["subcomponents"]:
+            for c in old_subs:
                 mapped = master_id if c in retire_set else c
                 if mapped != fid and mapped in formulas and mapped not in new_subs:
                     new_subs.append(mapped)
-            frec["subcomponents"] = new_subs
+            if new_subs != old_subs:
+                touch(fid)
+                formulas[fid]["subcomponents"] = new_subs
         if isinstance(frec.get("related_formula_ids"), list):
+            old_rel = frec["related_formula_ids"]
             new_rel = []
-            for r in frec["related_formula_ids"]:
+            for r in old_rel:
                 mapped = master_id if r in retire_set else r
                 if mapped != fid and mapped in formulas and mapped not in new_rel:
                     new_rel.append(mapped)
-            frec["related_formula_ids"] = new_rel
+            if new_rel != old_rel:
+                touch(fid)
+                formulas[fid]["related_formula_ids"] = new_rel
 
     # 7. Update formula_aliases.json with transitive closure
     for rid in retire_ids:
@@ -896,6 +971,7 @@ def apply_group_in_memory(
         "retire_ids": retire_ids,
         "proof_transplanted_from": proof_transplanted_from,
         "cas_transplanted_from": cas_transplanted_from,
+        "note_stripped": note_stripped,
         "variants_count": len(master.get("notation_variants") or []),
         "direct_children_count": len(master.get("subcomponents") or []),
         "overflow_routed": len(overflow_children),
@@ -1071,11 +1147,11 @@ def main():
 
     for grp in candidate_groups:
         touches_golden = (grp["master_id"] in GOLDEN_DOMAINS) or any(r in GOLDEN_DOMAINS for r in grp["retire_ids"])
-        snap_f = json.loads(json.dumps(formulas))
+        undo_f = {}
         snap_a = dict(aliases)
         snap_s, snap_t = snapshot_formula_lists(subtopic_files, topic_files)
 
-        summary = apply_group_in_memory(grp, formulas, aliases, subtopic_files, topic_files)
+        summary = apply_group_in_memory(grp, formulas, aliases, subtopic_files, topic_files, undo_f=undo_f)
         errs = validate_global_invariants(
             formulas,
             aliases,
@@ -1085,8 +1161,13 @@ def main():
             check_domains=touches_golden,
         )
         if errs:
-            formulas = snap_f
-            aliases = snap_a
+            for fid, orig in undo_f.items():
+                if orig is None:
+                    formulas.pop(fid, None)
+                else:
+                    formulas[fid] = orig
+            aliases.clear()
+            aliases.update(snap_a)
             restore_formula_lists(subtopic_files, topic_files, snap_s, snap_t)
             skipped_groups.append((grp["label"], grp["master_id"], errs[0]))
         else:

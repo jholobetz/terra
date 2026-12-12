@@ -618,6 +618,18 @@
                 "type": "operator",
                 "unit": "unitless",
                 "description": "An operation that takes a complex number z = a + ib and returns its squared magnitude, |z|² = z*z = a² + b²."
+            },
+            "P(\\mathbf{r})": {
+                "name": "Position Probability Density",
+                "type": "variable",
+                "unit": "m^{-3}",
+                "description": "The probability density of finding the quantum particle at a specific spatial position $\\mathbf{r}$."
+            },
+            "\\psi(\\mathbf{r})": {
+                "name": "Wavefunction",
+                "type": "variable",
+                "unit": "m^{-3/2}",
+                "description": "The complex-valued wavefunction of the quantum particle in position space, containing all information about its quantum state. Its absolute square, $|\\psi(\\mathbf{r})|^2$, yields the probability density."
             }
         },
         "interpretation": "This equation provides the crucial link between the abstract, complex-valued wavefunction $\\psi(\\mathbf{r})$ and a physically observable quantity, the probability density $P(\\mathbf{r})$. The wavefunction $\\psi(\\mathbf{r})$ itself is not directly measurable; it is a complex amplitude containing all information about a quantum state. To extract a real, non-negative value corresponding to a probability density, one must take the modulus squared of the wavefunction, a procedure denoted by $|\\cdot|^2$. This operation, $P(\\mathbf{r}) = \\psi^*(\\mathbf{r})\\psi(\\mathbf{r})$, ensures the result is always real and greater than or equal to zero. The value $P(\\mathbf{r})$ is a density, meaning the probability $\\mathrm{d}\\mathcal{P}$ of finding the particle in an infinitesimal volume element $\\mathrm{d}^3\\mathbf{r}$ at position $\\mathbf{r}$ is $\\mathrm{d}\\mathcal{P} = P(\\mathbf{r})\\mathrm{d}^3\\mathbf{r}$. For a particle to be found in a finite volume $\\mathcal{V}$, the probability is $\\mathcal{P}(\\mathcal{V}) = \\int_{\\mathcal{V}} P(\\mathbf{r}) \\mathrm{d}^3\\mathbf{r}$. The normalization condition $\\int_{\\text{all space}} |\\psi(\\mathbf{r})|^2 \\mathrm{d}^3\\mathbf{r} = 1$ ensures the total probability of finding the particle somewhere is unity.",
@@ -1539,7 +1551,7 @@
             "interaction-hamiltonian-operator-162bfbaf",
             "undefined-latex-fragment-extlarge-9a0787a9"
         ],
-        "parent_formula_id": "non-relativistic-hamiltonian",
+        "parent_formula_id": "non-relativistic-hamiltonian-operator-c05fe4ab",
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "cas_verified",
@@ -1814,7 +1826,7 @@
             "gravitational-to-inertial-mass-ratio-d36460ea",
             "ratio-of-gravitational-to-inertial-mass-second-object-5f14a89c",
             "standard-link-d2ef764d",
-            "universal-free-fall-ad0c9ba8"
+            "equivalence-principle-inertial-and-gravitational-mass-ad0c9ba8"
         ],
         "description": "A foundational principle in physics stating that the inertial mass, which measures an object's resistance to acceleration, is directly proportional to its gravitational mass, which determines the strength of the gravitational force it experiences.",
         "derivation_type": "AXIOMATIC_FOUNDATION",
@@ -1885,7 +1897,14 @@
             }
         },
         "subcomponents": [
-            "absolute-time-75c44f26"
+            "absolute-time-75c44f26",
+            "lab-lifetime-identity-08d4dba6",
+            "lorentz-factor-definition-a727ad57",
+            "lorentz-time-transformation-bddcf959",
+            "lorentz-transformation-f42dc78d",
+            "relativity-overview-identity-8facd943",
+            "simultaneity-shift-relation",
+            "time-transformation-lorentz"
         ],
         "description": "The fundamental equations of special relativity that relate the spacetime coordinates ($x, t$) of an event in one inertial frame to the coordinates ($x', t'$) in another frame moving at a constant velocity $v$ along the x-axis.",
         "parent_formula_id": "lorentz-transformations-identity-1-1f8aae35-61f743d4",
@@ -2018,9 +2037,7 @@
                 "description": "The magnetic flux density vector representing the strength and direction of the magnetic field at a given point in space."
             }
         },
-        "subcomponents": [
-            "maxwell-faraday-equation-5709307c"
-        ],
+        "subcomponents": [],
         "parent_formula_id": "a-dot-term-a125db6b",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
@@ -2554,6 +2571,12 @@
                 "type": "operator",
                 "unit": "n/a",
                 "description": "The scalar product operator, which projects one vector onto another."
+            },
+            "B_n": {
+                "name": "Normal component of magnetic field",
+                "type": "variable",
+                "unit": "T",
+                "description": "Scalar projection of the magnetic flux density along the surface normal vector"
             }
         },
         "equation": "B_n = \\mathbf{B} \\cdot \\hat{\\mathbf{n}}",
@@ -2591,6 +2614,18 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "A Hermitian, positive semi-definite operator with trace one that describes the statistical state of a quantum system."
+            },
+            "|\\psi\\rangle": {
+                "name": "State Vector (Ket)",
+                "type": "variable",
+                "unit": "Varies",
+                "description": "A vector in a complex Hilbert space representing a pure quantum state. It is assumed to be normalized, $\\langle\\psi|\\psi\\rangle = 1$."
+            },
+            "\\langle\\psi|": {
+                "name": "Dual State Vector (Bra)",
+                "type": "variable",
+                "unit": "Varies",
+                "description": "The Hermitian conjugate of the ket vector $|\\psi\\rangle$, representing an element of the dual Hilbert space."
             }
         },
         "equation": "\\hat{\\rho}^2 = \\hat{\\rho}",
@@ -3038,10 +3073,36 @@
                 "name": "Primitive Basis Vector 3",
                 "unit": "meter",
                 "description": "The third fundamental translation vector that defines the unit cell of the Bravais lattice."
+            },
+            "\\mathbf{R}": {
+                "name": "Bravais lattice vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "Discrete real-space translation vector to a lattice point"
+            },
+            "\\mathbf{a}_1": {
+                "name": "First primitive lattice basis vector",
+                "type": "constant",
+                "unit": "m",
+                "description": "Primitive translation vector along the first fundamental direction"
+            },
+            "\\mathbf{a}_2": {
+                "name": "Second primitive lattice basis vector",
+                "type": "constant",
+                "unit": "m",
+                "description": "Primitive translation vector along the second fundamental direction"
+            },
+            "\\mathbf{a}_3": {
+                "name": "Third primitive lattice basis vector",
+                "type": "constant",
+                "unit": "m",
+                "description": "Primitive translation vector along the third fundamental direction"
             }
         },
         "subcomponents": [
-            "integer-variable-constraint"
+            "integer-variable-constraint",
+            "primitive-cell-volume-triple-product-d05e2694",
+            "reciprocal-lattice-vector-basis-ea14e5ea"
         ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -3055,7 +3116,7 @@
         "category": "classical-mechanics",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Bravais Lattice Vector by coupling lattice Vector ($R$), integer Coefficient 1 ($n_1$) and integer Coefficient 2 ($n_2$).",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "root_axiom"
     },
     "normal-magnetic-field-identity-fc18760f": {
         "title": "Covariant Boundary Equation (The Normal Magnetic Field Component)",

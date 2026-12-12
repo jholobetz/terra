@@ -321,7 +321,7 @@
         "intuitive_summary": "Imagine dots on the surface of an expanding balloon. From the perspective of any one dot, all other dots appear to be moving away, and the farther away a dot is, the faster it seems to recede. This formula is the simplest mathematical rule describing that observation for nearby 'dots' (galaxies) in our expanding universe.",
         "subcomponents": [],
         "description": "A first-order approximation of Hubble's Law, establishing a linear relationship between the recessional velocity of a nearby celestial object and its cosmological redshift.",
-        "parent_formula_id": "cosmic-approximation-cc16dd82",
+        "parent_formula_id": "energy-momentum-tensor-divergence-ident-26b63908",
         "derivation_type": "APPROXIMATION",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -363,6 +363,36 @@
                 "type": "variable",
                 "unit": "m/s or J/kg",
                 "description": "Speed along a particular coordinate direction, or internal energy per unit mass."
+            },
+            "\\mathbf{u}_{rel}": {
+                "name": "Relative Velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The vector difference between the velocities of two interacting bodies, $\\mathbf{u}_{rel} = \\mathbf{u}_1 - \\mathbf{u}_2$. It describes the velocity of one body as observed from the reference frame of the other."
+            },
+            "\\mathbf{u}_1": {
+                "name": "Velocity of Particle 1 (Initial)",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The initial velocity vector of the first particle before the collision."
+            },
+            "\\mathbf{u}_2": {
+                "name": "Velocity of Particle 2 (Initial)",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The initial velocity vector of the second particle before the collision."
+            },
+            "\\mathbf{u}'_1": {
+                "name": "Velocity of Particle 1 (Final)",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The final velocity vector of the first particle after the collision."
+            },
+            "\\mathbf{u}'_2": {
+                "name": "Velocity of Particle 2 (Final)",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The final velocity vector of the second particle after the collision."
             }
         },
         "interpretation": "In this equation, $\\Delta \\mathbf{u}_{rel} represents the change in the relative velocity vector between two bodies or inertial frames of reference. The symbol \\mathbf{u} denotes velocity, which is a vector quantity, and the subscript 'rel' indicates that it is a relative velocity. The triangle symbol \\Delta signifies a change. The equation states that this change in relative velocity is equal to a constant value. This means that if two objects are moving relative to each other, and no net external force is applied to the system comprising these objects, the difference in their velocities will remain invariant throughout their interaction. For example, if two objects are considered in their center-of-mass frame, their relative velocity can change due to internal forces (like an explosion), but if the entire system is isolated (no external forces), the total momentum is conserved, which directly leads to the constancy of the relative velocity$.",
@@ -371,8 +401,12 @@
         "status": "platinum",
         "conceptual_definition": "The formula $\\Delta \\mathbf{u}_{rel} = \\text{const}$ expresses a fundamental principle in classical mechanics related to the change in relative velocity between two frames of reference or systems. It signifies that under certain conditions, the difference in velocities between two interacting bodies or inertial frames remains constant over time. This constancy is often a consequence of conservation laws, particularly the conservation of momentum, in the absence of external forces.",
         "intuitive_summary": "The difference in velocities between two systems does not change if no net external influence acts upon them.",
-        "subcomponents": [],
-        "parent_formula_id": "invariant-difference-378f4270",
+        "subcomponents": [
+            "final-velocity-of-second-colliding-object-0f0704e5",
+            "invariant-relative-velocity-change-a2efc265",
+            "vector-relative-velocity-definition-175fffe0"
+        ],
+        "parent_formula_id": "relativistic-sum-5e65d748",
         "derivation_type": "SPECIAL_CASE",
         "category": "relativity",
         "record_type": "equation",
@@ -1555,57 +1589,6 @@
         },
         "category": "electromagnetism",
         "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "vacuum-gravitational-wave-equation-48fbd0d4": {
-        "title": "Vacuum Gravitational Wave Equation",
-        "description": "Describes the propagation of small metric perturbations (gravitational waves) through vacuum spacetime at the speed of light in linearized general relativity.",
-        "conceptual_definition": "The vacuum gravitational wave equation $\\Box h_{\\mu\\nu} = 0$ governs the dynamic propagation of linear metric perturbations $h_{\\mu\\nu}$ about a flat Minkowski metric $\\eta_{\\mu\\nu}$ in the absence of stress-energy ($T_{\\mu\\nu} = 0$). Derived from the linearized Einstein field equations under the Lorenz (or de Donder) gauge condition $\\partial^\\mu \\bar{h}_{\\mu\\nu} = 0$ and the transverse-traceless (TT) gauge, this hyperbolic wave equation establishes that ripples of spacetime curvature propagate at the invariant speed $c$.",
-        "interpretation": "The D'Alembertian operator $\\Box = \\beta^{\\alpha\\beta} \\partial_\\alpha \\partial_\\beta = -\\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2} + \\nabla^2$ acts on the symmetric rank-2 metric perturbation tensor $h_{\\mu\\nu}$. The vanishing right-hand side indicates zero local energy-momentum density sourcing the field. In the transverse-traceless gauge ($h^0_{\\phantom{0}\\mu} = 0$, $h^i_{\\phantom{i}i} = 0$, $\\partial^j h_{ij} = 0$), the physical degrees of freedom reduce to two independent quadrupole polarization states: plus ($+$) and cross ($\\times$).",
-        "limits_and_boundary": "In the near-zone limit $r \\ll \\lambda$ (where $\\lambda$ is gravitational wavelength), radiative dynamics reduce to instantaneous Newtonian-like tidal fields. In the far-zone wave zone $r \\gg \\lambda$, solutions take the asymptotic outgoing spherical wave form $h_{\\mu\\nu} \\propto 1/r$. As $G \\to 0$, the metric perturbation vanishes identically ($h_{\\mu\\nu} \\to 0$).",
-        "symmetry_origin": "Invariance under global Poincaré transformations and residual linearized diffeomorphism gauge transformations $x^\\mu \\to x^\\mu + \\xi^\\mu(x)$ satisfying the vector harmonic condition $\\Box \\xi^\\mu = 0$.",
-        "unit_system": "SI",
-        "derivation_type": "APPROXIMATION",
-        "equation_family": "general-relativity-gravitational-waves",
-        "semantic_variables": {
-            "\\Box": {
-                "name": "D'Alembert operator",
-                "type": "operator",
-                "unit": "m^-2",
-                "description": "Flat-spacetime wave operator defined as $\\beta^{\\alpha\\beta} \\partial_\\alpha \\partial_\\beta = -\\frac{1}{c^2}\\frac{\\partial^2}{\\partial t^2} + \\nabla^2$."
-            },
-            "h_{\\mu\\nu}": {
-                "name": "Metric perturbation tensor",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Symmetric rank-2 tensor denoting first-order deviations of the spacetime metric from the flat background $g_{\\mu\\nu} = \\eta_{\\mu\\nu} + h_{\\mu\\nu}$."
-            },
-            "c": {
-                "name": "Speed of light in vacuum",
-                "type": "constant",
-                "unit": "m s^-1",
-                "description": "Universal physical constant determining the characteristic speed of gravitational wave propagation."
-            }
-        },
-        "equation": "\\Box h_{\\mu\\nu} = 0",
-        "status": "published",
-        "parent_formula_id": "vacuum-einstein-equation-with-cosmological-constant-fb32deab",
-        "subcomponents": [
-            "wave-equation-gravitational-perturbations"
-        ],
-        "id": "vacuum-gravitational-wave-equation-48fbd0d4",
-        "intuitive_summary": "In empty space far from massive sources, disturbances in the fabric of spacetime decouple and travel freely as transverse waves of geometry at the speed of light.",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "relativity",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "unified-fermion-state-vector-45e672c1": {

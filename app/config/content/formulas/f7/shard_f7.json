@@ -585,7 +585,7 @@
     },
     "the-zero-rule-aa54e8bb": {
         "title": "Divergence of the Curl Vector Calculus Identity",
-        "equation": "\\nabla \\cdot (\\nabla \\times \\mathbf{A}) = 0 \\quad (\\text{Identity})",
+        "equation": "\\nabla \\cdot (\\nabla \\times \\mathbf{A}) = 0",
         "semantic_variables": {
             "\\nabla": {
                 "name": "Nabla / Del differential operator",
@@ -610,6 +610,24 @@
                 "type": "variable",
                 "unit": "unit(A)/m^2",
                 "description": "Scalar divergence field measuring the net outward flux of the curl field, identically vanishing everywhere."
+            },
+            "\\nabla \\cdot": {
+                "name": "Divergence Operator",
+                "type": "operator",
+                "unit": "1/m",
+                "description": "The divergence operator measuring the net flux of a vector field."
+            },
+            "\\nabla \\times": {
+                "name": "Curl Operator",
+                "type": "operator",
+                "unit": "1/m",
+                "description": "The curl operator measuring the local rotation of a vector field."
+            },
+            "A": {
+                "name": "Area / Vector Potential",
+                "type": "variable",
+                "unit": "m² or V·s/m",
+                "description": "The measure of a 2D surface, or the electrodynamic magnetic vector potential."
             }
         },
         "interpretation": "The operator $\\nabla \\cdot$ represents the divergence, measuring the volumetric flux density or source/sink strength of a field. The operator $\\nabla \\times$ denotes the curl, measuring the infinitesimal rotational circulation per unit area. The vector field $\\mathbf{A}$ is an arbitrary $C^2$ vector field (such as the magnetic vector potential). Applying the divergence to a curl field yields zero everywhere, ensuring that solenoidal vector fields like $\\mathbf{B} = \\nabla \\times \\mathbf{A}$ are inherently source-free.",
@@ -622,7 +640,8 @@
         "derivation_type": "DERIVED_FROM",
         "description": "Fundamental vector identity stating that the divergence of the curl of any twice continuously differentiable vector field is identically zero.",
         "subcomponents": [
-            "interaction-math-aa99b6d1"
+            "interaction-math-aa99b6d1",
+            "field-component-identity-967b0000"
         ],
         "category": "electromagnetism",
         "record_type": "equation",
@@ -691,66 +710,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "technical-relation-08064b48": {
-        "title": "Completeness Relation for Quantum Projection Operators",
-        "equation": "\\sum_n \\hat{P}_n = \\hat{I} \\quad (\\text{Completeness})",
-        "semantic_variables": {
-            "\\psiP_n": {
-                "name": "Projection Operator",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The n-th projection operator. It projects a state vector onto a specific subspace or state within the Hilbert space. For a set of mutually orthogonal projectors, ̂P_n̂P_m = ̂P_n ̂δ_nm. They are also idempotent: ̂P_n^2 = ̂P_n."
-            },
-            "n": {
-                "name": "Index",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "An index that enumerates the different projection operators in the set. It typically ranges over a set of discrete values representing distinct states or subspaces."
-            },
-            "\\sum": {
-                "name": "Summation Symbol",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Indicates the sum over all relevant projection operators indexed by 'n'."
-            },
-            "\\psiI": {
-                "name": "Identity Operator",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The identity operator. It acts on any vector in the Hilbert space and leaves it unchanged, ̂I|ψ⟠ = |ψ⟠. It represents the entirety of the Hilbert space."
-            },
-            "I": {
-                "name": "Electric Current / Moment of Inertia",
-                "type": "variable",
-                "unit": "A or kg·m²",
-                "description": "The rate of flow of electric charge, or resistance to rotational acceleration."
-            }
-        },
-        "interpretation": "In this equation, \\psiP_n denotes the projection operator associated with the n-th state or subspace of a quantum system. The summation $\\sum$_n indicates that we are considering all possible, mutually exclusive states or subspaces that partition the entire Hilbert space. The operator \\psiI represents the identity operator, which leaves any state vector unchanged. The completeness relation $\\sum$_n \\psiP_n = \\psiI asserts that if we project a state onto each of the basis states (or subspaces) and sum these projections, we recover the original state, or equivalently, the identity operator. This is analogous to decomposing a vector in a complete orthonormal basis: the sum of the projections of the vector onto each basis vector, scaled appropriately, reconstructs the original vector. For orthogonal projectors \\psiP_n and \\psiP_m where n ≠ m, we have \\psiP_n \\psiP_m = 0, and for idempotent projectors, \\psiP_n^2 = \\psiP_n. The completeness relation is a crucial property that guarantees the set of projected states spans the entire Hilbert space.",
-        "symmetry_origin": "This relation originates from the mathematical framework of linear algebra and Hilbert spaces, particularly in the context of spectral decomposition of operators. In quantum mechanics, it arises from the requirement that the set of observables (represented by Hermitian operators) have a complete set of eigenstates that form a basis for the Hilbert space. This ensures that any arbitrary quantum state can be uniquely represented as a superposition of these eigenstates, thus preserving the full description of the system.",
-        "limits_and_boundary": "This relation is typically applied to finite-dimensional Hilbert spaces or to the construction of spectral measures in infinite-dimensional spaces. In the context of limits, if one considers an infinite number of projectors, the sum might become an integral in the sense of a spectral integral. For instance, for a continuous spectrum, the sum would be replaced by an integral over a spectral density. The identity operator \\psiI is the fundamental boundary condition that defines the total space, and the completeness relation ensures that the projectors collectively account for this entirety. There are no asymptotic limits in the sense of variables approaching zero or infinity; rather, it's about whether the set of projectors adequately covers the entire domain (the Hilbert space).",
-        "status": "platinum",
-        "conceptual_definition": "The formula $\\sum$_n \\psiP_n = \\psiI represents the completeness relation for a set of projection operators. In quantum mechanics, projection operators are fundamental tools used to isolate specific states or subspaces of a quantum system. When a set of projection operators \\psiP_n is complete, it means that their sum reconstructs the identity operator \\psiI. This implies that the set of states projected onto by these operators forms a basis for the entire Hilbert space of the system, meaning any state vector in the system can be expressed as a linear combination of the states corresponding to these projectors.",
-        "intuitive_summary": "The sum of projections onto all possible distinct states or subspaces of a system must fully represent the original state space, equivalent to doing nothing (the identity).",
-        "parent_formula_id": "projection-operators-identity-1-7d495a48-89a10dbc",
-        "derivation_type": "DERIVED_FROM",
-        "subcomponents": [
-            "infinite-sums-f1089b3c"
-        ],
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "description": "The formula $\\sum$_n \\psiP_n = \\psiI represents the completeness relation for a set of projection operators.",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
     },
     "coulomb-coupling-parameter-0eeeaa08": {
         "title": "Coulomb Coupling Parameter",
@@ -1782,7 +1741,9 @@
         "equation": "V^\\mu",
         "status": "published",
         "parent_formula_id": "four-vector-representation",
-        "subcomponents": [],
+        "subcomponents": [
+            "zero-time-component-of-a-four-vector-b4162d06"
+        ],
         "id": "contravariant-four-vector-notation-f0febc2a",
         "intuitive_summary": "The notation $V^\\mu$ represents a contravariant four-vector, a fundamental entity in special and general relativity that combines a scalar time component and a 3D spatial vector.",
         "category": "classical-mechanics",
@@ -1840,53 +1801,6 @@
         "category": "standard-model",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "fundamental-definition-of-imaginary-unit-3fac904d": {
-        "title": "Fundamental Definition of Imaginary Unit",
-        "description": "In physics, the imaginary unit $i$ is indispensable for describing phenomena involving oscillations, waves, and quantum mechanics, where real numbers alone are insufficient.",
-        "conceptual_definition": "In physics, the imaginary unit $i$ is indispensable for describing phenomena involving oscillations, waves, and quantum mechanics, where real numbers alone are insufficient. This equation establishes the foundational algebraic property of $i$, allowing for the construction of complex numbers $a +$ bi, which are essential for representing phase, amplitude, and probability amplitudes. It extends the number system beyond real numbers to provide solutions for equations like $x^2 = -1$, which have no real solutions.",
-        "interpretation": "While $i^2 = -1$ itself is a mathematical definition rather than a direct physical law, it underpins the mathematical framework used to describe numerous physical phenomena. In quantum mechanics, for instance, the imaginary unit appears prominently in the Schrödinger equation, relating the time evolution of a quantum state to its energy. It enables the representation of wave functions as complex numbers, whose phase carries crucial information about the system's dynamics and interference patterns. Without this fundamental definition, the mathematical tools for analyzing oscillatory behavior, alternating current (AC) circuits, and quantum probability amplitudes would be incomplete or significantly more cumbersome.",
-        "limits_and_boundary": "This equation is a fundamental algebraic definition within the complex number system and does not describe physical quantities with inherent limits, asymptotic behavior, or boundary conditions in the traditional sense. Its validity is universal within the domain of complex numbers and serves as a foundational axiom.",
-        "symmetry_origin": "This equation is a mathematical definition and does not directly arise from physical symmetries or conservation laws. However, the complex numbers it defines are instrumental in describing physical systems that exhibit rotational or oscillatory symmetries, particularly in phase space or the complex plane, providing a compact and elegant mathematical representation.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "mathematical-foundations-complex-numbers",
-        "semantic_variables": {
-            "i": {
-                "name": "Electric Current",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Imaginary unit (dimensionless), defined as the principal square root of -1. It is a fundamental constant in complex analysis."
-            },
-            "-1": {
-                "name": "Eigenvalue",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Negative one (dimensionless), a real number representing the additive inverse of one."
-            }
-        },
-        "equation": "i^2 = -1",
-        "status": "published",
-        "parent_formula_id": "motion-odds-8821b7ca",
-        "subcomponents": [
-            "imaginary-unit-definition-d4c2efea",
-            "incomplete-imaginary-unit-expression-7c0757e2",
-            "power-of-negative-imaginary-unit-f8458787"
-        ],
-        "id": "fundamental-definition-of-imaginary-unit-3fac904d",
-        "intuitive_summary": "This equation defines the imaginary unit 'i' as the square root of negative one, establishing its fundamental algebraic property within the complex number system.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "squared-particle-number-density-6595d679": {
         "title": "Squared Particle Number Density",
@@ -2143,7 +2057,7 @@
         },
         "equation": "-m^2 c^2",
         "status": "published",
-        "parent_formula_id": "four-momentum-norm-squared",
+        "parent_formula_id": "four-momentum-squared",
         "subcomponents": [],
         "id": "invariant-mass-energy-squared-term-65f6c615",
         "intuitive_summary": "In special relativity, the four-momentum vector has a constant length regardless of the inertial reference frame; in the mostly-plus metric, this constant length-squared is $-m^2 c^2$, anchoring energy and momentum to the rest mass.",

@@ -469,7 +469,11 @@
         "intuitive_summary": "Imagine you're on a spaceship moving very fast, and you launch a smaller rocket from your ship. Classically, you'd just add your ship's speed to the rocket's speed. But in relativity, because the speed of light is a universal speed limit, the total speed won't be a simple sum; it will always be less than or equal to the speed of light. This formula tells you exactly how to combine those speeds relativistically.",
         "subcomponents": [
             "classical-velocity-addition-996ec4ab",
-            "relativistic-velocity-addition-identity-a418ee56"
+            "relativistic-velocity-addition-identity-a418ee56",
+            "relational-speed-a2efc265",
+            "spectral-fingerprint-a4b3568d",
+            "vector-addition-velocities-identity-1-94c9cf13-6143794c",
+            "velocity-addition-relativistic"
         ],
         "description": "This formula describes how velocities combine in special relativity, ensuring that the resultant velocity never exceeds the speed of light, a fundamental postulate of the theory. It replaces the classical Galilean velocity addition for speeds approaching the speed of light.",
         "derivation_type": "DERIVED_FROM",
@@ -828,46 +832,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "mass-basis-orthonormality-relation-11e0d68e": {
-        "title": "Orthonormality Condition for Quantum States in a Mass Basis",
-        "equation": "\\langle \\psi_i | \\psi_j \\rangle = \\delta_{ij}",
-        "interpretation": "The bra-ket expression $\\langle \\psi_i | \\psi_j \\rangle$ denotes the inner product between the state vectors $|\\psi_j \\rangle$ and $|\\psi_i \\rangle$ in the underlying complex Hilbert space $\\mathcal{H}$. The term $\\delta_{ij}$ represents the Kronecker delta, evaluating to $1$ when $i = j$ and $0$ when $i \\neq j$. For $i = j$, the relation enforces unit normalization $\\langle \\psi_i | \\psi_i \\rangle = 1$, corresponding to unit total probability under the Born interpretation. For $i \\neq j$, the orthogonality $\\langle \\psi_i | \\psi_j \\rangle = 0$ ensures that distinct mass eigenstates are physically distinguishable and possess no quantum overlap.",
-        "symmetry_origin": "Hermiticity of the Mass-Squared Operator $\\hat{M}^2$ (or Hamiltonian $\\hat{H}$ in the rest frame), ensuring that eigenstates corresponding to distinct non-degenerate real eigenvalues are orthogonal under the standard Hilbert space inner product.",
-        "limits_and_boundary": "In the limit of a continuous mass spectrum (or infinite-volume continuum limit), the discrete Kronecker delta $\\delta_{ij}$ transitions to the Dirac delta distribution $\\delta(m - m')$. If state degenerate mass subspaces occur, Gram-Schmidt orthogonalization preserves this orthonormality relation across the chosen basis vectors.",
-        "semantic_variables": {
-            "|\\psi_i\\rangle": {
-                "name": "Mass eigenstate bra/ket vector",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Quantum state vector representing the $i$-th discrete mass eigenstate in Hilbert space"
-            },
-            "\\delta_{ij}": {
-                "name": "Kronecker delta",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "Discrete delta function evaluating to 1 for identical indices and 0 for distinct indices"
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "In quantum mechanics and quantum field theory, states with definite mass eigenvalues forming a discrete Hilbert space basis satisfy the inner product relation $\\langle \\psi_i | \\psi_j \\rangle = \\delta_{ij}$. This fundamental condition guarantees that quantum probability is conserved through state normalization ($\\langle \\psi_i | \\psi_i \\rangle = 1$) and that distinct mass eigenstates are mutually distinguishable and linearly independent ($\\langle \\psi_i | \\psi_j \\rangle = 0$ for $i \\neq j$).",
-        "intuitive_summary": "A mass basis consists of quantum states that each have a unique, definite mass; being orthonormal means each state has a total probability of $100\\%$ and zero overlap with any state possessing a different mass.",
-        "subcomponents": [],
-        "description": "Defines the orthonormality condition for discrete quantum mass eigenstates, establishing unit normalization and mutual orthogonality via the Kronecker delta.",
-        "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "orthogonality-of-eigenstates",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "landau-level-energy-quantization-efd2337e": {
         "title": "Landau Level Energy Quantization",
@@ -1633,7 +1597,6 @@
         "status": "published",
         "parent_formula_id": null,
         "subcomponents": [
-            "refractive-index-from-relative-permittivity-and-permeability-ad670b44",
             "refractive-index-in-terms-of-material-properties",
             "refractive-index-value-1-5",
             "refractive-index-value-3"
@@ -2566,6 +2529,12 @@
                 "type": "variable",
                 "unit": "m/s^2",
                 "description": "The second time derivative of the position vector, representing the rate of change of the object's velocity."
+            },
+            "\\frac{d^2}{dt^2}": {
+                "name": "Second Time Derivative",
+                "type": "operator",
+                "unit": "s^{-2}",
+                "description": "Operator that calculates the rate of change of the rate of change with respect to time."
             }
         },
         "equation": "\\mathbf{F} = m \\frac{d^2 \\mathbf{r}}{dt^2}",
@@ -2574,7 +2543,8 @@
         "subcomponents": [
             "newtons-second-law-vector",
             "second-derivative-position-acceleration",
-            "vertical-position-projectile"
+            "vertical-position-projectile",
+            "motion-bounds-73382dac"
         ],
         "id": "newtons-second-law-of-motion-33557d01",
         "intuitive_summary": "When a net force acts on an object, it causes the object to accelerate in the direction of the force. The magnitude of this acceleration is directly proportional to the force applied and inversely proportional to the object's mass, meaning a stronger push causes more acceleration, and a heavier object accelerates less for the same push.",

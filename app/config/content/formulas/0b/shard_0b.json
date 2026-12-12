@@ -357,13 +357,11 @@
             "comoving-abundance-yield-definition-72bd0a72",
             "conservation-in-a-fixed-closed-volume-dcc69549",
             "conservation-laws-003f92ea",
-            "conservation-of-a-physical-quantity-5c790805",
             "conservation-of-mass-differential-form",
             "conservation-of-mass-differential-form-6af2c4b3",
             "entropy-conservation-condition-0b1275bd",
             "flow-balance-4d0ae301",
             "flux-definition-9bfffcc1",
-            "flux-dilution-f226ebe6",
             "flux-preservation-1a96c3cf",
             "flux-wall-ac465078",
             "geometric-entropy-247f741d",
@@ -414,7 +412,6 @@
             "electric-scalar-potential-d56b062b",
             "force-from-potential-energy-gradient-24fb596a",
             "gradient-of-a-scalar-potential-4552642a",
-            "scalar-potential-identity-e04ad8af",
             "static-deflection-force-f0"
         ],
         "description": "This fundamental equation defines a conservative force as the negative spatial gradient of a scalar potential energy field. The force vector always points in the direction of the steepest descent of the potential energy.",
@@ -569,7 +566,7 @@
         ],
         "description": "This fundamental equation defines how a quantum state vector transforms under a symmetry operation, such as a rotation or boost, using a linear representation of the corresponding symmetry group.",
         "derivation_type": "DERIVED_FROM",
-        "parent_formula_id": "lie-algebra-commutator-ym-31b1d31a",
+        "parent_formula_id": "lie-algebra-commutation-relation-31b1d31a",
         "category": "mathematical-methods",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
@@ -601,6 +598,18 @@
                 "type": "operator",
                 "unit": "N/A",
                 "description": "Operator that computes the average of a quantity over a sufficiently long time interval."
+            },
+            "\\langle T \\rangle": {
+                "name": "Time-Averaged Total Kinetic Energy",
+                "type": "variable",
+                "unit": "Joule (J)",
+                "description": "The long-term time average of the sum of the kinetic energies of all particles in the system."
+            },
+            "\\langle V \\rangle": {
+                "name": "Time-Averaged Total Potential Energy",
+                "type": "variable",
+                "unit": "Joule (J)",
+                "description": "The long-term time average of the total potential energy of the system arising from particle interactions."
             }
         },
         "interpretation": "The equation $2\\langle T \\rangle = k\\langle V \\rangle$ provides a powerful statistical link between the kinetic and potential energies of a system in equilibrium. The term $\\langle T \\rangle$ represents the time-averaged total kinetic energy of all particles in the system. The term $\\langle V \\rangle$ is the time-averaged total potential energy. The angular brackets $\\langle \\dots \\rangle$ denote a time average over a period long enough for the system to explore its available phase space. The constant $k$ is the degree of homogeneity of the potential function $V$. For instance, in a system governed by an inverse-square force like gravity or electrostatics, the potential energy is of the form $V(r) \\propto r^{-1}$, making it a homogeneous function of degree $k = -1$. In this case, the theorem simplifies to $2\\langle T \\rangle = -\\langle V \\rangle$. For a system of harmonic oscillators, the potential is $V(x) \\propto x^2$, so $k=2$, and the theorem gives $2\\langle T \\rangle = 2\\langle V \\rangle$, or $\\langle T \\rangle = \\langle V \\rangle$, which is the equipartition theorem for this specific case.",
@@ -615,10 +624,21 @@
             "homogeneous-potential-function-scaling-f8d9a05c",
             "sum-of-momentum-position-dot-products-5e65bbda",
             "zero-average-kinetic-energy-b56dfc09",
-            "zero-average-potential-energy-1d60071d"
+            "zero-average-potential-energy-1d60071d",
+            "harmonic-potential-virial-balance",
+            "technical-relation-348fa97a",
+            "virial-coefficient-for-quadratic-potentials-2d4dcf10",
+            "virial-energy-relation-ecaf1098",
+            "virial-theorem",
+            "virial-theorem-coefficient-for-inverse-square-potentials-775acb6c",
+            "virial-theorem-for-homogeneous-potential-of-degree-2-approximate-form",
+            "virial-theorem-for-inverse-square-forces-c156f8a1",
+            "virial-theorem-for-inverse-square-potentials-37baeba0",
+            "virial-theorem-inverse-square-force",
+            "virial-theorem-potential-exponent-for-inverse-square-forces-c10b30af"
         ],
         "description": "A fundamental theorem in mechanics relating the time-averaged total kinetic energy to the time-averaged total potential energy for a stable system subject to a potential that is a homogeneous function of the coordinates.",
-        "parent_formula_id": "virial-theorem-for-power-law-potentials-04a4cda7",
+        "parent_formula_id": "virial-theorem-da113300",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -724,61 +744,6 @@
         "parent_formula_id": "resultant-couple-moment-law-d586ffeb",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [],
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "principle-of-virtual-work-aeaf1c35": {
-        "title": "Principle of Virtual Work for Static Equilibrium",
-        "equation": "\\sum_i \\mathbf{F}_i^{(actual)} \\cdot \\delta \\mathbf{r}_i = 0 \\quad (\\text{at equilibrium})",
-        "semantic_variables": {
-            "\\mathbf{F}_i^{(\\text{actual})}": {
-                "name": "Actual Force",
-                "type": "variable",
-                "unit": "N",
-                "description": "The $i$-th applied force vector, including external and active internal forces, but excluding ideal constraint forces."
-            },
-            "\\delta \\mathbf{r}_i": {
-                "name": "Virtual Displacement",
-                "type": "variable",
-                "unit": "m",
-                "description": "An infinitesimal, hypothetical displacement vector of the $i$-th particle, consistent with system constraints at a fixed time."
-            },
-            "\\sum_i": {
-                "name": "Summation",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Summation over all particles or points of force application, indexed by $i$."
-            },
-            "\\cdot": {
-                "name": "Dot Product",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The scalar product between the force and virtual displacement vectors, yielding the virtual work."
-            },
-            "\\delta": {
-                "name": "Virtual Variation Operator",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "Denotes a virtual change or variation, an infinitesimal change consistent with constraints but independent of time."
-            }
-        },
-        "interpretation": "The equation $\\sum_i \\mathbf{F}_i^{(\\text{actual})} \\cdot \\delta \\mathbf{r}_i = 0$ represents the condition for static equilibrium using the concept of virtual work. Here, $\\mathbf{F}_i^{(\\text{actual})}$ denotes the actual (or 'active') force acting on the $i$-th particle or point of application in the system. These include all external and internal forces, but critically exclude any 'ideal' constraint forces that do no work. The term $\\delta \\mathbf{r}_i$ is a virtual displacement, an imaginary, infinitesimal displacement of the $i$-th particle that is consistent with the system's geometric constraints at a fixed instant in time. It is not an actual displacement $d\\mathbf{r}_i$ that occurs over a time interval $dt$. The dot product $\\mathbf{F}_i^{(\\text{actual})} \\cdot \\delta \\mathbf{r}_i$ represents the element of virtual work $\\delta W_i$ done by the force $\\mathbf{F}_i^{(\\text{actual})}$ during the virtual displacement $\\delta \\mathbf{r}_i$. The summation $\\sum_i$ extends over all particles or points where active forces are applied. The principle states that for a system to be in static equilibrium, the total virtual work $\\delta W = \\sum_i \\delta W_i$ must be zero for any and all possible virtual displacements $\\delta \\mathbf{r}_i$. This method is powerful because forces of constraint which do no work (e.g., normal forces on frictionless surfaces, tension in inextensible strings) do not appear in the equation, simplifying the analysis of complex systems.",
-        "symmetry_origin": "This principle is not a direct consequence of a Noether's theorem conservation law but is a foundational variational principle in classical mechanics. It expresses the condition of equilibrium as a stationary point, specifically that the first-order variation of work vanishes. For conservative systems, this is equivalent to the potential energy $U$ being at a stationary point ($\\delta U = 0$).",
-        "limits_and_boundary": "This is a principle of classical, non-relativistic mechanics, valid in the limit where quantum effects are negligible ($\\hbar \\to 0$) and velocities are much less than the speed of light ($v \\ll c$). It is specifically formulated for static equilibrium, where all accelerations are zero ($\\mathbf{a}_i = 0$). It assumes ideal constraints (e.g., perfectly rigid bodies, frictionless surfaces) that do no work.",
-        "status": "platinum",
-        "conceptual_definition": "For a mechanical system subject to ideal (workless) constraints, the necessary and sufficient condition for static equilibrium is that the total virtual work, $\\delta W$, done by all applied forces, $\\mathbf{F}_i^{(\\text{actual})}$, vanishes for any arbitrary virtual displacement, $\\delta \\mathbf{r}_i$, that is consistent with the constraints.",
-        "intuitive_summary": "If a system is perfectly balanced, any tiny, imaginary nudge that respects its physical limitations (like a bead on a wire) won't produce any net work. The system is at a 'flat point' with respect to the work done by applied forces, so it has no tendency to move on its own.",
-        "subcomponents": [
-            "actual-force-and-virtual-displacement-orthogonality-a444afc3",
-            "condition-for-static-equilibrium-96446675",
-            "index-for-system-components-97361f12",
-            "static-persistence-ad3d6d8e",
-            "virtual-work-of-an-actual-force-a4b72fa7"
-        ],
-        "description": "A fundamental principle of statics stating that a mechanical system is in equilibrium if the total virtual work done by all applied forces is zero for every possible virtual displacement.",
-        "parent_formula_id": "dalemberts-principle",
-        "derivation_type": "SPECIAL_CASE",
         "category": "classical-mechanics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
@@ -929,7 +894,6 @@
         "conceptual_definition": "This Lagrangian density, $\\mathcal{L}_{\\text{int}}$, encapsulates all fundamental interactions of the strong force within the Standard Model. It is derived from the full QCD Lagrangian by isolating terms that involve more than two fields, which correspond to interaction vertices in Feynman diagrams. These terms arise from the expansion of the covariant derivative $D_\\mu$ in the fermion sector and the expansion of the squared field strength tensor $G^a_{\\mu\\nu} G^{a\\mu\\nu}$ in the gauge sector.",
         "intuitive_summary": "Imagine the strong force as a conversation between quarks, mediated by gluons. Unlike photons in electromagnetism which are neutral messengers, gluons themselves carry the 'color' charge they are mediating. This means gluons can 'talk' to each other, leading to complex three-gluon and four-gluon interactions. This self-interaction is the reason the strong force behaves so differently from electromagnetism, becoming stronger at long distances (confinement) and weaker at short distances (asymptotic freedom).",
         "subcomponents": [
-            "color-charge-generator-operator-2e7d496a",
             "geometric-ropes-ec23388a",
             "lorentz-indices-for-gluon-fields-7da84444",
             "non-abelian-gauge-field-self-interaction-term-f6d0d728",
@@ -1241,13 +1205,11 @@
             }
         },
         "subcomponents": [
-            "classical-translational-kinetic-energy-6dc83fc6",
             "commutativity-of-generic-indices-77b06651",
             "eigenvalues-7715b288",
             "first-generalized-coordinate-definition-2a23d0a6",
             "kinetic-energy-in-2d-cartesian-coordinates-f0944fec",
             "kinetic-energy-in-generalized-coordinates-67aaac16",
-            "manifold-geometry-a5b8cd5d",
             "newtonian-form-6dc83fc6"
         ],
         "description": "A general expression for the kinetic energy of a system of particles in terms of generalized coordinates and their time derivatives, formulated as a quadratic form of the generalized velocities.",
@@ -1529,6 +1491,12 @@
                 "type": "variable",
                 "unit": "Wb",
                 "description": "A measure of the total magnetic field passing through a given surface. More precisely denoted as $\\Phi_B$."
+            },
+            "\\Delta \\Phi": {
+                "name": "Change in Electric Potential",
+                "type": "variable",
+                "unit": "\\text{V}",
+                "description": "The finite change in the electric scalar potential"
             }
         },
         "subcomponents": [
@@ -1540,7 +1508,7 @@
         "derivation_type": "DERIVED_FROM",
         "category": "electromagnetism",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified"
     },
     "mean-value-property-harmonic-functions": {
         "title": "Mean Value Property for Harmonic Functions",
@@ -1664,6 +1632,30 @@
                 "type": "variable",
                 "unit": "m",
                 "description": "The distance between observation point $\\mathbf{r}$ and source point $\\mathbf{r}'$."
+            },
+            "\\Phi": {
+                "name": "Scalar Potential",
+                "type": "variable",
+                "unit": "V",
+                "description": "The scalar potential, representing the electric potential."
+            },
+            "\\int": {
+                "name": "Volume Integral Operator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "Integral over the source volume."
+            },
+            "\\rho": {
+                "name": "Volume Charge Density",
+                "type": "variable",
+                "unit": "C/m^3",
+                "description": "The volume charge density of the source."
+            },
+            "d^3\\mathbf{r}'": {
+                "name": "Infinitesimal Volume Element",
+                "type": "variable",
+                "unit": "m^3",
+                "description": "An infinitesimal volume element at the source point $\\mathbf{r}'$."
             }
         },
         "subcomponents": [
@@ -1671,7 +1663,9 @@
             "electrostatic-scalar-potential-from-static-charge-density-138b5385",
             "infinitesimal-spherical-volume-element-65129ace",
             "infinitesimal-volume-element-ce8bb937",
-            "retardation-physics-identity-1-7c602b6d-3deb4963"
+            "retardation-physics-identity-1-7c602b6d-3deb4963",
+            "charge-density-at-retarded-time-0f42c15c",
+            "time-independent-charge-density-condition-ccaf2769"
         ],
         "parent_formula_id": "definition-of-retarded-time-d75fbaa1",
         "derivation_type": "SPECIAL_CASE",
@@ -1848,7 +1842,7 @@
         },
         "equation": "{\\rho_{\\Lambda} = \\frac{\\Lambda c^2}{8 {\\pi G}}}",
         "status": "published",
-        "parent_formula_id": "einstein-field-equations-with-cosmological-constant-3b064cf6",
+        "parent_formula_id": "source-of-gravity-identity-2f8e564f",
         "subcomponents": [
             "cosmological-constant-energy-density-4f7caeca",
             "observed-vacuum-energy-density-bc891650"

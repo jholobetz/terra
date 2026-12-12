@@ -159,7 +159,7 @@
             "conservation-of-mechanical-energy-identity-1-2e349c7e-388da81a"
         ],
         "description": "Expression for the particle speed derived from the conservation of mechanical energy in a time-independent potential field.",
-        "parent_formula_id": "dynamical-map-cbc99a11",
+        "parent_formula_id": "newtons-second-law-of-motion-33557d01",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -731,6 +731,12 @@
                 "type": "variable",
                 "unit": "s",
                 "description": "Temporal parameter allowing for explicit time-dependence (rheonomic constraints)"
+            },
+            "q_1, \\dots, q_n": {
+                "name": "generalized coordinates",
+                "type": "variable",
+                "unit": "m",
+                "description": "Set of $n$ generalized coordinates spanning the unconstrained configuration space"
             }
         },
         "interpretation": "In the equation $f(q_1, \\dots, q_n, t) = 0$, $f$ is the constraint function that evaluates to zero for all physically realizable configurations. The variables $q_1, \\dots, q_n$ represent the generalized coordinates describing the system, and $t$ denotes time, which explicitly appears if the constraint is rheonomic rather than scleronomic.",
@@ -740,7 +746,8 @@
         "conceptual_definition": "A holonomic constraint is defined by an algebraic equation of the form $f(q_1, \\dots, q_n, t) = 0$, restricting the accessible configuration space of a physical system to a lower-dimensional hypersurface.",
         "intuitive_summary": "Geometrically, holonomic constraints restrict a system's path to a specific manifold or surface within its configuration space, effectively reducing the number of independent variables needed to track the system's state.",
         "subcomponents": [
-            "general-holonomic-constraint-equation-69db1844"
+            "general-holonomic-constraint-equation-69db1844",
+            "full-variational-rule-272854e3"
         ],
         "description": "A constraint relation expressed as an algebraic equation connecting only the generalized coordinates and time, independent of velocities.",
         "derivation_type": "DERIVED_FROM",
@@ -871,24 +878,21 @@
         "parent_formula_id": "lorentz-transformations-identity-1-1f8aae35-61f743d4",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
-            "causal-metric-spacetime-interval-b2aee666",
-            "classical-momentum-non-relativistic-1",
             "constant-proper-acceleration-relation",
             "covariant-velocity-410796fd",
             "definition-of-four-momentum-e80971e4",
-            "invariant-difference-378f4270",
             "lorentz-factor-exact",
             "michelson-morley-cc54ee39",
             "minkowski-metric-tensor",
             "minkowski-spacetime-coordinates",
-            "relativistic-beta-definition",
             "relativistic-doppler-law-b5a0f700",
             "relativistic-sum-5e65d748",
-            "space-balance-086b38d5",
             "spatial-distance-element-curved-spacetime",
             "technical-relation-d94d632e",
             "vector-push-cd4c831d",
-            "velocity-in-units-of-c"
+            "time-invariance-zero-relative-velocity-7759e08d",
+            "relativistic-velocity-parameter",
+            "momentum"
         ],
         "category": "relativity",
         "record_type": "equation",
@@ -2676,6 +2680,36 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Spacetime four-vector, representing a point in four-dimensional Minkowski spacetime. Its components are $(x^0, x^1, x^2, x^3)$, where $x^0 = ct$ is the time coordinate and $(x^1, x^2, x^3)$ are the spatial coordinates. Units: meters (m)."
+            },
+            "x^\\mu": {
+                "name": "contravariant position four-vector",
+                "type": "variable",
+                "unit": "m",
+                "description": "Contravariant four-vector encoding the spacetime coordinate location of an event"
+            },
+            "x^0": {
+                "name": "temporal coordinate component",
+                "type": "variable",
+                "unit": "m",
+                "description": "Zeroth coordinate component representing time scaled by the speed of light ($c t$)"
+            },
+            "x^1": {
+                "name": "first spatial coordinate component",
+                "type": "variable",
+                "unit": "m",
+                "description": "First spatial coordinate component ($x$)"
+            },
+            "x^2": {
+                "name": "second spatial coordinate component",
+                "type": "variable",
+                "unit": "m",
+                "description": "Second spatial coordinate component ($y$)"
+            },
+            "x^3": {
+                "name": "third spatial coordinate component",
+                "type": "variable",
+                "unit": "m",
+                "description": "Third spatial coordinate component ($z$)"
             }
         },
         "equation": "x^\\mu = (x^0, x^1, x^2, x^3)",

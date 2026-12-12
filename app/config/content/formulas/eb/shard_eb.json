@@ -905,7 +905,7 @@
         "conceptual_definition": "The relativistic velocity addition formula determines the transformed 1D velocity $u'$ of a particle moving at velocity $u$ in an inertial frame $S$, as observed from an inertial frame $S'$ that is moving with velocity $v$ relative to $S$ along the direction of motion. Derived directly from the differential Lorentz transformations $dx' = \\gamma (dx - v dt)$ and $dt' = \\gamma (dt - v dx / c^2)$, the ratio $dx'/dt'$ ensures that the universal speed of light $c$ remains an invariant upper bound for all subluminal velocity compositions.",
         "intuitive_summary": "Because space and time mix under Lorentz boosts, velocities do not simply add linearly; the denominator factor prevents any combination of subluminal speeds from exceeding the speed of light.",
         "description": "Relates the collinear coordinate velocity of an object measured in an unprimed inertial reference frame to the velocity measured in a primed frame moving at relative speed $v$ along the same axis.",
-        "parent_formula_id": "invariant-difference-378f4270",
+        "parent_formula_id": "relativistic-sum-5e65d748",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
             "frame-link-e88b016b",
@@ -967,10 +967,22 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The commutator of two operators $m$ and $m$, defined as [m , m] = m m - mm . In this context, it measures whether the two field operators commute, which is fundamental for relativistic causality."
+            },
+            "\\hat{\\Phi}": {
+                "name": "Scalar Field Operator",
+                "type": "operator",
+                "unit": "Energy",
+                "description": "The quantum operator for a scalar field, which assigns an operator to each point in spacetime."
+            },
+            "[...]": {
+                "name": "Commutator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The commutator of two operators, defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$."
             }
         },
         "subcomponents": [],
-        "parent_formula_id": "scalar-field-commutation-different-points",
+        "parent_formula_id": "spatially-separated-operator-commutation",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -1233,54 +1245,6 @@
         "category": "classical-mechanics",
         "record_type": "equation",
         "description": "The angular momentum commutation relations, expressed using Poisson brackets, describe the fundamental algebraic structure governing the components of angular momentum in classical mechanics.",
-        "lineage_confidence": "heuristic"
-    },
-    "commutation-relation-for-creation-annihilation-operators": {
-        "title": "Canonical Commutation Relation for Bosonic Ladder Operators",
-        "equation": "[\\hat{a}, \\hat{a}^\\dagger] = 1",
-        "conceptual_definition": "The canonical commutation relation $[\\hat{a}, \\hat{a}^\\dagger] = \\hat{a}\\hat{a}^\\dagger - \\hat{a}^\\dagger\\hat{a} = \\hat{\\mathbb{I}}$ characterizes the Heisenberg-Weyl algebra for a quantum harmonic oscillator or a single bosonic field mode. The non-commutativity of the annihilation operator $\\hat{a}$ and the creation (or adjoint) operator $\\hat{a}^\\dagger$ leads directly to the discrete, equally spaced spectrum of the number operator $\\hat{N} = \\hat{a}^\\dagger\\hat{a}$ and enforces the existence of zero-point energy.",
-        "intuitive_summary": "Creating a quantum and then removing it leaves the system in a different state with an extra unit of quantum phase space area compared to removing a quantum before creating one.",
-        "interpretation": "In the relation $[\\hat{a}, \\hat{a}^\\dagger] = 1$, the bracket $[A, B] \\equiv AB - BA$ represents the quantum commutator. The operator $\\hat{a}$ denotes the annihilation (lowering) operator that decreases the excitation number of an eigenstate $|n\\rangle$ by one, while $\\hat{a}^\\dagger$ denotes the creation (raising) operator that increases the excitation number by one. The scalar $1$ represents the identity operator $\\hat{\\mathbb{I}}$ acting on the Hilbert space $\\mathcal{H}$. This relation directly dictates that the eigenvalues of the number operator $\\hat{N} = \\hat{a}^\\dagger \\hat{a}$ must be non-negative integers $n \\in \\mathbb{N}_0$.",
-        "symmetry_origin": "Originates from symplectic geometry and the preservation of Poisson bracket structure under canonical quantization, representing the unitary representation of the Heisenberg group $H_3(\\mathbb{R})$.",
-        "limits_and_boundary": "In the classical limit $\\hbar \\to 0$, the non-commutative operator algebra reduces to classical commuting phase-space amplitudes via the correspondence principle $\\lim_{\\hbar \\to 0} \\frac{1}{i\\hbar}[\\hat{x}, \\hat{p}] = \\{x, p\\}_{\\text{Poisson}} = 1$.",
-        "status": "platinum",
-        "semantic_variables": {
-            "1": {
-                "name": "Identity operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Identity operator on the single-mode Fock space"
-            },
-            "\\hat{a}": {
-                "name": "Annihilation operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Ladder operator that removes one excitation quantum from a bosonic state"
-            },
-            "\\hat{a}^\\dagger": {
-                "name": "Creation operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Adjoint ladder operator that adds one excitation quantum to a bosonic state"
-            }
-        },
-        "parent_formula_id": "commutation-relations-bosonic-operators",
-        "derivation_type": "SPECIAL_CASE",
-        "description": "Defines the fundamental algebraic commutation relation between the creation and annihilation operators for a single bosonic mode, underpinning canonical quantization in quantum mechanics and quantum field theory.",
-        "subcomponents": [
-            "oscillator-ladder-operators-ad77d493"
-        ],
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        },
-        "category": "quantum-physics",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "probability-of-measuring-state-n": {
@@ -1589,61 +1553,6 @@
         "category": "electromagnetism",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "galilean-position-transformation-dc7a9a34": {
-        "title": "Galilean Boost Transformation for Position Vector",
-        "description": "Relates the spatial position coordinates of an event observed in two inertial reference frames undergoing pure relative translational motion at constant velocity.",
-        "conceptual_definition": "Under the Galilean group of classical mechanics, the spatial position $\\mathbf{r}'$ of a particle in an inertial frame $S'$ moving with constant relative velocity $\\mathbf{v}$ relative to a reference frame $S$ is given by $\\mathbf{r}' = \\mathbf{r} - \\mathbf{v}t$, assuming synchronized origins $\\mathbf{r}' = \\mathbf{r} = \\mathbf{0}$ at $t = t' = 0$.",
-        "interpretation": "The vector $\\mathbf{r}'$ represents the position vector of an event measured in the moving frame $S'$, $\\mathbf{r}$ is the position vector measured in the stationary frame $S$, $\\mathbf{v}$ is the constant relative velocity of frame $S'$ with respect to $S$, and $t$ denotes absolute universal time common to all classical reference frames.",
-        "limits_and_boundary": "Valid strictly in the non-relativistic regime where relative velocities and particle velocities are much smaller than the speed of light ($v \\ll c$). In the limit $v/c \\to 0$, it emerges as the asymptotic first-order approximation of the Lorentz transformation.",
-        "symmetry_origin": "Invariance under pure Galilean boosts, reflecting the homogeneity of Newtonian spacetime and the absence of a preferred inertial reference frame in non-relativistic mechanics.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "classical-kinematics",
-        "semantic_variables": {
-            "\\mathbf{r}'": {
-                "name": "Transformed position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Position vector of the particle or event measured in the moving inertial frame S'"
-            },
-            "\\mathbf{r}": {
-                "name": "Original position vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "Position vector of the particle or event measured in the stationary inertial frame S"
-            },
-            "\\mathbf{v}": {
-                "name": "Relative frame velocity",
-                "type": "constant",
-                "unit": "m/s",
-                "description": "Uniform relative translational velocity vector of inertial frame S' with respect to S"
-            },
-            "t": {
-                "name": "Universal time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Absolute Newtonian time coordinate shared identically across all Galilean frames"
-            }
-        },
-        "equation": "\\mathbf{r}' = \\mathbf{r} - \\mathbf{v}t",
-        "status": "published",
-        "parent_formula_id": "galilean-transformation-fc7fb797",
-        "subcomponents": [],
-        "id": "galilean-position-transformation-dc7a9a34",
-        "intuitive_summary": "As a moving observer travels past a stationary observer with velocity $\\mathbf{v}$, the coordinate distance to any event decreases proportionally by the distance $\\mathbf{v}t$ the moving observer has traversed.",
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        }
     },
     "explicit-time-independence-condition-0de586f8": {
         "title": "Explicit Time Independence Condition",
@@ -2373,6 +2282,18 @@
                 "type": "variable",
                 "unit": "Pa",
                 "description": "Component of mechanical stress acting in the $i$-direction on a plane with normal in the $j$-direction."
+            },
+            "i": {
+                "name": "Index for Normal Direction",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An index indicating the direction of the normal vector to the surface element (e.g., $x, y, z$ or $1, 2, 3$). For a 3D Cartesian system, $i \\in \\{1, 2, 3\\}$."
+            },
+            "j": {
+                "name": "Index for Force Direction",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "An index indicating the direction of the force component acting on the surface element (e.g., $x, y, z$ or $1, 2, 3$). For a 3D Cartesian system, $j \\in \\{1, 2, 3\\}$."
             }
         },
         "description": "States that the Cauchy stress tensor in a classical continuum is symmetric under the balance of angular momentum in the absence of distributed body couples.",
@@ -2388,7 +2309,7 @@
         },
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "root_axiom"
     },
     "second-variation-of-action-entropy-stability-delta-2-s-text-bounded-7d7e37c7": {
         "title": "Time Translation Symmetry Relation ($t \\to t + \\delta t$)",

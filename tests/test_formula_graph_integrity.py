@@ -33,13 +33,18 @@ def graph():
 
 
 def test_graph_json_and_gzip_parity(graph):
-    """Uncompressed JSON and gzipped production artifact must stay in exact sync."""
+    """Uncompressed JSON and gzipped production artifact must stay in exact sync, and consolidated aliases must preserve 100% ID coverage."""
     assert GRAPH_GZ.exists(), f"Missing {GRAPH_GZ}"
     with gzip.open(GRAPH_GZ, "rt", encoding="utf-8") as fh:
         gz_graph = json.load(fh)
     assert len(graph["nodes"]) == len(gz_graph["nodes"])
     assert len(graph["links"]) == len(gz_graph["links"])
-    assert len(graph["nodes"]) >= 15000
+    assert len(graph["nodes"]) >= 14500
+    aliases_path = CONTENT_DIR / "formula_aliases.json"
+    aliases = json.loads(aliases_path.read_text(encoding="utf-8")) if aliases_path.exists() else {}
+    for retired_id, target_id in aliases.items():
+        assert target_id in graph["nodes"], f"Consolidated alias {retired_id} points to missing node {target_id}"
+    assert len(graph["nodes"]) + len(aliases) >= 15600
 
 
 def test_dag_acyclicity_and_referential_integrity(graph):

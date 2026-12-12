@@ -424,6 +424,12 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "The scalar product operator, which projects one vector onto another and returns a scalar."
+            },
+            "\\mathbf{B}": {
+                "name": "Magnetic Field",
+                "type": "variable",
+                "unit": "T",
+                "description": "Magnetic field vector."
             }
         },
         "interpretation": "In this formula, $P$ represents the instantaneous power, which is the rate at which work is done, delivered by the magnetic force $\\mathbf{F}$ to a charged particle moving with velocity $\\mathbf{v}$. The equation $P = \\mathbf{F} \\cdot \\mathbf{v}$ is the general definition of mechanical power. The central statement is the equality to zero, $P = 0$. This signifies that the magnetic force $\\mathbf{F}$ is always perpendicular to the velocity $\\mathbf{v}$ of the particle. This is a direct consequence of the Lorentz force law's magnetic component, $\\mathbf{F}_B = q(\\mathbf{v} \\times \\mathbf{B})$, where the cross product $\\mathbf{v} \\times \\mathbf{B}$ yields a vector orthogonal to both $\\mathbf{v}$ and $\\mathbf{B}$. Since work done, $W$, is the time integral of power, $W = \\int P \\, dt = \\int \\mathbf{F} \\cdot \\mathbf{v} \\, dt$, the fact that the integrand is always zero means the total work done by a magnetic force is zero. By the work-energy theorem, this implies a static magnetic field cannot change the kinetic energy of a free charged particle.",
@@ -742,8 +748,7 @@
         "conceptual_definition": "In solid-state physics, the effective mass tensor, $m^*_{ij}$, is a quantity that describes how a particle (like an electron or hole) in a periodic potential accelerates in response to an external force. The inverse effective mass tensor, $(m^*)^{-1}_{ij}$, is defined as the second derivative, or curvature, of the energy band $E(\\mathbf{k})$ with respect to the crystal wavevector $\\mathbf{k}$, scaled by the square of the reduced Planck constant, $\\hbar^2$. This tensor accounts for the anisotropic nature of the crystal, where the acceleration may not be collinear with the applied force.",
         "intuitive_summary": "Imagine an electron moving on a hilly landscape representing its allowed energies in a crystal. The 'effective mass' tells you how hard it is to accelerate the electron. If the energy landscape is sharply curved (like a steep valley), the electron is 'light' and easy to accelerate. If the landscape is flat, the electron is 'heavy' and hard to accelerate. The tensor nature means this 'heaviness' can be different depending on the direction you push.",
         "subcomponents": [
-            "2deg-constant-density-of-states",
-            "isotropic-mass-tensor-definition-5a121db2"
+            "2deg-constant-density-of-states"
         ],
         "description": "Defines the inverse effective mass tensor of a charge carrier in a crystal lattice as the curvature (Hessian) of the energy dispersion relation in reciprocal space.",
         "parent_formula_id": "unperturbed-crystal-momentum-energy-b9275105",
@@ -1075,12 +1080,19 @@
                 "type": "variable",
                 "unit": "T",
                 "description": "Represents the $k$-th component of the magnetic field vector (e.g., $B_1$ is the x-component, $B_2$ is the y-component, $B_3$ is the z-component)."
+            },
+            "i, j, k": {
+                "name": "Spatial Indices",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Indices ranging from $1$ to $3$ (or $x, y, z$) representing spatial dimensions."
             }
         },
         "subcomponents": [
             "antisymmetry-596cde38",
             "electromagnetic-field-tensor-component-ba404f14",
-            "electromagnetic-field-tensor-component-f12-ada838ad"
+            "electromagnetic-field-tensor-component-f12-ada838ad",
+            "f12-component-of-electromagnetic-tensor-8966c281"
         ],
         "parent_formula_id": "loop-rule-5b78d4f6",
         "derivation_type": "SPECIAL_CASE",
@@ -1604,9 +1616,27 @@
                 "type": "variable",
                 "unit": "m",
                 "description": "A differential vector element of length along the boundary curve $\\partial\\delta\\delta S$. Its magnitude is the infinitesimal length $dl$, and its direction is tangent to the curve, following the orientation determined by the surface's normal vector."
+            },
+            "A": {
+                "name": "Area / Vector Potential",
+                "type": "variable",
+                "unit": "m² or V·s/m",
+                "description": "The measure of a 2D surface, or the electrodynamic magnetic vector potential."
+            },
+            "l": {
+                "name": "Length / Angular Quantum Number",
+                "type": "variable",
+                "unit": "m",
+                "description": "The physical size of an object, or orbital angular momentum quantum number."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "amp-rian-rule-2dd18789",
+            "boundary-of-an-infinitesimal-surface-variation-1ffeb157",
+            "circulation-integral-definition-24dbfa06",
+            "stokes-circulation-law-fba99a97",
+            "stokes-theorem-electric-field"
+        ],
         "parent_formula_id": "generalized-stokes-theorem-manifold-ident-5c15055c",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
@@ -2532,9 +2562,12 @@
         },
         "equation": "N_{\\mathrm{obs}} = \\epsilon N_{\\mathrm{true}}",
         "status": "platinum",
-        "parent_formula_id": "observed-count-from-true-count-and-efficiency-a5a7d801",
+        "parent_formula_id": null,
         "subcomponents": [
-            "null-true-population-4ef830e6"
+            "null-true-population-4ef830e6",
+            "ideal-detection-count-44e815d9",
+            "instrumental-bias-7eda424d",
+            "zero-observed-events-02553cfc"
         ],
         "id": "true-event-count-3b5e3d51",
         "intuitive_summary": "Imagine trying to count all the raindrops that fall during a storm. You use a bucket, but some raindrops splash out, and some miss the bucket entirely. The 'true event count' ($N_{\\mathrm{true}}$) is the total number of raindrops that actually fell. The 'observed event count' ($N_{\\mathrm{obs}}$) is how many raindrops you actually collected in your bucket. The 'detection efficiency' ($\\epsilon$) is how good your bucket is at catching raindrops (e.g., if it catches 70% of them, $\\epsilon = 0.7$). This formula simply states that the number of raindrops you collect is equal to the efficiency of your bucket multiplied by the total number of raindrops that fell.",
@@ -2599,61 +2632,6 @@
         "category": "electromagnetism",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "timelike-spacetime-interval-condition-89897e82": {
-        "title": "Condition for a Causal (Timelike or Lightlike) Spacetime Interval",
-        "description": "This inequality defines the condition for a spacetime interval to be either timelike or lightlike, which is essential for establishing a causal connection between two events in special relativity.",
-        "conceptual_definition": "The condition for a causal spacetime interval, given by $\\Delta s^2 = c^2 \\Delta t^2 - \\Delta x^2 \\ge 0$, specifies that the squared time separation between two events, scaled by the speed of light squared, must be greater than or equal to the squared spatial separation between them.",
-        "interpretation": "The formula $\\Delta s^2 = c^2 \\Delta t^2 - \\Delta x^2 \\ge 0$ describes the condition for two events to be causally connected in Minkowski spacetime. The terms are . * $\\Delta s^2$: Represents the squared spacetime interval between two events. Its sign determines the causal nature of the connection. $c$ denotes the speed of light in a vacuum, a fundamental constant in special relativity. $\\Delta t$ is the time separation between the two events in a given inertial reference frame. $\\Delta x$ represents the spatial separation between the two events in a given inertial reference frame. For a 3D separation, this would be $|\\Delta \\mathbf{x}| = \\sqrt{\\Delta x_1^2 + \\Delta x_2^2 + \\Delta x_3^2}$. The inequality $\\ge 0$ signifies that the interval is either timelike (if $\\Delta s^2 > 0$) or lightlike (if $\\Delta s^2 = 0$). If $\\Delta s^2 > 0$, the interval is timelike, meaning a massive object can travel between the events, and one event can causally influence the other. If $\\Delta s^2 = 0$, the interval is lightlike (or null), meaning a light signal can travel between the events, representing the boundary of causal influence. The condition specifically excludes spacelike intervals (where $\\Delta s^2 < 0$), which represent events that are causally disconnected.",
-        "limits_and_boundary": "In the non-relativistic limit (where $c \\to \\infty$), the term $c^2 \\Delta t^2$ becomes dominant, and the condition essentially reduces to $\\Delta t^2 \\ge 0$ (assuming $\\Delta x$ is finite), implying that any two events with a non-zero time separation are causally connected, aligning with the concept of absolute time in Newtonian mechanics. The lightlike boundary ($\\Delta s^2 = 0$) defines the light cone, where $c^2 \\Delta t^2 = \\Delta x^2$, representing events that can be connected by light signals and marking the maximum speed at which information or energy can propagate. The timelike condition ($\\Delta s^2 > 0$) implies $c^2 \\Delta t^2 > \\Delta x^2$, meaning that the spatial separation is less than what light could cover in the given time separation, allowing for causal connection by massive particles.",
-        "symmetry_origin": "This condition arises from the invariance of the spacetime interval $\\Delta s^2$ under Lorentz transformations, which reflects the fundamental symmetry of Minkowski spacetime. The causal structure of spacetime, defined by the sign of $\\Delta s^2$, is preserved across all inertial reference frames.",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "relativistic-kinematics",
-        "semantic_variables": {
-            "\\Delta s^2": {
-                "name": "Squared Spacetime Interval",
-                "type": "variable",
-                "unit": "m^2",
-                "description": "The square of the invariant spacetime interval between two events."
-            },
-            "c": {
-                "name": "Speed of Light",
-                "type": "constant",
-                "unit": "m/s",
-                "description": "The speed of light in a vacuum."
-            },
-            "\\Delta t": {
-                "name": "Time Separation",
-                "type": "variable",
-                "unit": "s",
-                "description": "The difference in time coordinates between two events."
-            },
-            "\\Delta x": {
-                "name": "Spatial Separation",
-                "type": "variable",
-                "unit": "m",
-                "description": "The difference in spatial coordinates (or magnitude of spatial displacement) between two events."
-            }
-        },
-        "equation": "\\Delta s^2 = c^2 \\Delta t^2 - \\Delta x^2 \\ge 0",
-        "status": "published",
-        "parent_formula_id": "timelike-or-lightlike-spacetime-interval-condition-e55addb9",
-        "subcomponents": [],
-        "id": "timelike-spacetime-interval-condition-89897e82",
-        "intuitive_summary": "Imagine two events in spacetime. If you can travel between them, or if a light signal can travel between them, they are causally connected. This formula tells you if such a connection is possible by comparing how far apart they are in space versus how far apart they are in time. If the time difference is 'big enough' compared to the spatial difference, they are causally linked.",
-        "category": "relativity",
-        "record_type": "equation",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Area / Cross-Section",
-            "dimension_latex": "[\\text{L}^{2}]",
-            "verified_at": 1796271347
-        },
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "euler-lagrange-equation-cartesian-coordinates": {
         "id": "euler-lagrange-equation-cartesian-coordinates",

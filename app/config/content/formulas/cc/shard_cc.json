@@ -159,6 +159,18 @@
                 "type": "operator",
                 "unit": "m^{-1}",
                 "description": "The total derivative with respect to the radial coordinate, representing the spatial gradient."
+            },
+            "\\left( \\frac{\\mathrm{d}T}{\\mathrm{d}r} \\right)_{\\mathrm{ad}}": {
+                "name": "Adiabatic Temperature Gradient",
+                "type": "variable",
+                "unit": "K/m",
+                "description": "The rate of change of temperature with respect to radial distance for a fluid parcel moving adiabatically."
+            },
+            "\\mathrm{d}": {
+                "name": "Differential Operator",
+                "type": "operator",
+                "unit": "n/a",
+                "description": "Represents an infinitesimal change in a variable."
             }
         },
         "interpretation": "This equation defines the adiabatic temperature gradient, $(\\mathrm{d}T/\\mathrm{d}r)_{\\mathrm{ad}}$, which is the rate at which temperature would change with radius if a parcel of gas were moved vertically and allowed to expand or compress adiabatically (without heat exchange). The term $\\gamma = c_p/c_v$ is the adiabatic index or heat capacity ratio. For a fluid in hydrostatic equilibrium, if the actual temperature gradient $|\\mathrm{d}T/\\mathrm{d}r|$ is greater than the adiabatic gradient $|(\\mathrm{d}T/\\mathrm{d}r)_{\\mathrm{ad}}|$, a displaced parcel becomes buoyant and continues to rise (or sink), triggering convection. This condition, $|\\nabla| > |\\nabla_{\\mathrm{ad}}|$, is the Schwarzschild criterion for convective instability.",
@@ -172,7 +184,9 @@
         "subcomponents": [
             "convective-gradient-751214cb",
             "schwarzschild-stability-differential-form-1819206e",
-            "stability-limit-9ccc5c7a"
+            "stability-limit-9ccc5c7a",
+            "adiabatic-temperature-gradient",
+            "adiabatic-temperature-gradient-ident-c3c83f21"
         ],
         "category": "astrophysics",
         "record_type": "equation",
@@ -320,58 +334,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "metric-coupling-2a0d068a": {
-        "title": "Christoffel Symbols of the Levi-Civita Connection (Metric Connection)",
-        "equation": "\\Gamma^\\lambda_{\\mu\\nu} = \\frac{1}{2} g^{\\lambda\\rho} (\\partial_\\mu g_{\\nu\\rho} + \\partial_\\nu g_{\\mu\\rho} - \\partial_\\rho g_{\\mu\\nu})",
-        "semantic_variables": {
-            "\\Gamma^\\lambda_{\\mu\\nu}": {
-                "name": "Christoffel symbol of the second kind",
-                "type": "variable",
-                "unit": "m^{-1}",
-                "description": "Connection coefficients describing the Levi-Civita affine connection in a coordinate basis"
-            },
-            "g^{\\lambda\\rho}": {
-                "name": "Inverse metric tensor",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Contravariant components of the spacetime metric tensor"
-            },
-            "g_{\\mu\\nu}": {
-                "name": "Metric tensor",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Covariant components of the pseudo-Riemannian spacetime metric"
-            },
-            "\\partial_\\mu": {
-                "name": "Partial derivative operator",
-                "type": "operator",
-                "unit": "m^{-1}",
-                "description": "Partial derivative with respect to coordinate $x^\\mu$"
-            }
-        },
-        "interpretation": "The quantity $\\Gamma^\\lambda_{\\mu\\nu}$ represents the affine connection coefficients in coordinate basis components. The tensor $g^{\\lambda\\rho}$ is the inverse (contravariant) metric tensor, used to raise the index of the metric gradient. The terms $\\partial_\\mu g_{\\nu\\rho}$, $\\partial_\\nu g_{\\mu\\rho}$, and $-\\partial_\\rho g_{\\mu\\nu}$ are partial derivatives with respect to coordinates $x^\\mu$, $x^\\nu$, and $x^\\rho$. Their cyclic permutation ensures symmetry in the lower indices $\\Gamma^\\lambda_{\\mu\\nu} = \\Gamma^\\lambda_{\\nu\\mu}$, directly satisfying torsion-free geometry.",
-        "symmetry_origin": "Derived from the Fundamental Theorem of Riemannian Geometry under the requirement of general covariance (diffeomorphism invariance), torsion-freedom ($T = 0$), and metric compatibility ($\\nabla g = 0$).",
-        "limits_and_boundary": "In locally inertial coordinates (Riemann normal coordinates) around a point $P$, $\\partial_\\rho g_{\\mu\\nu}(P) = 0$, leading to $\\Gamma^\\lambda_{\\mu\\nu}(P) = 0$, which embodies Einstein's Equivalence Principle. In flat Minkowski spacetime with Cartesian coordinates, $g_{\\mu\\nu} = \\eta_{\\mu\\nu} = \\text{const}$, so $\\Gamma^\\lambda_{\\mu\\nu} = 0$ everywhere.",
-        "status": "platinum",
-        "conceptual_definition": "In pseudo-Riemannian geometry, the Christoffel symbols $\\Gamma^\\lambda_{\\mu\\nu}$ define the Levi-Civita connection coefficients that prescribe parallel transport and covariant differentiation. They arise uniquely by imposing metric compatibility ($\\nabla_\\rho g_{\\mu\\nu} = 0$) and vanishing torsion ($T^\\lambda_{\\mu\\nu} = \\Gamma^\\lambda_{\\mu\\nu} - \\Gamma^\\lambda_{\\nu\\mu} = 0$), expressing gravitational inertial forces directly as gradients of the spacetime metric tensor $g_{\\mu\\nu}$.",
-        "intuitive_summary": "The Christoffel symbols quantify how coordinate grid lines curve and stretch across spacetime, translating the slope and rate of change of the metric into effective gravitational acceleration.",
-        "parent_formula_id": "affine-connection-inertia-identity-1-ab072107-1a6b420b",
-        "derivation_type": "DERIVED_FROM",
-        "description": "Defines the Christoffel symbols of the second kind uniquely determined by the metric tensor and its first derivatives under the conditions of torsion-freedom and metric compatibility.",
-        "subcomponents": [],
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
     },
     "the-white-rule-074a8bcc": {
         "title": "Gauge Covariant Derivative in Quantum Chromodynamics",
@@ -748,7 +710,16 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "The Vector Poisson Equation, specifically in the form $\\nabla$^2 $\\mathbf{A} = -μ_0 \\mathbf{J} , is a fundamental partial differential equation in electromagnetism. It relates the spatial distribution of a vector field, such as the magnetic vector potential \\mathbf{A}$, to the sources that generate it, represented by a vector current density $\\mathbf{J}$.",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic_dim_checked",
+        "cas_validation": {
+            "status": "HOMOGENEOUS",
+            "tier": "natural_unit_equation",
+            "framework": "natural_units",
+            "is_homogeneous": true,
+            "quantity": "Natural Invariant [E]^3",
+            "dimension_latex": "[\\text{E}^{3}]",
+            "verified_at": 1796271347
+        }
     },
     "idempotency-identity-28144957": {
         "title": "Idempotency Identity for Discrete Projection Operators",
@@ -774,7 +745,7 @@
         "conceptual_definition": "An operator $\\hat{P}_n$ acting on a Hilbert space $\\mathcal{H}$ is defined as a projection operator if and only if it is idempotent, satisfying $\\hat{P}_n^2 = \\hat{P}_n$, and typically Hermitian $\\hat{P}_n^\\dagger = \\hat{P}_n$ for orthogonal projections. This algebraic property ensures that once a state vector $|\\psi\\rangle$ is projected into the subspace $\\mathcal{H}_n$, subsequent applications of $\\hat{P}_n$ leave the state invariant within that subspace.",
         "intuitive_summary": "Projecting a shadow twice onto the exact same wall leaves the shadow unchanged; similarly, applying a quantum projection filter multiple times does nothing after the first collapse.",
         "description": "Defines the fundamental idempotency condition for a projection operator acting on a Hilbert space, establishing that successive applications of the projector yield the same quantum subspace mapping.",
-        "parent_formula_id": "projection-operators-identity-1-7d495a48-89a10dbc",
+        "parent_formula_id": "idempotent-operator-condition-89a10dbc",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [],
         "cas_validation": {
@@ -1350,9 +1321,7 @@
         "description": "States the fundamental orthonormality relation for discrete eigenstates belonging to a Hermitian operator in a Hilbert space. The inner product of two eigenstates vanishes for distinct states and equals unity for identical states.",
         "parent_formula_id": "measurement-link-2d264282",
         "derivation_type": "DERIVED_FROM",
-        "subcomponents": [
-            "mass-basis-orthonormality-relation-11e0d68e"
-        ],
+        "subcomponents": [],
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -2723,7 +2692,7 @@
         },
         "equation": "\\hat{O}_1 \\hat{O}_2 = \\hat{O}_2 \\hat{O}_1",
         "status": "published",
-        "parent_formula_id": "operator-commutation-relation-zero",
+        "parent_formula_id": "commutation-relation-of-operators",
         "subcomponents": [],
         "id": "operator-commutation-product-equality-f2c07dc5",
         "intuitive_summary": "When the order of applying two quantum operations does not change the resulting state, the corresponding physical properties can be measured at the same time without interfering with each other.",

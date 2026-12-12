@@ -147,7 +147,7 @@
     },
     "thermodynamic-link-29e26808": {
         "title": "Local Conservation of the Stress-Energy Tensor",
-        "equation": "\\nabla_\\mu T^{\\mu\\nu} = 0 \\quad (\\text{Local Conservation})",
+        "equation": "\\nabla_\\mu T^{\\mu\\nu} = 0",
         "semantic_variables": {
             "T^{\\mu\\nu}": {
                 "name": "Stress-Energy-Momentum Tensor",
@@ -172,6 +172,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "A contravariant spacetime index, taking values 0, 1, 2, 3, representing time and the three spatial dimensions."
+            },
+            "0": {
+                "name": "Zero Four-Vector",
+                "type": "constant",
+                "unit": "N/m^3",
+                "description": "Represents a zero four-vector of force density, indicating the absence of any external, non-gravitational source or sink of energy-momentum."
+            },
+            "\\mu, \\nu": {
+                "name": "Spacetime Indices",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Indices that run from 0 (time) to 3 (spatial dimensions), used to denote components of four-vectors and tensors."
             }
         },
         "interpretation": "The formula $\\nabla_\\mu T^{\\mu\\nu} = 0$ is a cornerstone of general relativity. $T^{\\mu\\nu}$ is the stress-energy-momentum tensor, a symmetric rank-2 tensor describing the density and flux of energy and momentum. Its components include energy density ($T^{00}$), momentum density ($T^{0i}$), energy flux ($T^{i0}$), and stress (pressure and shear forces, $T^{ij}$). The indices $\\mu$ and $\\nu$ are spacetime indices ranging from 0 (time) to 3 (space). The operator $\\nabla_\\mu$ is the covariant derivative, which correctly handles differentiation of tensor fields in curved spacetime by incorporating the metric connection (Christoffel symbols). The equation $\\nabla_\\mu T^{\\mu\\nu} = 0$ states that the covariant divergence of $T^{\\mu\\nu}$ is zero. For the time component ($\\nu=0$), this represents local energy conservation. For the spatial components ($\\nu=1,2,3$), it represents local momentum conservation.",
@@ -187,8 +199,13 @@
             "photon-decay-2aa09512",
             "stress-energy-momentum-conservation-with-external-force-8a4cb5ca",
             "the-ground-9d0bb022",
-            "thermodynamic-isolation-c04c4026",
-            "thermodynamic-link-f746992d"
+            "thermodynamic-link-f746992d",
+            "adiabatic-process-equation-for-ideal-gas-c04c4026",
+            "abundance-rule-edf29ba5",
+            "energy-tracker-b22ac170",
+            "maxwell-tension-4da1c608",
+            "vector-spacelike-37845798",
+            "e-vs-b-bc95b879"
         ],
         "description": "This equation expresses the local conservation of energy and momentum in general relativity. It states that the covariant divergence of the stress-energy tensor is zero everywhere in spacetime.",
         "parent_formula_id": "energy-momentum-tensor-divergence-ident-26b63908",
@@ -433,7 +450,6 @@
         "conceptual_definition": "The directional derivative $D_{\\mathbf{u}} f$ represents the instantaneous rate of change of a multivariate scalar field $f$ at a given point when moving in the direction of the unit vector $\\hat{\\mathbf{u}}$. It generalizes the concept of partial derivatives to arbitrary directions in multi-dimensional space by projecting the spatial gradient vector of the field onto the desired direction vector.",
         "intuitive_summary": "The rate at which a scalar quantity changes in a specific direction is the projection of its steepest spatial change (the gradient) onto that direction.",
         "subcomponents": [
-            "angle-equals-pi-constant-19617304",
             "function-value-at-displaced-point-9c898a78",
             "gradient-of-a-scalar-field-8b89a43d",
             "magnitude-of-actual-temperature-gradient-efd58e94",
@@ -883,71 +899,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "canonical-symplectic-form-a888626a": {
-        "title": "Canonical Symplectic 2-Form",
-        "equation": "\\omega = \\sum_{i=1}^n dq_i \\wedge dp_i",
-        "interpretation": "The equation $\\omega = \\sum_{i=1}^n dq_i \\wedge dp_i$ represents the canonical symplectic 2-form in local coordinates. Here, $dq_i$ and $dp_i$ are one-forms corresponding to infinitesimal displacements in the generalized coordinate $q_i$ and its canonically conjugate momentum $p_i$, respectively. The wedge product $\\wedge$ is an antisymmetric product of differential forms, meaning $dq_i \\wedge dp_i = -dp_i \\wedge dq_i$, which implies that the order matters and the product of a form with itself is zero (e.g., $dq_i \\wedge dq_i = 0$). This antisymmetry is crucial for its interpretation as an oriented area element. The sum $\\sum_{i=1}^n$ indicates that this structure encompasses all $n$ degrees of freedom of the system, creating a sum of these fundamental area elements for each conjugate pair. The 2-form $\\omega$ provides a measure of area in the $2n$-dimensional phase space, and its properties (closedness, $d\\omega = 0$, and non-degeneracy) are critical: closedness is required for the existence of a local Hamiltonian, while non-degeneracy ensures a unique correspondence between functions and vector fields, thereby defining the Poisson bracket and Hamiltonian dynamics.",
-        "symmetry_origin": "This structure is fundamental to Hamiltonian mechanics and is invariant under canonical transformations. Its invariance under the flow generated by any Hamiltonian vector field $X_H$, expressed as the vanishing of the Lie derivative $\\mathcal{L}_{X_H} \\omega = 0$, is a geometric statement of Liouville's theorem. This invariance implies the conservation of phase space volume during time evolution.",
-        "limits_and_boundary": "The canonical symplectic form $\\omega$ is a foundational structure in classical Hamiltonian mechanics and differential geometry. It does not have inherent dependencies on temperature $T$, velocity relative to light $v/c$, or Planck's constant $\\hbar$. In the classical limit where $\\hbar \\to 0$, quantum mechanics is expected to reproduce classical dynamics on the phase space manifold endowed with this form. The form is defined globally on the phase space manifold, so it does not have boundary conditions in the sense of a field theory at $r \\to \\infty$.",
-        "semantic_variables": {
-            "\\omega": {
-                "name": "Canonical Symplectic 2-Form",
-                "type": "variable",
-                "unit": "Joule-second",
-                "description": "A differential 2-form that endows a phase space with a symplectic structure, measuring oriented area elements."
-            },
-            "q_i": {
-                "name": "Generalized Coordinate",
-                "type": "variable",
-                "unit": "meter, radian, etc.",
-                "description": "The i-th coordinate describing the configuration of the system."
-            },
-            "p_i": {
-                "name": "Canonical Conjugate Momentum",
-                "type": "variable",
-                "unit": "kilogram-meter/second, Joule-second/radian, etc.",
-                "description": "The i-th momentum canonically conjugate to the coordinate $q_i$."
-            },
-            "d": {
-                "name": "Exterior Derivative",
-                "type": "operator",
-                "unit": "1/length (generalized)",
-                "description": "An operator that maps a k-form to a (k+1)-form, generalizing the gradient, curl, and divergence."
-            },
-            "\\wedge": {
-                "name": "Wedge Product",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The antisymmetric exterior product that combines differential forms to create higher-order forms."
-            },
-            "n": {
-                "name": "Degrees of Freedom",
-                "type": "variable",
-                "unit": "Dimensionless",
-                "description": "The number of independent parameters that define the configuration of the system."
-            },
-            "i": {
-                "name": "Summation Index",
-                "type": "variable",
-                "unit": "Dimensionless",
-                "description": "An index running from 1 to n over all degrees of freedom."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The canonical symplectic 2-form, denoted $\\omega$, is a differential 2-form on a $2n$-dimensional phase space (the cotangent bundle $T^*Q$ of a configuration manifold $Q$) that is defined in local canonical coordinates $(q_i, p_i)$ as the sum of the exterior products of the differentials of the generalized coordinates and their conjugate momenta. It is exactly the negative exterior derivative of the canonical one-form (or tautological one-form) $\\theta = \\sum_{i=1}^n p_i dq_i$, such that $\\omega = -d\\theta$.",
-        "intuitive_summary": "Imagine the state of a classical system as a point in a high-dimensional 'phase space' with position and momentum axes. The symplectic form $\\omega$ acts as a fundamental 'area-measuring tool' in this space. For each position-momentum pair ($q_i, p_i$), it defines a tiny, oriented parallelogram. The total $\\omega$ sums these elemental areas, and its rigid structure dictates how systems evolve in time, ensuring that the 'volume' of any patch of states is perfectly conserved as it flows forward.",
-        "subcomponents": [
-            "elementary-symplectic-2-form-78301741",
-            "ensemble-size-5c9827e0",
-            "proportionality-frequency-power"
-        ],
-        "description": "The fundamental differential 2-form on a Hamiltonian phase space that defines its geometric structure, enabling the formulation of Hamilton's equations and the Poisson bracket.",
-        "parent_formula_id": "canonical-symplectic-form",
-        "derivation_type": "DEFINITION",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "vacuum-polarization-antiscreening-ident-ad9cccac": {
         "title": "QCD Beta Function and Gluon Anti-Screening",
         "equation": "\\beta(g) = -\\frac{g^3}{(4\\pi)^2} \\left( \\frac{11}{3} C_A - \\frac{4}{3} n_f T_F \\right)",
@@ -991,8 +942,7 @@
         "intuitive_summary": "In contrast to electromagnetism where a charge is screened by virtual particle-antiparticle pairs, a color charge in QCD is primarily 'anti-screened' by a cloud of virtual gluons. Because gluons themselves carry color charge, they amplify the charge they surround. This makes the strong force appear weaker when probed at very short distances (high energy) and overwhelmingly strong at larger distances, effectively confining quarks within hadrons.",
         "subcomponents": [
             "qcd-beta-function-coefficients-su3-1395308e",
-            "qcd-beta-function-leading-order-68844e43",
-            "running-coupling-identity-1-edbc0121-69f5341a"
+            "qcd-beta-function-leading-order-68844e43"
         ],
         "description": "The one-loop beta function for Quantum Chromodynamics (QCD), which governs the energy-scale dependence (running) of the strong coupling constant and quantitatively describes the phenomenon of asymptotic freedom.",
         "parent_formula_id": "grand-unification-identity-1-d06d9ea9",
@@ -1700,7 +1650,7 @@
             }
         },
         "description": "This formula defines the condition under which the angular momentum vector $\\mathbf{L}$ of a rigid body is parallel to its angular velocity vector $\\boldsymbol{\\omega}$, identifying the principal axes of inertia.",
-        "parent_formula_id": "angular-momentum-vector-definition-d12c3f4f",
+        "parent_formula_id": "angular-momentum-vector",
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
             "natural-frame-59107104",
@@ -1788,8 +1738,7 @@
             "energy-math-f041bb4d",
             "parameter-drift-deadd5b1",
             "renormalization-group-beta-function-1c5ee00a",
-            "renormalization-group-equation-for-n-point-function-019fc550",
-            "scale-realism-507d0755"
+            "renormalization-group-equation-for-n-point-function-019fc550"
         ],
         "description": "A fundamental equation in quantum field theory asserting that physical quantities, such as n-point Green's functions, are independent of the unphysical energy scale introduced during the renormalization process.",
         "derivation_type": "SPECIAL_CASE",
@@ -1944,7 +1893,7 @@
         "symmetry_origin": "The quadratic form of the kinetic energy operator with respect to momentum, $\\hat{T} \\propto \\hat{p}^2$, is a direct consequence of the homogeneity (translational invariance) of space. By Noether's theorem, this symmetry implies the conservation of linear momentum, whose operator $\\hat{p}$ is the generator of translations.",
         "limits_and_boundary": "This formula is valid in the non-relativistic limit, where electron speeds $v$ are much less than the speed of light $c$ ($v \\ll c$). In the classical limit, as Planck's constant $\\hbar \\to 0$, the operators become classical variables, and the expression corresponds to the classical sum of kinetic energies $\\sum_i p_i^2 / (2m)$. The operator itself is independent of temperature $T$, but its expectation value for a system in thermal equilibrium is temperature-dependent.",
         "unit_system": "SI",
-        "parent_formula_id": "sum-probabilities-one",
+        "parent_formula_id": "total-probability-normalization",
         "derivation_type": "SPECIAL_CASE",
         "status": "published",
         "semantic_variables": {
@@ -2455,74 +2404,6 @@
             "verified_at": 1796271347
         }
     },
-    "four-vector-component-decomposition-81af34dc": {
-        "title": "Contravariant Four-Vector Component Decomposition",
-        "description": "Defines the standard decomposition of a generic contravariant four-vector into its single temporal component and its three spatial components, which form a three-vector.",
-        "conceptual_definition": "In the framework of special relativity, a four-vector $V^\\mu$ is an object in four-dimensional Minkowski spacetime. This equation provides a standard notational convention for representing such a vector by separating its time-like component, $V^0$, from its space-like components, which are grouped into a conventional three-vector $\\mathbf{V} = (V^1, V^2, V^3)$. This structure is essential for writing physical laws in a form that is manifestly covariant under Lorentz transformations.",
-        "interpretation": "The term $V^\\mu$ represents a generic contravariant four-vector, an object whose components transform according to the Lorentz transformation rules when moving between different inertial frames. The superscript index $\\mu$ ranges from 0 to 3. The component $V^0$ is the temporal or time-like component; it is a scalar under pure spatial rotations but transforms under Lorentz boosts. The term $\\mathbf{V}$ represents the spatial part of the four-vector, a three-vector $\\mathbf{V} = (V^1, V^2, V^3)$ that transforms as a standard vector under spatial rotations. This decomposition is fundamental to special relativity, allowing quantities like position, momentum, and current to be expressed in a unified spacetime context.",
-        "limits_and_boundary": "As a definitional identity, this equation holds universally. However, its components have a clear non-relativistic limit. In the limit where velocities $v$ are much smaller than the speed of light $c$ ($v \\ll c$), the Lorentz transformations reduce to Galilean transformations. The time component $V^0$ and the spatial three-vector $\\mathbf{V}$ decouple, and $\\mathbf{V}$ behaves as a classical Newtonian vector. The mixing of space and time components, characteristic of relativity, becomes negligible in this limit.",
-        "symmetry_origin": "The structure and transformation properties of four-vectors are a direct consequence of the symmetries of Minkowski spacetime, as described by the Poincaré group (or the Lorentz group for transformations preserving the origin). This decomposition ensures that physical equations written in terms of four-vectors maintain their form across all inertial reference frames, upholding the principle of relativity.",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "relativistic-kinematics",
-        "semantic_variables": {
-            "V^\\mu": {
-                "name": "Contravariant Four-Vector",
-                "type": "variable",
-                "unit": "Context-dependent",
-                "description": "A generic four-vector in Minkowski spacetime. The index $\\mu$ runs from 0 to 3, representing the four spacetime components."
-            },
-            "V^0": {
-                "name": "Temporal Component",
-                "type": "variable",
-                "unit": "Context-dependent",
-                "description": "The time-like (zeroth) component of the four-vector $V^\\mu$."
-            },
-            "\\mathbf{V}": {
-                "name": "Spatial Three-Vector",
-                "type": "variable",
-                "unit": "Context-dependent",
-                "description": "The space-like part of the four-vector $V^\\mu$, composed of the three spatial components $(V^1, V^2, V^3)$."
-            }
-        },
-        "equation": "V^\\mu = (V^0, \\mathbf{V})",
-        "status": "published",
-        "parent_formula_id": "four-vector-representation",
-        "subcomponents": [
-            "component-rule-72f51bf8",
-            "components-of-position-4-vector-cc4585c8",
-            "contravariant-component-of-four-vector-b-10c88a51",
-            "contravariant-four-vector-potential-component-4c0dd892",
-            "contravariant-magnetic-vector-potential-component-437d10b7",
-            "event-coordinates-f80b70fe",
-            "minkowski-spacetime-contravariant-four-position-4f7ff404",
-            "position-4-vector-cc4585c8",
-            "position-4-vector-coordinates-d772065e",
-            "quantum-link-61881485",
-            "spatial-components-of-a-four-vector-89f19c8b",
-            "spatial-components-of-four-current-1b0c8d70",
-            "time-component-of-a-four-vector-1a9e2f25",
-            "time-component-of-a-four-vector-4637f9ee",
-            "time-component-of-a-four-vector-ae6c8519",
-            "unified-current-ffc07b00",
-            "zero-time-component-of-a-four-vector-2df3e028",
-            "zero-time-component-of-a-four-vector-b4162d06"
-        ],
-        "id": "four-vector-component-decomposition-81af34dc",
-        "intuitive_summary": "This formula is a physicist's shorthand for treating space and time on a more equal footing. It says that any 'spacetime vector' (a four-vector) can be described by specifying its 'time part' and its 'space part' together in a single package.",
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        }
-    },
     "high-temperature-spontaneity-condition-28429b91": {
         "title": "High Temperature Spontaneity Condition",
         "description": "In the high-temperature limit, the spontaneity of a thermodynamic process at constant pressure is determined by whether it increases the system's entropy, a condition expressed as $\\Delta S > 0$.",
@@ -2667,7 +2548,6 @@
         "parent_formula_id": "symmetries-identity-1-4d011efc-ee223155",
         "subcomponents": [
             "characteristic-length-scale-for-massive-particles-3f419634",
-            "klein-gordon-dispersion-relation-cbd4e686",
             "second-derivative-scalar-field-zero",
             "standard-antenna-1f39d02b",
             "unrealized-state-f36b7205"

@@ -1130,55 +1130,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "classical-momentum-non-relativistic-1": {
-        "title": "Classical Linear Momentum (Non-relativistic)",
-        "equation": "\\mathbf{p} = m \\mathbf{v}",
-        "conceptual_definition": "Linear momentum, denoted by $\\mathbf{p}$, is a fundamental vector quantity in classical mechanics defined as the product of an object's mass $m$ and its velocity $\\mathbf{v}$.",
-        "intuitive_summary": "Imagine pushing a small toy car versus a large truck. To get them moving at the same speed, you need to apply more force to the truck because it has more 'oomph' or 'momentum.' Similarly, a fast-moving object has more momentum than a slow-moving one of the same mass. This formula simply puts a number and direction to that 'oomph.'",
-        "interpretation": "$\\mathbf{p}$: Represents the linear momentum of the object, a vector quantity measured in kilogram-meters per second ($\\text{kg} \\cdot \\text{m/s}$). Its direction is identical to the object's velocity.\n$m$: Represents the invariant mass (or rest mass) of the object, a scalar quantity measured in kilograms ($\\text{kg}$). It is a measure of the object's inertia, its resistance to changes in motion.\n$\\mathbf{v}$: Represents the velocity of the object, a vector quantity measured in meters per second ($\\text{m/s}$). It describes both the speed and direction of the object's motion.\nThe equation $\\mathbf{p} = m \\mathbf{v}$ states that the linear momentum is directly proportional to both the mass and the velocity. Consequently, an object at rest ($\\mathbf{v} = \\mathbf{0}$) has zero momentum ($\\mathbf{p} = \\mathbf{0}$).",
-        "symmetry_origin": "The conservation of linear momentum, a direct consequence of this definition, arises from the spatial translational symmetry of the universe, as described by Noether's theorem. If the laws of physics are invariant under translation in space, then linear momentum is conserved.",
-        "limits_and_boundary": "This formula is a non-relativistic approximation, valid when the object's speed $v$ is much less than the speed of light $c$ (i.e., $v \\ll c$). In this limit, the relativistic momentum $\\mathbf{p} = \\gamma m \\mathbf{v}$ (where $\\gamma = 1/\\sqrt{1 - v^2/c^2}$) reduces to $\\mathbf{p} \\approx m \\mathbf{v}$ because $\\gamma \\approx 1$. It is also applicable for macroscopic objects, where quantum effects (related to $\\hbar$) are negligible.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\mathbf{p}": {
-                "name": "Linear Momentum",
-                "type": "variable",
-                "unit": "kg m/s",
-                "description": "The vector quantity representing the product of mass and velocity."
-            },
-            "m": {
-                "name": "Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The invariant mass of the object, a scalar measure of its inertia."
-            },
-            "\\mathbf{v}": {
-                "name": "Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The vector quantity representing the rate of change of position, including both speed and direction."
-            }
-        },
-        "subcomponents": [
-            "classical-linear-momentum-definition-63036070",
-            "momentum"
-        ],
-        "description": "This formula defines the linear momentum of a particle in classical mechanics, valid for speeds significantly less than the speed of light. It quantifies the 'quantity of motion' an object possesses, being directly proportional to its mass and velocity.",
-        "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "lorentz-transformation-matrix",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Linear Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "eigenvector-equation": {
         "title": "Defining Equation for Eigenvectors and Eigenvalues of a Linear Operator",
         "equation": "\\mathbf{A}\\mathbf{v} = a\\mathbf{v}",
@@ -1227,7 +1178,7 @@
             }
         },
         "subcomponents": [],
-        "parent_formula_id": "technical-relation-d11180cc",
+        "parent_formula_id": "time-independent-schrdinger-equation-3c88d709",
         "derivation_type": "DEFINITION",
         "description": "This fundamental equation defines an eigenvector as a non-zero vector that, when acted upon by a linear transformation, is merely scaled by a scalar factor, known as its eigenvalue.",
         "category": "theoretical-physics",
@@ -1419,7 +1370,6 @@
             "delta-normalization-relation-08f2e931",
             "energy-momentum-recoil-balance-24e0aa53",
             "energy-observable-c33d8980",
-            "ensemble-expectation-trace-02d3c609",
             "group-velocity",
             "operator-expectation-value-a7c515e7",
             "probability-continuity-equation-4c9de9fa",
@@ -1430,7 +1380,8 @@
             "time-evolution-of-expectation-value",
             "time-independent-schrodinger-equation",
             "wavefunction-position-space",
-            "hamiltonian-operator-identity-1-5b14c9cf-2c83c65a"
+            "hamiltonian-operator-identity-1-5b14c9cf-2c83c65a",
+            "expectation-value-of-an-observable-02d3c609"
         ],
         "parent_formula_id": "lagrangian-density-for-schrodinger-equation",
         "derivation_type": "DERIVED_FROM",
@@ -1857,14 +1808,49 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The commutator of two operators $A$ and $B$, defined as $AB - BA$. It quantifies the non-commutativity of the operators."
+            },
+            "[A, B]": {
+                "name": "Commutator",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The commutator of two operators A and B, defined as $[A, B] = AB - BA$. It quantifies the degree to which two operators fail to commute. A zero commutator indicates that the operators commute."
+            },
+            "\\hat{\\mathcal{O}}": {
+                "name": "Quantum Field Operator",
+                "type": "operator",
+                "unit": "variable",
+                "description": "A quantum operator representing a physical observable or field in a quantum field theory."
+            },
+            "x": {
+                "name": "Spacetime Point",
+                "type": "variable",
+                "unit": "m",
+                "description": "A four-vector $(ct, \\mathbf{x})$ specifying a location in spacetime."
+            },
+            "y": {
+                "name": "Spacetime Point",
+                "type": "variable",
+                "unit": "m",
+                "description": "Another four-vector $(ct', \\mathbf{y})$ specifying a different location in spacetime."
+            },
+            "[,]": {
+                "name": "Commutator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The commutator of two operators $\\hat{A}$ and $\\hat{B}$, defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$. If it vanishes, the operators commute."
             }
         },
         "subcomponents": [
             "commutator-expression-of-two-operators-54c10aa7",
             "commutator-of-two-generators-0c973626",
-            "lorentz-spinor-generators-clifford"
+            "lorentz-spinor-generators-clifford",
+            "consistency-check-afb627bc",
+            "informational-truth-metric-83ec2384",
+            "operator-commutation-product-equality-f2c07dc5",
+            "truth-criterion-identity-1eda06bb",
+            "field-commutation-relation"
         ],
-        "parent_formula_id": "operator-commutation-relation-zero",
+        "parent_formula_id": "antisymmetric-state-law-818671ab",
         "derivation_type": "DERIVED_FROM",
         "category": "philosophy-of-physics",
         "record_type": "equation",
@@ -2699,7 +2685,7 @@
         },
         "equation": "\\nabla \\times \\boldsymbol{E} = 0",
         "status": "published",
-        "parent_formula_id": "electric-field-from-scalar-potential-e04ad8af",
+        "parent_formula_id": "electric-field-as-the-negative-gradient-of-electric-potential",
         "subcomponents": [],
         "id": "curl-of-static-electric-field-5bdc32d0",
         "intuitive_summary": "Imagine a landscape of hills and valleys representing electric potential. The electrostatic field points in the direction of the steepest descent. Since you always return to the same altitude after walking in a closed loop, the net 'work' done by gravity (the net change in height) is zero. Similarly, the electrostatic field does no net work on a charge that travels in a closed loop, because the field is 'curl-free' and has no 'swirls' or 'vortices'.",
@@ -3136,7 +3122,10 @@
             "21-cm-probe-5de23c96",
             "atom-limit-0ea81752",
             "circular-velocity-enclosed-mass-a48a1a74",
-            "galactic-enclosed-mass-f6c71389"
+            "galactic-enclosed-mass-f6c71389",
+            "darkness-factor-d1195743",
+            "galactic-rotation-curves-identity-214d41bb",
+            "standard-decay-d382c364"
         ],
         "id": "circular-orbital-velocity-formula-922af76f",
         "intuitive_summary": "To stay in a circular orbit, an object must move just fast enough to continuously 'fall' around a central mass distribution. This speed is determined by the gravitational pull from all the mass *inside* its orbit and its distance from the center. More enclosed mass or a closer orbit requires a higher speed.",

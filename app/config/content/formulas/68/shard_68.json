@@ -124,7 +124,7 @@
             "time-symmetry-027e37cb"
         ],
         "description": "This equation defines the condition for a system's Lagrangian to be invariant under a time-reversal transformation. This symmetry implies that the laws of physics governing the system are the same whether time flows forward or backward.",
-        "parent_formula_id": "symmetry-tool-4cee9cea",
+        "parent_formula_id": "action-classical-mechanics",
         "derivation_type": "DEFINITION",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -345,51 +345,6 @@
         "category": "relativity",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "mixed-transformations-0a5faa76": {
-        "title": "Lie Algebra Commutation Relations",
-        "equation": "[T^a, T^b] = i f^{abc} T^c \\quad (\\text{Lie Algebra})",
-        "semantic_variables": {
-            "T^a": {
-                "name": "Lie Algebra Generator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "A generator of an infinitesimal transformation for a Lie group, represented as a matrix or operator. The index 'a' labels the generator, running from 1 to the dimension of the algebra."
-            },
-            "f^{abc}": {
-                "name": "Structure Constants",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "A set of real constants that define the commutation relations of a Lie algebra. They are antisymmetric in all indices (for a semi-simple Lie algebra with a specific basis choice) and satisfy the Jacobi identity."
-            },
-            "i": {
-                "name": "Imaginary Unit",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The imaginary unit, defined as $i^2 = -1$. Its presence is a convention in physics to ensure the generators $T^a$ are Hermitian."
-            },
-            "[ , ]": {
-                "name": "Commutator",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The Lie bracket or commutator operator, defined as $[A, B] = AB - BA$."
-            }
-        },
-        "interpretation": "In this defining relation, $T^a$ and $T^b$ represent two distinct generators of an infinitesimal transformation within a Lie group. The left-hand side, $[T^a, T^b] = T^a T^b - T^b T^a$, is the commutator, which quantifies the failure of the two operations to commute. The right-hand side shows that this commutator is proportional to another generator, $T^c$, from the same algebra. The proportionality factor is $i f^{abc}$, where $i$ is the imaginary unit and $f^{abc}$ are the real-valued structure constants of the Lie algebra. These constants are antisymmetric in their indices and uniquely define the algebra. The indices $a, b, c$ label the generators and run from 1 to the dimension of the group, with the Einstein summation convention implied for the repeated index $c$.",
-        "symmetry_origin": "This equation is the mathematical definition of a Lie algebra, which is the fundamental structure underlying all continuous symmetries in physics, including spatial symmetries (like rotations, governed by $SO(3)$) and internal gauge symmetries (like those of the Standard Model, $SU(3) \\times SU(2) \\times U(1)$).",
-        "limits_and_boundary": "This is a purely algebraic relation. A key limit is when all structure constants are zero, i.e., $f^{abc} = 0$. In this case, $[T^a, T^b] = 0$, and the algebra is called Abelian. This corresponds to simpler symmetry groups like $U(1)$ of electromagnetism, where the order of gauge transformations does not matter. For non-zero $f^{abc}$, the algebra is non-Abelian, which is characteristic of the strong and weak nuclear forces.",
-        "status": "platinum",
-        "conceptual_definition": "A Lie algebra is a vector space $\\mathfrak{g}$ over a field, equipped with a binary operation called the Lie bracket $[ \\cdot, \\cdot ] : \\mathfrak{g} \\times \\mathfrak{g} \\to \\mathfrak{g}$. This equation, $[T^a, T^b] = i f^{abc} T^c$, provides the explicit form of the Lie bracket for a basis of generators $\\{T^a\\}$ of the algebra. The coefficients $f^{abc}$ are the structure constants, which are characteristic of the group and determine its local structure. The property that the commutator of two generators closes back into the algebra is a defining feature.",
-        "intuitive_summary": "Imagine a set of fundamental symmetry operations, like infinitesimal rotations around different axes. This formula reveals that if you apply one operation, then a second, and compare that to applying them in the reverse order, the difference is not some new, unrelated operation. Instead, the result is simply another combination of the fundamental operations you started with. This 'closure' property is the essence of a symmetry group's algebraic structure.",
-        "subcomponents": [
-            "lie-algebra-commutation-relation-31b1d31a"
-        ],
-        "description": "This equation defines the fundamental commutation relations for the generators of a Lie group, which mathematically encode the group's structure. It states that the commutator of any two generators is a linear combination of the other generators in the algebra.",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "parent_formula_id": null,
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "root_axiom"
     },
     "force-link-8e3141b7": {
         "title": "Hamilton's Equation for Generalized Momentum",
@@ -1058,8 +1013,6 @@
         "derivation_type": "SPECIAL_CASE",
         "subcomponents": [
             "adiabatic-index-definition-0dadeedb",
-            "adiabatic-index-for-monatomic-gas-112d8b89",
-            "adiabatic-index-relativistic-gas",
             "stability-baseline-cb2b9fc6"
         ],
         "parent_formula_id": "first-law-of-thermodynamics-3bb4a7d0",
@@ -1886,11 +1839,59 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Structure constants of the Lie algebra. These are real, totally antisymmetric constants that uniquely define the specific algebraic structure of the Lie group. They are dimensionless."
+            },
+            "[T^a, T^b]": {
+                "name": "Commutator of Generators",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The commutator of two Lie algebra generators, defined as T^a T^b - T^b T^a. It represents the result of applying two infinitesimal symmetry transformations in succession and then subtracting the result of applying them in the reverse order. Its value is also a generator of the same Lie algebra."
+            },
+            "T": {
+                "name": "Tension / Period",
+                "type": "variable",
+                "unit": "N or s",
+                "description": "In dynamics, tension force in a string/cable, or period (time per cycle) of periodic motion."
+            },
+            "b": {
+                "name": "Impact Parameter / Constant",
+                "type": "variable",
+                "unit": "m",
+                "description": "Perpendicular distance between the path of a projectile and the center of a potential field."
+            },
+            "f": {
+                "name": "Frequency",
+                "type": "variable",
+                "unit": "Hz",
+                "description": "The number of occurrences of a repeating event per unit of time."
+            },
+            "c": {
+                "name": "Speed of Light",
+                "type": "constant",
+                "unit": "m/s",
+                "description": "The maximum speed at which all conventional matter and information in the universe can travel."
+            },
+            "a, b, c": {
+                "name": "Generator Index",
+                "type": "index",
+                "unit": "dimensionless",
+                "description": "Indices ranging from 1 to 8, labeling the generators and structure constants of SU(3)."
+            },
+            "[,]": {
+                "name": "Commutator",
+                "type": "operator",
+                "unit": "dimensionless",
+                "description": "The commutator of two operators A and B is defined as $[A, B] = AB - BA$."
+            },
+            "[ , ]": {
+                "name": "Commutator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The Lie bracket or commutator operator, defined as $[A, B] = AB - BA$."
             }
         },
         "equation": "[T^a, T^b] = i f^{abc} T^c",
         "status": "published",
-        "parent_formula_id": "mixed-transformations-0a5faa76",
+        "parent_formula_id": "qcd-master-lagrangian-density-54baf838",
         "subcomponents": [
             "lie-algebra-generator-component-7ca1968c",
             "lie-algebra-generator-component-aa889eec",
@@ -1898,13 +1899,18 @@
             "lie-algebra-generator-xb-27a595ea",
             "lie-algebra-structure-constant-165c7f38",
             "lie-algebra-structure-constants-08a79291",
-            "su-2-lie-algebra-generators-79393c7d"
+            "su-2-lie-algebra-generators-79393c7d",
+            "generator-dynamics-c0eb438d",
+            "group-theory-structure-identity-a0f5201b",
+            "particle-mapping-2c0cc7d7",
+            "su3-generators-gell-mann-algebra-ident-c76a99ae",
+            "yang-mills-action-density-pure-9aa32c65"
         ],
         "id": "lie-algebra-commutation-relation-31b1d31a",
         "intuitive_summary": "This equation defines the fundamental commutation relations between the generators of a Lie algebra, which are essential for describing continuous symmetry groups in physics.",
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "root_axiom"
     },
     "logarithm-of-quantum-density-matrix-e7d9dd08": {
         "title": "Logarithm of the Quantum Density Operator",

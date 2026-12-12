@@ -449,49 +449,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "abelian-check-8d5a433d": {
-        "title": "Gauge Anomaly Cancellation Condition for Non-Abelian Theories",
-        "equation": "\\text{Tr}(\\{T^a, T^b\\} T^c) = 0 \\quad (\\text{Anomaly Condition})",
-        "semantic_variables": {
-            "\\text{Tr}": {
-                "name": "Trace Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Sum of the diagonal elements of a matrix product over group representations."
-            },
-            "T^a": {
-                "name": "Gauge Generator a",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Matrix generator of the non-Abelian gauge group corresponding to index $a$."
-            },
-            "T^b": {
-                "name": "Gauge Generator b",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Matrix generator of the non-Abelian gauge group corresponding to index $b$."
-            },
-            "T^c": {
-                "name": "Gauge Generator c",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Matrix generator of the non-Abelian gauge group corresponding to index $c$."
-            }
-        },
-        "interpretation": "In this equation, $T^a$, $T^b$, and $T^c$ represent the generators of a non-Abelian gauge group (such as $\\text{SU}(N)$) acting on fermion representations. The anti-commutator $\\{T^a, T^b\\} = T^a T^b + T^b T^a$ yields the symmetric matrix combination of two generators. The trace operator $\\text{Tr}$ sums the diagonal elements over all fermion degrees of freedom running in the triangle loop. Setting this sum to zero ($\\text{Tr}(\\{T^a, T^b\\} T^c) = 0$) guarantees that the triangle anomaly vanishes, preserving gauge invariance at the quantum level.",
-        "symmetry_origin": "Originates from the preservation of gauge symmetry at the quantum loop level, preventing the anomalous breaking of local chiral conservation laws.",
-        "limits_and_boundary": "In the limit where the gauge group is Abelian ($\\text{U}(1)$), the structure constants vanish and the condition reduces to the sum of cubed fermion charges $\\sum q_i^3 = 0$. In the limit $\\hbar \\to 0$, quantum loop anomalies disappear, and the classical gauge symmetry is trivially preserved.",
-        "status": "platinum",
-        "conceptual_definition": "The anomaly cancellation condition is expressed via the symmetrized trace of three gauge group generators $T^a$, $T^b$, and $T^c$, given by $\\text{Tr}(\\{T^a, T^b\\} T^c) = 0$, which must hold for consistent quantization of chiral gauge theories.",
-        "intuitive_summary": "Classically conserved chiral currents can be destroyed by quantum loop effects involving triangle diagrams of fermions. This equation acts as a ledger balance, ensuring that the quantum fluctuations do not break the gauge symmetry required for physical consistency and unitarity.",
-        "subcomponents": [],
-        "description": "A fundamental consistency condition requiring the trace of symmetrized group generators to vanish, ensuring the absence of chiral gauge anomalies in quantum field theory.",
-        "parent_formula_id": "mathematical-shield-a3d8bf31",
-        "derivation_type": "SPECIAL_CASE",
-        "category": "standard-model",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "the-dirac-proof-b0d12f52": {
         "title": "Dirac Quantization Condition",
         "equation": "q_e q_m = n \\frac{2 \\pi \\hbar}{\\mu_0}",
@@ -654,6 +611,24 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "The adjoint (conjugate transpose) of the linear operator $\\hat{A}$."
+            },
+            "|\\psi\\rangle": {
+                "name": "ket state vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Quantum state vector belonging to the domain of $\\hat{A}$"
+            },
+            "|\\phi\\rangle": {
+                "name": "bra state vector",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Quantum state vector belonging to the domain of $\\hat{A}^\\dagger$"
+            },
+            "\\langle \\phi | \\hat{A} | \\psi \\rangle": {
+                "name": "transition matrix element",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Inner product of $|\\phi\\rangle$ with the transformed vector $\\hat{A}|\\psi\\rangle$"
             }
         },
         "interpretation": "In the expression $\\langle\\phi|\\hat{A}|\\psi\\rangle = \\langle\\hat{A}^\\dagger\\phi|\\psi\\rangle$, the symbol $|\\psi\\rangle$ and $|\\phi\\rangle$ represent state vectors or kets in the Hilbert space $\\mathcal{H}$. The dual vectors $\\langle\\phi|$ and $\\langle\\hat{A}^\\dagger\\phi|$ belong to the dual space $\\mathcal{H}^*$ as bras. The operator $\\hat{A}$ is a bounded or unbounded linear operator mapping $\\mathcal{H} \\to \\mathcal{H}$, and $\\hat{A}^\\dagger$ is its Hilbert-space adjoint.",
@@ -664,7 +639,9 @@
         "intuitive_summary": "Just as the complex conjugate generalizes real numbers to the complex plane, the adjoint operator generalizes the concept of the transpose to linear operators acting on abstract vector spaces, ensuring consistency in quantum expectations.",
         "subcomponents": [
             "entanglement-area-law-bound",
-            "mps-state-representation"
+            "mps-state-representation",
+            "canonical-commutation-relation-e0328594",
+            "hermitian-conjugate-of-s-matrix-9c7f8fa8"
         ],
         "description": "Defines the adjoint $\\hat{A}^\\dagger$ of a linear operator $\\hat{A}$ via its action on inner products within a Hilbert space.",
         "parent_formula_id": "adjoint-operator-definition-in-inner-product-052e0e8c",
@@ -1377,7 +1354,7 @@
         },
         "subcomponents": [],
         "description": "States that the instantaneous number density of a particle or chemical species matches its equilibrium value under steady-state thermal and chemical equilibrium.",
-        "parent_formula_id": "chemical-equilibrium-condition-b055b728",
+        "parent_formula_id": "chemical-reaction-equilibrium-condition",
         "derivation_type": "APPROXIMATION",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1439,63 +1416,6 @@
         "category": "relativity",
         "record_type": "equation",
         "lineage_confidence": "root_axiom"
-    },
-    "canonical-position-momentum-commutation-relation-345595ce": {
-        "title": "Canonical Position-Momentum Commutation Relation",
-        "description": "Fundamental quantum commutation relation establishing the non-commutativity of the one-dimensional position and momentum operators, forming the algebraic cornerstone of quantum mechanics and the Heisenberg uncertainty principle.",
-        "conceptual_definition": "The canonical position-momentum commutation relation expresses the non-vanishing commutator between the position observable $\\hat{x}$ and its canonically conjugate momentum operator $\\hat{p}$: $[\\hat{x}, \\hat{p}] \\equiv \\hat{x}\\hat{p} - \\hat{p}\\hat{x} = i\\hbar \\hat{\\mathbb{I}}$. In Hilbert space $\\mathcal{H} = L^2(\\mathbb{R})$, this identity reflects the fact that spatial translations are generated by the momentum operator $\\hat{p} = -i\\hbar \\frac{\\partial}{\\partial x}$, precluding the existence of a simultaneous eigenbasis and setting the fundamental quantum limit on joint measurement precision.",
-        "interpretation": "In the operator identity $[\\hat{x}, \\hat{p}] = i\\hbar$, $\\hat{x}$ represents the self-adjoint position operator and $\\hat{p}$ represents the conjugate linear momentum operator. The imaginary unit $i$ ensures that the commutator of two Hermitian operators is anti-Hermitian, preserving the self-adjointness of physical observables. The reduced Planck constant $\\hbar$ dictates the quantum scale of non-commutativity. Via the Robertson-Schrödinger relation, this algebraic identity directly yields the Heisenberg uncertainty bound $\\sigma_x \\sigma_p \\ge \\frac{\\hbar}{2}$.",
-        "limits_and_boundary": "In the classical limit $\\hbar \\to 0$, the commutator $[\\hat{x}, \\hat{p}] \\to 0$, recovering the classical commutative algebra of phase-space coordinates where Poisson brackets replace operator commutators via the correspondence limit $\\lim_{\\hbar \\to 0} \\frac{1}{i\\hbar}[\\hat{A}, \\hat{B}] = \\{A, B\\}_{\\text{PB}}$.",
-        "symmetry_origin": "Continuous spatial translation invariance ($U(1)$ translation group generated by linear momentum via Stone's Theorem on one-parameter unitary groups).",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "quantum-mechanics-fundamentals",
-        "semantic_variables": {
-            "\\hat{x}": {
-                "name": "Position operator",
-                "type": "operator",
-                "unit": "m",
-                "description": "Multiplicative coordinate operator acting on the wave function in the position representation."
-            },
-            "\\hat{p}": {
-                "name": "Momentum operator",
-                "type": "operator",
-                "unit": "kg*m/s",
-                "description": "Differential generator of spatial translations along the x-axis, defined as $-i\\hbar \\frac{d}{dx}$ in coordinate space."
-            },
-            "i": {
-                "name": "Imaginary unit",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "Standard imaginary unit satisfying $i^2 = -1$."
-            },
-            "\\hbar": {
-                "name": "Reduced Planck constant",
-                "type": "constant",
-                "unit": "J*s",
-                "description": "Fundamental quantum of action, $h / (2\\pi)$."
-            }
-        },
-        "equation": "[\\hat{x}, \\hat{p}] = i\\hbar",
-        "status": "published",
-        "parent_formula_id": "canonical-commutation-relation-cdf613cd",
-        "subcomponents": [
-            "commutator-of-position-and-momentum-operators-cfa381ea"
-        ],
-        "id": "canonical-position-momentum-commutation-relation-345595ce",
-        "intuitive_summary": "Measuring position shifts the wave function in momentum space, and measuring momentum translates it in position space. Because spatial shifting and scaling do not commute, order matters in the quantum realm by a microscopic phase factor scaled by $\\hbar$.",
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
     },
     "instantaneous-power-from-force-and-velocity-4acddb9e": {
         "title": "Instantaneous Power from Force and Velocity",
@@ -1706,7 +1626,7 @@
         },
         "equation": "F = m_i a",
         "status": "published",
-        "parent_formula_id": "universal-free-fall-ad0c9ba8",
+        "parent_formula_id": "equivalence-principle-inertial-and-gravitational-mass-ad0c9ba8",
         "subcomponents": [
             "force-link-20f840d5",
             "inertial-mass-definition-342e7724",
@@ -2078,7 +1998,7 @@
         },
         "equation": "E^{3.5}",
         "status": "published",
-        "parent_formula_id": "energy-of-a-quantum-or-photon-5991e473",
+        "parent_formula_id": "planck-energy-angular-5991e473",
         "subcomponents": [],
         "id": "photon-energy-inverse-power-c09d6843",
         "intuitive_summary": "Higher-energy photons have much shorter wavelengths, leading to severe spatial phase oscillations in the transition matrix element that drastically reduce the probability of photoelectric absorption as $E^{-3.5}$.",

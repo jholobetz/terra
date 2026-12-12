@@ -319,7 +319,7 @@
         "conceptual_definition": "The Jacobi metric, represented by the equation $ds^2 = (E - V) g_{ij} dq^i dq^j$, is a fundamental concept in classical mechanics, particularly in the study of Hamiltonian systems and the geometry of phase space. It defines a line element $ds$ in a modified configuration space that is closely related to the motion of a particle under a conservative potential. This metric essentially 'maps' the energy landscape by relating infinitesimal displacements in configuration space to the total energy of the system and the potential energy at that point. It's particularly useful in understanding the qualitative behavior of dynamical systems, such as the nature of orbits or the extent of possible motion.",
         "intuitive_summary": "This formula describes how the geometry of allowed motion in a conservative system is shaped by the total energy and the potential energy.",
         "subcomponents": [],
-        "parent_formula_id": "variational-link-d66e23aa",
+        "parent_formula_id": "principle-of-stationary-path-length-6993445e",
         "derivation_type": "SPECIAL_CASE",
         "category": "classical-mechanics",
         "record_type": "equation",
@@ -382,52 +382,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "inverse-integral-e75d3524": {
-        "title": "Electrostatic Field as the Negative Gradient of Scalar Potential",
-        "equation": "\\mathbf{E} = -\\nabla \\Phi",
-        "semantic_variables": {
-            "\\mathbf{E}": {
-                "name": "electric field vector",
-                "type": "variable",
-                "unit": "V/m",
-                "description": "Electrostatic field vector indicating force per unit electric charge"
-            },
-            "\\nabla": {
-                "name": "del operator",
-                "type": "operator",
-                "unit": "1/m",
-                "description": "Spatial vector differential gradient operator"
-            },
-            "\\Phi": {
-                "name": "electric scalar potential",
-                "type": "variable",
-                "unit": "V",
-                "description": "Scalar electric potential representing potential energy per unit charge"
-            }
-        },
-        "interpretation": "The electric field vector $\\mathbf{E}$ (measured in $\\text{V}/\\text{m}$ or $\\text{N}/\\text{C}$) at any spatial coordinate equals the negative gradient $\\nabla$ of the electrostatic potential $\\Phi$ (measured in $\\text{V}$). The gradient operator $\\nabla = \\hat{\\mathbf{x}} \\frac{\\partial}{\\partial x} + \\hat{\\mathbf{y}} \\frac{\\partial}{\\partial y} + \\hat{\\mathbf{z}} \\frac{\\partial}{\\partial z}$ computes the direction and rate of maximum spatial increase of $\\Phi$. The preceding negative sign ensures that $\\mathbf{E}$ points in the direction of steepest potential descent.",
-        "symmetry_origin": "Originates from global $U(1)$ gauge symmetry and the irrotational nature (curl-free condition $\\nabla \\times \\mathbf{E} = \\mathbf{0}$) of static electric fields, reflecting spatial isotropy and translational invariance of electrostatic energy.",
-        "limits_and_boundary": "Valid strictly in the static or quasi-static limit where time variation of the magnetic vector potential is negligible ($\\partial \\mathbf{A} / \\partial t \\to \\mathbf{0}$). As $r \\to \\infty$ for isolated localized charge distributions, $\\Phi \\to 0$ and $\\mathbf{E} \\to \\mathbf{0}$.",
-        "status": "platinum",
-        "conceptual_definition": "In electrostatics, Faraday's law simplifies to $\\nabla \\times \\mathbf{E} = \\mathbf{0}$, guaranteeing that the electric field $\\mathbf{E}$ is conservative and can be expressed uniquely (up to an arbitrary reference constant) as the negative gradient of a scalar potential field $\\Phi$, such that $\\mathbf{E} = -\\nabla \\Phi$.",
-        "intuitive_summary": "Charges naturally accelerate from high potential regions toward low potential regions; the electric field points along the steepest path of decreasing potential energy per unit charge.",
-        "parent_formula_id": "electric-field-from-potentials",
-        "derivation_type": "SPECIAL_CASE",
-        "description": "Defines the electrostatic field as the negative spatial gradient of the electric scalar potential under time-invariant conditions.",
-        "subcomponents": [],
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "natural_unit_equation",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Natural Invariant [E]^2",
-            "dimension_latex": "[\\text{E}^{2}]",
-            "verified_at": 1796271347
-        }
     },
     "basis-link-247c68f0": {
         "title": "Covariant Vector (One-Form) Transformation Law",
@@ -708,7 +662,7 @@
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
             "conservative-boundary-ce613f71",
-            "gauge-link-57afb9af"
+            "potential-difference-identity-1-5421da4d"
         ],
         "category": "theoretical-physics",
         "record_type": "equation",
@@ -1061,6 +1015,30 @@
                 "type": "constant",
                 "unit": "J*s",
                 "description": "Quantum of action defined as $h / (2\\pi)$"
+            },
+            "A": {
+                "name": "Classical Observable A",
+                "type": "variable",
+                "unit": "Observable-dependent",
+                "description": "A classical physical quantity, represented as a function on phase space."
+            },
+            "B": {
+                "name": "Classical Observable B",
+                "type": "variable",
+                "unit": "Observable-dependent",
+                "description": "A classical physical quantity, represented as a function on phase space."
+            },
+            "[, ]": {
+                "name": "Commutator",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The commutator operator, defined as $[\\hat{A}, \\hat{B}] = \\hat{A}\\hat{B} - \\hat{B}\\hat{A}$."
+            },
+            "\\{, \\}_{PB}": {
+                "name": "Poisson Bracket",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The Poisson bracket from Hamiltonian mechanics, which quantifies the relationship between two observables in phase space."
             }
         },
         "status": "platinum",
@@ -1068,7 +1046,16 @@
         "intuitive_summary": "In classical mechanics, observables are commuting numbers whose dynamics are driven by Poisson brackets. Quantum mechanics replaces these numbers with non-commuting operators, where the failure to commute is proportional to the classical Poisson bracket scaled by the quantum of action $\\hbar$.",
         "description": "Establishes the fundamental correspondence principle of canonical quantization by mapping the classical phase-space Poisson bracket of two observables to the commutator of their corresponding quantum operators scaled by $i\\hbar$.",
         "derivation_type": "DERIVED_FROM",
-        "subcomponents": [],
+        "subcomponents": [
+            "central-charge-423a2935",
+            "classical-rule-52ece00c",
+            "lagrangian-rule-e96cc5a1",
+            "non-commutative-rule-4ff00bb6",
+            "quantization-16a6ac37",
+            "quantization-map-1edb2f26",
+            "quantum-fuel-48ceb4d6",
+            "size-limit-9a68f24c"
+        ],
         "parent_formula_id": "canonical-poisson-bracket-definition-4b143ee8",
         "category": "theoretical-physics",
         "record_type": "equation",
@@ -1196,7 +1183,7 @@
             "nuclear-binding-energy-positivity-4694cf81"
         ],
         "description": "Quantifies the total binding energy of an atomic nucleus as the relativistic energy equivalence of its mass defect.",
-        "parent_formula_id": "relativistic-rest-mass-definition-7da74f95",
+        "parent_formula_id": "rest-mass-definition",
         "derivation_type": "DERIVED_FROM",
         "category": "astrophysics",
         "record_type": "equation",
@@ -1293,7 +1280,7 @@
             "einstein-locality-physics-identity-ac89066d",
             "independent-parts-ba5a2b3d"
         ],
-        "parent_formula_id": "null-geodesic-massless-particle",
+        "parent_formula_id": "null-geodesic-condition",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -1470,9 +1457,23 @@
                 "type": "variable",
                 "unit": "rad",
                 "description": "The angle between the magnetic dipole moment vector $\\mathbf{\\mu}$ and the magnetic field vector $\\mathbf{B}$. Measured in radians (rad) or degrees (°)."
+            },
+            "\\boldsymbol{\\mu}": {
+                "name": "Magnetic Dipole Moment",
+                "type": "variable",
+                "unit": "A·m²",
+                "description": "A vector quantity representing the magnetic strength and orientation of a magnet or system of electric currents."
+            },
+            "\\cdot": {
+                "name": "Dot Product",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The scalar product operator, which projects one vector onto another and multiplies their magnitudes."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "zeeman-energy-levels"
+        ],
         "parent_formula_id": "torque-magnetic-dipole",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
@@ -1721,7 +1722,7 @@
         },
         "subcomponents": [],
         "description": "Specifies that the Hilbert space norm of a physical quantum state vector or wavefunction is normalized to unity, ensuring that the total integrated probability across all possible measurement outcomes equals one.",
-        "parent_formula_id": "hilbert-logic-57a28e1d",
+        "parent_formula_id": "norm-of-a-quantum-state",
         "derivation_type": "SPECIAL_CASE",
         "category": "theoretical-physics",
         "record_type": "equation",
@@ -2724,55 +2725,6 @@
         "category": "standard-model",
         "record_type": "symbol_or_term",
         "lineage_confidence": "heuristic"
-    },
-    "total-mass-of-two-particle-system-922d9f5e": {
-        "title": "Total Mass of a Two-Particle System",
-        "description": "Defines the total inertial mass of a non-relativistic two-particle system as the algebraic sum of the individual constituent masses.",
-        "conceptual_definition": "In classical Newtonian mechanics, mass is an extensive, invariant, and additive scalar quantity. The total mass $M$ of an isolated system comprising two discrete particles with individual masses $m_1$ and $m_2$ is given by $M = m_1 + m_2$. This scalar quantity characterizes the translational inertia of the collective center of mass when acted upon by external net forces.",
-        "interpretation": "The symbol $M$ represents the total mass of the two-particle system, possessing SI units of kilograms ($\\text{kg}$). The terms $m_1$ and $m_2$ denote the respective invariant inertial masses of the first and second particles. In non-relativistic kinematics, mass additivity guarantees that the aggregate inertia matches the sum of the components, enabling separation of center-of-mass and relative dynamics via reduced mass formulations.",
-        "limits_and_boundary": "In the relativistic regime where velocities approach the speed of light ($v \\to c$) or significant binding energies $E_b$ are present, mass additivity breaks down such that $M = m_1 + m_2 - E_b/c^2$, yielding the invariant mass of the composite system from four-momentum norm $P^\\mu P_\\mu = M^2 c^2$.",
-        "symmetry_origin": "Originates from global $U(1)$ Galilean phase invariance in non-relativistic quantum mechanics and spatial homogeneity yielding mass conservation in classical Newtonian mechanics.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "multi-particle-systems",
-        "semantic_variables": {
-            "M": {
-                "name": "Total Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The total inertial mass of the two-particle system."
-            },
-            "m_1": {
-                "name": "Mass of Particle 1",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The invariant inertial mass of the first constituent particle."
-            },
-            "m_2": {
-                "name": "Mass of Particle 2",
-                "type": "variable",
-                "unit": "kg",
-                "description": "The invariant inertial mass of the second constituent particle."
-            }
-        },
-        "equation": "M = m_1 + m_2",
-        "status": "published",
-        "parent_formula_id": "standard-view-6eb5f687",
-        "subcomponents": [],
-        "id": "total-mass-of-two-particle-system-922d9f5e",
-        "intuitive_summary": "The total resistance to acceleration for a pair of particles acting as a single composite unit is simply the sum of their individual masses.",
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Mass / Inertia",
-            "dimension_latex": "[\\text{M}]",
-            "verified_at": 1796271347
-        },
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "spectral-emissivity-unit-bc58feca": {
         "title": "Spectral Emissivity Unit (Volumetric Emission Coefficient Dimension)",

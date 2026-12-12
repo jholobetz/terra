@@ -99,43 +99,6 @@
         "record_type": "equation",
         "lineage_confidence": "cas_verified"
     },
-    "free-current-density-64f34b0e": {
-        "title": "Ampère's Law for Magnetic Field Strength in Magnetostatics",
-        "equation": "\\nabla \\times \\mathbf{H} = \\mathbf{J}_f",
-        "semantic_variables": {
-            "\\nabla \\times": {
-                "name": "Curl operator",
-                "type": "operator",
-                "unit": "m^{-1}",
-                "description": "Spatial vector differential operator describing infinitesimal circulation."
-            },
-            "\\mathbf{H}": {
-                "name": "Magnetic field strength",
-                "type": "variable",
-                "unit": "A/m",
-                "description": "Auxiliary macroscopic magnetic field vector accounting for medium magnetization."
-            },
-            "\\mathbf{J}_f": {
-                "name": "Free current density",
-                "type": "variable",
-                "unit": "A/m^2",
-                "description": "Vector current density of free conduction electric charges per unit cross-sectional area."
-            }
-        },
-        "interpretation": "The vector operator $\\nabla \\times$ represents the spatial curl, measuring the infinitesimal circulation per unit area of the auxiliary magnetic field vector $\\mathbf{H}$ (measured in $\\text{A/m}$). The source term $\\mathbf{J}_f$ is the free current density vector (in $\\text{A/m}^2$), which accounts for the macroscopic transport of conduction charges. Taking the divergence of both sides yields $\\nabla \\cdot \\mathbf{J}_f = \\nabla \\cdot (\\nabla \\times \\mathbf{H}) = 0$, enforcing the steady-state charge conservation condition $\\frac{\\partial \\rho_f}{\\partial t} = 0$.",
-        "symmetry_origin": "Emerges from stationary $U(1)$ local gauge symmetry of the electromagnetic four-potential $A^\\mu$ combined with rotational invariance $SO(3)$ in static spatial coordinates.",
-        "limits_and_boundary": "Valid strictly under steady-state magnetostatic conditions ($\\frac{\\partial \\mathbf{D}}{\\partial t} = 0$). In time-dependent electromagnetic scenarios, Maxwell's displacement current $\\frac{\\partial \\mathbf{D}}{\\partial t}$ must be added to the right-hand side. In regions devoid of free currents ($\\mathbf{J}_f = \\mathbf{0}$), $\\nabla \\times \\mathbf{H} = \\mathbf{0}$, allowing $\\mathbf{H}$ to be represented by a magnetic scalar potential $\\mathbf{H} = -\\nabla \\Phi_m$ in simply connected domains.",
-        "status": "platinum",
-        "conceptual_definition": "In macroscopic electromagnetism, Ampère's Law in differential form expresses how the auxiliary magnetic field $\\mathbf{H}$ circulates in response to true transport or conduction currents (free currents $\\mathbf{J}_f$), effectively absorbing the bound magnetization current contributions $\\mathbf{J}_b = \\nabla \\times \\mathbf{M}$ into the definition of $\\mathbf{H} = \\frac{1}{\\mu_0}\\mathbf{B} - \\mathbf{M}$. Under magnetostatic conditions where time-dependent electric fields vanish ($\\frac{\\partial \\mathbf{D}}{\\partial t} = 0$), the local circulation of $\\mathbf{H}$ is governed solely by $\\mathbf{J}_f$.",
-        "intuitive_summary": "While microscopic magnetic fields $\\mathbf{B}$ curl around both moving free charges and atomic electron spins/orbits, the macroscopically averaged field $\\mathbf{H}$ responds directly only to intentional, externally driven free currents.",
-        "description": "Relates the curl of the auxiliary magnetic field strength to the macroscopic free current density in the steady-state magnetostatic regime.",
-        "parent_formula_id": "field-relation-79c52db5",
-        "derivation_type": "SPECIAL_CASE",
-        "subcomponents": [],
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "flow-regime-4e7283f1": {
         "title": "Reynolds Number (Dynamic Viscosity Formulation)",
         "equation": "Re = \\frac{\\rho v L}{\\eta}",
@@ -2126,12 +2089,24 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "The mirror dual Calabi-Yau threefold paired with $M$"
+            },
+            "h^{p,q}": {
+                "name": "Hodge Number",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The dimension of the Dolbeault cohomology group $H^{p,q}(X)$, which counts the number of linearly independent harmonic differential forms of type $(p,q)$ on a complex manifold $X$."
             }
         },
         "equation": "h^{1,1}(M) = h^{2,1}(W)",
         "status": "published",
         "parent_formula_id": "generalized-mirror-symmetry-hodge-number-duality-5164a421",
-        "subcomponents": [],
+        "subcomponents": [
+            "calabi-yau-complex-structure-moduli-number-d36d8278",
+            "hodge-number-component-672ef481",
+            "hodge-number-h11-228790ef",
+            "hodge-number-h11-58401a3e",
+            "hodge-number-h21-2e5720ed"
+        ],
         "id": "mirror-symmetry-hodge-number-duality-38dc0dc6",
         "intuitive_summary": "Mirror symmetry turns difficult geometric quantum volume calculations (Gromov-Witten invariants on $M$) into classical complex deformation integrals (period integrals on $W$).",
         "category": "theoretical-physics",

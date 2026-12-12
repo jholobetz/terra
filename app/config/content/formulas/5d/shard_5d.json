@@ -628,7 +628,7 @@
         "status": "platinum",
         "conceptual_definition": "The metric compatibility condition, expressed as $\\nabla_\\alpha g_{\\mu\\nu} = 0$, requires that the covariant derivative of the metric tensor $g_{\\mu\\nu}$ vanishes. This constraint uniquely defines a specific connection on the manifold known as the Levi-Civita connection (assuming it is also torsion-free), which is the connection used in General Relativity.",
         "intuitive_summary": "Imagine carrying a perfectly rigid ruler and protractor across a curved surface, like a globe. This equation is the mathematical guarantee that your measuring tools themselves do not stretch, shrink, or warp as you move them. It ensures that the way we measure distance and angles ($g_{\\mu\\nu}$) is consistent everywhere on the manifold.",
-        "parent_formula_id": "causal-metric-spacetime-interval-b2aee666",
+        "parent_formula_id": "infinitesimal-spacetime-interval-squared-e21aba46",
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "description": "A fundamental postulate in Riemannian and pseudo-Riemannian geometry, stating that the metric tensor is covariantly constant. This ensures that lengths of vectors and angles between them are preserved under parallel transport.",
         "subcomponents": [
@@ -1799,7 +1799,9 @@
                 "description": "A universal physical constant representing the speed of light in a vacuum."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "four-momentum-time-component-for-massless-particles-b96216fd"
+        ],
         "description": "Defines the time component of the four-momentum vector in special relativity as the total relativistic energy of a particle divided by the speed of light.",
         "parent_formula_id": "four-momentum",
         "derivation_type": "DEFINITION",
@@ -2486,6 +2488,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "An index that specifies a particular generalized coordinate and its corresponding generalized force."
+            },
+            "\\sum_i": {
+                "name": "Summation",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "Summation over all particles or points of force application, indexed by $i$."
+            },
+            "\\partial": {
+                "name": "Partial Derivative",
+                "type": "operator",
+                "unit": "N/A",
+                "description": "The partial derivative operator."
             }
         },
         "equation": "Q_j = \\sum_i \\mathbf{F}_i \\cdot \\frac{\\partial \\mathbf{r}_i}{\\partial q_j}",
@@ -2493,7 +2507,8 @@
         "parent_formula_id": "differential-work-in-generalized-coordinates-30519da7",
         "subcomponents": [
             "generalized-force-component-lagrangian-definition",
-            "gravitational-force-component-parallel-to-incline-0db7948d"
+            "gravitational-force-component-parallel-to-incline-0db7948d",
+            "virtual-work-component-of-force-1f72f7d9"
         ],
         "id": "definition-of-generalized-force-component-36035468",
         "intuitive_summary": "A generalized force is not a physical push or pull, but the effective 'effort' associated with changing a system's configuration along a specific generalized coordinate, such as an angle or a non-standard distance. It quantifies how much the actual physical forces contribute to or oppose that specific change.",
@@ -2719,7 +2734,7 @@
         },
         "equation": "\\langle n | m \\rangle",
         "status": "published",
-        "parent_formula_id": "vector-splitting-fb2be198",
+        "parent_formula_id": "quantum-state-orthonormality-condition-11e0d68e",
         "subcomponents": [],
         "id": "inner-product-of-quantum-states-ac47d8ac",
         "intuitive_summary": "The inner product $\\langle n | m \\rangle$ acts as a 'quantum similarity score'. If two states are identical, the score's magnitude is 1. If they are completely distinct (orthogonal), the score is 0. For states in between, the score is a complex number whose magnitude squared gives the probability of one state being measured as the other.",
@@ -2891,9 +2906,7 @@
         "equation": "L_y = zp_x - xp_z",
         "status": "published",
         "parent_formula_id": "classical-angular-momentum-definition-686e2f2d",
-        "subcomponents": [
-            "total-angular-momentum-operator-addition"
-        ],
+        "subcomponents": [],
         "id": "angular-momentum-y-component-definition-44fabc8f",
         "intuitive_summary": "This formula quantifies the amount of 'twist' or rotation a particle has around the y-axis. It's calculated by considering how the particle's motion in the x-z plane (its 'lever arms' $x$ and $z$, and its momenta $p_z$ and $p_x$) contributes to a rotation about the y-axis.",
         "category": "quantum-physics",
@@ -3346,55 +3359,6 @@
         "category": "relativity",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "exhaust-power-from-thrust-b86ab427": {
-        "title": "Exhaust Jet Power in Terms of Thrust and Exhaust Velocity",
-        "description": "This formula provides the kinetic power of a rocket's exhaust stream, known as jet power, as a function of the generated thrust and the effective exhaust velocity of the propellant.",
-        "conceptual_definition": "The jet power, $P$, represents the rate at which kinetic energy is imparted to the expelled propellant mass. It is derived by substituting the expression for mass flow rate, $\\dot{m} = F/v_e$, into the fundamental equation for the kinetic power of the exhaust, $P = \\frac{1}{2} \\dot{m} v_e^2$. This substitution yields $P = \\frac{1}{2} (F/v_e) v_e^2$, which simplifies to $P = \\frac{F v_e}{2}$.",
-        "interpretation": "The equation $P = \\frac{F v_e}{2}$ quantifies the exhaust power $P$, which is the rate of kinetic energy transfer to the propellant. Here, $F$ represents the thrust, the reaction force generated by accelerating the propellant, and $v_e$ is the effective exhaust velocity relative to the vehicle. The factor of $\\frac{1}{2}$ is characteristic of kinetic energy calculations. This power is a measure of the engine's efficiency in converting stored energy (e.g., chemical or electrical) into the kinetic energy of the exhaust. It is crucial to distinguish this from the propulsive power, $P_{\\text{propulsive}} = F v_{\\text{vehicle}}$, which is the useful power delivered to the vehicle and depends on the vehicle's velocity $v_{\\text{vehicle}}$.",
-        "limits_and_boundary": "This formula is an idealization. It assumes a constant exhaust velocity $v_e$ and uniform flow. In the limit where thrust $F \\to 0$ or exhaust velocity $v_e \\to 0$, the jet power $P \\to 0$, as expected. The formula does not have a relativistic limit; for exhaust velocities approaching the speed of light, $v_e \\to c$, a relativistic treatment of kinetic energy and momentum would be required. The equation holds for any propulsion system where thrust is generated by expelling mass, from chemical rockets to ion thrusters, provided the correct effective exhaust velocity is used.",
-        "symmetry_origin": "This relationship is a direct consequence of the conservation of energy and momentum. The thrust arises from momentum conservation (Newton's Third Law), while the power calculation is based on the definition of kinetic energy. The derivation itself is an algebraic manipulation based on these foundational principles rather than a direct result of a specific spacetime or gauge symmetry.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "rocket-propulsion",
-        "semantic_variables": {
-            "P": {
-                "name": "Exhaust Power",
-                "type": "variable",
-                "unit": "W",
-                "description": "The rate at which kinetic energy is imparted to the exhaust propellant, also known as jet power."
-            },
-            "F": {
-                "name": "Thrust",
-                "type": "variable",
-                "unit": "N",
-                "description": "The reaction force produced by the propulsion system by expelling mass."
-            },
-            "v_e": {
-                "name": "Effective Exhaust Velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The effective velocity of the exhaust gases relative to the vehicle."
-            }
-        },
-        "equation": "P = \\frac{F v_e}{2}",
-        "status": "published",
-        "parent_formula_id": "kinetic-power-of-exhaust-stream-simplification-2ea9369a",
-        "subcomponents": [],
-        "id": "exhaust-power-from-thrust-b86ab427",
-        "intuitive_summary": "Imagine a rocket pushing out gas. The 'jet power' is the energy per second packed into that moving gas. This formula reveals a simple relationship: this power is exactly half the thrust multiplied by how fast the gas is thrown out. It tells you the energy cost for generating thrust, separate from the energy used to actually move the rocket.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Power / Radiant Flux",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{3})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "condition-for-negligible-kinetic-energy": {
         "id": "condition-for-negligible-kinetic-energy",

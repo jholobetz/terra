@@ -391,6 +391,24 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Number of microscopic states compatible with the macroscopic thermodynamic state"
+            },
+            "\\S": {
+                "name": "Entropy",
+                "type": "variable",
+                "unit": "J/K",
+                "description": "Thermodynamic entropy of the system, a measure of its microscopic disorder or the number of accessible microstates."
+            },
+            "\\k_B": {
+                "name": "Boltzmann Constant",
+                "type": "constant",
+                "unit": "J/K",
+                "description": "Fundamental physical constant relating energy to temperature, and entropy to the number of microstates."
+            },
+            "\\W": {
+                "name": "Multiplicity",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The number of distinct microscopic configurations (microstates) consistent with a given macroscopic state of the system."
             }
         },
         "interpretation": "In the relation $S = k_B \\ln W$, $S$ denotes the thermodynamic entropy of the system measured in $\\text{J}\\cdot\\text{K}^{-1}$. The constant $k_B$ is the Boltzmann constant ($1.380649 \\times 10^{-23} \\text{ J}\\cdot\\text{K}^{-1}$), acting as the fundamental scale factor linking energy and temperature. The quantity $W$ represents the total number of accessible microstates (or phase space volume) compatible with the system's macroscopic constraints $(E, V, N)$. The logarithmic mapping enforces the extensive additivity of entropy when combining statistically independent subsystems, such that $W_{\\text{total}} = W_1 W_2$ results in $S_{\\text{total}} = S_1 + S_2$.",
@@ -400,7 +418,8 @@
         "conceptual_definition": "The Boltzmann entropy formula $S = k_B \\ln W$ provides the bridge between microscopic phase space volume and macroscopic thermodynamics. It defines entropy $S$ as proportional to the natural logarithm of the thermodynamic probability or microstate multiplicity $W$ accessible to an isolated system in the microcanonical ensemble.",
         "intuitive_summary": "Entropy is a measure of missing microscopic information; the more microscopic configurations that yield the same macroscopic appearance, the higher the entropy.",
         "subcomponents": [
-            "initial-entropy-postulate-06219b89"
+            "initial-entropy-postulate-06219b89",
+            "initial-entropy-bound-de3db4e6"
         ],
         "description": "Fundamental statistical definition connecting macroscopic thermodynamic entropy to the logarithm of the number of microstates corresponding to a macroscopic equilibrium state.",
         "parent_formula_id": "gibbs-entropy-definition-a6fa7a88",
@@ -449,7 +468,7 @@
         "intuitive_summary": "Like a bead constrained to slide along a moving or fixed wire, holonomic constraints restrict where a physical system can be located in space at any moment without directly constraining velocities.",
         "subcomponents": [],
         "description": "Defines an algebraic or geometric restriction on the generalized coordinates and time of a classical dynamical system, confining its motion to a sub-manifold of configuration space.",
-        "parent_formula_id": "thermal-energy-9006f96c",
+        "parent_formula_id": "holonomic-constraints-69db1844",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -513,7 +532,7 @@
         "intuitive_summary": "In relativity, force and the rate of momentum change are unified into four-vectors parameterized by proper time. For a charged particle, the electromagnetic field acts as a geometric operator (a rank-2 tensor) that twists the particle's four-velocity vector into a four-acceleration without altering its rest mass.",
         "subcomponents": [
             "relativistic-scaling-2dfccf0c",
-            "temporal-rate-326f6e6f"
+            "cyclotron-frequency-326f6e6f"
         ],
         "description": "Formulates the relativistic equation of motion for a charged particle under the influence of an electromagnetic field, equating the proper-time rate of change of four-momentum to the Lorentz four-force.",
         "parent_formula_id": "four-force-as-proper-time-derivative-of-four-momentum-9ecf691b",
@@ -1911,7 +1930,7 @@
             "velocity-transformation-y-component"
         ],
         "description": "Relates the infinitesimal coordinate time interval between two inertial reference frames in relative motion along the x-axis in Special Relativity.",
-        "parent_formula_id": "relativity-overview-identity-1-lorentz-boost-6b2b8091",
+        "parent_formula_id": "lorentz-transformation-x-direction",
         "derivation_type": "DERIVED_FROM",
         "category": "relativity",
         "record_type": "equation",
@@ -1948,7 +1967,7 @@
         },
         "subcomponents": [],
         "description": "Defines the chiral projection operator $P_L$ that projects a four-component Dirac spinor onto its left-handed chiral subspace using the fifth Dirac matrix $\\gamma_5$.",
-        "parent_formula_id": "left-vs-right-4004a11e",
+        "parent_formula_id": "chirality-operator-gamma-five",
         "derivation_type": "DEFINITION",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -2230,7 +2249,7 @@
         },
         "equation": "\\frac{\\Lambda c^2}{3}",
         "status": "published",
-        "parent_formula_id": "einstein-field-equations-with-cosmological-constant-3b064cf6",
+        "parent_formula_id": "einstein-field-equations-cosmological-constant",
         "subcomponents": [],
         "id": "cosmological-constant-energy-density-term-d43dfbdb",
         "intuitive_summary": "This term acts as a constant background push built directly into the fabric of spacetime, setting a minimum expansion rate for an empty universe.",
@@ -2836,55 +2855,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "imaginary-time-definition-08814876": {
-        "title": "Imaginary Time Definition (Wick Rotation)",
-        "description": "Defines imaginary or Euclidean time $\\tau$ via an analytic continuation of real Minkowski time $t$ by a factor of the imaginary unit $i$.",
-        "conceptual_definition": "Imaginary time $\\tau$ is defined via the Wick rotation $\\tau = it$ (or $t = -i\\tau$), mapping real Lorentzian coordinate time $t$ into a purely imaginary parameter. This analytical continuation transforms the Minkowski metric signature $\\eta_{\\mu\\nu} = \\operatorname{diag}(-1, 1, 1, 1)$ or $(+,-,-,-)$ into a positive-definite Riemannian (Euclidean) metric signature $(+,+,+,+)$, converting oscillatory quantum mechanical path integrals into exponentially damped statistical partition functions.",
-        "interpretation": "In the relation $\\tau = it$, $t$ denotes the standard real coordinate time, $i = \\sqrt{-1}$ is the imaginary unit, and $\\tau$ is the Euclidean or imaginary time coordinate. Under this substitution, the quantum time-evolution operator $e^{-i\\hat{H}t/\\hbar}$ transitions directly to the thermal density operator $e^{-\\tau \\hat{H}/\\hbar}$, establishing the formal equivalence between quantum statistical mechanics at temperature $T = 1/(k_B \\beta)$ and field theory on a spacetime with periodic imaginary time $\\tau \\sim \\tau + \\hbar \\beta$.",
-        "limits_and_boundary": "In thermal quantum field theory, periodicity in imaginary time $\\tau \\in [0, \\beta\\hbar]$ yields the zero-temperature ground-state projection as $\\beta = 1/(k_B T) \\to \\infty$. In the high-temperature limit $T \\to \\infty$ ($\\beta \\to 0$), the compactified imaginary time dimension shrinks, reducing the system to a lower-dimensional effective field theory.",
-        "symmetry_origin": "Analytic continuation of the $SO(1,3)$ Lorentz group into the $SO(4)$ Euclidean rotation group in complexified spacetime coordinates.",
-        "unit_system": "SI",
-        "derivation_type": "DEFINITION",
-        "equation_family": "spacetime-transformations",
-        "semantic_variables": {
-            "\\tau": {
-                "name": "Imaginary (Euclidean) time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Euclidean coordinate time variable obtained through analytic continuation"
-            },
-            "i": {
-                "name": "Imaginary unit",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The unit imaginary number satisfying $i^2 = -1$"
-            },
-            "t": {
-                "name": "Real coordinate time",
-                "type": "variable",
-                "unit": "s",
-                "description": "Physical Lorentzian coordinate time"
-            }
-        },
-        "equation": "\\tau = it",
-        "status": "published",
-        "parent_formula_id": "imaginary-time-transformation",
-        "subcomponents": [],
-        "id": "imaginary-time-definition-08814876",
-        "intuitive_summary": "Wick rotating time into imaginary time turns quantum evolution operators into thermal density matrices, effectively transforming dynamic wave propagation problems into static statistical mechanics calculations.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Time / Period",
-            "dimension_latex": "[\\text{T}]",
-            "verified_at": 1796271347
-        },
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
     },
     "spherical-harmonic-expansion-of-temperature-anisotropy-72fdb4e4": {
         "title": "Spherical Harmonic Expansion of Temperature Anisotropy",

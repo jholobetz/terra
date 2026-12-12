@@ -551,40 +551,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
     },
-    "stability-condition-e4b3fcc5": {
-        "title": "Idempotency Condition for Projection Operators",
-        "equation": "\\hat{P}^2 = \\hat{P} \\quad (\\text{Idempotency})",
-        "semantic_variables": {
-            "\\hat{P}": {
-                "name": "Projection operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Linear projection operator acting on state vectors in a Hilbert space"
-            }
-        },
-        "interpretation": "The operator $\\hat{P}$ denotes a projection operator acting on the state space. The relation $\\hat{P}^2 = \\hat{P}$ signifies that the eigenvalues of $\\hat{P}$ are strictly restricted to $\\lambda \\in \\{0, 1\\}$. When acting on an arbitrary state $|\\psi\\rangle$, the resulting vector $\\hat{P}|\\psi\\rangle$ lies entirely within the range subspace $\\text{Ran}(\\hat{P})$, rendering any successive application $\\hat{P}(\\hat{P}|\\psi\\rangle) = \\hat{P}|\\psi\\rangle$ identity-equivalent on that subspace.",
-        "symmetry_origin": "Rooted in the geometric invariance of subspace decompositions under orthogonal direct sums $\\mathcal{H} = \\mathcal{V} \\oplus \\mathcal{V}^\\perp$ and projective measurement postulates in quantum mechanics.",
-        "limits_and_boundary": "For the identity operator on the entire space $\\mathcal{H}$, $\\hat{P} = \\hat{\\mathbb{I}}$ satisfies $\\hat{\\mathbb{I}}^2 = \\hat{\\mathbb{I}}$. For the null subspace, the zero operator $\\hat{P} = 0$ satisfies $0^2 = 0$. For any intermediate non-trivial subspace, the eigenvalues are discrete and degenerate, consisting only of $0$ and $1$.",
-        "status": "platinum",
-        "conceptual_definition": "A linear operator $\\hat{P}$ acting on a Hilbert space $\\mathcal{H}$ is defined as a projection operator (or projector) if and only if it satisfies the idempotency relation $\\hat{P}^2 = \\hat{P}$. If $\\hat{P}$ is also Hermitian ($\\hat{P}^\\dagger = \\hat{P}$), it constitutes an orthogonal projection operator onto a closed linear subspace $\\mathcal{V} \\subset \\mathcal{H}$, mapping any state $|\\psi\\rangle$ to its orthogonal component in $\\mathcal{V}$.",
-        "intuitive_summary": "Projecting a physical state onto a subspace once completely places it into that subspace; applying the same filter or projection a second time causes no further change.",
-        "subcomponents": [],
-        "description": "Defines the algebraic idempotency property characteristic of projection operators in quantum mechanics and linear algebra, ensuring that repeated applications of the operator leave the state subspace invariant.",
-        "parent_formula_id": "technical-relation-be7ed547",
-        "derivation_type": "DEFINITION",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "the-flrw-metric-ea65da15": {
         "title": "The FLRW Metric",
         "equation": "ds^2 = -c^2 dt^2 + a(t)^2 \\left[\\frac{dr^2}{1-kr^2} + r^2 d\\Omega^2\\right]",
@@ -657,7 +623,7 @@
         "conceptual_definition": "The Friedmann-Lemaître-Robertson-Walker (FLRW) metric is a fundamental solution to Einstein's field equations in general relativity that describes a homogeneous and isotropic universe. It is a spacetime metric, which mathematically defines the distances and time intervals between events in the universe. The metric is particularly useful in cosmology as it forms the basis for the standard Big Bang model, which posits that the universe is expanding and has been doing so since a hot, dense initial state.",
         "intuitive_summary": "The FLRW metric quantifies the dynamic geometry of a universe that is the same everywhere and in every direction, and whose scale changes with time.",
         "subcomponents": [],
-        "parent_formula_id": "minkowski-metric-invariant-0b48526a",
+        "parent_formula_id": "invariant-interval-acca569b",
         "derivation_type": "SPECIAL_CASE",
         "category": "classical-mechanics",
         "record_type": "equation",
@@ -779,7 +745,6 @@
         "conceptual_definition": "The energy eigenvalues $E_n$ arise from solving the time-independent Schrödinger equation $\\hat{H}\\psi_n(x) = E_n \\psi_n(x)$ subject to Dirichlet boundary conditions $\\psi(0) = \\psi(L) = 0$. The spatial confinement restricts the de Broglie wavelength to discrete values $\\lambda_n = 2L/n$, yielding quantized energy states proportional to $n^2$.",
         "intuitive_summary": "Confining a quantum matter wave between two impenetrable walls forces it to form standing waves. Shorter allowed wavelengths require higher momentum and curvature in the wavefunction, leading to discrete, quadratic energy steps and a non-zero minimum ground-state energy.",
         "subcomponents": [
-            "ground-state-energy-of-particle-in-1d-box-8b88455e",
             "non-conservative-link-e1870adb",
             "zero-point-energy-well-8b88455e"
         ],
@@ -932,12 +897,10 @@
         "parent_formula_id": null,
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "subcomponents": [
-            "fixed-ruler-00a2e217",
             "galilean-boosts-physics-identity-1-d9b2cfa1-f9bd5770",
             "galilean-transformation-x-direction",
             "galilean-transformation-y-component",
             "galilean-transformation-z-component",
-            "massive-frame-d58ce00c",
             "the-master-clock-37b7b73f"
         ],
         "category": "relativity",
@@ -1074,9 +1037,17 @@
                 "type": "operator",
                 "unit": "dimensionless",
                 "description": "Identity tensor mapping orthonormal coordinate indices"
+            },
+            "i,j": {
+                "name": "Tensor Indices",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Indices representing the components of the tensor in a given coordinate system, typically ranging from 1 to 3."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "second-diagonal-mass-component-definition-acbfa6d8"
+        ],
         "description": "Represents the mass or generalized inertia tensor of an isotropic system where inertial response is invariant under spatial rotations and decouples across orthogonal axes.",
         "parent_formula_id": "inertia-tensor-generalized-coordinates",
         "derivation_type": "SPECIAL_CASE",
@@ -1836,52 +1807,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "canonical-momentum-definition-18f5c54f": {
-        "title": "Canonical Momentum Definition in Lagrangian Mechanics",
-        "description": "Defines the canonical (or generalized) momentum $p_i$ conjugate to a generalized coordinate $q_i$ as the partial derivative of the Lagrangian with respect to the corresponding generalized velocity.",
-        "conceptual_definition": "In Lagrangian and Hamiltonian dynamics, the canonical momentum $p_i$ conjugate to the generalized coordinate $q_i$ is defined via the fiber derivative (Legendre transformation) of the Lagrangian function $L(q, \\dot{q}, t)$ with respect to generalized velocity $\\dot{q}_i$: $p_i = \\frac{\\partial L}{\\partial \\dot{q}_i}$. It represents the dual covector component on the cotangent bundle $T^*Q$ corresponding to the tangent vector $\\dot{q}_i \\in TQ$.",
-        "interpretation": "The variable $p_i$ is the conjugate momentum to the generalized coordinate $q_i$, while $L$ is the Lagrangian function of the system. If $L$ is independent of $q_i$ (i.e., $q_i$ is cyclic), the Euler-Lagrange equations $\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0$ immediately yield $\\dot{p}_i = 0$, guaranteeing that $p_i$ is a conserved quantity.",
-        "limits_and_boundary": "For standard non-relativistic velocity-independent potentials $V(q)$, $p_i = m \\dot{q}_i$. In the presence of electromagnetic gauge fields, it incorporates the potential term as $p_i = m v_i + q A_i$. In relativistic mechanics, as $v \\to c$, $p_i = \\gamma m v_i$.",
-        "symmetry_origin": "Rooted in Noether's theorem and the continuous spatial translation or coordinate symmetries of the action $S = \\int L\\, dt$; invariance under transformations of $q_i$ yields the conservation of the conjugate momentum $p_i$.",
-        "unit_system": "SI",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "equation_family": "lagrangian-mechanics",
-        "semantic_variables": {
-            "p_i": {
-                "name": "canonical momentum",
-                "type": "variable",
-                "unit": "kg*m/s",
-                "description": "Generalized momentum conjugate to coordinate q_i"
-            },
-            "L": {
-                "name": "Lagrangian",
-                "type": "variable",
-                "unit": "J",
-                "description": "Lagrangian of the dynamical system (T - V)"
-            },
-            "\\dot{q}_i": {
-                "name": "generalized velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "Time derivative of generalized coordinate q_i"
-            },
-            "\\partial": {
-                "name": "partial derivative",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Partial differential operator"
-            }
-        },
-        "equation": "p_i = \\partial L / \\partial \\dot{q}_i",
-        "status": "published",
-        "parent_formula_id": "routhian-functional-definition-13e021e1",
-        "subcomponents": [],
-        "id": "canonical-momentum-definition-18f5c54f",
-        "intuitive_summary": "Canonical momentum measures how sensitively the system's kinetic-potential balance (the Lagrangian) shifts when the speed of a particular coordinate changes, generalising ordinary momentum to arbitrary coordinates and curved spaces.",
-        "category": "theoretical-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "spatial-probability-density-function-f9a5a2ce": {
         "title": "One-Dimensional Spatial Probability Density Function",
         "description": "Represents the probability per unit length of measuring a quantum particle at spatial coordinate $x$ at time $t$, given by the absolute square of the one-dimensional wave function.",
@@ -2493,95 +2418,6 @@
             "verified_at": 1796271347
         }
     },
-    "energy-levels-of-a-three-dimensional-quantum-harmonic-oscillator-478feeaa": {
-        "title": "Energy Levels of a Three-Dimensional Isotropic Quantum Harmonic Oscillator",
-        "description": "Specifies the discrete, quantized energy eigenvalues of a particle trapped in a three-dimensional isotropic harmonic potential, expressed in terms of Cartesian vibrational quantum numbers.",
-        "conceptual_definition": "The stationary energy eigenvalues $E$ for a quantum particle of mass $m$ subjected to a three-dimensional isotropic parabolic potential $V(r) = \\frac{1}{2}m\\omega^2(x^2 + y^2 + z^2)$ are obtained by the separation of variables in Cartesian coordinates. The Hamiltonian decomposes into the direct sum of three independent one-dimensional quantum harmonic oscillators, $\\hat{H} = \\hat{H}_x + \\hat{H}_y + \\hat{H}_z$, yielding an eigenvalue equation whose total energy is the sum of the individual directional quantized energies.",
-        "interpretation": "In this formula, $E$ denotes the total energy eigenvalue of the state indexed by non-negative integer Cartesian quantum numbers $n_x, n_y, n_z \\in \\{0, 1, 2, \\dots\\}$. The reduced Planck constant $\\hbar$ multiplied by the angular frequency $\\omega$ represents the fundamental energy quanta $\\hbar\\omega$. The term $\\frac{3}{2}\\hbar\\omega$ corresponds to the isotropic three-dimensional zero-point vacuum energy ($3 \\times \\frac{1}{2}\\hbar\\omega$). Defining the principal quantum number as $N = n_x + n_y + n_z$, the energy becomes $E_N = \\hbar\\omega\\left(N + \\frac{3}{2}\\right)$, exhibiting an orbital degeneracy of $g_N = \\frac{1}{2}(N+1)(N+2)$ due to spatial rotational and dynamical symmetries.",
-        "limits_and_boundary": "In the ground state limit ($n_x = n_y = n_z = 0$), the energy reaches its minimum zero-point value $E_0 = \\frac{3}{2}\\hbar\\omega$. In the classical correspondence limit $\\hbar \\to 0$ or $N \\to \\infty$, the relative energy spacing $\\Delta E / E \\to 0$, recovering the continuous classical energy spectrum of a 3D harmonic oscillator.",
-        "symmetry_origin": "The isotropic three-dimensional oscillator possesses spatial rotational symmetry $\\mathrm{SO}(3)$ and an enhanced dynamical unitary symmetry $\\mathrm{SU}(3)$, which accounts for the degeneracy of states with the same total quantum number $N = n_x + n_y + n_z$.",
-        "unit_system": "SI",
-        "derivation_type": "SPECIAL_CASE",
-        "equation_family": "quantum-mechanics",
-        "semantic_variables": {
-            "E": {
-                "name": "Total Energy Eigenvalue",
-                "type": "variable",
-                "unit": "J",
-                "description": "Quantized energy of the three-dimensional quantum harmonic oscillator."
-            },
-            "\\hbar": {
-                "name": "Reduced Planck Constant",
-                "type": "constant",
-                "unit": "J*s",
-                "description": "Fundamental quantum constant of action, defined as $h / (2\\pi)$."
-            },
-            "\\omega": {
-                "name": "Natural Angular Frequency",
-                "type": "constant",
-                "unit": "rad/s",
-                "description": "Classical oscillator frequency of the isotropic potential well."
-            },
-            "n_x": {
-                "name": "x-axis Quantum Number",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Non-negative integer excitation number corresponding to motion along the x-direction."
-            },
-            "n_y": {
-                "name": "y-axis Quantum Number",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Non-negative integer excitation number corresponding to motion along the y-direction."
-            },
-            "n_z": {
-                "name": "z-axis Quantum Number",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Non-negative integer excitation number corresponding to motion along the z-direction."
-            }
-        },
-        "equation": "E = \\hbar\\omega \\left(n_x + n_y + n_z + \\frac{3}{2}\\right)",
-        "status": "published",
-        "parent_formula_id": "indistinguishability-27d77c42",
-        "subcomponents": [],
-        "id": "energy-levels-of-a-three-dimensional-quantum-harmonic-oscillator-478feeaa",
-        "intuitive_summary": "A 3D isotropic quantum oscillator behaves identically to three identical, independent 1D harmonic oscillators operating along orthogonal spatial axes, sharing the same characteristic frequency $\\omega$ and accumulating zero-point energy from all three spatial dimensions.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "derivation_steps": [
-            {
-                "step": 1,
-                "latex": "\\hat{H} = \\frac{\\hat{p}_x^2 + \\hat{p}_y^2 + \\hat{p}_z^2}{2m} + \\frac{1}{2}m\\omega^2\\left(\\hat{x}^2 + \\hat{y}^2 + \\hat{z}^2\\right) = \\hat{H}_x + \\hat{H}_y + \\hat{H}_z",
-                "rationale": "Decompose the three-dimensional isotropic harmonic Hamiltonian $\\hat{H}$ into the direct sum of three commuting one-dimensional Cartesian oscillator Hamiltonians $\\hat{H}_i = \\frac{\\hat{p}_i^2}{2m} + \\frac{1}{2}m\\omega^2\\hat{x}_i^2$ for $i \\in \\{x, y, z\\}$."
-            },
-            {
-                "step": 2,
-                "latex": "\\hat{H}_i = \\hbar\\omega\\left(\\hat{a}_i^\\dagger \\hat{a}_i + \\frac{1}{2}\\right), \\quad \\left[\\hat{a}_i, \\hat{a}_j^\\dagger\\right] = \\delta_{ij}",
-                "rationale": "Factorize each directional Hamiltonian $\\hat{H}_i$ in terms of canonical ladder operators $\\hat{a}_i$ and $\\hat{a}_i^\\dagger$, where the number operator $\\hat{N}_i = \\hat{a}_i^\\dagger \\hat{a}_i$ has non-negative integer eigenvalues $n_i \\in \\{0, 1, 2, \\dots\\}$."
-            },
-            {
-                "step": 3,
-                "latex": "\\hat{H}|n_x, n_y, n_z\\rangle = \\left(\\varepsilon_{n_x} + \\varepsilon_{n_y} + \\varepsilon_{n_z}\\right)|n_x, n_y, n_z\\rangle, \\quad \\varepsilon_{n_i} = \\hbar\\omega\\left(n_i + \\frac{1}{2}\\right)",
-                "rationale": "Apply the separable Hamiltonian to the tensor-product Fock eigenstate $|n_x, n_y, n_z\\rangle = |n_x\\rangle \\otimes |n_y\\rangle \\otimes |n_z\\rangle$ so that each Cartesian subsystem contributes its 1D eigenvalue $\\varepsilon_{n_i}$."
-            },
-            {
-                "step": 4,
-                "latex": "E = \\hbar\\omega\\left(n_x + \\frac{1}{2}\\right) + \\hbar\\omega\\left(n_y + \\frac{1}{2}\\right) + \\hbar\\omega\\left(n_z + \\frac{1}{2}\\right) = \\hbar\\omega\\left(n_x + n_y + n_z + \\frac{3}{2}\\right)",
-                "rationale": "Sum the three orthogonal directional energy eigenvalues and factor out the fundamental quantum $\\hbar\\omega$, combining the three directional vacuum terms $3 \\times \\frac{1}{2}\\hbar\\omega$ into the isotropic zero-point energy $\\frac{3}{2}\\hbar\\omega$."
-            }
-        ],
-        "category": "quantum-physics",
-        "record_type": "equation",
-        "lineage_confidence": "cas_verified"
-    },
     "specific-kinetic-and-enthalpy-sum-2e44b05b": {
         "title": "Specific Stagnation Enthalpy (Kinetic and Enthalpy Sum)",
         "description": "Represents the sum of specific kinetic energy and specific enthalpy for a fluid element, defining the conserved specific stagnation enthalpy along streamlines in steady, adiabatic, inviscid fluid dynamics.",
@@ -2772,7 +2608,7 @@
         },
         "equation": "\\rho(\\mathbf{r}', t') = \\rho(\\mathbf{r}')",
         "status": "published",
-        "parent_formula_id": "retarded-scalar-potential-from-charge-density-eb71c0a1",
+        "parent_formula_id": "retarded-scalar-potential-charge-density",
         "subcomponents": [],
         "id": "time-independent-charge-density-condition-ccaf2769",
         "intuitive_summary": "If the source charges never move or fluctuate in time, looking back to the 'retarded time' yields the exact same charge configuration as the present time.",
@@ -3206,7 +3042,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "electroweak-vacuum-expectation-value",
+        "parent_formula_id": "fermi-constant-relation-vev",
         "subcomponents": [],
         "subtopics": [
             "seesaw-mechanism"

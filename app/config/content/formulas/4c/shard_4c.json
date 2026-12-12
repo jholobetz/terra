@@ -87,7 +87,7 @@
     },
     "convection-limit-3146f98c": {
         "title": "Condition for Net Positive Work in a Thermodynamic Cycle",
-        "equation": "W = \\oint P dV > 0 \\quad (\\text{Condition for growth})",
+        "equation": "W = \\oint P dV > 0",
         "semantic_variables": {
             "W": {
                 "name": "Net cyclic mechanical work",
@@ -129,8 +129,7 @@
         "description": "Establishes the criterion under which a fluid parcel or thermodynamic system executes a cycle with positive net mechanical work output, serving as an instability growth driver in stellar convection and heat engines.",
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "subcomponents": [
-            "blandford-payne-launching-limit-931dfec9",
-            "energy-sink-178872a8"
+            "blandford-payne-launching-limit-931dfec9"
         ],
         "parent_formula_id": null,
         "cas_validation": {
@@ -263,9 +262,7 @@
         "status": "platinum",
         "conceptual_definition": "The natural angular frequency, denoted by $\\omega$, is an intrinsic property of an oscillating system, such as a mass $m$ attached to a spring with constant $k$. It represents the rate of oscillation in radians per unit time when the system is displaced from its equilibrium position and allowed to move freely without any driving or damping forces. This frequency is derived from the second-order differential equation of motion $m\\ddot{x} + kx = 0$.",
         "intuitive_summary": "Imagine a weight on a spring. A stiffer spring (larger $k$) will make it bounce back and forth faster. A heavier weight (larger $m$) will make it bounce slower. This formula precisely quantifies that relationship, showing that frequency increases with stiffness but decreases with mass.",
-        "subcomponents": [
-            "natural-angular-frequency-of-mass-spring-system-74744acd"
-        ],
+        "subcomponents": [],
         "description": "This formula defines the natural angular frequency of a simple harmonic oscillator, relating it to the system's mass and the stiffness of the restoring force.",
         "parent_formula_id": "conservative-path-86df3ad5",
         "derivation_type": "DERIVED_FROM",
@@ -1443,15 +1440,37 @@
                 "type": "notation",
                 "unit": "N/A",
                 "description": "An index ranging from 0 to 3, representing a component of a four-vector or tensor. Summation is implied over repeated indices (Einstein notation)."
+            },
+            "\\frac{dx^\\mu}{d\\lambda}": {
+                "name": "Four-Velocity Tangent Vector",
+                "type": "variable",
+                "unit": "m/[unit of \\lambda]",
+                "description": "The tangent vector to the worldline, representing the rate of change of spacetime position with respect to the parameter $\\lambda$. If $\\lambda=\\tau$ (proper time), this becomes the unit four-velocity $U^\\mu$."
+            },
+            "\\mu, \\nu": {
+                "name": "Spacetime Indices",
+                "type": "operator",
+                "unit": "n/a",
+                "description": "Indices ranging from 0 to 3, used in Einstein summation convention."
+            },
+            "\\int_{\\lambda_1}^{\\lambda_2}": {
+                "name": "Definite Integral",
+                "type": "operator",
+                "unit": "n/a",
+                "description": "The integral operator, summing the infinitesimal proper time intervals along the worldline from parameter value $\\lambda_1$ to $\\lambda_2$."
             }
         },
-        "parent_formula_id": "infinitesimal-spacetime-interval-element-db330970",
+        "parent_formula_id": "infinitesimal-spacetime-interval-squared-e21aba46",
         "derivation_type": "DERIVED_FROM",
         "description": "Calculates the total time elapsed for an observer moving along a specific path (worldline) through a curved spacetime, as defined by the metric tensor.",
         "subcomponents": [
             "four-velocity-1",
             "proper-time-of-a-spacetime-trajectory-28fb484b",
-            "turnover-point-3f3d4256"
+            "turnover-point-3f3d4256",
+            "distance-preservation-a3f26c31",
+            "maximum-proper-time-identity-366801e4",
+            "rest-frame-weight-34ed0ea1",
+            "technical-relation-6358461b"
         ],
         "category": "relativity",
         "record_type": "equation",
@@ -2029,7 +2048,7 @@
         },
         "equation": "h^{2,1}",
         "status": "published",
-        "parent_formula_id": "geometric-duality-identity-1-5b3b97e8-38dc0dc6",
+        "parent_formula_id": "mirror-symmetry-hodge-number-duality-38dc0dc6",
         "subcomponents": [],
         "id": "hodge-number-h21-2e5720ed",
         "intuitive_summary": "Imagine a multi-dimensional 'shape' (a Calabi-Yau manifold) used in string theory to curl up extra dimensions. The number $h^{2,1}$ tells you how many independent ways you can 'flex' or 'deform' the complex structure of this manifold without tearing it. Each way of flexing corresponds to a massless particle in our 4D universe.",
@@ -2174,7 +2193,7 @@
         },
         "equation": "1'' = \\frac{1}{3600} \\text{ degrees}",
         "status": "published",
-        "parent_formula_id": "arcsecond-to-degree-and-radian-conversion-52fc1299",
+        "parent_formula_id": "distance-base-52fc1299",
         "subcomponents": [],
         "id": "arcsecond-to-degree-conversion-72ff6061",
         "intuitive_summary": "Imagine a circle divided into 360 degrees. If you take one of these degree segments and slice it into 3600 equal, smaller wedges, the width of a single one of these tiny wedges is one arcsecond.",
@@ -2784,7 +2803,9 @@
             }
         },
         "description": "The relativistic dispersion relation connecting the angular frequency of a free scalar particle to its wavevector and rest mass, forming the Fourier-space representation of the Klein-Gordon equation.",
-        "subcomponents": [],
+        "subcomponents": [
+            "linear-dispersion-relation"
+        ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",

@@ -95,69 +95,6 @@
         "record_type": "equation",
         "lineage_confidence": "root_axiom"
     },
-    "discrete-stats-121dc76f": {
-        "title": "Binomial Probability Distribution",
-        "equation": "P(k; n, p) = \\binom{n}{k} p^k (1-p)^{n-k} \\quad (\\text{Binomial Spin})",
-        "semantic_variables": {
-            "P(k; n, p)": {
-                "name": "Binomial probability",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Discrete probability of observing exactly $k$ positive outcomes in $n$ trials"
-            },
-            "k": {
-                "name": "Number of successes / aligned spins",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Integer count of successful events or selected state occupations ($0 \\le k \\le n$)"
-            },
-            "n": {
-                "name": "Total number of trials / ensemble size",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Total number of independent measurements, particles, or trials"
-            },
-            "p": {
-                "name": "Single-trial success probability",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Probability of obtaining a successful outcome or measuring a specific state in an individual trial ($0 \\le p \\le 1$)"
-            },
-            "\\binom{n}{k}": {
-                "name": "Binomial coefficient",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Combinatorial multiplicity expressing the number of distinct subsets of size $k$ chosen from $n$ elements"
-            }
-        },
-        "interpretation": "In the expression $P(k; n, p) = \\binom{n}{k} p^k (1-p)^{n-k}$, $P(k; n, p)$ is the probability of obtaining $k$ positive outcomes across $n$ independent events. The binomial coefficient $\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$ accounts for the combinatorial degeneracy (multiplicity of microstates corresponding to the macrostate $k$). The factor $p^k$ represents the probability of $k$ independent successes, while $(1-p)^{n-k}$ represents the complementary probability of the remaining $n-k$ failures.",
-        "symmetry_origin": "Permutation symmetry (invariance under exchange of independent particle indices or trial order within the ensemble).",
-        "limits_and_boundary": "In the large ensemble limit $n \\to \\infty$ with $p$ held constant, the distribution approaches a continuous Gaussian (normal) distribution via the de Moivre-Laplace central limit theorem. In the rare-event limit where $n \\to \\infty$ and $p \\to 0$ with fixed mean $\\lambda = np$, it asymptotically converges to the Poisson distribution.",
-        "status": "platinum",
-        "conceptual_definition": "The binomial distribution describes the discrete statistics of independent, identically distributed two-level physical processes. In statistical mechanics and quantum spin ensembles, it gives the probability distribution $P(k; n, p)$ for the number of particles $k$ occupying a specific state (e.g., spin-up) among an ensemble of $n$ non-interacting two-level systems, where each state has an intrinsic probability $p$.",
-        "intuitive_summary": "If you flip a biased coin or measure $n$ independent two-level quantum spins where each has probability $p$ of being 'up', the binomial formula accounts for both the intrinsic joint probability of any particular sequence and the combinatorial multiplicity of ways to achieve exactly $k$ total 'ups'.",
-        "subcomponents": [
-            "binomial-coefficient-formula-b6663903",
-            "binomial-mean-to-poisson-parameter-e5ce0596",
-            "binomial-probability-mass-function-db89e70f",
-            "number-of-failures-bc7e6f1d"
-        ],
-        "description": "Calculates the probability of observing exactly $k$ successes or aligned two-state outcomes (such as spin projections) out of $n$ independent Bernoulli trials with identical single-event probability $p$.",
-        "parent_formula_id": "binomial-distribution-quantum-ff10d68c",
-        "derivation_type": "SPECIAL_CASE",
-        "category": "quantum-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        }
-    },
     "speed-of-compression-56fb187c": {
         "title": "Nuclear Matter Saturation Number Density",
         "equation": "n_n \\approx 1.6 \\times 10^{44} \\text{ m}^{-3} \\quad (\\text{Nuclear saturation})",
@@ -219,7 +156,7 @@
         "conceptual_definition": "In non-relativistic quantum mechanics, the linear momentum operator $\\hat{\\mathbf{p}}$ acts on coordinate-space wavefunctions $\\psi(\\mathbf{r})$ as the differential operator $-i\\hbar \\nabla$. This realization satisfies the canonical commutation relations $[\\hat{x}_j, \\hat{p}_k] = i\\hbar \\delta_{jk}$ and guarantees that the operator is formally self-adjoint (Hermitian) with respect to the standard $L^2(\\mathbb{R}^3)$ inner product.",
         "intuitive_summary": "In wave mechanics, spatial wavelength dictates momentum via de Broglie's relation; mathematically, measuring the spatial gradient of a wavefunction extracts this wave vector and scales it by $\\hbar$.",
         "description": "Defines the canonical linear momentum operator as the differential generator of infinitesimal spatial translations in the Schrödinger position representation.",
-        "parent_formula_id": "quantum-bridge-aea5d80c",
+        "parent_formula_id": "dirac-quantization-bracket-link-90aa20a8",
         "derivation_type": "DERIVED_FROM",
         "subcomponents": [
             "magnet-rule-d2a6adae"
@@ -737,58 +674,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "equilibrium-potential-identity-1-b9031a72-df23a72e": {
-        "title": "Helmholtz Free Energy Definition via Legendre Transformation",
-        "equation": "F = U - TS",
-        "interpretation": "In the relation $F = U - TS$, $F$ is the Helmholtz free energy, measuring available work in an isothermal-isochoric canonical ensemble. $U$ represents the total internal energy comprising microscopic kinetic and interaction potential energies. $T$ denotes the absolute thermodynamic temperature of the thermal reservoir. $S$ is the thermodynamic entropy, quantifying microscopic phase-space volume or disorder.",
-        "symmetry_origin": "Originates from time-translation symmetry yielding energy conservation (First Law of Thermodynamics) coupled with the Legendre duality between conjugate thermodynamic pairs $(S, T)$ under the Second Law of Thermodynamics.",
-        "limits_and_boundary": "In the zero-temperature limit $T \\to 0$, the entropic term vanishes such that $F \\to U$. For high temperatures $T \\to \\infty$, the entropic contribution dominates such that $F \\approx -TS$.",
-        "semantic_variables": {
-            "F": {
-                "name": "Helmholtz free energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Thermodynamic potential of a closed system at constant temperature and volume"
-            },
-            "U": {
-                "name": "Internal energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Total microscopic kinetic and potential energy of the thermodynamic system"
-            },
-            "T": {
-                "name": "Thermodynamic temperature",
-                "type": "variable",
-                "unit": "K",
-                "description": "Absolute temperature of the system in thermal equilibrium"
-            },
-            "S": {
-                "name": "Thermodynamic entropy",
-                "type": "variable",
-                "unit": "J/K",
-                "description": "Extensive measure of microscopic statistical disorder and thermal irreversibility"
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The Helmholtz free energy $F$ (often denoted $A$) is a thermodynamic potential defined by the Legendre transformation $F = U - TS$, which exchanges the extensive independent variable entropy $S$ for its conjugate intensive variable temperature $T$. In an isothermal, isochoric process, the change in Helmholtz free energy $\\Delta F$ corresponds to the maximum work extractable from the system, and a system at constant $(T, V, N)$ achieves thermodynamic equilibrium at the global minimum of $F$.",
-        "intuitive_summary": "Helmholtz free energy measures the net 'usable' energy of a thermal system after subtracting the entropic energy cost $TS$ required to maintain thermal equilibrium with its surrounding environment.",
-        "subcomponents": [],
-        "description": "Defines the Helmholtz free energy as the thermodynamic potential obtained by a Legendre transformation of internal energy with respect to entropy, representing the maximum obtainable work from a closed system at constant temperature and volume.",
-        "derivation_type": "DEFINITION",
-        "parent_formula_id": "thermodynamic-potential-transform-3547a62f",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "thermodynamics-statistical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "weak-gravity-conjecture-identity-1-c653591d-ada8fc0d": {
         "title": "Weak Gravity Conjecture Bound",
         "equation": "\\frac{q}{m} \\ge \\frac{1}{M_P}",
@@ -950,7 +835,9 @@
                 "description": "Null vector in three-dimensional Euclidean force space."
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "zero-actual-force-on-a-particle-071993dc"
+        ],
         "description": "States the condition for translational equilibrium of a particle or system, where the vector sum of all forces acting upon it vanishes identically.",
         "parent_formula_id": "newtons-second-law-of-motion-f9236016",
         "derivation_type": "SPECIAL_CASE",
@@ -1050,7 +937,7 @@
         },
         "subcomponents": [],
         "description": "This formula defines the density operator for a quantum system that is in a statistical mixture, with a 50% probability of being in the state $|000\\rangle$ and a 50% probability of being in the state $|111\\rangle$.",
-        "parent_formula_id": "density-matrix-for-a-pure-state",
+        "parent_formula_id": "density-matrix-bipartite",
         "derivation_type": "SPECIAL_CASE",
         "category": "philosophy-of-physics",
         "record_type": "equation",
@@ -1975,40 +1862,6 @@
         },
         "category": "theoretical-physics",
         "record_type": "symbol_or_term",
-        "lineage_confidence": "heuristic"
-    },
-    "neutrino-mass-right-handed-neutrino-mass-seesaw-relation-6873424c": {
-        "title": "Neutrino Mass-Right-Handed Neutrino Mass Seesaw Scale Correspondence",
-        "description": "Establishes the numerical correspondence between sub-electronvolt active Majorana neutrino masses and intermediate-to-GUT scale right-handed Majorana neutrino masses via the Type-I seesaw mechanism assuming electroweak-scale Dirac masses.",
-        "conceptual_definition": "Under the standard Type-I seesaw mechanism, the light active neutrino mass scale $m_{\\nu}$ is generated via the suppression of an electroweak Dirac mass scale $m_D \\sim v = 246\\text{ GeV}$ (or $m_D \\sim v/\\sqrt{2}$) by a heavy gauge-singlet Majorana mass scale $M_R$, yielding the benchmark numerical relation $m_{\\nu} \\approx 0.1\\text{ eV} \\iff M_R \\approx 10^{14}\\text{ GeV}$.",
-        "interpretation": "The relation connects the observed light neutrino mass scale $m_{\\nu} \\sim 0.1\\text{ eV}$ to the right-handed singlet Majorana mass scale $M_R \\sim 10^{14}\\text{ GeV}$. Setting the Dirac mass scale $m_D \\sim y_{\\nu} v$ to the electroweak scale ($v \\approx 246\\text{ GeV}$ with $\\mathcal{O}(1)$ Yukawa coupling $y_{\\nu} \\sim 1$) leads directly to $M_R \\approx m_D^2 / m_{\\nu} \\approx (100\\text{ GeV})^2 / (0.1\\text{ eV}) \\approx 10^{14}\\text{ GeV}$, naturally placing new lepton-number-violating physics near the Grand Unified Theory (GUT) energy regime.",
-        "limits_and_boundary": "In the limit $M_R \\to \\infty$, the heavy right-handed states completely decouple from low-energy effective field theory and $m_{\\nu} \\to 0$. In the limit $M_R \\to 0$, the standard seesaw inversion breaks down and the system transitions to a pseudo-Dirac or Dirac neutrino regime.",
-        "symmetry_origin": "Arises from the spontaneous and explicit breakdown of global total lepton number $B - L$ symmetry at the high energy scale $M_R$ down to $\\mathbb{Z}_2$ lepton parity, alongside the Standard Model gauge symmetry $SU(2)_L \\times U(1)_Y \\to U(1)_{\\text{em}}$.",
-        "unit_system": "SI",
-        "derivation_type": "APPROXIMATION",
-        "equation_family": "particle-physics-neutrino-mass",
-        "semantic_variables": {
-            "m_{\\nu}": {
-                "name": "Light active neutrino mass scale",
-                "type": "variable",
-                "unit": "eV",
-                "description": "Effective mass eigenvalue of the lightest active Standard Model Majorana neutrinos."
-            },
-            "M_R": {
-                "name": "Heavy right-handed Majorana neutrino mass scale",
-                "type": "variable",
-                "unit": "GeV",
-                "description": "Majorana mass scale of the sterile right-handed neutrino singlet states."
-            }
-        },
-        "equation": "m_{\\nu} \\approx 0.1 \\text{ eV} \\iff M_R \\approx 10^{14} \\text{ GeV}",
-        "status": "published",
-        "parent_formula_id": "type-i-seesaw-neutrino-mass-formula-6a8e4635",
-        "subcomponents": [],
-        "id": "neutrino-mass-right-handed-neutrino-mass-seesaw-relation-6873424c",
-        "intuitive_summary": "Active neutrinos are extraordinarily light not because their underlying Yukawa couplings are unnaturally minuscule, but because their mass is inversely proportional to a superheavy right-handed neutrino mass near the Grand Unification scale.",
-        "category": "theoretical-physics",
-        "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
     "equation-of-straight-line-motion-in-flat-spacetime-468ff1f9": {

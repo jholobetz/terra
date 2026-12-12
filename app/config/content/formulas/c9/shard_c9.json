@@ -75,7 +75,6 @@
         "conceptual_definition": "The change in potential energy, $dV$, of an object or system is defined as the negative of the work done by the conservative force, $\\mathbf{F}$, associated with that system as the object undergoes an infinitesimal displacement, $d\\mathbf{r}$. This relationship holds if and only if the force $\\mathbf{F}$ is conservative, meaning its curl is zero ($\\nabla \\times \\mathbf{F} = 0$), which ensures the work done is path-independent.",
         "intuitive_summary": "Imagine lifting a book against gravity. You are doing positive work, and the book's potential energy increases. The gravitational force itself does negative work during this lift. Conversely, when the book falls, gravity does positive work, converting the stored potential energy into kinetic energy, thus decreasing the potential energy.",
         "subcomponents": [
-            "field-link-d2faeecc",
             "math-simplification-b49da617"
         ],
         "description": "This equation defines the infinitesimal change in potential energy, $dV$, as the negative of the infinitesimal work done by a conservative force, $\\mathbf{F}$, over a displacement, $d\\mathbf{r}$.",
@@ -767,9 +766,7 @@
         "status": "platinum",
         "conceptual_definition": "Classical Bayes' Theorem states that the posterior probability $P(H|E)$ of a hypothesis $H$ conditional on observing evidence $E$ is equal to the product of the likelihood $P(E|H)$ and the prior probability $P(H)$, normalized by the marginal probability of the evidence $P(E)$. It forms the rigorous foundation for statistical inference, parameter estimation, and probabilistic modeling in physical and data sciences.",
         "intuitive_summary": "Bayes' theorem provides an exact recipe for learning from empirical data: our updated belief (posterior) is obtained by taking our starting belief (prior) and multiplying it by how well our hypothesis explains the data (likelihood), then re-normalizing across all alternative possibilities.",
-        "subcomponents": [
-            "bayes-theorem-for-events-08e704d5"
-        ],
+        "subcomponents": [],
         "description": "Relates the conditional and marginal probabilities of stochastic events, providing the foundational mathematical rule for updating the probability of a hypothesis given observed evidence.",
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "cas_validation": {
@@ -1307,7 +1304,10 @@
                 "description": "Spatial deviation of the oscillator from its stable equilibrium position"
             }
         },
-        "subcomponents": [],
+        "subcomponents": [
+            "harmonic-oscillator-potential-energy-1658d9ca",
+            "potential-energy-coupled-oscillator"
+        ],
         "description": "Calculates the conservative potential energy stored in an ideal one-dimensional harmonic oscillator displaced from its equilibrium position.",
         "parent_formula_id": "harmonic-approximation-potential-energy-term-14b43c02",
         "derivation_type": "SPECIAL_CASE",
@@ -2650,10 +2650,12 @@
         },
         "equation": "\\hat{\\mathcal{I}}(\\mathbf{D}_{\\mathrm{in}}) = \\mathbf{D}_{\\mathrm{out}}",
         "status": "platinum",
-        "parent_formula_id": "theory-as-operator-instrument-ident-9668d00c",
+        "parent_formula_id": null,
         "subcomponents": [
             "conditions-for-meaningful-theoretical-output-and-completeness-bca078f4",
-            "output-data-manifold-2d073061"
+            "output-data-manifold-2d073061",
+            "logical-instrument-operator-80291be1",
+            "theoretical-instrument-domain-constraint-81deb17f"
         ],
         "id": "theoretical-instrument-data-transformation-9668d00c",
         "intuitive_summary": "A scientific theory can be viewed as a machine that takes in observations and produces predictions.",
@@ -2679,7 +2681,7 @@
         },
         "derivation_type": "THEORETICAL_DERIVATION",
         "status": "platinum",
-        "parent_formula_id": "gradient-link-f978a3ac",
+        "parent_formula_id": "electric-field-from-scalar-potential-gradient-neg",
         "subcomponents": [],
         "subtopics": [
             "gradient-operator"
@@ -2758,12 +2760,75 @@
                 "type": "scalar",
                 "unit": "dimensionless",
                 "description": "Mathematical or physical quantity $\\pi$ entering the relation."
+            },
+            "g(z_0)": {
+                "name": "Interior Potential Value",
+                "type": "variable",
+                "unit": "Varies",
+                "description": "The evaluated value of the holomorphic function or complex potential at interior point $z_0$."
+            },
+            "g(z)": {
+                "name": "Boundary Potential Function",
+                "type": "function",
+                "unit": "Varies",
+                "description": "The complex-analytic field values prescribed along the bounding integration contour $C$."
+            },
+            "z": {
+                "name": "Complex Integration Variable",
+                "type": "variable",
+                "unit": "Dimensionless",
+                "description": "The complex coordinate traversing the perimeter curve $C$."
+            },
+            "C": {
+                "name": "Closed Integration Contour",
+                "type": "domain",
+                "unit": "Dimensionless",
+                "description": "A piecewise-smooth, positively oriented (counter-clockwise) simple closed Jordan curve."
+            },
+            "\\mathrm{d}z": {
+                "name": "Complex Line Element",
+                "type": "differential",
+                "unit": "Dimensionless",
+                "description": "Differential tangent vector $\\mathrm{d}x + i\\mathrm{d}y$ along the contour path."
+            },
+            "2\\pi i": {
+                "name": "Topological Residue Normalizer",
+                "type": "constant",
+                "unit": "Dimensionless",
+                "description": "Phase factor corresponding to a complete $2\\pi$ counter-clockwise circulation in the complex plane."
             }
         },
         "category": "standard-model",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Meromorphic Complex Potential Relation by coupling interior Evaluation Point ($z_0$), closed Line Integral ($\\oint_C$) and archimedes' Circle Constant ($\\pi \\approx 3.14159$) ($\\pi$).",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified",
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "\\oint_C \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z = \\oint_{C_\\epsilon} \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z",
+                "rationale": "By the Cauchy-Goursat theorem, because $\\frac{g(z)}{z - z_0}$ is holomorphic in the annular region between $C$ and an infinitesimal circle $C_\\epsilon$ of radius $\\epsilon$ centered at $z_0$, the contour $C$ can be continuously deformed to $C_\\epsilon$ without altering the integral."
+            },
+            {
+                "step": 2,
+                "latex": "z(\\theta) = z_0 + \\epsilon e^{i\\theta}, \\quad \\mathrm{d}z = i \\epsilon e^{i\\theta} \\mathrm{d}\\theta \\quad (0 \\le \\theta \\le 2\\pi)",
+                "rationale": "Parameterize the circular path $C_\\epsilon$ in polar coordinates, transforming the complex differential line element into an explicit angular differential."
+            },
+            {
+                "step": 3,
+                "latex": "\\oint_{C_\\epsilon} \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z = \\int_0^{2\\pi} \\frac{g(z_0 + \\epsilon e^{i\\theta})}{\\epsilon e^{i\\theta}} \\left( i\\epsilon e^{i\\theta} \\right) \\mathrm{d}\\theta = i \\int_0^{2\\pi} g(z_0 + \\epsilon e^{i\\theta}) \\, \\mathrm{d}\\theta",
+                "rationale": "Substitute the polar coordinates into the contour integral, cancelling the radial distance $\\epsilon e^{i\\theta}$ between numerator and denominator."
+            },
+            {
+                "step": 4,
+                "latex": "\\lim_{\\epsilon \\to 0} i \\int_0^{2\\pi} g(z_0 + \\epsilon e^{i\\theta}) \\, \\mathrm{d}\\theta = i g(z_0) \\int_0^{2\\pi} \\mathrm{d}\\theta = 2\\pi i g(z_0)",
+                "rationale": "Take the asymptotic limit $\\epsilon \\to 0$. By the continuity of $g(z)$ at $z_0$, the integrand converges uniformly to the constant value $g(z_0)$, yielding $2\\pi i g(z_0)$."
+            },
+            {
+                "step": 5,
+                "latex": "g(z_0) = \\frac{1}{2\\pi i} \\oint_C \\frac{g(z)}{z - z_0} \\, \\mathrm{d}z",
+                "rationale": "Divide both sides by the topological winding factor $2\\pi i$ to obtain the canonical Cauchy integral representation."
+            }
+        ]
     },
     "wiedemann-franz-lorenz-law": {
         "title": "Wiedemann-Franz Law and Sommerfeld Lorenz Number",

@@ -604,7 +604,6 @@
         "derivation_type": "DEFINITION",
         "subcomponents": [
             "affine-connection-inertia-identity-1-ab072107-1a6b420b",
-            "flat-space-5018faaa",
             "spin-deflection-8148e5c1"
         ],
         "cas_validation": {
@@ -687,6 +686,42 @@
                 "type": "variable",
                 "unit": "T",
                 "description": "The magnitude of the magnetic field vector, $B = |\\mathbf{B}|$. Used as $B^2$ in the denominator."
+            },
+            "v_D": {
+                "name": "Drift Velocity",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The net velocity of charged particles due to the combined effects of perpendicular electric and magnetic fields. It is a vector quantity."
+            },
+            "E": {
+                "name": "Electric Field",
+                "type": "variable",
+                "unit": "V/m",
+                "description": "The electric field vector, representing the force per unit charge that would be exerted on a test charge. It is assumed to be uniform and perpendicular to the magnetic field."
+            },
+            "B^2": {
+                "name": "Magnitude Squared of Magnetic Field",
+                "type": "variable",
+                "unit": "T^2",
+                "description": "The square of the magnitude of the magnetic field vector. It appears in the denominator, influencing the magnitude of the drift velocity."
+            },
+            "E x B": {
+                "name": "Cross Product of Electric and Magnetic Fields",
+                "type": "variable",
+                "unit": "V*T/m",
+                "description": "The cross product of the electric field vector and the magnetic field vector. This operation results in a vector that is perpendicular to both E and B, defining the direction of the drift velocity."
+            },
+            "v": {
+                "name": "Speed / Velocity Magnitude",
+                "type": "variable",
+                "unit": "m/s",
+                "description": "The rate of change of position with respect to time, representing the speed of a particle."
+            },
+            "D": {
+                "name": "Electric Displacement Field",
+                "type": "variable",
+                "unit": "C/m²",
+                "description": "The displacement flux density representing electric charge polarization in media."
             }
         },
         "interpretation": "The $\\mathbf{E} \\times \\mathbf{B}$ drift velocity, $\\mathbf{v}_D = \\frac{\\mathbf{E} \\times \\mathbf{B}}{B^2}$, is a fundamental concept in plasma physics. It describes the net motion of a charged particle's guiding center when subjected to both an electric field $\\mathbf{E}$ and a magnetic field $\\mathbf{B}$ that are perpendicular to each other. $\\mathbf{v}_{D}$ denotes the $\\mathbf{E} \\times \\mathbf{B}$ drift velocity vector, representing the average velocity of the guiding center of a charged particle. Its direction is perpendicular to both $\\mathbf{E}$ and $\\mathbf{B}$, and its magnitude is independent of the particle's charge or mass. Unit: meters per second ($\\text{m/s}$). $\\mathbf{E}$ denotes the electric field vector, which exerts a force $q\\mathbf{E}$ on the charged particle, causing it to accelerate. Unit: volts per meter ($\\text{V/m}$). $\\mathbf{B}$ denotes the magnetic field vector, which causes the charged particle to gyrate due to the magnetic Lorentz force $q(\\mathbf{v} \\times \\mathbf{B})$. Unit: tesla ($\\text{T}$). $\\times$ denotes the vector cross product operator, indicating that the drift velocity is perpendicular to both $\\mathbf{E}$ and $\\mathbf{B}$. $B^2$ denotes the square of the magnitude of the magnetic field vector, $B = |\\mathbf{B}|$. This term normalizes the drift velocity, ensuring its magnitude is inversely proportional to the magnetic field strength. Unit: tesla squared ($\\text{T}^2$).",
@@ -932,63 +967,6 @@
             "verified_at": 1796271347
         }
     },
-    "rankine-hugoniot-density-jump-relation-decf28fc": {
-        "title": "Rankine-Hugoniot Density Ratio for Normal Shocks",
-        "equation": "\\frac{\\rho_2}{\\rho_1}  = \\frac{(\\gamma + 1) M_1^2}{(\\gamma - 1) M_1^2 + 2}",
-        "interpretation": "The formula $\\frac{\\rho_2}{\\rho_1} = \\frac{(\\gamma + 1) M_1^2}{(\\gamma - 1) M_1^2 + 2}$ relates the density ratio across a normal shock wave to the upstream Mach number and the specific heat ratio of the gas. $\\rho_2$ represents the density of the fluid in the downstream region (after the shock wave), measured in kilograms per cubic meter ($\\mathrm{kg/m^3}$). $\\rho_1$ represents the density of the fluid in the upstream region (before the shock wave), measured in kilograms per cubic meter ($\\mathrm{kg/m^3}$). $\\gamma$ denotes the specific heat ratio (or adiabatic index) of the gas, a dimensionless constant. It is the ratio of the specific heat at constant pressure ($C_p$) to the specific heat at constant volume ($C_v$), i.e., $\\gamma = C_p / C_v$. $M_1$ is the upstream Mach number, a dimensionless quantity representing the ratio of the upstream flow speed ($v_1$) to the local speed of sound ($a_1$) in the upstream region, i.e., $M_1 = v_1 / a_1$.",
-        "symmetry_origin": "The Rankine-Hugoniot relations are derived from the fundamental conservation laws of mass, momentum, and energy. These conservation laws are direct consequences of underlying symmetries: mass conservation (related to a global gauge symmetry), momentum conservation (due to translational invariance in space), and energy conservation (due to translational invariance in time).",
-        "limits_and_boundary": "The behavior of the Rankine-Hugoniot density ratio can be examined under specific limits. Weak Shock Limit ($M_1 \\to 1$): As the upstream Mach number $M_1$ approaches unity, the shock wave weakens. In this limit, the density ratio $\\frac{\\rho_2}{\\rho_1}$ approaches $1$, indicating that there is no significant change in density across a very weak shock. Strong Shock Limit ($M_1 \\to \\infty$): For very strong shocks, as $M_1$ tends to infinity, the term $2$ in the denominator becomes negligible compared to $(\\gamma - 1) M_1^2$. The density ratio then approaches a finite maximum value: $\\frac{\\rho_2}{\\rho_1} \\to \\frac{(\\gamma + 1) M_1^2}{(\\gamma - 1) M_1^2} = \\frac{\\gamma + 1}{\\gamma - 1}$. For a monatomic ideal gas (where $\\gamma = 5/3$), this limit is $4$. For a diatomic ideal gas (where $\\gamma = 7/5$), this limit is $6$. This implies that for extremely strong shocks, the density compression ratio reaches a maximum value dependent only on the specific heat ratio of the gas.",
-        "semantic_variables": {
-            "\\rho_2": {
-                "name": "Downstream Density",
-                "type": "variable",
-                "unit": "kg/m^3",
-                "description": "Density of the fluid after passing through the normal shock wave."
-            },
-            "\\rho_1": {
-                "name": "Upstream Density",
-                "type": "variable",
-                "unit": "kg/m^3",
-                "description": "Density of the fluid before encountering the normal shock wave."
-            },
-            "\\gamma": {
-                "name": "Specific Heat Ratio",
-                "type": "constant",
-                "unit": "dimensionless",
-                "description": "The ratio of specific heat at constant pressure to specific heat at constant volume for the gas."
-            },
-            "M_1": {
-                "name": "Upstream Mach Number",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The ratio of the upstream flow velocity to the local speed of sound in the upstream region."
-            }
-        },
-        "status": "platinum",
-        "conceptual_definition": "The Rankine-Hugoniot density ratio, given by $\\frac{\\rho_2}{\\rho_1} = \\frac{(\\gamma + 1) M_1^2}{(\\gamma - 1) M_1^2 + 2}$, describes the change in fluid density as it passes through a normal shock wave. It is derived from the conservation laws of mass, momentum, and energy applied across the shock discontinuity, assuming an ideal gas and a steady, one-dimensional flow. The ratio $\\frac{\\rho_2}{\\rho_1}$ represents the factor by which the density increases from the upstream region (state 1) to the downstream region (state 2).",
-        "intuitive_summary": "When a fluid encounters a normal shock wave, it is suddenly compressed. This formula tells us how much denser the fluid becomes after passing through the shock, depending on how fast the fluid was moving relative to the speed of sound before the shock (Mach number) and the thermodynamic properties of the gas (specific heat ratio). Faster upstream flow (higher Mach number) leads to greater compression.",
-        "description": "This formula quantifies the compression ratio of fluid density across a normal shock wave, relating the downstream density to the upstream density based on the upstream Mach number and the specific heat ratio of the gas.",
-        "parent_formula_id": "conservation-laws-003f92ea",
-        "derivation_type": "DERIVED_FROM",
-        "subcomponents": [
-            "downstream-fluid-density-aaf3b373",
-            "post-shock-density-increase-condition-0e70fcb9",
-            "upstream-fluid-density-39cbe564",
-            "weak-shock-density-ratio-asymptote-2a509dd2"
-        ],
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "geodesic-equation-structural-basis-ad47eb27": {
         "title": "The Geodesic Equation (Affine Parameterization and Incompleteness)",
         "equation": "\\frac{d^2 x^\\mu}{d\\lambda^2} + \\Gamma^\\mu_{\\nu\\rho} \\frac{dx^\\nu}{d\\lambda} \\frac{dx^\\rho}{d\\lambda} = 0",
@@ -1165,9 +1143,8 @@
         "conceptual_definition": "Derived from Ampere's law, this boundary condition dictates that the discontinuity in the tangential component of the magnetic field intensity $\\mathbf{H} across an interface between two media is equal to the surface free current density \\mathbf{K} _f$ flowing along the interface.",
         "intuitive_summary": "The change in the tangential direction of a magnetic field across a boundary is directly determined by any electric current flowing along that boundary surface.",
         "subcomponents": [
-            "flux-expulsion-6fe60edd",
             "potential-function-of-state",
-            "tangential-magnetic-field-strength-continuous"
+            "normal-magnetic-field-continuity-across-boundary-1e41f186"
         ],
         "parent_formula_id": "boundary-rule-a8f31ed4",
         "derivation_type": "SPECIAL_CASE",
@@ -2115,7 +2092,9 @@
         "equation": "E = \\gamma m_0 c^2",
         "status": "published",
         "parent_formula_id": "massless-law-454026db",
-        "subcomponents": [],
+        "subcomponents": [
+            "rest-energy-mass-equivalence-32ad206a"
+        ],
         "id": "total-relativistic-energy-equation-621f9d08",
         "intuitive_summary": "This formula tells us that a moving object has more energy than just its rest mass energy. The faster it moves, the more energy it has, and this energy grows infinitely large as it approaches the speed of light, making it impossible for massive objects to reach $c$. It fundamentally links mass and energy.",
         "cas_validation": {
@@ -2340,85 +2319,6 @@
             "dimension_latex": null,
             "verified_at": 1796271347
         }
-    },
-    "retarded-scalar-potential-from-charge-density-eb71c0a1": {
-        "title": "Retarded Scalar Potential from Time-Varying Charge Density",
-        "description": "This equation defines the scalar potential $\\Phi(\\mathbf{r}, t)$ at a specific spacetime point $(\\mathbf{r}, t)$ generated by a time-varying charge density $\\rho(\\mathbf{r}', t')$, incorporating the finite speed of light through the retarded time $t'$. It is a fundamental solution to the inhomogeneous wave equation for the scalar potential in the Lorenz gauge.",
-        "conceptual_definition": "The retarded scalar potential $\\Phi(\\mathbf{r}, t)$ at an observation point $\\mathbf{r}$ and time $t$ is given by the integral over all source charge elements $d^3\\mathbf{r}'$ of the charge density $\\rho(\\mathbf{r}', t')$ evaluated at the retarded time $t' = t - |\\mathbf{r} - \\mathbf{r}'|/c$, divided by the distance $|\\mathbf{r} - \\mathbf{r}'|$ between the source and observation points, scaled by the constant $1/(4\\pi\\varepsilon_0)$.",
-        "interpretation": "$\\Phi(\\mathbf{r}, t)$: The scalar potential, a scalar field representing the electric potential at an observation point $\\mathbf{r}$ and time $t$. Its SI unit is Volts (V).\n$\\mathbf{r}$: The position vector of the observation point where the potential is being calculated. Its SI unit is meters (m).\n$t$: The time at which the potential is being calculated at the observation point $\\mathbf{r}$. Its SI unit is seconds (s).\n$\\varepsilon_0$: The vacuum permittivity, a fundamental physical constant representing the ability of a vacuum to permit electric field lines. Its SI unit is Farads per meter (F/m) or Coulombs squared per Newton per meter squared (C$^2$ N$^{-1}$ m$^{-2}$).\n$\\int d^3\\mathbf{r}'$: A volume integral over all source points $\\mathbf{r}'$ in space. This sums up the contributions from all infinitesimal charge elements.\n$\\rho(\\mathbf{r}', t')$: The volume charge density, representing the amount of electric charge per unit volume at a source point $\\mathbf{r}'$ and at the retarded time $t'$. Its SI unit is Coulombs per cubic meter (C/m$^3$).\n$\\mathbf{r}'$: The position vector of the source point where the charge density $\\rho$ is located. Its SI unit is meters (m).\n$t'$: The retarded time, defined as $t' = t - |\\mathbf{r} - \\mathbf{r}'|/c$. This is the time at which a signal must have left the source point $\\mathbf{r}'$ to reach the observation point $\\mathbf{r}$ at time $t$. Its SI unit is seconds (s).\n$|\\mathbf{r} - \\mathbf{r}'|$: The distance between the source point $\\mathbf{r}'$ and the observation point $\\mathbf{r}$. Its SI unit is meters (m).\n$c$: The speed of light in vacuum, a fundamental physical constant. Its SI unit is meters per second (m/s).",
-        "limits_and_boundary": "When the charge density $\\rho$ is static (i.e., $\\rho(\\mathbf{r}', t') = \\rho(\\mathbf{r}')$) or if the speed of light $c$ is considered infinite (meaning $t' \\approx t$), the retarded time $t'$ becomes effectively $t$. The formula then reduces to the electrostatic scalar potential: $\\Phi(\\mathbf{r}) = \\frac{1}{4\\pi\\varepsilon_0} \\int \\frac{\\rho(\\mathbf{r}')}{|\\mathbf{r} - \\mathbf{r}'|} d^3\\mathbf{r}'$. For a point charge $q$ at $\\mathbf{r}_0$ moving with velocity $\\mathbf{v}$, the charge density becomes $\\rho(\\mathbf{r}', t') = q \\delta(\\mathbf{r}' - \\mathbf{r}_0(t'))$, leading to the Liénard-Wiechert potential.",
-        "symmetry_origin": "This formula is a direct consequence of the Lorentz invariance of Maxwell's equations. The finite speed of light $c$ and the concept of retarded time $t'$ ensure that causality is preserved across different inertial frames, reflecting the underlying spacetime symmetry of special relativity. It also arises from the gauge invariance of electrodynamics, specifically when working in the Lorenz gauge, which explicitly incorporates retardation.",
-        "unit_system": "SI",
-        "derivation_type": "GENERALIZATION",
-        "equation_family": "classical-electrodynamics",
-        "semantic_variables": {
-            "\\Phi": {
-                "name": "Scalar Potential",
-                "type": "variable",
-                "unit": "V",
-                "description": "The scalar potential, representing the electric potential."
-            },
-            "\\mathbf{r}": {
-                "name": "Observation Point Position Vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of the observation point."
-            },
-            "t": {
-                "name": "Observation Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The time at which the potential is observed."
-            },
-            "\\varepsilon_0": {
-                "name": "Vacuum Permittivity",
-                "type": "constant",
-                "unit": "F/m",
-                "description": "The permittivity of free space."
-            },
-            "\\int": {
-                "name": "Volume Integral Operator",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "Integral over the source volume."
-            },
-            "\\rho": {
-                "name": "Volume Charge Density",
-                "type": "variable",
-                "unit": "C/m^3",
-                "description": "The volume charge density of the source."
-            },
-            "\\mathbf{r}'": {
-                "name": "Source Point Position Vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of the source charge element."
-            },
-            "t'": {
-                "name": "Retarded Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The retarded time, $t' = t - |\\mathbf{r} - \\mathbf{r}'|/c$."
-            },
-            "d^3\\mathbf{r}'": {
-                "name": "Infinitesimal Volume Element",
-                "type": "variable",
-                "unit": "m^3",
-                "description": "An infinitesimal volume element at the source point $\\mathbf{r}'$."
-            }
-        },
-        "equation": "\\Phi(\\mathbf{r}, t) = \\frac{1}{4\\pi\\varepsilon_0} \\int \\frac{\\rho(\\mathbf{r}', t')}{|\\mathbf{r} - \\mathbf{r}'|} d^3\\mathbf{r}'",
-        "status": "published",
-        "parent_formula_id": "electrostatic-scalar-potential-from-static-charge-density-138b5385",
-        "subcomponents": [
-            "charge-density-at-retarded-time-0f42c15c",
-            "time-independent-charge-density-condition-ccaf2769"
-        ],
-        "id": "retarded-scalar-potential-from-charge-density-eb71c0a1",
-        "intuitive_summary": "Just as sound takes time to travel from its source to your ears, electric influences from charges also take time to propagate. The retarded scalar potential accounts for this 'travel time' by calculating the potential at a given moment based on what the charges were doing in the past, specifically at the precise moment their influence would have left to reach the observation point at the present time. This ensures that cause precedes effect in electromagnetism.",
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
     },
     "quantum-probability-element-a71028d3": {
         "title": "Infinitesimal Position Probability Element in Quantum Mechanics",

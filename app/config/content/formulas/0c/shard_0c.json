@@ -60,63 +60,6 @@
             "verified_at": 1796271347
         }
     },
-    "composition-factor-7c1db7f9": {
-        "title": "Mean Molecular Weight (Fully Ionized Approximation)",
-        "equation": "\\mu \\approx \\frac{1}{2X + 0.75Y + 0.5Z} \\quad (\\text{Ionized mixture})",
-        "semantic_variables": {
-            "\\mu": {
-                "name": "Mean Molecular Weight",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The average mass per particle in a plasma, in units of the proton mass."
-            },
-            "X": {
-                "name": "Hydrogen Mass Fraction",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The fraction of the plasma's mass composed of hydrogen."
-            },
-            "Y": {
-                "name": "Helium Mass Fraction",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The fraction of the plasma's mass composed of helium."
-            },
-            "Z": {
-                "name": "Metallicity (Mass Fraction)",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The fraction of the plasma's mass composed of elements heavier than helium."
-            }
-        },
-        "interpretation": "In this equation, $\\mu$ is the dimensionless mean molecular weight, which serves as a crucial parameter in the ideal gas law for stellar interiors where pressure is given by $P = \\rho k_B T / (\\mu m_p)$. The parameters $X$, $Y$, and $Z$ represent the mass fractions of hydrogen, helium, and metals respectively, with the constraint $X + Y + Z = 1$. In a fully ionized state, hydrogen provides two particles (one proton, one electron) per proton mass, contributing $2X$ to the inverse mean molecular weight, $1/\\mu$. Helium, with an atomic mass of approximately 4, provides three particles (one nucleus, two electrons), contributing $3/4 Y = 0.75Y$. Heavier elements ('metals'), assuming an atomic mass $A$ is roughly twice their atomic number $Z_{nuc}$, provide approximately one particle (the nucleus) plus $Z_{nuc}$ electrons for every $A$ atomic mass units. This leads to a contribution of $(1+Z_{nuc})/A \\approx (1+A/2)/A \\approx 1/2$ particles per proton mass, contributing $0.5Z$. Summing these contributions gives the total number of particles per unit mass, the reciprocal of which yields $\\mu$.",
-        "symmetry_origin": "Not applicable; this is a statistical mechanics definition based on the chemical composition of a plasma.",
-        "limits_and_boundary": "For a pure, fully ionized hydrogen plasma ($X=1, Y=0, Z=0$), the mean molecular weight approaches $\\mu \\approx 0.5$. For a pure helium plasma ($X=0, Y=1, Z=0$), $\\mu \\approx 4/3$. For a plasma composed only of heavy metals ($X=0, Y=0, Z=1$), the approximation gives $\\mu \\approx 2$. The formula is valid for highly ionized gases, typically found in stellar interiors where temperatures $T > 10^6$ K. It breaks down in cooler regions where ionization is partial.",
-        "status": "platinum",
-        "conceptual_definition": "The mean molecular weight, $\\mu$, represents the average mass per particle in a plasma, expressed in units of the proton mass, $m_p$. It is a crucial parameter in the equation of state for stellar interiors, $P = \\rho k_B T / (\\mu m_p)$, relating pressure $P$, density $\\rho$, and temperature $T$. For a fully ionized gas, $\\mu$ is determined by the relative abundances of its constituent elements.",
-        "intuitive_summary": "Imagine a box of gas inside a star. The pressure it exerts depends not just on temperature and density, but on how many individual particles are bouncing around. The mean molecular weight, $\\mu$, is a single number that tells you the average mass of these particles. A gas of pure hydrogen has a low $\\mu$ because it breaks into many light particles (protons and electrons), while a gas of heavy elements has a higher $\\mu$ because each atom contributes fewer, heavier particles.",
-        "subcomponents": [
-            "approximation-of-four-thirds-4f76ebac",
-            "composition-factor-range-constraint-df8586a9",
-            "constant-parameter-x-c7c3cb9a",
-            "mass-fraction-y-unity-condition-a6405d21"
-        ],
-        "description": "Calculates the mean molecular weight of a fully ionized astrophysical plasma based on the mass fractions of hydrogen, helium, and heavier elements (metals).",
-        "parent_formula_id": "chemical-composition-identity-1-e76fc596-af649172",
-        "derivation_type": "DERIVED_FROM",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "mass-rule-77270e94": {
         "title": "Kepler's Second Law (Areal Velocity)",
         "equation": "dA/dt \\ge 0 \\quad (\\text{Second Law})",
@@ -160,70 +103,6 @@
             "verified_at": 1796271347
         },
         "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
-    "gauge-link-57afb9af": {
-        "title": "Energy Conservation in an Electrostatic Potential",
-        "equation": "K_B - K_A = -q(\\Phi_B - \\Phi_A) \\quad (\\text{Energy balance})",
-        "semantic_variables": {
-            "K_B": {
-                "name": "Final Kinetic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Kinetic energy of the particle at the final position B."
-            },
-            "K_A": {
-                "name": "Initial Kinetic Energy",
-                "type": "variable",
-                "unit": "J",
-                "description": "Kinetic energy of the particle at the initial position A."
-            },
-            "q": {
-                "name": "Electric Charge",
-                "type": "variable",
-                "unit": "C",
-                "description": "The electric charge of the particle."
-            },
-            "\\Phi_B": {
-                "name": "Final Electric Potential",
-                "type": "variable",
-                "unit": "V",
-                "description": "Electric potential at the final position B."
-            },
-            "\\Phi_A": {
-                "name": "Initial Electric Potential",
-                "type": "variable",
-                "unit": "V",
-                "description": "Electric potential at the initial position A."
-            }
-        },
-        "interpretation": "The equation $K_B - K_A = -q(\\Phi_B - \\Phi_A)$ describes the energy balance for a particle of charge $q$ moving between two points, A and B, in an electrostatic field. The term on the left, $\\Delta K = K_B - K_A$, is the change in the particle's kinetic energy. The term on the right, $-q(\\Phi_B - \\Phi_A)$, represents the work done by the electric field on the charge, which is equivalent to the negative of the change in the particle's electric potential energy, $\\Delta U_E = U_B - U_A$. The quantity $\\Phi_B - \\Phi_A$ is the electric potential difference (voltage) between points B and A. If a positive charge ($q > 0$) moves to a region of higher potential ($\\Phi_B > \\Phi_A$), its potential energy $q\\Phi$ increases, and its kinetic energy $K$ must decrease to conserve the total energy. Conversely, moving to a lower potential increases its kinetic energy. For a negative charge ($q < 0$), the relationship is inverted.",
-        "symmetry_origin": "This law is a direct consequence of energy conservation, which, according to Noether's theorem, arises from the time-translation invariance of the physical system. The equation holds for a static (time-independent) electric potential, ensuring the Hamiltonian of the particle-field system does not explicitly depend on time.",
-        "limits_and_boundary": "This is a non-relativistic formula and is valid only when the particle's speed $v$ is much less than the speed of light, $v \\ll c$. It assumes that the electrostatic force is the only force doing work on the particle. In the case of a closed path where the start and end points are the same (A=B), $\\Phi_B - \\Phi_A = 0$, which implies $K_B - K_A = 0$, confirming that the electrostatic force is conservative. The equation is a classical result, corresponding to the limit where Planck's constant $\\hbar \\to 0$.",
-        "status": "platinum",
-        "conceptual_definition": "The equation represents the conservation of total mechanical energy, $E_{mech} = K + U_{E}$, for a particle with charge $q$ in a conservative electrostatic field. The work done by the electrostatic force, $W_{A \\to B} = \\int_A^B \\mathbf{F}_E \\cdot d\\mathbf{l}$, is path-independent and equals the negative change in electric potential energy, $W_{A \\to B} = -(U_B - U_A)$. Since the electric potential $\\Phi$ is defined such that $U_E = q\\Phi$, the work is $W_{A \\to B} = -q(\\Phi_B - \\Phi_A)$. By the work-energy theorem, $W_{A \\to B} = \\Delta K = K_B - K_A$, which yields the formula.",
-        "intuitive_summary": "Imagine a charged particle moving in an electric landscape. For a positive charge, high potential regions are like 'hills' and low potential regions are 'valleys'. Moving up a potential hill slows the particle down (kinetic energy converts to potential energy), while rolling down a potential valley speeds it up (potential energy converts to kinetic energy). This equation quantifies that trade-off.",
-        "subcomponents": [
-            "kinetic-energy-difference-3805d26a",
-            "kinetic-energy-equivalence-2e6a6c14",
-            "potential-difference-identity-1-5421da4d",
-            "potential-energy-link-779fe845",
-            "speed-color-link-b545d5aa"
-        ],
-        "description": "This formula expresses the work-energy theorem for a charged particle moving in a static electric field, stating that the change in kinetic energy is equal to the negative of the change in its electric potential energy.",
-        "parent_formula_id": "conservative-path-86df3ad5",
-        "derivation_type": "SPECIAL_CASE",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
@@ -277,7 +156,7 @@
         ],
         "description": "Expresses the inner product between discrete quantum state wavefunctions over the full configuration space, requiring distinct eigenstates to be orthogonal and identical states to be normalized to unity.",
         "derivation_type": "SPECIAL_CASE",
-        "parent_formula_id": "vector-splitting-fb2be198",
+        "parent_formula_id": "quantum-state-orthonormality-condition-11e0d68e",
         "cas_validation": {
             "status": "HOMOGENEOUS",
             "tier": "strict_si_equation",
@@ -290,76 +169,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic_dim_checked"
-    },
-    "galilean-transformation-fc7fb797": {
-        "title": "General Galilean Transformation",
-        "equation": "\\mathbf{r}' = \\mathbf{R}\\mathbf{r} + \\mathbf{v}t + \\mathbf{a}",
-        "semantic_variables": {
-            "\\mathbf{r}'": {
-                "name": "Position vector in primed frame",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of an event as measured in the moving reference frame S'."
-            },
-            "\\mathbf{R}": {
-                "name": "Rotation matrix",
-                "type": "operator",
-                "unit": "dimensionless",
-                "description": "A 3x3 orthogonal matrix ($R^T R = I$) that describes the fixed relative orientation of the spatial axes between the two reference frames."
-            },
-            "\\mathbf{r}": {
-                "name": "Position vector in unprimed frame",
-                "type": "variable",
-                "unit": "m",
-                "description": "The position vector of an event as measured in the stationary reference frame S."
-            },
-            "\\mathbf{v}": {
-                "name": "Relative velocity",
-                "type": "variable",
-                "unit": "m/s",
-                "description": "The constant relative velocity of the origin of frame S' with respect to frame S."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The absolute time coordinate, assumed to be the same in all Galilean frames (up to a constant shift)."
-            },
-            "\\mathbf{a}": {
-                "name": "Spatial translation vector",
-                "type": "variable",
-                "unit": "m",
-                "description": "The constant vector representing the spatial separation of the origins of the two frames at time t=0."
-            }
-        },
-        "interpretation": "The equation $\\mathbf{r}' = \\mathbf{R}\\mathbf{r} + \\mathbf{v}t + \\mathbf{a}$ relates the position vector $\\mathbf{r}'$ of an event as observed in a 'primed' reference frame $S'$ to its position vector $\\mathbf{r}$ as observed in an 'unprimed' reference frame $S$. The term $\\mathbf{R}\\mathbf{r}$ accounts for any relative rotation between the spatial axes of the two frames, where $\\mathbf{R}$ is a 3x3 rotation matrix. The term $\\mathbf{v}t$ describes the spatial displacement of the origin of the primed frame relative to the unprimed frame due to a constant relative velocity $\\mathbf{v}$ over time $t$. The term $\\mathbf{a}$ represents a constant spatial offset between the origins of the two frames at time $t=0$. Time $t$ itself is considered absolute and identical in both frames up to a constant shift, i.e., $t' = t+s$, which is a fundamental assumption of Galilean relativity. This transformation group ensures that Newton's laws of motion are invariant across all inertial frames.",
-        "symmetry_origin": "The Galilean group, which represents the fundamental spacetime symmetry of Newtonian mechanics. It expresses the invariance of physical laws under a continuous group of transformations: spatial rotations, spatial translations, uniform velocity boosts, and time translations.",
-        "limits_and_boundary": "In the limit of relative velocities approaching the speed of light ($v \\to c$), this transformation fails and is superseded by the Lorentz transformation of special relativity. The Galilean transformation is the correct low-velocity approximation of the Lorentz transformation. For non-inertial (accelerating) frames, this form is invalid and must be modified to include fictitious forces. If the rotation matrix $\\mathbf{R}$ is the identity matrix $\\mathbf{I}$ and the spatial offset $\\mathbf{a}$ is zero, the equation simplifies to the pure Galilean boost $\\mathbf{r}' = \\mathbf{r} + \\mathbf{v}t$.",
-        "status": "platinum",
-        "conceptual_definition": "The general Galilean transformation is an affine transformation that maps the spacetime coordinates $(\\mathbf{r}, t)$ of an event in an inertial frame $S$ to the coordinates $(\\mathbf{r}', t')$ in another frame $S'$. It is an element of the Galilean group, the group of symmetries of classical spacetime. The transformation is given by $\\mathbf{r}' = \\mathbf{R}\\mathbf{r} + \\mathbf{v}t + \\mathbf{a}$ for the spatial coordinates and $t' = t + s$ for the temporal coordinate, where $\\mathbf{R}$ is a rotation, $\\mathbf{v}$ is a relative velocity (boost), $\\mathbf{a}$ is a spatial translation, and $s$ is a time translation. This transformation preserves the form of Newton's laws of motion.",
-        "intuitive_summary": "Imagine observing a bird from the ground, while your friend observes it from a moving, rotating carousel that started at a different location. This formula is the mathematical rulebook to convert your friend's measurements of the bird's position into your own, accounting for the carousel's rotation, movement, and starting offset.",
-        "subcomponents": [
-            "galilean-position-transformation-dc7a9a34",
-            "galilean-transformation-dc7a9a34",
-            "galilean-transformation-position-component-fc7fb797",
-            "general-coordinate-transformation",
-            "principle-galilean-relativity-identity-1-72634995-9ba3c203",
-            "spatial-rigid-body-transformation-94445659"
-        ],
-        "description": "The most general coordinate transformation in Galilean relativity, relating the spacetime coordinates of an event between two reference frames in relative motion, rotation, and translation.",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "category": "relativity",
-        "record_type": "equation",
-        "lineage_confidence": "root_axiom",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Length / Spatial Extent / Radius",
-            "dimension_latex": "[\\text{L}]",
-            "verified_at": 1796271347
-        }
     },
     "scaffolding-48db674e": {
         "title": "Metatheoretical Structure of Scientific Theories",
@@ -776,7 +585,6 @@
             "complex-function-representation-dabafc16",
             "complex-increment-along-real-axis-81caf89a",
             "complex-variable-imaginary-increment-2081b773",
-            "definition-of-a-complex-number-b727a8c6",
             "first-cauchy-riemann-condition-1a222b9d"
         ],
         "parent_formula_id": "cauchy-integral-formula-ident-4d88cd56",
@@ -1163,6 +971,12 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Symmetric rank-2 tensor representing first-order deviations from flat Minkowski metric"
+            },
+            "c": {
+                "name": "Speed of light in vacuum",
+                "type": "constant",
+                "unit": "m s^-1",
+                "description": "Universal physical constant determining the characteristic speed of gravitational wave propagation."
             }
         },
         "subcomponents": [
@@ -1172,7 +986,7 @@
         ],
         "description": "Governs the propagation of linearized spacetime perturbations (gravitational waves) at the speed of light in vacuum under the Lorenz (harmonic) gauge.",
         "derivation_type": "APPROXIMATION",
-        "parent_formula_id": "vacuum-gravitational-wave-equation-48fbd0d4",
+        "parent_formula_id": "vacuum-einstein-equation-with-cosmological-constant-fb32deab",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
             "tier": "dimensional_expression",
@@ -1483,78 +1297,6 @@
         "category": "theoretical-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "density-matrix-composite-system": {
-        "title": "Density Matrix for a Separable Composite System",
-        "equation": "\\rho = \\sum p_i \\rho_i^A \\otimes \\rho_i^B",
-        "conceptual_definition": "The density matrix $\\rho$ for a composite system $\\mathcal{H}_{AB} = \\mathcal{H}_A \\otimes \\mathcal{H}_B$ is defined as separable if it can be written as a convex sum (a weighted average) of tensor products of density matrices from the individual subsystems. Each term $\\rho_i^A \\otimes \\rho_i^B$ represents a product state where subsystems A and B are uncorrelated, and the overall state $\\rho$ is a classical probabilistic mixture of these product states. States that cannot be written in this form are called entangled.",
-        "intuitive_summary": "Imagine preparing a collection of paired quantum systems (A and B). For each preparation, you randomly choose a state for A and a state for B from separate lists, with no correlation between the choices. The overall statistical description of your collection is a weighted average of these independent pairings. This formula represents such a collection, which by definition lacks quantum entanglement.",
-        "interpretation": "The formula $\\rho = \\sum_i p_i \\rho_i^A \\otimes \\rho_i^B$ represents the density matrix of a separable composite quantum system. Here, $\\rho$ is the density operator for the total system living in the composite Hilbert space $\\mathcal{H}_{AB} = \\mathcal{H}_A \\otimes \\mathcal{H}_B$. The sum is over an ensemble of states indexed by $i$. The term $p_i$ is the classical probability of finding the system in the $i$-th configuration, satisfying $\\sum_i p_i = 1$ and $p_i \\ge 0$. The symbol $\\otimes$ denotes the tensor product, the mathematical rule for combining vector spaces and operators of independent systems. $\\rho_i^A$ is the density matrix for subsystem A and $\\rho_i^B$ is the density matrix for subsystem B, corresponding to the $i$-th element of the statistical ensemble. The term $\\rho_i^A \\otimes \\rho_i^B$ describes a product state where the two subsystems are statistically independent. The total density matrix $\\rho$ is thus a convex combination of such product states, which is the definition of a separable (non-entangled) state.",
-        "symmetry_origin": "This formulation is a direct consequence of the tensor product structure of Hilbert spaces for composite systems, a fundamental postulate of quantum mechanics. It defines the class of states that respect the statistical independence of the subsystems, forming a convex set, as opposed to entangled states which lie outside this set.",
-        "limits_and_boundary": "If the sum contains only one term (i.e., $p_k=1$ for some $k$, and $p_i=0$ for $i \\neq k$), the state simplifies to a pure product state $\\rho = \\rho_k^A \\otimes \\rho_k^B$. If, in addition, $\\rho_k^A = |\\psi^A\\rangle\\langle\\psi^A|$ and $\\rho_k^B = |\\phi^B\\rangle\\langle\\phi^B|$, then the composite system is in the pure, unentangled state $|\\psi^A\\rangle \\otimes |\\phi^B\\rangle$. This formula explicitly excludes entangled states; for example, the Bell state density matrix $\\rho_{Bell} = \\frac{1}{2}(|00\\rangle + |11\\rangle)(\\langle00| + \\langle11|)$ cannot be decomposed into this separable form.",
-        "status": "platinum",
-        "semantic_variables": {
-            "\\rho": {
-                "name": "Composite Density Matrix",
-                "type": "operator",
-                "unit": "Dimensionless",
-                "description": "The density operator describing the quantum state of the total composite system AB."
-            },
-            "p_i": {
-                "name": "Probability",
-                "type": "variable",
-                "unit": "Dimensionless",
-                "description": "The classical probability of the i-th product state occurring in the statistical ensemble. Forms a probability distribution, so $\\sum_i p_i = 1$."
-            },
-            "\\rho_i^A": {
-                "name": "Subsystem A Density Matrix",
-                "type": "operator",
-                "unit": "Dimensionless",
-                "description": "The density operator for subsystem A corresponding to the i-th state in the ensemble."
-            },
-            "\\rho_i^B": {
-                "name": "Subsystem B Density Matrix",
-                "type": "operator",
-                "unit": "Dimensionless",
-                "description": "The density operator for subsystem B corresponding to the i-th state in the ensemble."
-            },
-            "\\otimes": {
-                "name": "Tensor Product",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "The mathematical operation used to combine the state spaces and operators of independent quantum systems."
-            },
-            "i": {
-                "name": "Ensemble Index",
-                "type": "variable",
-                "unit": "Dimensionless",
-                "description": "An index that labels the different product states in the statistical mixture."
-            },
-            "\\sum": {
-                "name": "Summation",
-                "type": "operator",
-                "unit": "N/A",
-                "description": "Summation over all possible states $i$ in the ensemble."
-            }
-        },
-        "subcomponents": [
-            "density-matrix-of-separable-quantum-states-3e9fa19e"
-        ],
-        "description": "Defines the density matrix for a composite quantum system that is in a separable state, meaning it can be described as a statistical mixture of uncorrelated product states of its subsystems.",
-        "parent_formula_id": "separability-physics-identity-1-16f9661f-4afa229a",
-        "derivation_type": "DEFINITION",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "philosophy-of-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "differential-change-scalar-potential": {
         "title": "Differential Change of a Scalar Potential",

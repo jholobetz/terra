@@ -338,7 +338,7 @@
         "intuitive_summary": "To keep an object precisely centered when external forces try to push it off course, an electrostatic suspension system must apply a compensating force exactly equal to the mass times the anomalous or differential acceleration.",
         "subcomponents": [],
         "description": "Quantifies the electrostatic restoring or centering force required to compensate for differential accelerations acting on a proof mass, commonly utilized in precision equivalence principle tests such as space-borne differential accelerometers comparing materials like platinum and titanium.",
-        "parent_formula_id": "wep-to-gr-b00037d3",
+        "parent_formula_id": "zero-acceleration-path-6993445e",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -635,6 +635,42 @@
                 "type": "variable",
                 "unit": "m",
                 "description": "Infinitesimal spacetime displacement interval defined by $ds = \\sqrt{g_{\\mu\\nu} dx^\\mu dx^\\nu}$."
+            },
+            "x_i": {
+                "name": "spatial coordinate",
+                "type": "variable",
+                "unit": "m",
+                "description": "Represents the $i$-th spatial coordinate in a Euclidean space."
+            },
+            "g_{\\mu\\nu}": {
+                "name": "metric tensor",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Describes the geometry of spacetime, determining distances and angles."
+            },
+            "dx^\\mu": {
+                "name": "differential coordinate displacement",
+                "type": "variable",
+                "unit": "m",
+                "description": "Represents an infinitesimal change in the $\\mu$-th spacetime coordinate."
+            },
+            "y": {
+                "name": "spatial coordinate (y-axis)",
+                "type": "variable",
+                "unit": "m",
+                "description": "Cartesian spatial position along the y-axis."
+            },
+            "z": {
+                "name": "spatial coordinate (z-axis)",
+                "type": "variable",
+                "unit": "m",
+                "description": "Cartesian spatial position along the z-axis."
+            },
+            "\\tau": {
+                "name": "proper time",
+                "type": "variable",
+                "unit": "s",
+                "description": "Time measured by a clock moving along a given path, invariant under coordinate transformations."
             }
         },
         "interpretation": "The symbol $\\delta$ denotes the functional variation with fixed boundary endpoints $\\delta x^\\mu(\\lambda_1) = \\delta x^\\mu(\\lambda_2) = 0$. The integral $\\int ds$ calculates the integrated arc length or relativistic interval along a parametrized curve $x^\\mu(\\lambda)$. Setting the first variation to zero identifies the stationary trajectories (extrema or saddle points) of the geometry, which represent inertial, zero-acceleration free-fall paths governed purely by spacetime curvature.",
@@ -644,7 +680,12 @@
         "conceptual_definition": "The variational principle $\\delta \\int ds = 0$ asserts that the physical trajectory of a particle subject to zero external four-force is a geodesic of the background metric $g_{\\mu\\nu}$. By varying the integrated metric line element $ds = \\sqrt{g_{\\mu\\nu} dx^\\mu dx^\\nu}$ with fixed endpoints, the Euler-Lagrange equations yield the geodesic equation $\\frac{d^2 x^\\mu}{d\\lambda^2} + \\Gamma^\\mu_{\\alpha\\beta} \\frac{dx^\\alpha}{d\\lambda} \\frac{dx^\\beta}{d\\lambda} = 0$, establishing that zero physical acceleration corresponds to stationary path length or proper time.",
         "intuitive_summary": "In the absence of external forces, an object naturally takes the straightest possible route through spacetime, maximizing proper time for massive objects and yielding a stationary geometric distance.",
         "subcomponents": [
-            "nilpotency-property-b65733ba"
+            "nilpotency-property-b65733ba",
+            "geometric-necessity-5cf30cf3",
+            "platinum-vs-titanium-8e7f0585",
+            "energy-measure-70335bd9",
+            "force-detector-e71395ed",
+            "lorentzian-peak-907c7ffe"
         ],
         "description": "States that the path of a free, unaccelerated particle extremizes the geometric line element interval, corresponding to geodesic motion in curved spacetime or straight-line motion in flat Euclidean space.",
         "parent_formula_id": "hamilton-s-principle-f41756ff",
@@ -660,7 +701,7 @@
         },
         "category": "relativity",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "cas_verified"
     },
     "wave-function-collapse-03266b1a": {
         "title": "Statistical Mixture Density Operator via Pure State Ensemble",
@@ -689,6 +730,18 @@
                 "type": "variable",
                 "unit": "dimensionless",
                 "description": "Hermitian conjugate dual vector of ket $|\\psi_i\\rangle$."
+            },
+            "\\sum_i": {
+                "name": "Summation over Discrete System Constituents or States $i$",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "Summation over all possible pure states in the ensemble."
+            },
+            "|\\psi_i\\rangle\\langle\\psi_i|": {
+                "name": "Basis State Rank-One Projection Operator",
+                "type": "variable",
+                "unit": "dimensionless",
+                "description": "The outer product (projector) onto the i-th pure quantum state. Dimensionless."
             }
         },
         "interpretation": "In this expression, $\\rho$ is the density operator acting on the Hilbert space $\\mathcal{H}$. The ket vector $|\\psi_i\\rangle$ represents the $i$-th pure state in the ensemble, and the corresponding bra vector is $\\langle\\psi_i|$, forming the projection-like outer product $|\\psi_i\\rangle\\langle\\psi_i|$. The real coefficients $p_i$ represent the classical statistical probabilities associated with preparing or observing state $|\\psi_i\\rangle$. For a normalized density operator, $\\mathrm{Tr}(\\rho) = \\sum_i p_i \\langle\\psi_i|\\psi_i\\rangle = 1$, and the state is pure if and only if $\\rho^2 = \\rho$ (i.e., a single $p_k = 1$).",
@@ -699,10 +752,14 @@
         "intuitive_summary": "When our knowledge of a quantum system is incomplete, we describe it not as a single wave function, but as a probabilistic mixture of multiple possible quantum states weighted by their classical likelihood.",
         "subcomponents": [
             "density-matrix-identity-58a19522",
-            "von-neumann-equation-d91c4ab1"
+            "von-neumann-equation-d91c4ab1",
+            "maximally-mixed-density-operator-e4fa9e56",
+            "maximally-mixed-state-density-operator-6a158dab",
+            "mixed-state-density-operator-definition-eefa8e79",
+            "non-physical-collapse-efcafda8"
         ],
         "description": "Represents the density operator of a statistical ensemble composed of pure quantum states with classical probabilities, modeling mixed states and post-measurement unread ensembles.",
-        "parent_formula_id": "density-operator-for-mixed-states-6d0d1637",
+        "parent_formula_id": "epistemic-boundary-8f3c20ee",
         "derivation_type": "DEFINITION",
         "cas_validation": {
             "status": "OPERATOR_OR_TENSOR",
@@ -927,8 +984,7 @@
         "conceptual_definition": "For a linear Hermitian operator $\\hat{A} = \\hat{A}^\\dagger$ acting on a complex Hilbert space $\\mathcal{H}$, the inner product between two eigenstates $|\\psi_m\\rangle$ and $|\\psi_n\\rangle$ with corresponding real eigenvalues $\\lambda_m$ and $\\lambda_n$ satisfies $(\\lambda_m - \\lambda_n) \\langle \\psi_n | \\psi_m \\rangle = 0$. Consequently, if $\\lambda_m \\neq \\lambda_n$, the state vectors are strictly orthogonal, $\\langle \\psi_n | \\psi_m \\rangle = 0$.",
         "intuitive_summary": "Hermitian operators scale eigenvectors along mutually perpendicular directions in state space, guaranteeing that distinct physical measurement outcomes correspond to completely disjoint quantum states.",
         "subcomponents": [
-            "coordinate-source-c2e6c074",
-            "the-truncation-rule-ae627d18"
+            "coordinate-source-c2e6c074"
         ],
         "description": "Demonstrates that eigenvectors corresponding to distinct eigenvalues of a Hermitian operator in a Hilbert space are necessarily orthogonal.",
         "parent_formula_id": "hermitian-operators-identity-1-4565e942-6a7c1ed8",
@@ -1677,6 +1733,12 @@
                 "type": "operator",
                 "unit": "s^{-2}",
                 "description": "Second differential operator with respect to the particle's proper time"
+            },
+            "\\frac{d^2 x^\\mu}{d\\tau^2}": {
+                "name": "Four-Acceleration",
+                "type": "variable",
+                "unit": "m/s^2",
+                "description": "The second derivative of the spacetime position with respect to proper time. It represents the rate of change of the particle's four-velocity. In flat spacetime for a free particle, this is zero, indicating constant four-velocity."
             }
         },
         "equation": "\\frac{d^2 x^\\mu}{d\\tau^2} = 0",

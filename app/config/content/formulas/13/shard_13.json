@@ -147,52 +147,6 @@
         "description": "This formula defines the fundamental geometric relationship of orthogonality (perpendicularity) between two vectors in a Euclidean space using the dot product.",
         "lineage_confidence": "heuristic"
     },
-    "potential-source-161f4ff6": {
-        "title": "Magnetic Flux Freezing (Alfvén's Theorem)",
-        "equation": "\\frac{d\\Phi_m}{dt} = 0 \\quad (\\text{Flux Freezing})",
-        "semantic_variables": {
-            "\\Phi_m": {
-                "name": "Magnetic Flux",
-                "type": "variable",
-                "unit": "Wb",
-                "description": "The total magnetic field passing through a given surface, $\\Phi_m = \\int_S \\mathbf{B} \\cdot d\\mathbf{S}$."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "s",
-                "description": "The temporal coordinate."
-            },
-            "\\frac{d}{dt}": {
-                "name": "Material Derivative",
-                "type": "operator",
-                "unit": "s^{-1}",
-                "description": "The total time derivative following a moving fluid element, defined as $\\frac{d}{dt} = \\frac{\\partial}{\\partial t} + \\mathbf{v} \\cdot \\nabla$."
-            }
-        },
-        "interpretation": "This equation expresses the principle of magnetic flux freezing, a cornerstone of ideal magnetohydrodynamics (MHD). Here, $\\Phi_m$ represents the magnetic flux, defined as $\\Phi_m = \\int_S \\mathbf{B} \\cdot d\\mathbf{S}$, through a surface $S$ that is co-moving with the fluid. The operator $\\frac{d}{dt}$ is the material derivative (or convective derivative), which describes the total rate of change for a quantity following a specific fluid parcel: $\\frac{d}{dt} \\equiv \\frac{\\partial}{\\partial t} + \\mathbf{v} \\cdot \\nabla$. The equation $\\frac{d\\Phi_m}{dt} = 0$ is a direct consequence of the ideal induction equation, $\\frac{\\partial \\mathbf{B}}{\\partial t} = \\nabla \\times (\\mathbf{v} \\times \\mathbf{B})$, which itself is derived from Faraday's Law of Induction and Ohm's Law in the limit of perfect conductivity (zero resistivity). This 'freezing' of field lines to the fluid is fundamental to understanding phenomena like the solar wind, magnetic reconnection (where this ideal condition breaks down), and astrophysical dynamo theories.",
-        "symmetry_origin": "This is a topological conservation law arising in the context of ideal magnetohydrodynamics. It is not a direct consequence of a spacetime symmetry via Noether's theorem, but rather emerges from the combination of Maxwell's equations and the fluid dynamics equations in the limit of infinite electrical conductivity. This limit imposes a strong constraint on the topology of the magnetic field, preventing field lines from 'tearing' or diffusing relative to the fluid.",
-        "limits_and_boundary": "This law is strictly valid only in the limit of a perfectly conducting fluid, where the magnetic Reynolds number $R_m$ is infinite. In any real plasma with finite resistivity $\\beta > 0$, the magnetic flux is not perfectly conserved and can diffuse through the fluid. The ideal induction equation gains a diffusion term, $\\beta \\nabla^2 \\mathbf{B}$, which allows for changes in magnetic topology, such as magnetic reconnection. Therefore, the flux freezing condition $\\frac{d\\Phi_m}{dt} = 0$ breaks down in regions of high resistivity or large magnetic field gradients.",
-        "status": "platinum",
-        "conceptual_definition": "The equation $\\frac{d\\Phi_m}{dt} = 0$ states that the material derivative of the magnetic flux $\\Phi_m$ through an open surface $S$ that moves with the fluid velocity $\\mathbf{v}$ is zero. This implies that the magnetic field lines are 'frozen' into the fluid, meaning they are transported along with the fluid flow without diffusing through it.",
-        "intuitive_summary": "Imagine lines of magnetic force as threads woven into a perfectly conducting fluid. As the fluid moves, stretches, or swirls, these magnetic threads are carried along with it, never breaking or slipping through the fluid. The total number of threads passing through any loop drawn on the fluid remains constant.",
-        "subcomponents": [],
-        "description": "In ideal magnetohydrodynamics, the magnetic flux through any surface that is co-moving with a perfectly conducting fluid is conserved over time.",
-        "parent_formula_id": "bohr-conflict-c3e17836",
-        "derivation_type": "LIMITING_CASE",
-        "cas_validation": {
-            "status": "DIMENSIONAL_EXPRESSION",
-            "tier": "dimensional_expression",
-            "framework": "natural_units",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Invariant (Natural Units)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "electromagnetism",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "energy-barrier-7c9c75cb": {
         "title": "Condition for Relativistic Degeneracy",
         "equation": "E_F > m_e c^2 \\implies \\text{Relativistic Threshold}",
@@ -232,7 +186,7 @@
             "relativistic-energy-momentum-relation-baf35043"
         ],
         "description": "This inequality defines the threshold at which a degenerate Fermi gas, such as an electron gas in a white dwarf, must be treated using relativistic mechanics. It states that relativistic effects become significant when the Fermi energy exceeds the electron's rest mass energy.",
-        "parent_formula_id": "relativistic-energy-momentum-limit-d2de7f5d",
+        "parent_formula_id": "massless-law-454026db",
         "derivation_type": "DEFINITION",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -495,58 +449,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "phase-origin-66016a83": {
-        "title": "Hamilton's Principal Function for Conservative Systems",
-        "equation": "S = W - Et \\quad (\\text{Conservative Case})",
-        "semantic_variables": {
-            "S": {
-                "name": "Hamilton's Principal Function",
-                "type": "variable",
-                "unit": "Joule-second",
-                "description": "The classical action, defined as the time integral of the Lagrangian. It is a generating function for a canonical transformation."
-            },
-            "W": {
-                "name": "Hamilton's Characteristic Function",
-                "type": "variable",
-                "unit": "Joule-second",
-                "description": "The time-independent part of the action, also known as the abbreviated action. It depends only on the generalized coordinates."
-            },
-            "E": {
-                "name": "Total Energy",
-                "type": "variable",
-                "unit": "Joule",
-                "description": "The conserved total energy of the system, equal to the value of the Hamiltonian for a conservative system."
-            },
-            "t": {
-                "name": "Time",
-                "type": "variable",
-                "unit": "second",
-                "description": "The time elapsed."
-            }
-        },
-        "interpretation": "This equation, $S = W - Et$, describes Hamilton's Principal Function $S$ for a conservative system. $S$ is the classical action, representing the integral of the Lagrangian over time along the actual path taken by the system. For systems where the Hamiltonian $H$ does not explicitly depend on time, the total energy $E$ is conserved. This allows for a separation of variables in the Hamilton-Jacobi equation, leading to $S$ being expressible as the difference between Hamilton's Characteristic Function $W$ and the product of the total energy $E$ and time $t$. The function $W$, also known as the abbreviated action, depends only on the generalized coordinates $q_i$ and is independent of time. It can be interpreted as the action associated with the system's trajectory through configuration space, excluding its explicit time evolution. The term $-Et$ accounts for the system's temporal evolution, indicating how the overall phase (or action) changes linearly with time due to the constant total energy. This structure is a direct precursor to the time evolution of quantum mechanical wavefunctions, where the phase factor is $e^{-iEt/\\hbar}$.",
-        "symmetry_origin": "Time-translation invariance. By Noether's theorem, the symmetry of the laws of physics under a shift in time implies the conservation of energy. The constancy of energy $E$ is the necessary condition for this separation of variables to be valid.",
-        "limits_and_boundary": "This separation is only valid for conservative systems where the Hamiltonian $H$ has no explicit time dependence. If the system is non-conservative, $S$ does not separate in this simple linear way. In the classical limit $\\hbar \\to 0$, this equation provides the phase for the semi-classical (WKB) approximation of the quantum mechanical wavefunction. At the initial time $t=0$, the principal function and characteristic function are equal, $S=W$.",
-        "status": "platinum",
-        "conceptual_definition": "In classical mechanics, for a system where the Hamiltonian $H$ is not an explicit function of time (i.e., a conservative system), the total energy $E$ is a constant of motion. This allows for a separation of variables in the Hamilton-Jacobi equation, leading to the expression for Hamilton's Principal Function $S$ as $S(q, t) = W(q) - Et$. Here, $S$ is the classical action, $W$ is the time-independent abbreviated action (Hamilton's Characteristic Function), $E$ is the conserved total energy, and $t$ is time. This separation is a cornerstone of the Hamilton-Jacobi method for solving mechanical problems.",
-        "intuitive_summary": "The total 'effort' (action $S$) for a system with constant energy to evolve over time can be split into two parts: the effort needed to traverse the path in configuration space ($W$), and a steady 'cost' of time passing, which is the system's energy $E$ multiplied by the duration $t$.",
-        "subcomponents": [],
-        "description": "For a conservative system, Hamilton's Principal Function ($S$) separates into a time-independent part, Hamilton's Characteristic Function ($W$), and a term linear in time ($t$) and total energy ($E$).",
-        "parent_formula_id": "hamiltons-principal-function-eff47fff",
-        "derivation_type": "SPECIAL_CASE",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Action / Angular Momentum",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
-    },
     "coordinate-source-c2e6c074": {
         "title": "Orthogonality of Distinct Eigenstates",
         "equation": "\\int \\psi_n^*(x) \\psi_m(x) dx = 0",
@@ -757,79 +659,6 @@
         "category": "philosophy-of-physics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "curvature-basis-ea041445": {
-        "title": "Normalized Friedmann Density-Parameter Closure Relation",
-        "equation": "\\Omega_m + \\Omega_\\Lambda + \\Omega_r + \\Omega_k = 1",
-        "semantic_variables": {
-            "\\Omega_m": {
-                "name": "Density parameter for matter",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Represents the ratio of the universe's actual energy density of matter (including both baryonic matter and dark matter) to the critical density required for a spatially flat universe. Its value changes as the universe expands, generally decreasing as $a^{-3}$."
-            },
-            "\\Omega_\\Lambda": {
-                "name": "Density parameter for dark energy",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Represents the ratio of the energy density of dark energy (often associated with the cosmological constant) to the critical density. It remains relatively constant over cosmic time, or dilutes much slower than matter or radiation, and is responsible for the accelerating expansion of the universe."
-            },
-            "\\Omega_r": {
-                "name": "Density parameter for radiation",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Represents the ratio of the universe's actual energy density of radiation (photons and relativistic neutrinos) to the critical density. This parameter was dominant in the very early universe and dilutes most rapidly as the universe expands, generally decreasing as $a^{-4}$."
-            },
-            "\\Omega_k": {
-                "name": "Density parameter for spatial curvature",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Represents the contribution of the universe's overall spatial curvature to its total energy density. It is defined such that it closes the sum to one. A value of $\\Omega_k = 0$ implies a spatially flat universe, $\\Omega_k > 0$ implies a spatially open (negative curvature) universe, and $\\Omega_k < 0$ implies a spatially closed (positive curvature) universe."
-            },
-            "m": {
-                "name": "Mass",
-                "type": "variable",
-                "unit": "kg",
-                "description": "A fundamental measure of the amount of matter in an object, which acts as a quantitative measure of inertia (resistance to acceleration) and determines the strength of its gravitational attraction."
-            },
-            "\\Lambda": {
-                "name": "Cosmological Constant / Baryon",
-                "type": "constant",
-                "unit": "m⁻² or GeV",
-                "description": "Energy density of space causing cosmic acceleration, or hyperon state."
-            },
-            "r": {
-                "name": "Radial Distance / Radius",
-                "type": "variable",
-                "unit": "m",
-                "description": "The radial distance from a central source or origin, typically used in spherical or cylindrical coordinate systems."
-            }
-        },
-        "interpretation": "The equation $\\Omega_m + \\Omega_\\Lambda + \\Omega_r + \\Omega_k = 1$expresses a critical balance in the universe's energy content. Each $\\Omega_i$ term represents a density parameter, which is the ratio of the actual energy density of a particular component (matter, dark energy, or radiation) or curvature to the critical density needed for a spatially flat universe. The critical density is a specific energy density value determined by the Hubble parameter. If the sum of these density parameters exactly equals 1, as stated by the equation, the universe is spatially flat, meaning Euclidean geometry applies on cosmological scales. If the sum of the actual energy components (excluding $\\Omega_k$) were greater than 1, then $\\Omega_k$ would be negative, indicating a positively curved, closed universe (like the surface of a sphere). Conversely, if the sum of the actual energy components were less than 1, $\\Omega_k$ would be positive, indicating a negatively curved, open universe (like a saddle). This equation provides a snapshot of the universe's composition and geometry at any given cosmic time.",
-        "symmetry_origin": "This equation arises directly from the first Friedmann equation, which describes the expansion of a homogeneous and isotropic universe. The Friedmann equations themselves are derived from Einstein's field equations of General Relativity, applying the cosmological principle (uniformity and isotropy of the universe on large scales). The term $\\Omega_k$ specifically accounts for the spatial curvature allowed by General Relativity in a universe that is otherwise homogeneous and isotropic.",
-        "limits_and_boundary": "In the very early universe, radiation dominated, meaning $\\Omega_r \\approx 1$, while $\\Omega_m$, $\\Omega_\\Lambda$, and $\\Omega_k$ were comparatively negligible. During the subsequent matter-dominated era, $\\Omega_m \\approx 1$. In the current epoch and predicted future, dark energy dominates, leading to $\\Omega_\\Lambda \\approx 1$ (for a flat universe). If the critical density were zero (an unphysical scenario), the density parameters would become undefined. As the scale factor $a$ approaches infinity (extreme future expansion), the energy densities of matter and radiation dilute to zero, making $\\Omega_m \\to 0$ and $\\Omega_r \\to 0$. In a universe with a cosmological constant, $\\Omega_\\Lambda$ would approach 1, forcing $\\Omega_k$ to approach 0 for consistency if the universe is to remain flat, or a constant non-zero value if open or closed. The equation always holds true, but the individual density parameters evolve over cosmic time due to the expansion of the universe, with $\\Omega_k$ effectively serving as a residual to ensure the sum is always 1.",
-        "status": "platinum",
-        "conceptual_definition": "This formula, often referred to as the 'Curvature Basis' or 'Cosmological Density Parameter Equation', is a fundamental expression in physical cosmology derived from the Friedmann equations. It states that the sum of the density parameters for matter, dark energy, radiation, and spatial curvature must equal one. This equation links the total energy density of the universe to its overall spatial geometry (curvature), defining whether the universe is spatially open, flat, or closed.",
-        "intuitive_summary": "The combined relative energy densities of all components of the universe, including its intrinsic spatial curvature, always sum to one, dictating the universe's overall geometry.",
-        "subcomponents": [
-            "flatness-source-e582c9ab",
-            "total-cosmological-density-parameter-relation-ea041445"
-        ],
-        "parent_formula_id": "spatial-curvature-cosmology-identity-1-916c8c9e-e83247a1",
-        "derivation_type": "DERIVED_FROM",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Dimensionless Quantity (Ratio / Angle)",
-            "dimension_latex": "[1] \\text{ (Dimensionless)}",
-            "verified_at": 1796271347
-        },
-        "category": "astrophysics",
-        "record_type": "equation",
-        "description": "This formula, often referred to as the 'Curvature Basis' or 'Cosmological Density Parameter Equation', is a fundamental expression in physical cosmology derived from the Friedmann equations.",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "potential-scaling-887ac255": {
         "title": "Virial Theorem for Stable, Time-Averaged Classical Systems",
@@ -1673,6 +1502,12 @@
                 "type": "variable",
                 "unit": "rad",
                 "description": "The infinitesimal difference in the azimuthal angle (azimuth) between two events in spherical coordinates."
+            },
+            "\\theta": {
+                "name": "Polar angle",
+                "type": "variable",
+                "unit": "rad",
+                "description": "Colatitude angle measured from the positive z-axis"
             }
         },
         "subcomponents": [
@@ -1869,7 +1704,7 @@
             "spatial-transformation-low-velocity-limit"
         ],
         "description": "The differential form of the Lorentz transformation for a spatial coordinate, relating an infinitesimal spatial interval in one inertial frame to the corresponding spatiotemporal intervals in another.",
-        "parent_formula_id": "lorentz-boosted-spatial-coordinate-transformation-89fecb34",
+        "parent_formula_id": "coordinate-transformation-89fecb34",
         "derivation_type": "DERIVED_FROM",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -2189,9 +2024,10 @@
         },
         "equation": "\\mathbf{r}' = \\mathbf{R}\\mathbf{r} + \\mathbf{a}",
         "status": "published",
-        "parent_formula_id": "galilean-transformation-fc7fb797",
+        "parent_formula_id": "galilean-transformation-position-component-fc7fb797",
         "subcomponents": [
-            "spatial-rotation-transformation"
+            "spatial-rotation-transformation",
+            "state-complexity-4eac0198"
         ],
         "id": "spatial-rigid-body-transformation-94445659",
         "intuitive_summary": "Imagine an object in space. This formula describes how to calculate the new coordinates of every point on that object after you've moved it to a new location (translation) and changed its orientation (rotation), without stretching or deforming it.",
@@ -2882,43 +2718,6 @@
         "category": "electromagnetism",
         "record_type": "equation",
         "description": "Formulates the mathematical identity for Algebraic Constitutive Relation in The Normal Magnetic Field Component by coupling spacetime Tensor Index (μ) ($\\mu$).",
-        "lineage_confidence": "heuristic"
-    },
-    "maximum-proper-time-identity-1541e654": {
-        "title": "Differential Field Equation in Maximum Proper Time",
-        "equation": "U^\\nu \\nabla_\\nu U^\\mu = 0",
-        "conceptual_definition": "When the path is a geodesic, the covariant derivative of this tangent vector along the path vanishes identically, satisfying the relation $U^\\nu \\nabla_\\nu U^\\mu = 0$.",
-        "intuitive_summary": "Locating the physical trajectory of a free-falling test particle between two fixed events in a curved manifold requires identifying the path that maximizes the elapsed time measured by an observer's clock.",
-        "interpretation": "The condition in Maximum Proper Time of parallel propagation guarantees that the observer's clock undergoes no proper acceleration, representing a state of pure free fall. In $U^\\nu \\nabla_\\nu U^\\mu = 0$, $\\mu$ represents the spacetime tensor index.",
-        "symmetry_origin": "This coordinate-invariant duration is formulated mathematically as $\\tau = \\int_{\\lambda_1}^{\\lambda_2} \\sqrt{-g_{\\mu\\nu} \\frac{dx^\\mu}{d\\lambda} \\frac{dx^\\nu}{d\\lambda}} \\, d\\lambda$ where the metric tensor $g_{\\mu\\nu}$ couples the coordinate differentials $dx^\\mu/d\\lambda$ along the parameterized worldline, and the integral is evaluated between the initial parameter value $\\lambda_1$ and the final value $\\lambda_2$.",
-        "limits_and_boundary": "The classical limit of this proper time maximization is recovered when the relative velocities are much smaller than the speed of light and the spacetime curvature is continuously reduced to zero, causing the relativistic variational equations to contract into Newtonian mechanics.",
-        "semantic_variables": {
-            "\\mu": {
-                "name": "Spacetime Tensor Index (μ)",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Covariant or contravariant four-dimensional spacetime coordinate index running over $\\mu \\in \\{0, 1, 2, 3\\}$."
-            }
-        },
-        "derivation_type": "THEORETICAL_DERIVATION",
-        "status": "platinum",
-        "parent_formula_id": "maximum-proper-time-identity-1-c4b38382-27bebbe7",
-        "subcomponents": [],
-        "cas_validation": {
-            "status": "OPERATOR_OR_TENSOR",
-            "tier": "operator_or_tensor",
-            "framework": null,
-            "is_homogeneous": null,
-            "quantity": null,
-            "dimension_latex": null,
-            "verified_at": 1796271347
-        },
-        "subtopics": [
-            "maximum-proper-time"
-        ],
-        "category": "relativity",
-        "record_type": "equation",
-        "description": "Formulates the mathematical identity for Differential Field Equation in Maximum Proper Time by coupling spacetime Tensor Index (μ) ($\\mu$).",
         "lineage_confidence": "heuristic"
     },
     "weak-gravity-conjecture-identity-9e341cce": {

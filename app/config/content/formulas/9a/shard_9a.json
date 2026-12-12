@@ -603,51 +603,6 @@
         "record_type": "equation",
         "lineage_confidence": "heuristic"
     },
-    "efficiency-rule-a5eda47b": {
-        "title": "Bayes' Theorem",
-        "equation": "P(A|B) = \\frac{P(B|A)P(A)}{P(B)} \\quad (\\text{Bayesian Utility})",
-        "semantic_variables": {
-            "P(A|B)": {
-                "name": "Posterior Probability",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Probability of hypothesis A given evidence B"
-            },
-            "P(B|A)": {
-                "name": "Likelihood",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Probability of evidence B given hypothesis A"
-            },
-            "P(A)": {
-                "name": "Prior Probability",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Initial probability of hypothesis A"
-            },
-            "P(B)": {
-                "name": "Marginal Probability",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "Total probability of evidence B"
-            }
-        },
-        "interpretation": "In this formula, $P(A|B)$ represents the posterior probability, which is the probability of hypothesis $A$ being true given the observed evidence $B$. $P(B|A)$ is the likelihood, the probability of observing evidence $B$ if hypothesis $A$ were true. $P(A)$ is the prior probability, representing our initial belief in hypothesis $A$ before considering any new evidence. Finally, $P(B)$ is the marginal probability of the evidence $B$ occurring, irrespective of hypothesis $A$.",
-        "symmetry_origin": "Rooted in the axioms of probability theory and the definition of joint and conditional probability distributions.",
-        "limits_and_boundary": "In the limit where evidence is certain or completely uninformative, $P(B|A) \\to P(B)$ or $P(B|A) \\to 1$, reducing the posterior to the prior $P(A)$ or absolute certainty.",
-        "status": "platinum",
-        "conceptual_definition": "Bayes' theorem relates the conditional probability $P(A|B)$ of an event $A$ given the occurrence of evidence $B$ to the prior probability $P(A)$, the likelihood $P(B|A)$, and the marginal probability $P(B)$.",
-        "intuitive_summary": "It provides a mathematical rule for updating the probability estimate for a hypothesis as additional evidence is acquired.",
-        "subcomponents": [
-            "success-link-3025f176"
-        ],
-        "description": "Expresses the conditional probability of an event or hypothesis given prior knowledge of conditions related to the event.",
-        "parent_formula_id": "existence-bias-cd89ac90",
-        "derivation_type": "AXIOMATIC_FOUNDATION",
-        "category": "philosophy-of-physics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic"
-    },
     "technical-relation-ade97c7e": {
         "title": "Vanishing Imaginary Expectation Value of a Hermitian Operator",
         "equation": "\\text{Im}(\\langle\\psi|\\hat{A}|\\psi\\rangle) = 0",
@@ -1252,7 +1207,10 @@
         "intuitive_summary": "The Riemann curvature tensor measures how much parallel-transported vectors change when moved around infinitesimal closed loops in a curved space, quantifying the local curvature.",
         "subcomponents": [
             "commutation-relation-generators",
-            "commutator-limit"
+            "commutator-limit",
+            "curvature-tensor-limit-flat-space",
+            "geometric-consistency-6ab2b1c4",
+            "riemann-curvature-tensor"
         ],
         "parent_formula_id": "sturm-liouville-eigenvalue-methods-d8f21012",
         "derivation_type": "SPECIAL_CASE",
@@ -1510,10 +1468,32 @@
                 "type": "variable",
                 "unit": "m/s",
                 "description": "The components of the four-velocity vector of a particle. It is a tangent vector to the particle's worldline in spacetime. The index $u$ ranges from 0 to 3. For a particle with mass, the norm of the four-velocity is $g_{\\mu\\nu} u^\\mu u^\\nu = -c^2$ (or $-1$ in geometrized units). For massless particles, this norm is zero."
+            },
+            "\\mu": {
+                "name": "Spacetime Index",
+                "type": "modifier",
+                "unit": "dimensionless",
+                "description": "Lorentz coordinate index running over $\\{0, 1, 2, 3\\}$."
+            },
+            "\\nu": {
+                "name": "Spacetime Index",
+                "type": "modifier",
+                "unit": "dimensionless",
+                "description": "Lorentz coordinate index summed over $\\{0, 1, 2, 3\\}$ under the Einstein summation convention."
+            },
+            "0": {
+                "name": "zero scalar",
+                "type": "constant",
+                "unit": "m^2/s^2",
+                "description": "Vanishing norm indicating a lightlike or null spacetime interval."
             }
         },
-        "subcomponents": [],
-        "parent_formula_id": "null-geodesic-massless-particle",
+        "subcomponents": [
+            "einstein-locality-physics-identity-1-e828eb89-109e9891",
+            "positive-rest-mass-condition-62a484c1",
+            "massless-condition-for-photons-e6753e61"
+        ],
+        "parent_formula_id": "lightlike-interval-identity-1-bc55ffe5",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -2161,7 +2141,7 @@
         },
         "equation": "(x-y)^2 = \\sum_{\\mu, \\nu} \\eta_{\\mu\\nu} (x-y)^\\mu (x-y)^\\nu",
         "status": "published",
-        "parent_formula_id": "minkowski-spacetime-interval-squared-144b9cc9",
+        "parent_formula_id": "spacetime-interval-squared",
         "subcomponents": [],
         "id": "minkowski-spacetime-interval-squared-explicit-9bc42ef1",
         "intuitive_summary": "This expression measures the pseudo-Euclidean distance between two distinct events in a four-dimensional spacetime continuum, remaining completely invariant for all inertial observers related by Lorentz transformations.",

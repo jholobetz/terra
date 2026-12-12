@@ -789,7 +789,7 @@
             "spacetime-metric-tensor-component-89e991c7",
             "volume-element-weighted-contravariant-vector-f4c59545"
         ],
-        "parent_formula_id": "riemann-curvature-identity-0d5e2651",
+        "parent_formula_id": "riemann-curvature-tensor-methods-71385ce3",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "DIMENSIONAL_EXPRESSION",
@@ -861,16 +861,16 @@
         "subcomponents": [
             "coulomb-gauge-condition-0e18071a",
             "curl-of-a-gradient-identity-144b4f60",
-            "electric-field-from-potentials-53a09047",
             "gauge-transformation-of-magnetic-vector-potential",
             "gauge-transformation-of-vector-potential-94771951",
             "gradient-of-negative-time-derivative-of-scalar-potential-99be6592",
             "magnetic-field-from-vector-potential-22e80712",
             "potential-at-infinity",
             "potentials-in-sync-6215d7c9",
-            "technical-relation-91e1e316"
+            "technical-relation-91e1e316",
+            "electric-field-gauge-invariance-be48c62f"
         ],
-        "parent_formula_id": "magnetic-field-definition-22e80712",
+        "parent_formula_id": "magnetic-field-from-vector-potential-curl",
         "derivation_type": "SPECIAL_CASE",
         "category": "electromagnetism",
         "record_type": "equation",
@@ -1160,7 +1160,6 @@
         "conceptual_definition": "The Lorentz factor $\\gamma = 1/\\sqrt{1 - v^2/c^2} = \\cosh \\phi$ represents the spacetime scale factor relating proper time to coordinate time, as well as parameterizing pure Lorentz boosts via the rapidity parameter $\\phi = \\operatorname{artanh}(v/c)$.",
         "intuitive_summary": "As an object accelerates towards the speed of light, its temporal and spatial coordinate projections stretch by a factor of $\\gamma$, which corresponds geometrically to a hyperbolic rotation through a rapidity angle $\\phi$.",
         "subcomponents": [
-            "hyperbolic-projection-identity-32b4853f",
             "lorentz-factor-for-zero-relative-velocity-98bb72b7",
             "lorentz-factor-identity-974c7353",
             "lorentz-factor-identity-a4ef3898",
@@ -1260,7 +1259,7 @@
         "subcomponents": [
             "zero-z-coordinate-plane-8fcd01a1"
         ],
-        "parent_formula_id": "surface-density-0b7c0fb1",
+        "parent_formula_id": "zero-electric-potential-boundary-condition-7dd07690",
         "derivation_type": "SPECIAL_CASE",
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -1361,12 +1360,21 @@
                 "type": "constant",
                 "unit": "dimensionless",
                 "description": "The mathematical constant Pi, the ratio of a circle's circumference to its diameter."
+            },
+            "2": {
+                "name": "Dirac g-factor",
+                "type": "constant",
+                "unit": "dimensionless",
+                "description": "The theoretical g-factor for a point-like, spin-1/2 particle as predicted by the Dirac equation."
             }
         },
         "status": "platinum",
         "conceptual_definition": "The anomalous magnetic moment of the electron, $a_e$, is defined as half the deviation of the electron's g-factor, $g_e$, from the value of 2 predicted by the Dirac equation. This formula provides the first-order correction from Quantum Electrodynamics (QED), showing this deviation is equal to the fine-structure constant, $\\alpha$, divided by $2\\pi$. This result was first calculated by Julian Schwinger.",
         "intuitive_summary": "An electron's intrinsic magnetism is slightly stronger than predicted by basic relativistic quantum mechanics. This 'extra' magnetism arises from the electron's interaction with a cloud of virtual photons that constantly pop in and out of existence around it. This formula quantifies the most significant part of this purely quantum-mechanical correction.",
-        "subcomponents": [],
+        "subcomponents": [
+            "anomalous-magnetic-moment-leading-order",
+            "fine-structure-constant-over-two-pi-534eb983"
+        ],
         "description": "The leading-order quantum electrodynamics (QED) correction to the electron's magnetic moment, explaining the deviation of its g-factor from the Dirac value of 2.",
         "derivation_steps": [
             {
@@ -2202,7 +2210,29 @@
         },
         "category": "quantum-physics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
+        "lineage_confidence": "cas_verified",
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "\\hat{H} = \\frac{\\hat{p}_x^2 + \\hat{p}_y^2 + \\hat{p}_z^2}{2m} + \\frac{1}{2}m\\omega^2\\left(\\hat{x}^2 + \\hat{y}^2 + \\hat{z}^2\\right) = \\hat{H}_x + \\hat{H}_y + \\hat{H}_z",
+                "rationale": "Decompose the three-dimensional isotropic harmonic Hamiltonian $\\hat{H}$ into the direct sum of three commuting one-dimensional Cartesian oscillator Hamiltonians $\\hat{H}_i = \\frac{\\hat{p}_i^2}{2m} + \\frac{1}{2}m\\omega^2\\hat{x}_i^2$ for $i \\in \\{x, y, z\\}$."
+            },
+            {
+                "step": 2,
+                "latex": "\\hat{H}_i = \\hbar\\omega\\left(\\hat{a}_i^\\dagger \\hat{a}_i + \\frac{1}{2}\\right), \\quad \\left[\\hat{a}_i, \\hat{a}_j^\\dagger\\right] = \\delta_{ij}",
+                "rationale": "Factorize each directional Hamiltonian $\\hat{H}_i$ in terms of canonical ladder operators $\\hat{a}_i$ and $\\hat{a}_i^\\dagger$, where the number operator $\\hat{N}_i = \\hat{a}_i^\\dagger \\hat{a}_i$ has non-negative integer eigenvalues $n_i \\in \\{0, 1, 2, \\dots\\}$."
+            },
+            {
+                "step": 3,
+                "latex": "\\hat{H}|n_x, n_y, n_z\\rangle = \\left(\\varepsilon_{n_x} + \\varepsilon_{n_y} + \\varepsilon_{n_z}\\right)|n_x, n_y, n_z\\rangle, \\quad \\varepsilon_{n_i} = \\hbar\\omega\\left(n_i + \\frac{1}{2}\\right)",
+                "rationale": "Apply the separable Hamiltonian to the tensor-product Fock eigenstate $|n_x, n_y, n_z\\rangle = |n_x\\rangle \\otimes |n_y\\rangle \\otimes |n_z\\rangle$ so that each Cartesian subsystem contributes its 1D eigenvalue $\\varepsilon_{n_i}$."
+            },
+            {
+                "step": 4,
+                "latex": "E = \\hbar\\omega\\left(n_x + \\frac{1}{2}\\right) + \\hbar\\omega\\left(n_y + \\frac{1}{2}\\right) + \\hbar\\omega\\left(n_z + \\frac{1}{2}\\right) = \\hbar\\omega\\left(n_x + n_y + n_z + \\frac{3}{2}\\right)",
+                "rationale": "Sum the three orthogonal directional energy eigenvalues and factor out the fundamental quantum $\\hbar\\omega$, combining the three directional vacuum terms $3 \\times \\frac{1}{2}\\hbar\\omega$ into the isotropic zero-point energy $\\frac{3}{2}\\hbar\\omega$."
+            }
+        ]
     },
     "vacuum-expectation-value": {
         "title": "GUT Scale Vacuum Expectation Value",
@@ -2418,7 +2448,7 @@
             "partial-derivative-operator-b623c674"
         ],
         "description": "The defining condition for a flat spacetime (Minkowski space) is the vanishing of the Riemann curvature tensor everywhere. This implies the absence of gravitational tidal forces and the existence of a global inertial coordinate system.",
-        "parent_formula_id": "riemann-curvature-identity-0d5e2651",
+        "parent_formula_id": "riemann-curvature-tensor-methods-71385ce3",
         "derivation_type": "SPECIAL_CASE",
         "category": "relativity",
         "record_type": "equation",
@@ -2488,8 +2518,7 @@
             "magnetic-field-absence-condition-ee829ea6",
             "magnetic-field-general-relation",
             "magnetic-field-strength-vacuum",
-            "magnetic-field-strength-vacuum-alt",
-            "perfect-diamagnetism-condition-1aca4e87"
+            "magnetic-field-strength-vacuum-alt"
         ],
         "cas_validation": {
             "status": "HOMOGENEOUS",
@@ -2524,7 +2553,7 @@
         },
         "equation": "m=0",
         "status": "published",
-        "parent_formula_id": "null-geodesic-condition-for-massless-particles-b4e1db59",
+        "parent_formula_id": "null-geodesic-condition",
         "subcomponents": [],
         "id": "massless-condition-for-photons-e6753e61",
         "intuitive_summary": "A photon has no 'weight' when it's at rest. Since a photon can never be at rest and is defined by its constant motion at the speed of light, this 'zero rest mass' is the property that enables its ultimate speed. It's pure momentum, without the baggage of mass.",
@@ -2708,10 +2737,9 @@
         },
         "equation": "\\hat{\\rho} = |\\psi\\rangle\\langle\\psi|",
         "status": "published",
-        "parent_formula_id": "ensemble-expectation-trace-02d3c609",
+        "parent_formula_id": "expectation-value-of-an-observable-02d3c609",
         "subcomponents": [
             "density-matrix-ensemble-cf182a6a",
-            "idempotent-property-570b69f7",
             "position-projector-operator-7fb8b933",
             "projection-operator-def-a899d171",
             "pure-quantum-state-density-operator-properties-875869e3",
@@ -2930,12 +2958,38 @@
                 "type": "variable",
                 "unit": "m",
                 "description": "The spatial coordinate along the y-axis."
+            },
+            "0": {
+                "name": "z-coordinate of boundary",
+                "type": "constant",
+                "unit": "m",
+                "description": "The z-coordinate specifying the location of the conducting boundary plane."
+            },
+            "q_1": {
+                "name": "Point Charge",
+                "type": "variable",
+                "unit": "C",
+                "description": "The magnitude of the original point charge."
+            },
+            "q_{img}": {
+                "name": "Image Charge",
+                "type": "variable",
+                "unit": "C",
+                "description": "The magnitude of the image charge introduced to satisfy boundary conditions."
+            },
+            "z": {
+                "name": "z-coordinate",
+                "type": "variable",
+                "unit": "m",
+                "description": "Spatial coordinate along the z-axis, used to define the plane $z=0$."
             }
         },
         "equation": "V(x,y,0)=0",
         "status": "published",
         "parent_formula_id": "constant-potential-boundary-condition-7e3e5926",
-        "subcomponents": [],
+        "subcomponents": [
+            "mathematical-proxy-4e628999"
+        ],
         "id": "zero-electric-potential-boundary-condition-7dd07690",
         "intuitive_summary": "Imagine a perfectly flat, infinitely large metal sheet connected to the Earth. This equation simply states that anywhere on that sheet, the electrical 'height' or potential is zero. This provides a fixed reference level for calculating the potential everywhere else in the space around it.",
         "cas_validation": {
@@ -3135,7 +3189,7 @@
         },
         "equation": "\\rho = I/D",
         "status": "published",
-        "parent_formula_id": "density-operator-for-mixed-states-6d0d1637",
+        "parent_formula_id": "wave-function-collapse-03266b1a",
         "subcomponents": [],
         "id": "maximally-mixed-density-operator-e4fa9e56",
         "intuitive_summary": "Imagine a quantum 'die' with $D$ faces. A maximally mixed state is like having rolled the die but not looked at the result; you have zero information about which face is up, so you assign an equal probability of $1/D$ to every possible outcome. This state represents maximum uncertainty or 'mixedness'.",
@@ -3215,7 +3269,7 @@
         },
         "equation": "\\rho_2/\\rho_1 > 1",
         "status": "published",
-        "parent_formula_id": "rankine-hugoniot-density-jump-relation-decf28fc",
+        "parent_formula_id": "rankine-hugoniot-density-ratio",
         "subcomponents": [],
         "id": "post-shock-density-increase-condition-0e70fcb9",
         "intuitive_summary": "Imagine a supersonic jet creating a sonic boom. The 'boom' is a shock wave, a very thin region where air properties change almost instantly. This formula tells us that the air is always squeezed and becomes denser as it passes through the shock wave. You can't have a shock wave that thins out the air.",
@@ -3231,68 +3285,6 @@
         "category": "astrophysics",
         "record_type": "equation",
         "lineage_confidence": "heuristic"
-    },
-    "virial-theorem-for-power-law-potentials-04a4cda7": {
-        "title": "Virial Theorem for Homogeneous Power-Law Potentials",
-        "description": "A generalization of the virial theorem that establishes a direct proportionality between the time-averaged kinetic energy and the time-averaged potential energy for a system of particles interacting via a power-law potential $V(r) \\propto r^k$.",
-        "conceptual_definition": "For a stable, bound system of particles whose total potential energy $V$ is a homogeneous function of degree $k$ of the coordinates (i.e., a power-law potential of the form $V(r) \\propto r^k$), the long-term time average of the total kinetic energy $\\langle T \\rangle$ is related to the time average of the total potential energy $\\langle V \\rangle$ by the equation $2\\langle T \\rangle = k\\langle V \\rangle$. This holds for systems where the positions and velocities of the particles remain bounded over time.",
-        "interpretation": "The equation $2\\langle T \\rangle = k\\langle V \\rangle$ is a specific and powerful form of the virial theorem. Here, $\\langle T \\rangle$ represents the long-term time average of the system's total kinetic energy, and $\\langle V \\rangle$ is the long-term time average of its total potential energy. The dimensionless constant $k$ is the exponent from the power-law potential, which is a homogeneous function of degree $k$, meaning $V(\\lambda \\mathbf{r}_i) = \\lambda^k V(\\mathbf{r}_i)$. For a central potential, this takes the form $V(r) = \\alpha r^k$. This theorem is invaluable in astrophysics; for the gravitational potential $V(r) \\propto r^{-1}$, we have $k=-1$, yielding the famous result $2\\langle T \\rangle = -\\langle V \\rangle$. For a simple harmonic oscillator, the potential is $V(x) \\propto x^2$, so $k=2$, and the theorem gives $2\\langle T \\rangle = 2\\langle V \\rangle$, or $\\langle T \\rangle = \\langle V \\rangle$, meaning the average kinetic and potential energies are equal.",
-        "limits_and_boundary": "The theorem is valid for bound, non-dissipative systems in a statistical steady state, where the quantity $\\sum_i \\mathbf{p}_i \\cdot \\mathbf{r}_i$ does not grow indefinitely over time. It does not apply to unbound systems (e.g., hyperbolic trajectories). For potentials with $k > 0$ (e.g., harmonic oscillator), both $\\langle T \\rangle$ and $\\langle V \\rangle$ are positive. For attractive potentials with $k < 0$ (e.g., gravity), $\\langle V \\rangle$ is negative for a bound state, ensuring $\\langle T \\rangle$ remains positive. The derivation assumes classical mechanics, corresponding to the limit where Planck's constant $\\hbar \\to 0$, and non-relativistic speeds, $v \\ll c$.",
-        "symmetry_origin": "Derived from the fundamental equations of motion (Newton's Second Law or Hamilton's equations) and the assumption of a time-averaged steady state for a bound system. It is fundamentally connected to the behavior of the system's Lagrangian under scale transformations of space and time coordinates.",
-        "unit_system": "SI",
-        "derivation_type": "DERIVED_FROM",
-        "equation_family": "classical-mechanics",
-        "semantic_variables": {
-            "\\langle T \\rangle": {
-                "name": "Time-Averaged Total Kinetic Energy",
-                "type": "variable",
-                "unit": "Joule (J)",
-                "description": "The long-term time average of the sum of the kinetic energies of all particles in the system."
-            },
-            "\\langle V \\rangle": {
-                "name": "Time-Averaged Total Potential Energy",
-                "type": "variable",
-                "unit": "Joule (J)",
-                "description": "The long-term time average of the total potential energy of the system arising from particle interactions."
-            },
-            "k": {
-                "name": "Potential Energy Exponent",
-                "type": "variable",
-                "unit": "dimensionless",
-                "description": "The exponent in the power-law potential energy function $V(r) \\propto r^k$. It is the degree of homogeneity of the potential function."
-            }
-        },
-        "equation": "2\\langle T \\rangle = k\\langle V \\rangle",
-        "status": "published",
-        "parent_formula_id": "virial-theorem-da113300",
-        "subcomponents": [
-            "equilibrium-balance-1300e66a",
-            "harmonic-potential-virial-balance",
-            "technical-relation-348fa97a",
-            "virial-coefficient-for-quadratic-potentials-2d4dcf10",
-            "virial-energy-relation-ecaf1098",
-            "virial-theorem",
-            "virial-theorem-coefficient-for-inverse-square-potentials-775acb6c",
-            "virial-theorem-for-homogeneous-potential-of-degree-2-approximate-form",
-            "virial-theorem-for-inverse-square-forces-c156f8a1",
-            "virial-theorem-for-inverse-square-potentials-37baeba0",
-            "virial-theorem-inverse-square-force",
-            "virial-theorem-potential-exponent-for-inverse-square-forces-c10b30af"
-        ],
-        "id": "virial-theorem-for-power-law-potentials-04a4cda7",
-        "intuitive_summary": "This theorem reveals a fundamental energy balance in bound systems. It states that for any system held together by a force that changes with distance according to a power law (like gravity or a spring), the average 'energy of motion' is directly tied to the average 'energy of configuration' by a fixed ratio. This ratio is determined solely by the exponent of that power law.",
-        "cas_validation": {
-            "status": "HOMOGENEOUS",
-            "tier": "strict_si_equation",
-            "framework": "SI",
-            "is_homogeneous": true,
-            "quantity": "Energy / Work / Hamiltonian",
-            "dimension_latex": "[\\text{M} \\cdot \\text{L}^{2} / (\\text{T}^{2})]",
-            "verified_at": 1796271347
-        },
-        "category": "classical-mechanics",
-        "record_type": "equation",
-        "lineage_confidence": "heuristic_dim_checked"
     },
     "von-neumann-entropy-for-maximally-mixed-states-bf9eb61d": {
         "title": "Von Neumann Entropy for Maximally Mixed States",
@@ -3391,7 +3383,6 @@
         "parent_formula_id": "gauge-theories-identity-1-d4b36389",
         "subcomponents": [
             "custom-physical-relation",
-            "custom-physical-relation-ac9a1910",
             "custom-physical-relation-fcbf953e"
         ],
         "subtopics": [

@@ -85,18 +85,16 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <div id="explainer-placeholder" class="ee-atlas-launchpad" style="<?= (!empty($formula) || !empty($latex)) ? 'display: none;' : 'display: flex;' ?>">
 
         <!-- 1. 100%-WIDE LIVE EQUATION OBSERVATORY & HORIZONTAL COMPILER DECK -->
-        <section class="ee-atlas-stage" aria-label="Live LaTeX Compiler and Token Preview">
+        <section class="ee-atlas-stage" aria-label="Live LaTeX Compiler Preview">
             <div class="ee-live-viewport">
                 <div class="ee-live-kicker-row">
-                    <span class="ee-live-kicker" id="launchpad-live-kicker">LIVE COMPILER PREVIEW &middot; REAL-TIME AST TOKENIZATION</span>
+                    <span class="ee-live-kicker" id="launchpad-live-kicker">LIVE COMPILER PREVIEW</span>
                     <span class="ee-live-hint" id="launchpad-live-title">Schrödinger Time-Evolution Axiom</span>
                 </div>
 
                 <div class="ee-live-math" id="launchpad-live-math">
                     \[ i\hbar \frac{\partial \Psi}{\partial t} = \hat{H}\Psi \]
                 </div>
-
-                <div class="ee-live-tokens" id="launchpad-live-tokens" aria-live="polite"></div>
             </div>
 
             <div class="ee-compiler-deck">

@@ -572,7 +572,6 @@ const EquationExplainer = {
         this.launchpadCompileBtn = document.getElementById('launchpad-compile-btn');
         this.launchpadExampleCards = document.querySelectorAll('.launchpad-example-card');
         this.launchpadLiveMath = document.getElementById('launchpad-live-math');
-        this.launchpadLiveTokens = document.getElementById('launchpad-live-tokens');
         this.launchpadLiveTitle = document.getElementById('launchpad-live-title');
         this.launchpadFilterInput = document.getElementById('launchpad-filter-input');
         this.launchpadMatchCounter = document.getElementById('launchpad-match-counter');
@@ -595,7 +594,7 @@ const EquationExplainer = {
     },
 
     updateLaunchpadLivePreview(rawLatex, titleHint = '') {
-        if (!this.launchpadLiveMath || !this.launchpadLiveTokens) return;
+        if (!this.launchpadLiveMath) return;
         const tex = String(rawLatex || '').trim();
         if (!tex) return;
 
@@ -614,48 +613,6 @@ const EquationExplainer = {
             this._lastRenderedLaunchpadTex = tex;
             this.launchpadLiveMath.innerHTML = '\\[ ' + this.escapeMathForHtml(tex) + ' \\]';
             this.triggerTypeset([this.launchpadLiveMath]);
-        }
-
-        // Tokenize live via ExplainerTokenizer
-        if (typeof this.extractAllMathTokens === 'function') {
-            const tokens = this.extractAllMathTokens(tex, {}) || [];
-            const dynOverrides = typeof this.getDynamicOverrides === 'function' ? this.getDynamicOverrides(tex) : {};
-            const domainKey = (typeof this.detectDomainFromLatex === 'function' && this.detectDomainFromLatex(tex)) || 'classical_mechanics';
-            const seenSyms = new Set();
-            const pills = [];
-
-            for (const tok of tokens) {
-                if (!tok || !tok.symbol || tok.type === 'modifier') continue;
-                const sym = String(tok.symbol).trim();
-                if (!sym || seenSyms.has(sym)) continue;
-                seenSyms.add(sym);
-
-                const dictEntry = dynOverrides[sym] || (this.variableDictionary && this.variableDictionary[sym]) || null;
-                let name = '';
-                if (dictEntry) {
-                    if (dictEntry.domains && dictEntry.domains[domainKey] && dictEntry.domains[domainKey].name) {
-                        name = dictEntry.domains[domainKey].name;
-                    } else if (dictEntry.name) {
-                        name = dictEntry.name;
-                    }
-                }
-                if (!name) {
-                    name = tok.type === 'operator' ? 'Operator' : (tok.type === 'constant' ? 'Constant' : 'Physical Quantity');
-                }
-                // Keep pill labels concise
-                name = String(name).replace(/\s*\([^)]*\)\s*$/, '').split(/\s*[—–]\s*/)[0].trim();
-                const isOp = tok.type === 'operator';
-                const prettySym = sym.replace(/^\\/, '').replace(/[{}]/g, '');
-                pills.push(
-                    `<span class="ee-live-tok-pill${isOp ? ' is-op' : ''}">` +
-                    `<span class="ee-live-tok-sym">${this.escapeMathForHtml(prettySym || sym)}</span>` +
-                    `<span class="ee-live-tok-name">${this.escapeMathForHtml(name)}</span>` +
-                    `</span>`
-                );
-                if (pills.length >= 8) break;
-            }
-
-            this.launchpadLiveTokens.innerHTML = pills.join('');
         }
     },
 
@@ -827,9 +784,8 @@ const EquationExplainer = {
                 });
             }
 
-            // Initialize initial live tokens & Section 05 companion hover-to-ignite plates
+            // Initialize Section 05 companion hover-to-ignite plates
             this._lastRenderedLaunchpadTex = 'i\\hbar \\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi';
-            this.updateLaunchpadLivePreview(this._lastRenderedLaunchpadTex, 'Schrödinger Time-Evolution Axiom');
             this.initLaunchpadLabPlates();
         }
 

@@ -263,7 +263,7 @@ const MathJaxInspector = {
 
     setupListeners() {
         const findEquationContainer = (target) => {
-            if (target.closest('.glass-cube, .subtopic-link, a[href*="/topic/"], a[href*="/physics/topic/"], a[href*="/subtopic/"], a[href*="/physics/subtopic/"]')) {
+            if (target.closest('.glass-cube, .subtopic-link, .ee-variant-pill, #ee-notation-variants-bar, a[href*="/topic/"], a[href*="/physics/topic/"], a[href*="/subtopic/"], a[href*="/physics/subtopic/"]')) {
                 return null;
             }
             return target.closest('svg[data-tex], [data-tex], .MathJax, mjx-container, .math-content, .formula-math-display, .explainer-link-btn, a[href*="equation-explainer"]');
@@ -280,7 +280,7 @@ const MathJaxInspector = {
                 if (container.classList && (container.classList.contains('var-math-token') || container.closest('.var-math-token'))) {
                     return;
                 }
-                if (container.closest('.var-desc-lbl, .var-unit-lbl, .symbol-badge, .symbol-row, .edit-var-form, .no-inspect, .lineage-formula-link, .launchpad-example-card')) {
+                if (container.closest('.var-desc-lbl, .var-unit-lbl, .symbol-badge, .symbol-row, .edit-var-form, .no-inspect, .lineage-formula-link, .launchpad-example-card, .ee-variant-pill, #ee-notation-variants-bar')) {
                     return;
                 }
                 const formulaContainer = container.closest('[data-formula-id]');

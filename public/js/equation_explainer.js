@@ -365,8 +365,13 @@ const EquationExplainer = {
         if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
         const chainEl = document.getElementById('hero-ancestry-chain');
         const downstreamBar = document.getElementById('hero-ancestry-downstream');
+        const variantsBar = document.getElementById('ee-notation-variants-bar');
         if (chainEl) chainEl.style.display = 'none';
         if (downstreamBar) downstreamBar.style.display = 'none';
+        if (variantsBar) {
+            variantsBar.style.display = 'none';
+            variantsBar.innerHTML = '';
+        }
         this.switchTab('stage-narrative');
         this.officialBreakdown.style.display = 'none';
         this.symbolsBreakdown.style.display = 'block';
@@ -1492,6 +1497,9 @@ const EquationExplainer = {
         // Render Step-by-Step Derivation Accordion
         this.renderDerivationAccordion(formula);
 
+        // Render clean Equivalent Notations bar when consolidated notation_variants exist
+        this.renderNotationVariants(formula);
+
         // Deconstruct EVERY element in the LaTeX string, merging database semantic definitions for left panel hover list
         this.renderElementsBreakdown(this.currentLatex, formula.semantic_variables || {});
 
@@ -1521,8 +1529,13 @@ const EquationExplainer = {
         if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
         const chainEl = document.getElementById('hero-ancestry-chain');
         const downstreamBar = document.getElementById('hero-ancestry-downstream');
+        const variantsBar = document.getElementById('ee-notation-variants-bar');
         if (chainEl) chainEl.style.display = 'none';
         if (downstreamBar) downstreamBar.style.display = 'none';
+        if (variantsBar) {
+            variantsBar.style.display = 'none';
+            variantsBar.innerHTML = '';
+        }
         this.switchTab('stage-narrative');
         this.officialBreakdown.style.display = 'none';
         this.symbolsBreakdown.style.display = 'block';
@@ -1566,6 +1579,195 @@ const EquationExplainer = {
 
         // Initialize sandbox simulator
         this.initSandbox(latex, {});
+    },
+
+    renderNotationVariants(formula) {
+        const bar = document.getElementById('ee-notation-variants-bar');
+        if (!bar) return;
+
+        const rawVariants = (formula && Array.isArray(formula.notation_variants)) ? formula.notation_variants : [];
+        const primaryTex = (formula && (formula.latex_source || this.getCleanLatexFromEq(formula.equation))) || this.currentLatex || '';
+
+        // Flatten multi-line \begin{cases}...\end{cases} and wide \quad gaps for compact single-line chip display
+        const toCompactSingleLine = (s) => String(s || '')
+            .replace(/^\\\[|\\\]$|^\\\(|\\\)$|^\$\$|\$\$$|^\$|\$$/g, '')
+            .replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => body.replace(/\\\\/g, ', \\; '))
+            .replace(/\\(?:qquad|quad)/g, '\\; ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        // Normalize a single algebraic expression side for UI structural-equivalence comparison:
+        // collapses dummy index height (^i vs _i, ^{\mu\nu} vs _{\mu\nu}), particle index omission (_i),
+        // implicit wavefunction arguments |\Psi(t)\rangle vs |\Psi\rangle, \frac{A}{B} vs (A/B), and L vs \mathcal{L}
+        const normalizeExprAtom = (expr, hasFieldDerivs) => {
+            let e = String(expr || '')
+                .replace(/\\(?:left|right)(?![a-zA-Z])/g, '')
+                .replace(/\\(?:mathrm|text)\{d\}/g, 'd')
+                .replace(/\\(?:dfrac|tfrac)(?![a-zA-Z])/g, '\\frac');
+
+            if (!hasFieldDerivs) {
+                e = e.replace(/\\mathcal\{([LH])\}/g, '$1');
+            }
+
+            // Strip implicit time/position arguments on state vectors & wavefunctions: \Psi(t), \psi(\mathbf{x}, t)
+            e = e.replace(/(\\(?:Psi|psi|Phi|phi))\s*\((?:t|x,\s*t|\\mathbf\{[rx]\},\s*t)\)/g, '$1');
+
+            // Collapse contravariant vs covariant dummy tensor/coordinate indices (preserving numeric powers like c^4, x^2)
+            e = e.replace(/\^\{([i-n]|(?:\s*\\(?:mu|nu|alpha|beta|gamma|delta|rho|sigma|lambda|kappa))+)\}/g, '_{$1}');
+            e = e.replace(/\^([i-n])(?![a-zA-Z0-9])/g, '_$1');
+            e = e.replace(/([_^])\{([a-zA-Z0-9])\}/g, '$1$2');
+
+            // Collapse optional discrete particle index _i on generalized coordinates & momenta (q_i vs q, \dot{q}_i vs \dot{q})
+            e = e.replace(/(\\(?:dot|ddot)\{[qp]\}|\b[qp])_i(?![a-zA-Z0-9])/g, '$1');
+
+            // Canonicalize \frac{A}{B} and parenthesized (A/B) to A/B so (8\pi G/c^4) matches \frac{8\pi G}{c^4}
+            let prev = '';
+            while (e !== prev) {
+                prev = e;
+                e = e.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1/$2)');
+            }
+            e = e.replace(/\\(?:quad|qquad|,|;|:|!|\s)/g, '').replace(/\s+/g, '');
+            // Strip redundant outer/simple fraction parentheses around A/B
+            e = e.replace(/([()[\]])/g, '');
+            return e;
+        };
+
+        // Split top-level subtraction A - B (ignoring '-' nested inside braces or parentheses)
+        const splitTopLevelDiff = (side) => {
+            let depth = 0;
+            for (let i = 1; i < side.length; i++) {
+                const ch = side[i];
+                if (ch === '{' || ch === '(' || ch === '[') depth++;
+                else if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+                else if (ch === '-' && depth === 0) {
+                    const left = side.slice(0, i);
+                    const right = side.slice(i + 1);
+                    if (left && right && !/[=^_*/+\-]$/.test(left)) {
+                        return [left, right];
+                    }
+                }
+            }
+            return null;
+        };
+
+        // Build canonical signature(s) for a single equality (or comma-separated system of equalities)
+        const buildClauseSignature = (clause, hasFieldDerivs) => {
+            const parts = clause.split(/(?:\\equiv|=)/).map((p) => p.trim()).filter(Boolean);
+            if (parts.length < 2) {
+                return [normalizeExprAtom(clause, hasFieldDerivs)];
+            }
+            const sigs = new Set();
+            // Register every pair in chained definitions (e.g. G_{\mu\nu} \equiv R_{\mu\nu} - ... = \frac{8\pi G}{c^4} T_{\mu\nu})
+            for (let i = 0; i < parts.length; i++) {
+                for (let j = i + 1; j < parts.length; j++) {
+                    const a = normalizeExprAtom(parts[i], hasFieldDerivs);
+                    const b = normalizeExprAtom(parts[j], hasFieldDerivs);
+                    if ((b === '0' || a === '0')) {
+                        const nonZero = (b === '0') ? a : b;
+                        const diff = splitTopLevelDiff(nonZero);
+                        if (diff) {
+                            const sortedDiff = [diff[0], diff[1]].sort();
+                            sigs.add(`ZERODIFF:${sortedDiff[0]}|${sortedDiff[1]}`);
+                            continue;
+                        }
+                    }
+                    const sortedSides = [a, b].sort();
+                    sigs.add(`EQ:${sortedSides[0]}=${sortedSides[1]}`);
+                }
+            }
+            return Array.from(sigs);
+        };
+
+        // Returns one or more structural equivalence keys for an equation (or coupled system)
+        const structuralVariantSignatures = (raw) => {
+            const single = toCompactSingleLine(raw);
+            if (!single) return [];
+            const hasFieldDerivs = /\\partial_\{?\\(?:mu|nu|alpha|beta)|\\nabla/.test(single);
+            const clauses = single.split(',').map((c) => c.replace(/^\\;+|\\;+$/g, '').trim()).filter(Boolean);
+            if (clauses.length <= 1) {
+                return buildClauseSignature(single, hasFieldDerivs);
+            }
+            const perClause = clauses.map((c) => buildClauseSignature(c, hasFieldDerivs)[0] || '').sort();
+            return [`SYS:${perClause.join('&&')}`];
+        };
+
+        const exactClickKey = (s) => toCompactSingleLine(s).replace(/\\(?:quad|qquad|,|;|:|!|\s)/g, '').replace(/\s+/g, '');
+
+        const seenSignatures = new Set(structuralVariantSignatures(primaryTex));
+        const distinctVariants = [];
+
+        for (const item of rawVariants) {
+            const rawTex = (typeof item === 'string' ? item : (item && item.latex ? item.latex : '')).trim();
+            const label = (item && typeof item === 'object' && item.label) ? String(item.label).trim() : '';
+            if (!rawTex) continue;
+            const sigs = structuralVariantSignatures(rawTex);
+            if (sigs.length === 0 || sigs.some((sig) => seenSignatures.has(sig))) continue;
+            sigs.forEach((sig) => seenSignatures.add(sig));
+            const singleLineTex = toCompactSingleLine(rawTex);
+            const chipPreviewTex = singleLineTex.replace(/\\(?:d)?frac(?![a-zA-Z])/g, '\\tfrac');
+            distinctVariants.push({
+                latex: singleLineTex,
+                previewLatex: chipPreviewTex,
+                label,
+            });
+        }
+
+        if (!primaryTex || distinctVariants.length === 0) {
+            bar.style.display = 'none';
+            bar.innerHTML = '';
+            return;
+        }
+
+        const forms = [
+            { latex: primaryTex, previewLatex: '', label: 'Canonical', isPrimary: true },
+            ...distinctVariants.slice(0, 3),
+        ];
+
+        bar.innerHTML = '';
+        const kicker = document.createElement('span');
+        kicker.className = 'ee-variants-kicker';
+        kicker.textContent = 'Forms:';
+        bar.appendChild(kicker);
+
+        const activeExact = exactClickKey(this.currentLatex || primaryTex);
+
+        forms.forEach((form) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isCurr = exactClickKey(form.latex) === activeExact;
+            btn.className = 'ee-variant-pill'
+                + (form.isPrimary ? ' ee-variant-pill--primary' : '')
+                + (isCurr ? ' is-active' : '');
+            btn.title = form.isPrimary
+                ? 'Restore canonical equation'
+                : (form.label ? `${form.label} notation` : 'Equivalent notation');
+
+            if (form.isPrimary) {
+                btn.textContent = 'Canonical';
+            } else {
+                const mathSpan = document.createElement('span');
+                mathSpan.className = 'ee-variant-math';
+                mathSpan.textContent = `\\( ${form.previewLatex} \\)`;
+                btn.appendChild(mathSpan);
+            }
+
+            btn.addEventListener('click', () => {
+                Array.from(bar.querySelectorAll('.ee-variant-pill')).forEach((el) => el.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                this.currentLatex = form.latex;
+                if (this.latexInput) {
+                    this.latexInput.value = form.latex;
+                }
+                this.compileMathJax(form.latex);
+                this.renderElementsBreakdown(form.latex, (formula && formula.semantic_variables) || {});
+                this.renderCasLimitsCard(form.latex, (formula && formula.semantic_variables) || {});
+            });
+
+            bar.appendChild(btn);
+        });
+
+        bar.style.display = 'flex';
+        this.triggerTypeset([bar]);
     },
 
     renderElementsBreakdown(latex, officialVariables) {
@@ -2712,8 +2914,13 @@ const EquationExplainer = {
         if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
         const chainEl = document.getElementById('hero-ancestry-chain');
         const downstreamBar = document.getElementById('hero-ancestry-downstream');
+        const variantsBar = document.getElementById('ee-notation-variants-bar');
         if (chainEl) chainEl.style.display = 'none';
         if (downstreamBar) downstreamBar.style.display = 'none';
+        if (variantsBar) {
+            variantsBar.style.display = 'none';
+            variantsBar.innerHTML = '';
+        }
         if (this.tabPanes) {
             this.tabPanes.forEach(pane => pane.style.display = 'none');
         }

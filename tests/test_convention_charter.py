@@ -210,7 +210,7 @@ def test_subtopics_have_coherent_east_coast_prose_and_gateway_heroes():
     assert gateway_records["klein-gordon-equation"]["formula_ids"][0] == "scalar-dynamics-5c602d48"
     assert r"(i\gamma^\mu \partial_\mu - m) \psi = 0" in gateway_records["dirac-equation"]["hero_math"]
     assert gateway_records["dirac-equation"]["formula_ids"][0] == "spin-algebra-8c46e14a"
-    assert gateway_records["minkowski-spacetime"]["formula_ids"][0] == "line-element-minkowski"
+    assert gateway_records["minkowski-spacetime"]["formula_ids"][0] == "minkowski-spacetime-line-element"
 
 
 def test_formula_card_prose_adheres_to_east_coast_charter():

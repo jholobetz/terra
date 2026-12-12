@@ -369,41 +369,71 @@ class SemanticSearchService
             }
         }
 
-        // Sort descending by cosine similarity and slice BEFORE hydrating subtopic metadata (eliminates N+1 scans)
+        // Sort descending by cosine similarity and over-slice slightly so duplicate clones can be collapsed
         usort($scored, fn($a, $b) => $b['similarity'] <=> $a['similarity']);
-        $topScored = array_slice($scored, 0, $limit);
+        $topScored = array_slice($scored, 0, min(50, max($limit * 4, 24)));
 
         $physicsService = (class_exists('\Flight') && \Flight::has('physicsService'))
             ? \Flight::physicsService()
             : null;
 
         $hydrated = [];
+        $seenFormulaTitles = [];
+        $seenFormulaEqs = [];
         foreach ($topScored as $cand) {
-            $formulaId = $cand['id'];
+            $formulaId = (string)$cand['id'];
             $entry = $cand['entry'];
             $sim = $cand['similarity'];
+
+            $rawTitle = (string)($entry['title'] ?? $formulaId);
+            $rawEq = (string)($entry['equation'] ?? '');
+            $tKey = $physicsService
+                ? $physicsService->normalizeFormulaTitleKey($rawTitle)
+                : strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/', ' ', $rawTitle)));
+            $eKey = $physicsService
+                ? $physicsService->normalizeSearchEquationKey($rawEq)
+                : preg_replace('/\s+/', '', $rawEq);
+
+            if ($tKey !== '' && isset($seenFormulaTitles[$tKey])) {
+                continue;
+            }
+            if ($eKey !== '' && strlen((string)$eKey) >= 4 && isset($seenFormulaEqs[$eKey])) {
+                continue;
+            }
+            if ($tKey !== '') {
+                $seenFormulaTitles[$tKey] = true;
+            }
+            if ($eKey !== '' && strlen((string)$eKey) >= 4) {
+                $seenFormulaEqs[$eKey] = true;
+            }
 
             $subtopics = $physicsService ? $physicsService->getSubtopicsByFormula($formulaId) : [];
             $primarySubtopic = !empty($subtopics) ? $subtopics[0] : null;
             $url = $primarySubtopic
                 ? ('/physics/subtopic/' . $primarySubtopic['slug'])
-                : ('/physics/equation-explainer?latex=' . urlencode($entry['equation'] ?? ''));
-            $displayTitle = $primarySubtopic ? $primarySubtopic['title'] : ($entry['title'] ?? $formulaId);
+                : ($formulaId !== ''
+                    ? ('/physics/equation-explainer?id=' . rawurlencode($formulaId))
+                    : ('/physics/equation-explainer?latex=' . urlencode($rawEq)));
+            $displayTitle = $primarySubtopic ? $primarySubtopic['title'] : $rawTitle;
             $snippet = $primarySubtopic
-                ? ($entry['title'] . ' — $$' . ($entry['equation'] ?? '') . '$$')
-                : ('$$' . ($entry['equation'] ?? '') . '$$');
+                ? ($rawTitle . ' — $$' . $rawEq . '$$')
+                : ('$$' . $rawEq . '$$');
 
             $hydrated[] = [
                 'id' => $formulaId,
                 'type' => 'formula',
                 'title' => $displayTitle,
-                'formula_title' => $entry['title'] ?? '',
-                'equation' => $entry['equation'] ?? '',
+                'formula_title' => $rawTitle,
+                'equation' => $rawEq,
                 'snippet' => $snippet,
                 'url' => $url,
                 'similarity' => round($sim, 4),
                 'confidence' => round($sim * 100, 1) . '%'
             ];
+
+            if (count($hydrated) >= $limit) {
+                break;
+            }
         }
 
         return $hydrated;

@@ -847,7 +847,7 @@ class PhysicsService
             }
 
             // Preserve enriched metadata fields from existing shard entry on partial updates
-            foreach (['category', 'record_type', 'lineage_confidence', 'equation_family', 'description'] as $metaField) {
+            foreach (['category', 'record_type', 'lineage_confidence', 'equation_family', 'description', 'notation_variants'] as $metaField) {
                 if (empty($data[$metaField]) && !empty($shardData[$fId][$metaField])) {
                     $data[$metaField] = $shardData[$fId][$metaField];
                 }
@@ -1157,6 +1157,18 @@ class PhysicsService
 
         $canonicalId = (string)($formula['id'] ?? $canonicalId);
         $formula['id'] = $canonicalId;
+
+        // Hydrate consolidated notation_variants from the canonical hex shard when loaded via MariaDB
+        if (!array_key_exists('notation_variants', $formula)) {
+            $hexPrefix = substr(md5($canonicalId), 0, 2);
+            $shardFile = PROJECT_ROOT . '/app/config/content/formulas/' . $hexPrefix . '/shard_' . $hexPrefix . '.json';
+            if (file_exists($shardFile)) {
+                $rawShard = json_decode((string)file_get_contents($shardFile), true);
+                if (!empty($rawShard[$canonicalId]['notation_variants']) && is_array($rawShard[$canonicalId]['notation_variants'])) {
+                    $formula['notation_variants'] = $rawShard[$canonicalId]['notation_variants'];
+                }
+            }
+        }
 
         // 1. Resolve Parent Formula if present
         if (!empty($formula['parent_formula_id'])) {
@@ -1825,7 +1837,12 @@ class PhysicsService
         $mappedSymQuery = $unicodeSymbolMap[$cleanQuery] ?? $cleanQuery;
         $isSingleChar = mb_strlen($cleanQuery, 'UTF-8') === 1;
 
-        $db = $this->app->db();
+        $db = null;
+        try {
+            $db = $this->app->db();
+        } catch (\Throwable $e) {
+            $db = null;
+        }
         $results = [];
         $seenSlugs = [];
         $seenFormulaIds = [];
@@ -1954,22 +1971,25 @@ class PhysicsService
         ): void {
             if ($formulaLimit <= 0) return;
 
+            $candidatePool = [];
+
             // 1. Direct LaTeX structural lookup when query contains equation/TeX syntax
             if (strpbrk($cleanQuery, '=\\^_{}') !== false) {
                 try {
                     $latexMatch = $this->searchFormulaByLatex($cleanQuery);
                     if (!empty($latexMatch['id']) && !isset($seenFormulaIds[$latexMatch['id']])) {
-                        $fid = (string)$latexMatch['id'];
-                        $seenFormulaIds[$fid] = true;
                         $eqRaw = (string)($latexMatch['latex_source'] ?? $latexMatch['equation'] ?? '');
-                        $results[] = [
-                            'type' => 'formula',
-                            'id' => $fid,
-                            'slug' => $fid,
-                            'title' => $latexMatch['title'] ?? $fid,
-                            'equation' => str_starts_with(trim($eqRaw), '<svg') ? '' : $eqRaw,
-                            'snippet' => $this->buildSafeSearchSnippet((string)($latexMatch['conceptual_definition'] ?? $latexMatch['description'] ?? ''), $cleanQuery),
-                            'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
+                        $candidatePool[] = [
+                            'id' => (string)$latexMatch['id'],
+                            'title' => $latexMatch['title'] ?? $latexMatch['id'],
+                            'equation' => $this->extractCleanSearchLatex($eqRaw),
+                            'conceptual_definition' => (string)($latexMatch['conceptual_definition'] ?? $latexMatch['description'] ?? ''),
+                            'lineage_confidence' => $latexMatch['lineage_confidence'] ?? null,
+                            'derivation_steps' => $latexMatch['derivation_steps'] ?? null,
+                            'cas_validation' => $latexMatch['cas_validation'] ?? null,
+                            'subcomponents' => $latexMatch['subcomponents'] ?? null,
+                            'record_type' => $latexMatch['record_type'] ?? 'equation',
+                            '_direct_latex_match' => true,
                         ];
                     }
                 } catch (\Throwable $e) {
@@ -1980,57 +2000,171 @@ class PhysicsService
             $remainingFormulas = $formulaLimit - count($seenFormulaIds);
             if ($remainingFormulas <= 0) return;
 
+            // Over-fetch candidates so duplicate-title/duplicate-LaTeX clones never starve distinct canonical results
+            $candidateFetchLimit = min(80, max($remainingFormulas * 6, 36));
             $likeParam = '%' . $cleanQuery . '%';
             $prefixParam = $cleanQuery . '%';
+            $apostropheStripped = str_replace(["'", "’", "‘", "`"], '', $cleanQuery);
+            $useApostropheClause = (strpbrk($cleanQuery, "'’‘` ") !== false && $apostropheStripped !== '');
+            $apostropheLikeParam = '%' . $apostropheStripped . '%';
+
+            $whereSql = $useApostropheClause
+                ? "title LIKE ? OR REPLACE(REPLACE(title, '''', ''), '’', '') LIKE ? OR id LIKE ? OR equation LIKE ? OR conceptual_definition LIKE ?"
+                : "title LIKE ? OR id LIKE ? OR equation LIKE ? OR conceptual_definition LIKE ?";
+
+            $whereParams = $useApostropheClause
+                ? [$likeParam, $apostropheLikeParam, $likeParam, $likeParam, $likeParam]
+                : [$likeParam, $likeParam, $likeParam, $likeParam];
+
+            $orderParams = [
+                $cleanQuery,
+                $cleanQuery,
+                $prefixParam,
+                $likeParam,
+                $prefixParam,
+                $likeParam,
+            ];
+            $allSqlParams = array_merge($whereParams, $orderParams);
+
             $fetchedRows = [];
+            $dbSucceeded = false;
             try {
                 $fetchedRows = $db->runQuery(
-                    "SELECT id, title, equation, conceptual_definition
+                    "SELECT id, title, equation, conceptual_definition,
+                            lineage_confidence, derivation_steps, cas_validation, subcomponents, record_type
                      FROM formulas
-                     WHERE title LIKE ? OR id LIKE ? OR equation LIKE ? OR conceptual_definition LIKE ?
+                     WHERE {$whereSql}
                      ORDER BY
                         CASE
                             WHEN id = ? THEN 0
                             WHEN title = ? THEN 1
                             WHEN title LIKE ? THEN 2
-                            WHEN id LIKE ? THEN 3
-                            WHEN equation LIKE ? THEN 4
-                            ELSE 5
+                            WHEN title LIKE ? THEN 3
+                            WHEN id LIKE ? THEN 4
+                            WHEN equation LIKE ? THEN 5
+                            ELSE 6
                         END ASC,
-                        CASE WHEN id NOT LIKE '%-________' THEN 0 ELSE 1 END ASC,
+                        CASE WHEN derivation_steps IS NOT NULL AND derivation_steps NOT IN ('', '[]', 'null') THEN 0 ELSE 1 END ASC,
+                        CASE WHEN id NOT LIKE '%-________' AND id NOT LIKE '%-identity-%' THEN 0 ELSE 1 END ASC,
+                        CASE WHEN lineage_confidence = 'cas_verified' THEN 0 ELSE 1 END ASC,
                         CHAR_LENGTH(title) ASC
-                     LIMIT {$remainingFormulas}",
-                    [
-                        $likeParam, $likeParam, $likeParam, $likeParam,
-                        $cleanQuery, $cleanQuery, $prefixParam, $prefixParam, $likeParam,
-                    ]
+                     LIMIT {$candidateFetchLimit}",
+                    $allSqlParams
                 )->fetchAll();
-            } catch (\Throwable $e) {
-                // Offline shard fallback via graph node metadata if DB is unavailable
+                $dbSucceeded = true;
+            } catch (\Throwable $enrichedErr) {
+                // Graceful fallback for older/unmigrated schemas missing enriched JSON columns
+                try {
+                    $fetchedRows = $db->runQuery(
+                        "SELECT id, title, equation, conceptual_definition
+                         FROM formulas
+                         WHERE {$whereSql}
+                         ORDER BY
+                            CASE
+                                WHEN id = ? THEN 0
+                                WHEN title = ? THEN 1
+                                WHEN title LIKE ? THEN 2
+                                WHEN title LIKE ? THEN 3
+                                WHEN id LIKE ? THEN 4
+                                WHEN equation LIKE ? THEN 5
+                                ELSE 6
+                            END ASC,
+                            CASE WHEN id NOT LIKE '%-________' THEN 0 ELSE 1 END ASC,
+                            CHAR_LENGTH(title) ASC
+                         LIMIT {$candidateFetchLimit}",
+                        $allSqlParams
+                    )->fetchAll();
+                    $dbSucceeded = true;
+                } catch (\Throwable $legacyErr) {
+                    $dbSucceeded = false;
+                }
+            }
+
+            if (!$dbSucceeded) {
+                // Offline shard fallback via derivation graph metadata when MariaDB is unavailable
+                $graphNodes = null;
+                $gzGraphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json.gz';
                 $graphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json';
-                if (file_exists($graphPath)) {
+                if (file_exists($gzGraphPath) && function_exists('gzdecode')) {
+                    $rawGz = @file_get_contents($gzGraphPath);
+                    $decGz = ($rawGz !== false) ? @gzdecode($rawGz) : false;
+                    if ($decGz !== false) {
+                        $graph = json_decode($decGz, true) ?: [];
+                        $graphNodes = $graph['nodes'] ?? null;
+                    }
+                }
+                if (!is_array($graphNodes) && file_exists($graphPath)) {
                     $graph = json_decode((string)file_get_contents($graphPath), true) ?: [];
-                    foreach (($graph['nodes'] ?? []) as $gid => $gnode) {
-                        if (count($fetchedRows) >= $remainingFormulas) break;
-                        if (
-                            stripos((string)($gnode['title'] ?? ''), $cleanQuery) !== false
-                            || stripos((string)$gid, $cleanQuery) !== false
-                            || stripos((string)($gnode['equation'] ?? ''), $cleanQuery) !== false
-                        ) {
-                            $fetchedRows[] = [
-                                'id' => $gid,
-                                'title' => $gnode['title'] ?? $gid,
-                                'equation' => $gnode['equation'] ?? '',
-                                'conceptual_definition' => $gnode['summary'] ?? '',
-                            ];
+                    $graphNodes = $graph['nodes'] ?? [];
+                }
+
+                $qNormKey = $this->normalizeFormulaTitleKey($cleanQuery);
+                $matchedNodes = [];
+                foreach (($graphNodes ?: []) as $gid => $gnode) {
+                    $gTitle = (string)($gnode['title'] ?? '');
+                    $gEq = (string)($gnode['equation'] ?? '');
+                    $gSum = (string)($gnode['summary'] ?? '');
+                    if (
+                        stripos($gTitle, $cleanQuery) !== false
+                        || stripos((string)$gid, $cleanQuery) !== false
+                        || stripos($gEq, $cleanQuery) !== false
+                        || stripos($gSum, $cleanQuery) !== false
+                        || ($qNormKey !== '' && str_contains($this->normalizeFormulaTitleKey($gTitle), $qNormKey))
+                    ) {
+                        $matchedNodes[] = [
+                            'id' => (string)$gid,
+                            'title' => $gTitle !== '' ? $gTitle : (string)$gid,
+                            'equation' => $gEq,
+                            'conceptual_definition' => $gSum,
+                            'lineage_confidence' => $gnode['lineage_confidence'] ?? null,
+                            'cas_verified' => !empty($gnode['cas_verified']),
+                            'record_type' => $gnode['record_type'] ?? 'equation',
+                        ];
+                    }
+                }
+
+                // Pre-rank matched graph nodes and enrich top candidates with derivation_steps from local hex shards
+                if (!empty($matchedNodes)) {
+                    usort($matchedNodes, fn(array $a, array $b): int => $this->compareFormulaSearchCandidates($b, $a, $cleanQuery));
+                    $topOffline = array_slice($matchedNodes, 0, $candidateFetchLimit);
+                    $offlineShardCache = [];
+                    foreach ($topOffline as &$candNode) {
+                        $cid = $candNode['id'];
+                        $hex = substr(md5($cid), 0, 2);
+                        if (!array_key_exists($hex, $offlineShardCache)) {
+                            $sPath = PROJECT_ROOT . "/app/config/content/formulas/{$hex}/shard_{$hex}.json";
+                            $offlineShardCache[$hex] = file_exists($sPath)
+                                ? (json_decode((string)file_get_contents($sPath), true) ?: [])
+                                : [];
+                        }
+                        if (isset($offlineShardCache[$hex][$cid])) {
+                            $sRec = $offlineShardCache[$hex][$cid];
+                            $candNode['derivation_steps'] = $sRec['derivation_steps'] ?? null;
+                            $candNode['subcomponents'] = $sRec['subcomponents'] ?? null;
+                            if ($candNode['conceptual_definition'] === '' && !empty($sRec['conceptual_definition'])) {
+                                $candNode['conceptual_definition'] = (string)$sRec['conceptual_definition'];
+                            }
                         }
                     }
+                    unset($candNode);
+                    $fetchedRows = $topOffline;
                 }
             }
 
             foreach ($fetchedRows as $f) {
-                $fid = (string)($f['id'] ?? '');
-                if ($fid === '' || isset($seenFormulaIds[$fid])) continue;
+                $rowArr = is_object($f) ? (method_exists($f, 'getData') ? $f->getData() : (array)$f) : (array)$f;
+                $candidatePool[] = $rowArr;
+            }
+
+            $rankedCanonical = $this->rankAndDeduplicateFormulaCandidates(
+                $candidatePool,
+                $cleanQuery,
+                $formulaLimit,
+                $seenFormulaIds
+            );
+
+            foreach ($rankedCanonical as $f) {
+                $fid = (string)$f['id'];
                 $seenFormulaIds[$fid] = true;
                 $results[] = [
                     'type' => 'formula',
@@ -2039,7 +2173,7 @@ class PhysicsService
                     'title' => $f['title'] ?? $fid,
                     'equation' => $f['equation'] ?? '',
                     'snippet' => $this->buildSafeSearchSnippet((string)($f['conceptual_definition'] ?? ''), $cleanQuery),
-                    'url' => '/physics/equation-explainer?id=' . $fid,
+                    'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
                 ];
             }
 
@@ -2058,7 +2192,7 @@ class PhysicsService
                             'id' => $fid,
                             'slug' => $fid,
                             'title' => $aliasFormula['title'] ?? $fid,
-                            'equation' => str_starts_with(trim($eqRaw), '<svg') ? '' : $eqRaw,
+                            'equation' => $this->extractCleanSearchLatex($eqRaw),
                             'snippet' => $this->buildSafeSearchSnippet((string)($aliasFormula['conceptual_definition'] ?? $aliasFormula['description'] ?? ''), $cleanQuery),
                             'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
                         ];
@@ -2251,6 +2385,250 @@ class PhysicsService
         }
 
         return htmlspecialchars($slice, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * Extracts clean raw LaTeX from a formula equation field (recovering data-tex if an inline SVG was passed).
+     */
+    public function extractCleanSearchLatex(string $rawEq): string
+    {
+        $trimmed = trim($rawEq);
+        if ($trimmed === '') {
+            return '';
+        }
+        if (str_starts_with($trimmed, '<svg')) {
+            if (preg_match('/data-tex=["\']([^"\']+)["\']/i', $trimmed, $m)) {
+                return trim(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            }
+            return '';
+        }
+        return $trimmed;
+    }
+
+    /**
+     * Normalizes a formula title into a typography- and diacritic-insensitive equivalence key
+     * (collapsing curly vs. straight apostrophes, dashes, and common physics diacritics like ö -> o).
+     */
+    public function normalizeFormulaTitleKey(string $title): string
+    {
+        $t = trim($title);
+        if ($t === '') {
+            return '';
+        }
+        $t = strtr($t, [
+            '’' => "'", '‘' => "'", '`' => "'", '´' => "'",
+            '“' => '"', '”' => '"',
+            '–' => '-', '—' => '-', '−' => '-',
+            'ö' => 'o', 'Ö' => 'o', 'ä' => 'a', 'Ä' => 'a', 'ü' => 'u', 'Ü' => 'u',
+            'é' => 'e', 'É' => 'e', 'è' => 'e', 'È' => 'e', 'ê' => 'e', 'Ê' => 'e', 'ë' => 'e', 'Ë' => 'e',
+            'à' => 'a', 'À' => 'a', 'á' => 'a', 'Á' => 'a', 'â' => 'a', 'Â' => 'a',
+            'í' => 'i', 'Í' => 'i', 'î' => 'i', 'Î' => 'i', 'ï' => 'i', 'Ï' => 'i',
+            'ó' => 'o', 'Ó' => 'o', 'ô' => 'o', 'Ô' => 'o', 'ø' => 'o', 'Ø' => 'o',
+            'ú' => 'u', 'Ú' => 'u', 'û' => 'u', 'Û' => 'u',
+            'ç' => 'c', 'Ç' => 'c', 'ñ' => 'n', 'Ñ' => 'n', 'å' => 'a', 'Å' => 'a',
+        ]);
+        $t = mb_strtolower($t, 'UTF-8');
+        $t = str_replace("'", '', $t);
+        $t = preg_replace('/[^a-z0-9]+/u', ' ', $t) ?? $t;
+        return trim($t);
+    }
+
+    /**
+     * Builds a case- and operator-preserving LaTeX equivalence key for search deduplication
+     * (ignoring outer math delimiters and purely cosmetic spacing macros while preserving
+     * symbol case H vs. h and differential/operator modifiers like \dot, \hat, \vec, \bar).
+     */
+    public function normalizeSearchEquationKey(string $latex): string
+    {
+        $s = $this->extractCleanSearchLatex($latex);
+        if ($s === '') {
+            return '';
+        }
+        $s = preg_replace('/^(?:\\\\\[|\\\\\(|\$\$|\$)|(?:\\\\\]|\\\\\)|\$\$|\$)$/', '', $s) ?? $s;
+        $s = preg_replace('/\\\\(?:left|right)(?![a-zA-Z])/', '', $s) ?? $s;
+        $s = preg_replace('/\\\\(?:quad|qquad|,|;|:|!|\s)/', '', $s) ?? $s;
+        $s = preg_replace('/\\\\(?:dfrac|tfrac)(?![a-zA-Z])/', '\\frac', $s) ?? $s;
+        $s = preg_replace('/\\\\(?:mathrm|text)\{d\}(?=[a-zA-Z\\\\\/])/', 'd', $s) ?? $s;
+        $s = preg_replace('/([_^])\{([a-zA-Z0-9])\}/', '$1$2', $s) ?? $s;
+        $s = preg_replace('/\s+/', '', $s) ?? $s;
+        return $s;
+    }
+
+    /**
+     * Computes a deterministic multi-tier canonical ranking vector for a formula search candidate:
+     *   1. Exact ID match (never suppressed)
+     *   2. Direct LaTeX AST lookup match
+     *   3. Lexical title match tier (exact title > prefix title > title contains)
+     *   4. Multi-step derivation proof presence (derivation_steps > 0)
+     *   5. Clean canonical human slug (no -8hex hash suffix or -identity-N auto-minted stub)
+     *   6. Symbolic CAS verification status (cas_verified)
+     *   7. Equation record type & downstream lineage richness
+     */
+    private function buildFormulaSearchScoreTuple(array $row, string $cleanQuery): array
+    {
+        $fid = trim((string)($row['id'] ?? ''));
+        $title = trim((string)($row['title'] ?? $fid));
+        $eq = $this->extractCleanSearchLatex((string)($row['latex_source'] ?? $row['equation'] ?? ''));
+        $cdef = trim((string)($row['conceptual_definition'] ?? $row['description'] ?? ''));
+
+        $qLow = mb_strtolower($cleanQuery, 'UTF-8');
+        $qNorm = $this->normalizeFormulaTitleKey($cleanQuery);
+        $tLow = mb_strtolower($title, 'UTF-8');
+        $tNorm = $this->normalizeFormulaTitleKey($title);
+
+        $exactId = (strtolower($fid) === strtolower($cleanQuery)) ? 1 : 0;
+        $directLatex = !empty($row['_direct_latex_match']) ? 1 : 0;
+        $exactTitle = ($tLow === $qLow || ($qNorm !== '' && $tNorm === $qNorm)) ? 1 : 0;
+        $prefixTitle = (str_starts_with($tLow, $qLow) || ($qNorm !== '' && str_starts_with($tNorm, $qNorm))) ? 1 : 0;
+        $inTitle = (mb_stripos($title, $cleanQuery, 0, 'UTF-8') !== false || ($qNorm !== '' && str_contains($tNorm, $qNorm))) ? 1 : 0;
+        $prefixId = str_starts_with(strtolower($fid), strtolower($cleanQuery)) ? 1 : 0;
+        $inId = (stripos($fid, $cleanQuery) !== false) ? 1 : 0;
+        $inEq = ($eq !== '' && stripos($eq, $cleanQuery) !== false) ? 1 : 0;
+
+        $steps = $row['derivation_steps'] ?? null;
+        if (is_string($steps) && $steps !== '') {
+            $steps = json_decode($steps, true);
+        }
+        $stepCount = is_array($steps) ? count($steps) : 0;
+        $hasProof = ($stepCount > 0) ? 1 : 0;
+
+        $casVal = $row['cas_validation'] ?? null;
+        if (is_string($casVal) && $casVal !== '') {
+            $casVal = json_decode($casVal, true);
+        }
+        $lineageConf = (string)($row['lineage_confidence'] ?? '');
+        $isCasVerified = (
+            $lineageConf === 'cas_verified'
+            || !empty($row['cas_verified'])
+            || (is_array($casVal) && !empty($casVal['cas_verified']))
+        ) ? 1 : 0;
+
+        $subs = $row['subcomponents'] ?? null;
+        if (is_string($subs) && $subs !== '') {
+            $subs = json_decode($subs, true);
+        }
+        $childCount = is_array($subs) ? count($subs) : 0;
+
+        $hasHexSuffix = (bool)preg_match('/-[0-9a-f]{8}$/i', $fid);
+        $isAutoIdentity = (bool)preg_match('/-identity-\d+(?:-[0-9a-f]{8})*/i', $fid);
+        $isCleanSlug = (!$hasHexSuffix && !$isAutoIdentity) ? 1 : 0;
+        $notAutoIdentity = $isAutoIdentity ? 0 : 1;
+        $isEquation = ((string)($row['record_type'] ?? 'equation') === 'equation') ? 1 : 0;
+        $hasRichDef = (strlen($cdef) >= 40) ? 1 : 0;
+
+        return [
+            $exactId,
+            $directLatex,
+            $exactTitle,
+            $prefixTitle,
+            $inTitle,
+            $hasProof,
+            $isCleanSlug,
+            $notAutoIdentity,
+            $isCasVerified,
+            $isEquation,
+            $prefixId,
+            $inId,
+            $inEq,
+            min($stepCount, 12),
+            min($childCount, 20),
+            $hasRichDef,
+            -mb_strlen($title, 'UTF-8'),
+            -strlen($fid),
+        ];
+    }
+
+    /**
+     * Spaceship comparator (>0 when $a outranks $b) over buildFormulaSearchScoreTuple().
+     */
+    private function compareFormulaSearchCandidates(array $a, array $b, string $cleanQuery): int
+    {
+        $ta = $this->buildFormulaSearchScoreTuple($a, $cleanQuery);
+        $tb = $this->buildFormulaSearchScoreTuple($b, $cleanQuery);
+        $len = count($ta);
+        for ($i = 0; $i < $len; $i++) {
+            if ($ta[$i] !== $tb[$i]) {
+                return $ta[$i] <=> $tb[$i];
+            }
+        }
+        return strcmp((string)($b['id'] ?? ''), (string)($a['id'] ?? ''));
+    }
+
+    /**
+     * Ranks formula search candidates by canonical richness (multi-step proof > clean canonical slug > CAS verified)
+     * and collapses duplicate-title and duplicate-equation clones while preserving exact ID lookups.
+     */
+    public function rankAndDeduplicateFormulaCandidates(
+        array $candidates,
+        string $cleanQuery,
+        int $limit,
+        array $alreadySeenIds = []
+    ): array {
+        if (empty($candidates) || $limit <= 0) {
+            return [];
+        }
+
+        // 1. Normalize & deduplicate raw candidate rows by formula ID first
+        $byId = [];
+        foreach ($candidates as $rawRow) {
+            if (!is_array($rawRow)) {
+                continue;
+            }
+            $fid = trim((string)($rawRow['id'] ?? ''));
+            if ($fid === '' || isset($alreadySeenIds[$fid])) {
+                continue;
+            }
+            $rawRow['id'] = $fid;
+            $rawRow['equation'] = $this->extractCleanSearchLatex((string)($rawRow['latex_source'] ?? $rawRow['equation'] ?? ''));
+            if (!isset($byId[$fid])) {
+                $byId[$fid] = $rawRow;
+            } elseif (!empty($rawRow['_direct_latex_match'])) {
+                $byId[$fid]['_direct_latex_match'] = true;
+            }
+        }
+
+        if (empty($byId)) {
+            return [];
+        }
+
+        $uniqueRows = array_values($byId);
+        usort($uniqueRows, fn(array $a, array $b): int => $this->compareFormulaSearchCandidates($b, $a, $cleanQuery));
+
+        // 2. Collapse duplicate normalized titles and duplicate normalized LaTeX equations
+        $seenTitles = [];
+        $seenEquations = [];
+        $selected = [];
+        $qLow = strtolower(trim($cleanQuery));
+
+        foreach ($uniqueRows as $row) {
+            $fid = (string)$row['id'];
+            $isExactId = (strtolower($fid) === $qLow);
+            $titleKey = $this->normalizeFormulaTitleKey((string)($row['title'] ?? $fid));
+            $eqKey = $this->normalizeSearchEquationKey((string)($row['equation'] ?? ''));
+
+            if (!$isExactId) {
+                if ($titleKey !== '' && isset($seenTitles[$titleKey])) {
+                    continue;
+                }
+                if ($eqKey !== '' && strlen($eqKey) >= 4 && isset($seenEquations[$eqKey])) {
+                    continue;
+                }
+            }
+
+            if ($titleKey !== '') {
+                $seenTitles[$titleKey] = true;
+            }
+            if ($eqKey !== '' && strlen($eqKey) >= 4) {
+                $seenEquations[$eqKey] = true;
+            }
+
+            $selected[] = $row;
+            if (count($selected) >= $limit) {
+                break;
+            }
+        }
+
+        return $selected;
     }
 }
 

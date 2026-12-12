@@ -36,7 +36,7 @@ def test_schema_defines_derivation_steps():
 def test_canonical_formulas_have_derivation_steps():
     """Verify that canonical seed formulas have multi-step derivations."""
     canonical_ids = [
-        "euler-lagrange-equations-dcda7a85",
+        "euler-lagrange-equations",
         "time-independent-schrodinger-53ae29ae",
         "relativistic-energy-momentum-invariant-f61a9ff1",
         "schwarzschild-metric",
@@ -134,11 +134,21 @@ def test_canonical_formulas_have_derivation_steps():
         "ontology-identity-1-8fc2010b",
         "existence-bias-cd89ac90"
     ]
-    found = {}
+    aliases_path = os.path.join(PROJECT_ROOT, "app", "config", "content", "formula_aliases.json")
+    aliases = {}
+    if os.path.exists(aliases_path):
+        with open(aliases_path, "r", encoding="utf-8") as af:
+            aliases = json.load(af)
+
+    all_by_id = {}
     for _, data in get_cached_shard_dicts():
-        for cid in canonical_ids:
-            if cid in data:
-                found[cid] = data[cid]
+        all_by_id.update(data)
+
+    found = {}
+    for cid in canonical_ids:
+        resolved = cid if cid in all_by_id else aliases.get(cid, cid)
+        if resolved in all_by_id:
+            found[cid] = all_by_id[resolved]
 
     for cid in canonical_ids:
         assert cid in found, f"Canonical formula {cid} not found in shards"

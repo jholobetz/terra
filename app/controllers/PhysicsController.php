@@ -867,7 +867,7 @@ class PhysicsController
                 'narrative' => 'Variational mechanics, covariant electrodynamics, Navier–Stokes nonlinear flows, and ensemble thermodynamics.',
                 'slugs' => ['classical-mechanics', 'electromagnetism', 'fluids-nonlinear', 'thermodynamics-statistical-mechanics'],
                 'seed_ids' => [
-                    'classical-mechanics' => ['euler-lagrange-equations-dcda7a85', 'hamiltons-equations'],
+                    'classical-mechanics' => ['euler-lagrange-equations', 'hamiltons-equations'],
                     'electromagnetism' => ['local-energy-conservation-in-electromagnetism-7fd769fd', 'larmor-formula-aa594928'],
                     'fluids-nonlinear' => ['bernoulli-constant-standard-form-ff90fb4b'],
                     'thermodynamics-statistical-mechanics' => ['carnot-efficiency-factor-47f8b746', 'stefan-boltzmann-law'],

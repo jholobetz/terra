@@ -230,7 +230,7 @@ class LatexSanitizer
         // Canonicalize fractions
         $hasFraction = true;
         while ($hasFraction) {
-            $next = preg_replace('/\\\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/', '($1)/($2)', $clean);
+            $next = preg_replace('/\\\\(?:d|t)?frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/', '($1)/($2)', $clean);
             if ($next === $clean) {
                 $hasFraction = false;
             } else {
@@ -295,7 +295,7 @@ class LatexSanitizer
         // Canonicalize LaTeX fraction commands: \frac{A}{B} -> A/B
         $hasFraction = true;
         while ($hasFraction) {
-            $next = preg_replace('/\\\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/', '$1/$2', $normalized);
+            $next = preg_replace('/\\\\(?:d|t)?frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/', '$1/$2', $normalized);
             if ($next === $normalized) {
                 $hasFraction = false;
             } else {

@@ -41,6 +41,8 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 <!-- LaTeX rendered here -->
             </div>
 
+            <div id="ee-notation-variants-bar" class="ee-notation-variants-bar" style="display: none;" aria-label="Equivalent Mathematical Notations"></div>
+
             <div id="hero-ancestry-downstream" class="ee-preview-bottom-bar" style="display: none;">
                 <nav id="explainer-nav-tabs" class="ee-segmented-tabs" aria-label="Explainer Workbench Stages">
                     <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">

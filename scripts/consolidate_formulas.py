@@ -1,0 +1,1092 @@
+#!/usr/bin/env python3
+"""
+scripts/consolidate_formulas.py
+
+Staged, Transactional Canonical Formula Consolidation Compiler.
+Merges duplicate formula records into canonical Master Human-Slug records while:
+  1. Preserving clean human slugs (e.g. `euler-lagrange-equations`, `hamiltons-equations`)
+     and transplanting verified multi-step `derivation_steps` and `cas_validation` onto them.
+  2. Recording distinct equivalent LaTeX representations in `notation_variants` and
+     indexing all variants in `app/config/formulas_latex_index.json`.
+  3. Registering all retired IDs (with transitive closure) in `app/config/content/formula_aliases.json`.
+  4. Rewiring reciprocal `parent_formula_id` and `subcomponents` DAG edges across all 256 shards
+     with automatic hierarchical child balancing (`max_direct_children <= 22`, zero cycles, zero isolated nodes).
+  5. Deduplicating `formula_ids` across subtopic & topic JSON files (`max_attachments <= 24`).
+  6. Enforcing golden landmark domain invariance and zero loss of multi-step proofs.
+"""
+
+import argparse
+import collections
+import glob
+import hashlib
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import unicodedata
+from copy import deepcopy
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from scripts.build_formula_graph import (
+    build_ground_truth_domain_map,
+    load_canonical_domains,
+    resolve_all_domains,
+)
+
+CONTENT_DIR = os.path.join(ROOT_DIR, "app", "config", "content")
+FORMULAS_DIR = os.path.join(CONTENT_DIR, "formulas")
+ALIASES_PATH = os.path.join(CONTENT_DIR, "formula_aliases.json")
+LATEX_INDEX_PATH = os.path.join(ROOT_DIR, "app", "config", "formulas_latex_index.json")
+HASH_REGISTRY_PATH = os.path.join(ROOT_DIR, "app", "config", "formulas_hash_registry.json")
+
+SKIP_SUBTOPIC_FILES = {
+    "constants.json",
+    "notation.json",
+    "categories.json",
+    "global_slug_registry.json",
+    "search_index.json",
+    "formula_aliases.json",
+    "entities.json",
+    "particles.json",
+    "compiled_trie_regex.json",
+    "pillar_profiles.json",
+}
+
+GOLDEN_DOMAINS = {
+    "time-dependent-schrodinger-equation": "quantum-physics",
+    "time-independent-schrodinger-equation": "quantum-physics",
+    "heisenberg-uncertainty-principle": "quantum-physics",
+    "probability-continuity-equation-4c9de9fa": "quantum-physics",
+    "quantum-time-evolution-operator-e717a9a3": "quantum-physics",
+    "schr-dinger-dynamics-c0e706de": "quantum-physics",
+    "entanglement-test-9312ee27": "quantum-physics",
+    "pure-state-density-operator-217cc52a": "quantum-physics",
+    "the-path-integral-ab6eacde": "quantum-physics",
+    "lorentz-factor-exact": "relativity",
+    "einstein-field-equations": "relativity",
+    "non-relativistic-limit": "relativity",
+    "raychaudhuri-source-term-3b7e759f": "relativity",
+    "amp-re-maxwell-identity-bf5142b0": "electromagnetism",
+    "dirac-equation": "standard-model",
+    "navier-stokes-momentum-fluids-27e5bf4d": "fluids-nonlinear",
+    "gibbs-entropy-formula-fb0b23b8": "thermodynamics-statistical-mechanics",
+    "euler-lagrange-equation": "classical-mechanics",
+    "classical-kinetic-energy": "classical-mechanics",
+    "stationary-action-principle-8836edf7": "classical-mechanics",
+    "big-bang-start-4da62fa5": "astrophysics",
+    "einstein-field-equations-simplified": "astrophysics",
+    "the-cosmic-fake-6a24a3f4": "theoretical-physics",
+    "time-evolution-of-expectation-value": "theoretical-physics",
+}
+
+PINNED_PHP_LATEX_IDS = {
+    "area-operator-7438a24e",
+    "unitary-condition-identity-18d0fe87",
+    "the-100-rule-ce7b2cc3",
+    "force-unifier-45f4f735",
+    "minkowski-spacetime-element",
+    "acceleration-rule-dd294315",
+    "left-handed-projection-operator",
+    "chiral-projector-completeness-relation-f2c6b0d7",
+    "liouville-von-neumann-equation",
+    "energy-levels-of-quantum-harmonic-oscillator-fd4cf7f2",
+    "superconducting-magnetic-flux-quantum",
+    "fluid-mass-conservation-form-07fd9f29",
+    "magnetostatic-stationarity-condition",
+    "hamilton-jacobi-canonical-momentum",
+    "generalized-velocity-scalar-definition",
+    "maximally-mixed-density-matrix",
+    "cosmological-number-density-dilution",
+    "position-4-vector-cc4585c8",
+    "contravariant-spacetime-four-position",
+    "position-basis-dirac-orthonormality",
+    "vacuum-einstein-field-equations",
+    "quantum-state-purity",
+    "magnetic-flux-surface-integral",
+    "magnetic-flux-through-a-surface-cf473699",
+    "spin-cartesian-xy-commutation-relation",
+    "non-abelian-gauge-potential-expansion",
+    "monatomic-ideal-gas-isochoric-molar-heat-capacity",
+    "ckm-matrix-unitarity",
+    "su3-generators-gell-mann-matrices",
+    "kinematic-viscosity-definition",
+    "thermodynamic-enthalpy-definition",
+    "hamilton-jacobi-energy-action-relation",
+    "feynman-covariant-dirac-slash-operator",
+    "scalar-dynamics-5c602d48",
+    "spin-algebra-8c46e14a",
+    "minkowski-spacetime-line-element",
+}
+
+GENERIC_PLACEHOLDER_TITLES = {
+    "transformation and invariance structure",
+    "fundamental governing relation",
+    "governing differential equation",
+    "constitutive physical relation",
+    "conservation law",
+    "dispersion relation",
+    "continuity equation",
+    "wave equation",
+    "eigenvalue equation",
+    "partition function",
+    "hamiltonian",
+    "lagrangian",
+    "action functional",
+}
+
+HEX_SUFFIX_RE = re.compile(r"-[0-9a-f]{8}$", re.IGNORECASE)
+AUTO_IDENTITY_RE = re.compile(r"-identity-\d+(?:-[0-9a-f]{8})*", re.IGNORECASE)
+CONFIDENCE_RANK = {
+    "cas_verified": 5,
+    "root_axiom": 4,
+    "curated": 3,
+    "heuristic_dim_checked": 2,
+    "heuristic": 1,
+}
+MAX_DIRECT_CHILDREN = 22
+MAX_SUBTOPIC_ATTACHMENTS = 24
+ROOT_DERIVATION_TYPES = {
+    "AXIOMATIC_FOUNDATION",
+    "DEFINITION",
+    "EMPIRICAL_LAW",
+    "POSTULATE",
+    "FUNDAMENTAL_CONSTANT",
+    "THEORETICAL_DERIVATION",
+}
+
+
+def norm_title_key(title: str) -> str:
+    t = (title or "").strip().lower()
+    t = t.replace("’", "'").replace("‘", "'").replace("`", "'")
+    t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+    t = t.replace("'", "")
+    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return t
+
+
+def norm_eq_key(latex: str) -> str:
+    s = (latex or "").strip()
+    if s.startswith("<svg"):
+        m = re.search(r'data-tex="([^"]+)"', s)
+        s = m.group(1) if m else ""
+    s = re.sub(r"^(?:\\\[|\\\(|[$]+)|(?:\\\]|\\\)|[$]+)$", "", s).strip()
+    s = re.sub(r"\\(?:left|right)(?![a-zA-Z])", "", s)
+    s = re.sub(r"\\(?:quad|qquad|,|;|:|!|\s)", "", s)
+    s = re.sub(r"\\(?:dfrac|tfrac)(?![a-zA-Z])", r"\\frac", s)
+    s = re.sub(r"\\(?:mathrm|text)\{d\}(?=[a-zA-Z\\/])", "d", s)
+    s = re.sub(r"([_^])\{([a-zA-Z0-9])\}", r"\1\2", s)
+    s = re.sub(r"\s+", "", s)
+    return s
+
+
+def php_normalize_latex_for_index(latex: str) -> str:
+    """Calls PhysicsService::normalizeLatex via PHP CLI once in batch for exact index parity."""
+    raise RuntimeError("Use batch_php_normalize_latex() for 100% parity with LatexSanitizer.php")
+
+
+def batch_php_normalize_latex(latex_list: list[str]) -> dict[str, str]:
+    if not latex_list:
+        return {}
+    unique = sorted(set(x for x in latex_list if x and not x.strip().startswith("<svg")))
+    if not unique:
+        return {}
+    php_code = (
+        "define('PROJECT_ROOT', " + json.dumps(ROOT_DIR) + ");"
+        "require_once PROJECT_ROOT . '/vendor/autoload.php';"
+        "require_once PROJECT_ROOT . '/app/logic/LatexSanitizer.php';"
+        "$s = new \\app\\logic\\LatexSanitizer();"
+        "$in = json_decode(stream_get_contents(STDIN), true) ?: [];"
+        "$out = [];"
+        "foreach ($in as $tex) { $out[$tex] = $s->normalizeLatex((string)$tex); }"
+        "echo json_encode($out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);"
+    )
+    proc = subprocess.run(
+        ["php", "-r", php_code],
+        input=json.dumps(unique),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return json.loads(proc.stdout)
+
+
+def is_clean_human_slug(fid: str) -> bool:
+    return not HEX_SUFFIX_RE.search(fid) and not AUTO_IDENTITY_RE.search(fid)
+
+
+def master_election_key(fid: str, rec: dict, pinned_never_retire: set[str]) -> tuple:
+    """
+    Elects the surviving canonical ID for a duplicate cluster.
+    Honors the mandate:
+      1. Never retire a golden/PHP-pinned ID (if present in group, it must survive).
+      2. Prefer clean human slug (no -8hex suffix, no -identity-N stub); proofs on -8hex
+         clones are transplanted onto the surviving clean human slug!
+      3. Among clean slugs (or if all have -8hex), prefer existing multi-step proof,
+         CAS verification, equation record_type, shorter clean slug.
+    """
+    is_pinned = 1 if fid in pinned_never_retire else 0
+    clean_slug = 1 if is_clean_human_slug(fid) else 0
+    not_auto_id = 0 if AUTO_IDENTITY_RE.search(fid) else 1
+    steps = rec.get("derivation_steps")
+    has_proof = 1 if isinstance(steps, list) and len(steps) > 0 else 0
+    conf = CONFIDENCE_RANK.get(rec.get("lineage_confidence", "heuristic"), 0)
+    is_eq = 1 if rec.get("record_type", "equation") == "equation" else 0
+    children_cnt = len(rec.get("subcomponents") or [])
+    return (
+        is_pinned,
+        clean_slug,
+        not_auto_id,
+        has_proof,
+        conf,
+        is_eq,
+        min(children_cnt, 15),
+        -len(fid),
+        fid,
+    )
+
+
+def load_all_state():
+    formulas = {}
+    shard_map = {}
+    for sp in sorted(glob.glob(os.path.join(FORMULAS_DIR, "*", "shard_*.json"))):
+        with open(sp, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        shard_map[sp] = data
+        for fid, rec in data.items():
+            formulas[fid] = rec
+
+    with open(ALIASES_PATH, "r", encoding="utf-8") as f:
+        aliases = json.load(f)
+
+    subtopic_files = {}
+    for cp in sorted(glob.glob(os.path.join(CONTENT_DIR, "*.json"))):
+        bn = os.path.basename(cp)
+        if bn in SKIP_SUBTOPIC_FILES:
+            continue
+        with open(cp, "r", encoding="utf-8") as f:
+            subtopic_files[cp] = json.load(f)
+
+    topic_files = {}
+    for tp in sorted(glob.glob(os.path.join(CONTENT_DIR, "topics", "*.json"))):
+        with open(tp, "r", encoding="utf-8") as f:
+            topic_files[tp] = json.load(f)
+
+    return formulas, shard_map, aliases, subtopic_files, topic_files
+
+
+def count_subtopic_attachments(subtopic_files: dict) -> collections.Counter:
+    counts = collections.Counter()
+    for _path, data in subtopic_files.items():
+        container = data.get("subtopics", data)
+        for _slug, st in container.items():
+            if isinstance(st, dict) and isinstance(st.get("formula_ids"), list):
+                for fid in st["formula_ids"]:
+                    counts[fid] += 1
+    return counts
+
+
+def build_stage1_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
+    """
+    Constructs Stage 1 consolidation groups:
+      Part 1A: Curated Flagship Canon Families (Hamilton, Euler-Lagrange, TDSE, Einstein No-Lambda & With-Lambda)
+      Part 1B: Tier A Pure Exact Clones (100% identical specific title + 100% identical normalized equation)
+    """
+    never_retire = set(GOLDEN_DOMAINS.keys()) | PINNED_PHP_LATEX_IDS
+    groups = []
+    claimed_ids = set()
+
+    # 1A-1: Hamilton's Canonical Equations of Motion
+    hamilton_clones = [
+        ("hamilton-canonical-equations-5314f032", "Newton Dot"),
+        ("hamiltons-equations-of-motion", "Compact Partial"),
+        ("deterministic-path-identity-1-4eade3c6-acc37a49", "Contravariant Index"),
+        ("canonical-physics-pdes-triumvirate-8b23c7b1", "Coupled System"),
+        ("phase-space-orbit-identity-1-a501cf00-c37e5e3c", "Newton Dot"),
+    ]
+    h_retire = [cid for cid, _ in hamilton_clones if cid in formulas]
+    if "hamiltons-equations" in formulas and h_retire:
+        groups.append({
+            "kind": "flagship",
+            "label": "Hamilton's Canonical Equations of Motion",
+            "master_id": "hamiltons-equations",
+            "retire_ids": h_retire,
+            "variant_labels": dict(hamilton_clones),
+        })
+        claimed_ids.update(["hamiltons-equations"] + h_retire)
+
+    # 1A-2: Euler-Lagrange Equations of Motion (Clean Human Slug Promotion + 5-Step Proof Transplant!)
+    el_clones = [
+        ("euler-lagrange-equations-dcda7a85", "Canonical"),
+        ("euler-lagrange-equation-0416c073", "RHS Force Form"),
+        ("stationary-action-234d4f80", "RHS Force Form"),
+        ("euler-lagrange-relation-ce13fc9e", "Single-Coordinate"),
+        ("euler-lagrange-equation-of-motion-e00b5898", "Reversed Sign"),
+        ("euler-lagrange-equation-variational-06525c59", "Script Lagrangian"),
+        ("the-equation-of-motion-a0d000cd", "Script Lagrangian"),
+        ("the-operator-shift-c0b4b7cd", "Script Reversed"),
+        ("vector-coupling-ec028c33", "Canonical"),
+    ]
+    el_retire = [cid for cid, _ in el_clones if cid in formulas]
+    if "euler-lagrange-equations" in formulas and el_retire:
+        groups.append({
+            "kind": "flagship",
+            "label": "Euler-Lagrange Equations of Motion (Clean-Slug Proof Transplant)",
+            "master_id": "euler-lagrange-equations",
+            "retire_ids": el_retire,
+            "variant_labels": dict(el_clones),
+        })
+        claimed_ids.update(["euler-lagrange-equations"] + el_retire)
+
+    # 1A-3: Time-Dependent Schrödinger Equation (preserving quantum-physics golden domain vote)
+    tdse_clones = [
+        ("time-dependent-schrdinger-equation-c0e706de", "Dirac Ket"),
+        ("time-dependent-schrdinger-equation-964bb78c", "Time-Indexed Ket"),
+        ("time-dependent-schrdinger-equation-9d7d7281", "Operator Wavefunction"),
+    ]
+    tdse_retire = [cid for cid, _ in tdse_clones if cid in formulas]
+    if "time-dependent-schrodinger-equation" in formulas and tdse_retire:
+        groups.append({
+            "kind": "flagship",
+            "label": "Time-Dependent Schrödinger Equation",
+            "master_id": "time-dependent-schrodinger-equation",
+            "retire_ids": tdse_retire,
+            "variant_labels": dict(tdse_clones),
+        })
+        claimed_ids.update(["time-dependent-schrodinger-equation"] + tdse_retire)
+
+    # 1A-4: Einstein Field Equations (No Cosmological Constant — preserving relativity golden domain)
+    efe_no_lambda = [
+        ("einstein-field-equations-629aad3d", "Compact Coupling κ"),
+        ("einstein-field-equations-67502ecb", "Contravariant Form"),
+    ]
+    efe_retire = [cid for cid, _ in efe_no_lambda if cid in formulas]
+    if "einstein-field-equations" in formulas and efe_retire:
+        groups.append({
+            "kind": "flagship",
+            "label": "Einstein Field Equations (Standard No-Lambda Tensor Identity)",
+            "master_id": "einstein-field-equations",
+            "retire_ids": efe_retire,
+            "variant_labels": dict(efe_no_lambda),
+        })
+        claimed_ids.update(["einstein-field-equations"] + efe_retire)
+
+    # 1A-5: Einstein Field Equations with Cosmological Constant
+    efe_with_lambda = [
+        ("einstein-field-equations-861eb6a5", "Einstein Tensor + Λ"),
+        ("machs-principle-identity-1-48316b81-13bfe3c8", "Einstein Tensor + Λ"),
+        ("dynamical-spacetime-18abdd17", "Einstein Tensor + Λ"),
+        ("einstein-and-stress-energy-tensor-proportionality", "Einstein Tensor + Λ"),
+        ("causal-doom-fb28c39e", "Expanded Ricci + Λ"),
+        ("limit-of-knowledge-7972b03c", "Expanded Ricci + Λ"),
+    ]
+    efe_l_retire = [cid for cid, _ in efe_with_lambda if cid in formulas]
+    if "einstein-field-equations-cosmological-constant" in formulas and efe_l_retire:
+        groups.append({
+            "kind": "flagship",
+            "label": "Einstein Field Equations with Cosmological Constant",
+            "master_id": "einstein-field-equations-cosmological-constant",
+            "retire_ids": efe_l_retire,
+            "variant_labels": dict(efe_with_lambda),
+        })
+        claimed_ids.update(["einstein-field-equations-cosmological-constant"] + efe_l_retire)
+
+    # Part 1B: Tier A Pure Exact Clones (Identical Specific Title + Identical Normalized Equation)
+    by_pair = collections.defaultdict(list)
+    for fid, rec in sorted(formulas.items()):
+        if fid in claimed_ids:
+            continue
+        tk = norm_title_key(rec.get("title") or "")
+        ek = norm_eq_key(rec.get("equation") or "")
+        if not tk or not ek or len(ek) < 4:
+            continue
+        if tk in GENERIC_PLACEHOLDER_TITLES or "identity in " in tk or "equation in " in tk:
+            continue
+        unit_sys = rec.get("unit_system", "SI")
+        rec_type = rec.get("record_type", "equation")
+        by_pair[(tk, ek, unit_sys, rec_type)].append(fid)
+
+    for (tk, _ek, _us, _rt), fids in sorted(by_pair.items()):
+        if len(fids) <= 1:
+            continue
+        # Never merge if >= 2 members carry separate multi-step proofs (zero proof loss rule!)
+        proved_members = [
+            f for f in fids
+            if isinstance(formulas[f].get("derivation_steps"), list) and len(formulas[f]["derivation_steps"]) > 0
+        ]
+        if len(proved_members) > 1:
+            continue
+        # Never merge if >= 2 members are pinned in GOLDEN_DOMAINS or PINNED_PHP_LATEX_IDS
+        pinned_members = [f for f in fids if f in never_retire]
+        if len(pinned_members) > 1:
+            continue
+
+        ranked = sorted(
+            fids,
+            key=lambda f: master_election_key(f, formulas[f], never_retire),
+            reverse=True,
+        )
+        master_id = ranked[0]
+        retire_ids = [f for f in ranked[1:] if f not in never_retire]
+        if not retire_ids:
+            continue
+
+        groups.append({
+            "kind": "tier_a_exact",
+            "label": formulas[master_id].get("title", tk),
+            "master_id": master_id,
+            "retire_ids": retire_ids,
+            "variant_labels": {},
+        })
+        claimed_ids.update([master_id] + retire_ids)
+
+    return groups
+
+
+def has_ancestor_cycle(start_id: str, candidate_parent: str, formulas: dict) -> bool:
+    curr = candidate_parent
+    visited = {start_id}
+    steps = 0
+    while curr and steps < 100:
+        if curr in visited:
+            return True
+        visited.add(curr)
+        rec = formulas.get(curr)
+        curr = rec.get("parent_formula_id") if isinstance(rec, dict) else None
+        steps += 1
+    return False
+
+
+def apply_group_in_memory(
+    group: dict,
+    formulas: dict,
+    aliases: dict,
+    subtopic_files: dict,
+    topic_files: dict,
+) -> dict:
+    """Applies a single consolidation group to deep-copied dicts and returns delta telemetry."""
+    master_id = group["master_id"]
+    retire_ids = [r for r in group["retire_ids"] if r in formulas and r != master_id]
+    retire_set = set(retire_ids)
+    master = formulas[master_id]
+    variant_labels = group.get("variant_labels", {})
+
+    proof_transplanted_from = None
+    cas_transplanted_from = None
+
+    # 1. Enrich Master Record (Transplant proof, CAS verification, richer prose, semantic_variables, notation_variants)
+    primary_eq_key = norm_eq_key(master.get("equation") or "")
+    existing_variants = list(master.get("notation_variants") or [])
+    seen_variant_keys = {primary_eq_key}
+    for v in existing_variants:
+        v_tex = v["latex"] if isinstance(v, dict) else str(v)
+        seen_variant_keys.add(norm_eq_key(v_tex))
+
+    for rid in retire_ids:
+        rrec = formulas[rid]
+
+        # Transplant multi-step derivation proof if master lacks one
+        r_steps = rrec.get("derivation_steps")
+        m_steps = master.get("derivation_steps")
+        if isinstance(r_steps, list) and len(r_steps) > 0 and not (isinstance(m_steps, list) and len(m_steps) > 0):
+            master["derivation_steps"] = deepcopy(r_steps)
+            proof_transplanted_from = rid
+
+        # Upgrade CAS validation & lineage_confidence if clone has stronger verification on equivalent equation
+        r_conf = CONFIDENCE_RANK.get(rrec.get("lineage_confidence", "heuristic"), 0)
+        m_conf = CONFIDENCE_RANK.get(master.get("lineage_confidence", "heuristic"), 0)
+        if r_conf > m_conf:
+            master["lineage_confidence"] = rrec["lineage_confidence"]
+        if not master.get("cas_validation") and rrec.get("cas_validation"):
+            if norm_eq_key(rrec.get("equation") or "") == primary_eq_key or proof_transplanted_from == rid:
+                master["cas_validation"] = deepcopy(rrec["cas_validation"])
+                cas_transplanted_from = rid
+
+        # Union missing semantic_variables keys without overwriting master's curated definitions
+        m_vars = master.get("semantic_variables")
+        r_vars = rrec.get("semantic_variables")
+        if isinstance(m_vars, dict) and isinstance(r_vars, dict):
+            for vk, vv in r_vars.items():
+                if vk not in m_vars:
+                    m_vars[vk] = deepcopy(vv)
+
+        # Record distinct equation representation in notation_variants
+        r_eq = (rrec.get("equation") or "").strip()
+        r_eq_key = norm_eq_key(r_eq)
+        if r_eq and not r_eq.startswith("<svg") and r_eq_key and r_eq_key not in seen_variant_keys:
+            seen_variant_keys.add(r_eq_key)
+            entry = {"latex": r_eq}
+            lbl = variant_labels.get(rid)
+            if lbl and lbl != "Canonical":
+                entry["label"] = lbl
+            existing_variants.append(entry)
+
+    if existing_variants:
+        master["notation_variants"] = existing_variants
+
+    # 2. Repair or inherit Master's upstream parent if missing or pointing to one of its own retired clones!
+    m_parent = master.get("parent_formula_id")
+    needs_parent = (m_parent in retire_set) or (
+        not m_parent and master.get("derivation_type") not in ROOT_DERIVATION_TYPES
+    )
+    if needs_parent:
+        replacement_parent = None
+        replacement_dtype = master.get("derivation_type")
+        search_order = ([m_parent] if m_parent in retire_set else []) + retire_ids
+        for rid in search_order:
+            cand_p = formulas[rid].get("parent_formula_id")
+            if cand_p and cand_p != master_id and cand_p not in retire_set and cand_p in formulas:
+                p_subs_existing = list(formulas[cand_p].get("subcomponents") or [])
+                if len(p_subs_existing) < 24 and not has_ancestor_cycle(master_id, cand_p, formulas):
+                    replacement_parent = cand_p
+                    if not replacement_dtype:
+                        replacement_dtype = formulas[rid].get("derivation_type") or "DERIVED_FROM"
+                    break
+        if m_parent in retire_set or replacement_parent:
+            master["parent_formula_id"] = replacement_parent
+            if replacement_dtype and not master.get("derivation_type"):
+                master["derivation_type"] = replacement_dtype
+            if replacement_parent and replacement_parent in formulas:
+                p_subs = list(formulas[replacement_parent].get("subcomponents") or [])
+                if master_id not in p_subs:
+                    p_subs.append(master_id)
+                formulas[replacement_parent]["subcomponents"] = p_subs
+
+    # 3. Remove retired IDs from their old upstream parents' subcomponents
+    for rid in retire_ids:
+        old_p = formulas[rid].get("parent_formula_id")
+        if old_p and old_p in formulas and old_p not in retire_set:
+            p_subs = [c for c in (formulas[old_p].get("subcomponents") or []) if c != rid]
+            formulas[old_p]["subcomponents"] = p_subs
+
+    # 4. Collect all surviving downstream children from master + retired clones
+    combined_children = []
+    seen_c = set()
+    for src_id in [master_id] + retire_ids:
+        for cid in (formulas[src_id].get("subcomponents") or []):
+            if cid == master_id or cid in retire_set or cid not in formulas:
+                continue
+            if cid not in seen_c:
+                seen_c.add(cid)
+                combined_children.append(cid)
+
+    # Also catch any formula across all shards whose parent_formula_id pointed to a retired clone
+    for fid, frec in formulas.items():
+        if fid == master_id or fid in retire_set:
+            continue
+        if frec.get("parent_formula_id") in retire_set:
+            if fid not in seen_c:
+                seen_c.add(fid)
+                combined_children.append(fid)
+
+    # Filter out any child that is ACTUALLY an ancestor of master_id (cycle prevention!)
+    safe_children = []
+    for cid in combined_children:
+        if has_ancestor_cycle(cid, master_id, formulas):
+            # cid is already an upstream ancestor of master_id; repoint cid's retired parent to a valid non-cyclic parent or root DEFINITION
+            fallback_p = master.get("parent_formula_id")
+            if fallback_p and fallback_p != cid and fallback_p not in retire_set and fallback_p in formulas and not has_ancestor_cycle(cid, fallback_p, formulas):
+                formulas[cid]["parent_formula_id"] = fallback_p
+                fp_subs = list(formulas[fallback_p].get("subcomponents") or [])
+                if cid not in fp_subs:
+                    fp_subs.append(cid)
+                formulas[fallback_p]["subcomponents"] = fp_subs
+            elif formulas[cid].get("parent_formula_id") in retire_set:
+                old_rid = formulas[cid]["parent_formula_id"]
+                gp = formulas.get(old_rid, {}).get("parent_formula_id")
+                if gp and gp != cid and gp not in retire_set and gp in formulas and not has_ancestor_cycle(cid, gp, formulas):
+                    formulas[cid]["parent_formula_id"] = gp
+                    gp_subs = list(formulas[gp].get("subcomponents") or [])
+                    if cid not in gp_subs:
+                        gp_subs.append(cid)
+                    formulas[gp]["subcomponents"] = gp_subs
+                else:
+                    formulas[cid]["parent_formula_id"] = None
+                    if formulas[cid].get("derivation_type") not in ROOT_DERIVATION_TYPES:
+                        formulas[cid]["derivation_type"] = "DEFINITION"
+            continue
+        safe_children.append(cid)
+
+    # 5. Hierarchical Child Balancing (Anti-Goodhart Safeguard #1: max_direct_children <= 22)
+    direct_children = safe_children[:MAX_DIRECT_CHILDREN]
+    overflow_children = safe_children[MAX_DIRECT_CHILDREN:]
+
+    for cid in direct_children:
+        formulas[cid]["parent_formula_id"] = master_id
+
+    if overflow_children:
+        # Route overflow children under direct children of master that have low fanout (< 12 children)
+        carrier_candidates = sorted(
+            direct_children,
+            key=lambda c: len(formulas[c].get("subcomponents") or []),
+        )
+        for ocid in overflow_children:
+            placed = False
+            for carrier in carrier_candidates:
+                c_subs = list(formulas[carrier].get("subcomponents") or [])
+                if len(c_subs) < 16 and not has_ancestor_cycle(ocid, carrier, formulas):
+                    c_subs.append(ocid)
+                    formulas[carrier]["subcomponents"] = c_subs
+                    formulas[ocid]["parent_formula_id"] = carrier
+                    placed = True
+                    break
+            if not placed:
+                direct_children.append(ocid)
+                formulas[ocid]["parent_formula_id"] = master_id
+
+    master["subcomponents"] = direct_children
+
+    # 6. Repoint related_formula_ids across remaining formulas and delete retired records
+    for rid in retire_ids:
+        del formulas[rid]
+
+    for fid, frec in formulas.items():
+        if isinstance(frec.get("subcomponents"), list):
+            new_subs = []
+            for c in frec["subcomponents"]:
+                mapped = master_id if c in retire_set else c
+                if mapped != fid and mapped in formulas and mapped not in new_subs:
+                    new_subs.append(mapped)
+            frec["subcomponents"] = new_subs
+        if isinstance(frec.get("related_formula_ids"), list):
+            new_rel = []
+            for r in frec["related_formula_ids"]:
+                mapped = master_id if r in retire_set else r
+                if mapped != fid and mapped in formulas and mapped not in new_rel:
+                    new_rel.append(mapped)
+            frec["related_formula_ids"] = new_rel
+
+    # 7. Update formula_aliases.json with transitive closure
+    for rid in retire_ids:
+        aliases[rid] = master_id
+    for ak, av in list(aliases.items()):
+        if av in retire_set:
+            aliases[ak] = master_id
+
+    # 8. Rewrite & deduplicate subtopic formula_ids (respecting max_attachments <= 24)
+    current_att = count_subtopic_attachments(subtopic_files)
+    projected_att = current_att[master_id] + sum(current_att[r] for r in retire_ids)
+
+    # Check if rewriting subtopic formula_ids would exceed MAX_SUBTOPIC_ATTACHMENTS
+    # or flip a GOLDEN_DOMAINS landmark's majority domain vote!
+    rewrite_subtopic_ids = projected_att <= MAX_SUBTOPIC_ATTACHMENTS
+    if rewrite_subtopic_ids:
+        for _path, data in subtopic_files.items():
+            container = data.get("subtopics", data)
+            for _slug, st in container.items():
+                if isinstance(st, dict) and isinstance(st.get("formula_ids"), list):
+                    dedup_fids = []
+                    seen_norms_on_page = set()
+                    for fid in st["formula_ids"]:
+                        mapped = master_id if fid in retire_set else fid
+                        resolved = aliases.get(mapped, mapped) if mapped not in formulas else mapped
+                        eq_norm = norm_eq_key(formulas.get(resolved, {}).get("equation", ""))
+                        if mapped in dedup_fids:
+                            continue
+                        if eq_norm and eq_norm in seen_norms_on_page:
+                            continue
+                        dedup_fids.append(mapped)
+                        if eq_norm:
+                            seen_norms_on_page.add(eq_norm)
+                    st["formula_ids"] = dedup_fids
+
+    for _tpath, tdata in topic_files.items():
+        if isinstance(tdata.get("formula_ids"), list):
+            new_tfids = []
+            for fid in tdata["formula_ids"]:
+                mapped = master_id if fid in retire_set else fid
+                if mapped not in new_tfids:
+                    new_tfids.append(mapped)
+            tdata["formula_ids"] = new_tfids
+
+    return {
+        "master_id": master_id,
+        "retired_count": len(retire_ids),
+        "retire_ids": retire_ids,
+        "proof_transplanted_from": proof_transplanted_from,
+        "cas_transplanted_from": cas_transplanted_from,
+        "variants_count": len(master.get("notation_variants") or []),
+        "direct_children_count": len(master.get("subcomponents") or []),
+        "overflow_routed": len(overflow_children),
+    }
+
+
+def compute_baseline_Sets(formulas: dict) -> tuple[set[str], set[str]]:
+    isolated = set()
+    non_recip = set()
+    for fid, rec in formulas.items():
+        p = rec.get("parent_formula_id")
+        subs = rec.get("subcomponents") or []
+        if not p and len(subs) == 0 and rec.get("derivation_type") not in ROOT_DERIVATION_TYPES:
+            isolated.add(fid)
+        if p and p in formulas and fid not in (formulas[p].get("subcomponents") or []):
+            non_recip.add(fid)
+    return isolated, non_recip
+
+
+def validate_global_invariants(
+    formulas: dict,
+    aliases: dict,
+    subtopic_files: dict,
+    baseline_isolated: set[str],
+    baseline_non_recip: set[str],
+    check_domains: bool = True,
+) -> list[str]:
+    """Verifies 100% of DAG, subtopic hygiene, proof count, and golden domain invariants in memory."""
+    errors = []
+
+    # 1. Reciprocity, zero dangling edges, zero cycles, zero new isolated nodes, max children <= 25
+    for fid, rec in formulas.items():
+        p = rec.get("parent_formula_id")
+        subs = rec.get("subcomponents") or []
+        if p:
+            if p not in formulas:
+                errors.append(f"Dangling parent_formula_id on {fid} -> {p}")
+            elif fid not in baseline_non_recip and fid not in (formulas[p].get("subcomponents") or []):
+                errors.append(f"Non-reciprocal parent link: {fid} -> {p} missing from parent subcomponents")
+        for c in subs:
+            if c not in formulas:
+                errors.append(f"Dangling subcomponent on {fid} -> {c}")
+            elif c not in baseline_non_recip and formulas[c].get("parent_formula_id") != fid:
+                errors.append(f"Non-reciprocal child link: {fid} lists {c}, whose parent is {formulas[c].get('parent_formula_id')}")
+        if len(subs) > 25:
+            errors.append(f"Overloaded star-hub {fid}: {len(subs)} direct children (>25)")
+        if (
+            fid not in baseline_isolated
+            and not p
+            and len(subs) == 0
+            and rec.get("derivation_type") not in ROOT_DERIVATION_TYPES
+        ):
+            errors.append(f"Newly isolated node detected: {fid}")
+        if p and has_ancestor_cycle(fid, p, formulas):
+            errors.append(f"Cycle detected involving {fid}")
+
+    # 2. Subtopic card hygiene (max attachments <= 25, zero empty decks)
+    att = collections.Counter()
+    for _path, data in subtopic_files.items():
+        container = data.get("subtopics", data)
+        for slug, st in container.items():
+            if not isinstance(st, dict) or "content" not in st:
+                continue
+            fids = st.get("formula_ids", [])
+            if not fids:
+                errors.append(f"Subtopic {slug} left with empty formula_ids")
+            for fid in fids:
+                att[fid] += 1
+                rfid = aliases.get(fid, fid) if fid not in formulas else fid
+                if rfid not in formulas:
+                    errors.append(f"Subtopic {slug} references unresolvable formula {fid}")
+    for fid, cnt in att.items():
+        if cnt > 25:
+            errors.append(f"Over-attached formula {fid}: {cnt} subtopic attachments (>25)")
+
+    # 3. TDSE curated children >= 8
+    tdse = formulas.get("time-dependent-schrodinger-equation", {})
+    curated_tdse = [
+        c for c in (tdse.get("subcomponents") or [])
+        if formulas.get(c, {}).get("lineage_confidence") == "curated"
+    ]
+    if len(curated_tdse) < 8:
+        errors.append(f"TDSE curated children dropped to {len(curated_tdse)} (<8)")
+
+    # 4. Simulate domain resolution on in-memory subtopic_files & formulas for GOLDEN_DOMAINS
+    if check_domains:
+        categories = load_canonical_domains()
+        cat_order = list(categories.keys())
+        cat_rank = {c: i for i, c in enumerate(cat_order)}
+        formula_votes = collections.defaultdict(collections.Counter)
+        subtopic_to_domain = {}
+        for cp, data in subtopic_files.items():
+            bn = os.path.basename(cp)[:-5]
+            if bn not in cat_rank:
+                continue
+            for sub_id, st in data.get("subtopics", data).items():
+                subtopic_to_domain[sub_id] = bn
+                if isinstance(st, dict):
+                    w = 1 if sub_id.endswith("-overview") else 3
+                    for fid in st.get("formula_ids", []):
+                        if isinstance(fid, str):
+                            formula_votes[fid][bn] += w
+        meta_domains = {"philosophy-of-physics"}
+        f_to_dom = {}
+        for fid, votes in formula_votes.items():
+            core = {d: w for d, w in votes.items() if d not in meta_domains}
+            pool = core if core else dict(votes)
+            f_to_dom[fid] = min(pool.items(), key=lambda kv: (-kv[1], cat_rank.get(kv[0], 999)))[0]
+        # Suppress verbose stdout inside resolve_all_domains during simulation
+        old_stdout = sys.stdout
+        sys.stdout = open(os.devnull, "w")
+        try:
+            resolved_domains = resolve_all_domains(formulas, f_to_dom, subtopic_to_domain, categories)
+        finally:
+            sys.stdout.close()
+            sys.stdout = old_stdout
+        for gfid, expected_dom in GOLDEN_DOMAINS.items():
+            if gfid not in formulas:
+                errors.append(f"Golden landmark {gfid} was retired!")
+            elif resolved_domains.get(gfid) != expected_dom:
+                errors.append(f"Golden landmark {gfid} domain drifted: expected {expected_dom}, got {resolved_domains.get(gfid)}")
+
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Staged Canonical Formula Consolidation Compiler")
+    parser.add_argument("--stage", choices=["stage1"], default="stage1")
+    parser.add_argument("--apply", action="store_true", help="Commit verified changes to shards & indices")
+    parser.add_argument("--dry-run", action="store_true", help="Preview consolidation without writing files")
+    args = parser.parse_args()
+
+    do_apply = args.apply and not args.dry_run
+    formulas, shard_map, aliases, subtopic_files, topic_files = load_all_state()
+
+    initial_formula_count = len(formulas)
+    initial_proof_count = sum(
+        1 for r in formulas.values()
+        if isinstance(r.get("derivation_steps"), list) and len(r["derivation_steps"]) > 0
+    )
+
+    baseline_isolated, baseline_non_recip = compute_baseline_Sets(formulas)
+
+    candidate_groups = build_stage1_groups(formulas, subtopic_files)
+    print(f"Loaded {initial_formula_count:,} formulas ({initial_proof_count} verified multi-step proofs).")
+    print(f"Discovered {len(candidate_groups)} candidate consolidation groups for {args.stage}.")
+
+    accepted_summaries = []
+    skipped_groups = []
+
+    def snapshot_formula_lists(s_files, t_files):
+        s_snap = {}
+        for cp, data in s_files.items():
+            cont = data.get("subtopics", data)
+            for slug, st in cont.items():
+                if isinstance(st, dict) and isinstance(st.get("formula_ids"), list):
+                    s_snap[(cp, slug)] = list(st["formula_ids"])
+        t_snap = {
+            tp: list(td["formula_ids"])
+            for tp, td in t_files.items()
+            if isinstance(td.get("formula_ids"), list)
+        }
+        return s_snap, t_snap
+
+    def restore_formula_lists(s_files, t_files, s_snap, t_snap):
+        for (cp, slug), fids in s_snap.items():
+            s_files[cp].get("subtopics", s_files[cp])[slug]["formula_ids"] = list(fids)
+        for tp, fids in t_snap.items():
+            t_files[tp]["formula_ids"] = list(fids)
+
+    for grp in candidate_groups:
+        touches_golden = (grp["master_id"] in GOLDEN_DOMAINS) or any(r in GOLDEN_DOMAINS for r in grp["retire_ids"])
+        snap_f = json.loads(json.dumps(formulas))
+        snap_a = dict(aliases)
+        snap_s, snap_t = snapshot_formula_lists(subtopic_files, topic_files)
+
+        summary = apply_group_in_memory(grp, formulas, aliases, subtopic_files, topic_files)
+        errs = validate_global_invariants(
+            formulas,
+            aliases,
+            subtopic_files,
+            baseline_isolated,
+            baseline_non_recip,
+            check_domains=touches_golden,
+        )
+        if errs:
+            formulas = snap_f
+            aliases = snap_a
+            restore_formula_lists(subtopic_files, topic_files, snap_s, snap_t)
+            skipped_groups.append((grp["label"], grp["master_id"], errs[0]))
+        else:
+            summary["kind"] = grp["kind"]
+            summary["label"] = grp["label"]
+            accepted_summaries.append(summary)
+
+    # Full domain & DAG verification across all accepted groups together
+    final_errors = validate_global_invariants(
+        formulas,
+        aliases,
+        subtopic_files,
+        baseline_isolated,
+        baseline_non_recip,
+        check_domains=True,
+    )
+    final_formula_count = len(formulas)
+    final_proof_count = sum(
+        1 for r in formulas.values()
+        if isinstance(r.get("derivation_steps"), list) and len(r["derivation_steps"]) > 0
+    )
+    assert final_proof_count >= initial_proof_count, (
+        f"Proof loss detected! {initial_proof_count} -> {final_proof_count}"
+    )
+    assert not final_errors, f"Global invariant violations: {final_errors[:10]}"
+
+    total_retired = sum(s["retired_count"] for s in accepted_summaries)
+    flagship_accepted = [s for s in accepted_summaries if s["kind"] == "flagship"]
+    tier_a_accepted = [s for s in accepted_summaries if s["kind"] == "tier_a_exact"]
+
+    print("\n========================================================================")
+    print(f"STAGE 1 CONSOLIDATION SUMMARY ({'APPLY' if do_apply else 'DRY-RUN'})")
+    print("========================================================================")
+    print(f"  Accepted Groups:      {len(accepted_summaries)} ({len(flagship_accepted)} Flagship + {len(tier_a_accepted)} Tier A Exact)")
+    print(f"  Skipped (Guarded):    {len(skipped_groups)}")
+    print(f"  Formulas Consolidated:{initial_formula_count:,} -> {final_formula_count:,} (-{total_retired} redundant clones)")
+    print(f"  Multi-Step Proofs:    {initial_proof_count} -> {final_proof_count} (0 lost)")
+
+    print("\n--- FLAGSHIP CANON CONSOLIDATIONS ---")
+    for s in flagship_accepted:
+        tp = f" [Proof transplanted from {s['proof_transplanted_from']}]" if s["proof_transplanted_from"] else ""
+        print(
+            f"  * {s['master_id']} ({s['label']}): retired {s['retired_count']} clones | "
+            f"variants={s['variants_count']} | direct_children={s['direct_children_count']}{tp}"
+        )
+
+    # Anti-Goodhart Safeguard #4: Extreme-Tail Spot Check (Top 5 most-affected) + 5 Random Samples
+    print("\n--- EXTREME-TAIL SPOT CHECK (TOP 5 BY CHILDREN/RETIRED) ---")
+    top5 = sorted(accepted_summaries, key=lambda s: (s["retired_count"], s["direct_children_count"]), reverse=True)[:5]
+    for s in top5:
+        print(
+            f"  [Top] {s['master_id']} | retired={s['retired_count']} {s['retire_ids'][:4]} | "
+            f"children={s['direct_children_count']} (overflow_routed={s['overflow_routed']}) | variants={s['variants_count']}"
+        )
+
+    rng = random.Random(42)
+    sample_pool = tier_a_accepted if len(tier_a_accepted) >= 5 else accepted_summaries
+    print("\n--- RANDOM SAMPLE SPOT CHECK (5 TIER-A GROUPS) ---")
+    for s in rng.sample(sample_pool, min(5, len(sample_pool))):
+        print(
+            f"  [Sample] {s['master_id']} ({s['label']}) <- retired {s['retire_ids']} | "
+            f"children={s['direct_children_count']}"
+        )
+
+    if skipped_groups:
+        print("\n--- GUARDED / SKIPPED GROUPS ---")
+        for lbl, mid, reason in skipped_groups[:10]:
+            print(f"  [Skip] {mid} ({lbl}): {reason}")
+
+    if not do_apply:
+        print("\nDry-run complete. Re-run with --apply to commit changes.")
+        return
+
+    # ========================================================================
+    # TRANSACTIONAL WRITE PHASE
+    # ========================================================================
+    # 1. Partition surviving formulas by md5(fid)[0:2] across all 256 shards
+    new_shards = {f"{i:02x}": {} for i in range(256)}
+    for fid, frec in formulas.items():
+        hx = hashlib.md5(fid.encode("utf-8")).hexdigest()[:2]
+        # Ensure semantic_variables is never an empty list
+        if not isinstance(frec.get("semantic_variables"), dict):
+            frec["semantic_variables"] = {}
+        new_shards[hx][fid] = frec
+
+    with open(HASH_REGISTRY_PATH, "r", encoding="utf-8") as f:
+        hash_registry = json.load(f)
+
+    shards_modified = 0
+    for hx, sdata in sorted(new_shards.items()):
+        rel_path = f"app/config/content/formulas/{hx}/shard_{hx}.json"
+        abs_path = os.path.join(ROOT_DIR, rel_path)
+        encoded = json.dumps(sdata, indent=4, ensure_ascii=False) + "\n"
+        # Preserve exact formatting style if shard didn't change
+        old_raw = ""
+        if os.path.exists(abs_path):
+            with open(abs_path, "r", encoding="utf-8") as f:
+                old_raw = f.read()
+        old_decoded = json.loads(old_raw) if old_raw else {}
+        if old_decoded != sdata:
+            with open(abs_path, "w", encoding="utf-8") as f:
+                f.write(encoded)
+            hash_registry[rel_path] = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+            shards_modified += 1
+        else:
+            hash_registry[rel_path] = hashlib.sha256(old_raw.encode("utf-8")).hexdigest()
+
+    with open(HASH_REGISTRY_PATH, "w", encoding="utf-8") as f:
+        json.dump(hash_registry, f, indent=4, ensure_ascii=False)
+        f.write("\n")
+
+    # 2. Write formula_aliases.json
+    with open(ALIASES_PATH, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(aliases.items())), f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    # 3. Update formulas_latex_index.json (repoint retired IDs -> master & index all notation_variants!)
+    with open(LATEX_INDEX_PATH, "r", encoding="utf-8") as f:
+        latex_index = json.load(f)
+
+    retired_to_master = {}
+    for s in accepted_summaries:
+        for rid in s["retire_ids"]:
+            retired_to_master[rid] = s["master_id"]
+
+    for lk, lfid in list(latex_index.items()):
+        if lfid in retired_to_master:
+            latex_index[lk] = retired_to_master[lfid]
+        elif lfid in aliases and lfid not in formulas:
+            target = aliases[lfid]
+            if target in formulas:
+                latex_index[lk] = target
+
+    # Batch-normalize primary equations and notation_variants of all touched masters via PHP LatexSanitizer
+    tex_to_norm = []
+    for s in accepted_summaries:
+        mrec = formulas[s["master_id"]]
+        if mrec.get("equation"):
+            tex_to_norm.append(mrec["equation"])
+        for v in (mrec.get("notation_variants") or []):
+            vtex = v["latex"] if isinstance(v, dict) else str(v)
+            tex_to_norm.append(vtex)
+
+    norm_map = batch_php_normalize_latex(tex_to_norm)
+    for s in accepted_summaries:
+        mid = s["master_id"]
+        mrec = formulas[mid]
+        peq = mrec.get("equation", "")
+        if peq in norm_map and norm_map[peq]:
+            # Do not overwrite a PINNED_PHP_LATEX_IDS mapping
+            existing_target = latex_index.get(norm_map[peq])
+            if existing_target not in PINNED_PHP_LATEX_IDS:
+                latex_index[norm_map[peq]] = mid
+        for v in (mrec.get("notation_variants") or []):
+            vtex = v["latex"] if isinstance(v, dict) else str(v)
+            nk = norm_map.get(vtex, "")
+            if nk:
+                existing_target = latex_index.get(nk)
+                if not existing_target or existing_target not in formulas or existing_target in retired_to_master:
+                    latex_index[nk] = mid
+
+    with open(LATEX_INDEX_PATH, "w", encoding="utf-8") as f:
+        json.dump(latex_index, f, indent=4, ensure_ascii=False)
+        f.write("\n")
+
+    # 4. Write modified subtopic & topic JSON files
+    subtopic_files_modified = 0
+    for cp, sdata in subtopic_files.items():
+        with open(cp, "r", encoding="utf-8") as f:
+            old_sdata = json.load(f)
+        if old_sdata != sdata:
+            with open(cp, "w", encoding="utf-8") as f:
+                json.dump(sdata, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            subtopic_files_modified += 1
+
+    for tp, tdata in topic_files.items():
+        with open(tp, "r", encoding="utf-8") as f:
+            old_tdata = json.load(f)
+        if old_tdata != tdata:
+            with open(tp, "w", encoding="utf-8") as f:
+                json.dump(tdata, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+
+    print(
+        f"\nApplied cleanly: {shards_modified} formula shards updated, "
+        f"{subtopic_files_modified} subtopic domain files updated, "
+        f"aliases & LaTeX index synchronized."
+    )
+
+
+if __name__ == "__main__":
+    main()

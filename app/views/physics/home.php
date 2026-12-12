@@ -160,65 +160,38 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
 
 <div class="home-atlas-view">
 
-    <!-- 1. EDITORIAL MASTHEAD & COLOPHON -->
+    <!-- 1. EDITORIAL MASTHEAD -->
     <header class="ha-masthead">
         <div class="ha-title-bar">
             <h1 class="ha-title"><?= htmlspecialchars($title) ?></h1>
         </div>
-
-        <p class="ha-thesis">
-            From Planck-scale action quanta to cosmic horizon expansion, physical law forms a single continuous mathematical manifold connected by symmetries, dimensional invariants, and asymptotic correspondence limits.
-        </p>
-        <?php if (!empty($subtitle)): ?>
-            <p class="ha-colophon"><?= htmlspecialchars($subtitle) ?></p>
-        <?php endif; ?>
     </header>
 
-    <!-- 2. POWERS OF TEN: INTERACTIVE SCALE & REGIME CONTINUUM (10^-35 m -> 10^26 m) -->
+    <!-- 2. POWERS OF TEN: 100% FULL-WIDTH NESTED SPATIAL ZOOM & HORIZONTAL CONTROL DECK -->
     <section class="ha-continuum-stage" aria-label="Powers of Ten Physical Scale Continuum">
         <div class="ha-continuum-visual">
             <canvas id="scale-continuum-canvas"
                     class="ha-continuum-canvas"
-                    width="780"
-                    height="278"></canvas>
+                    width="1312"
+                    height="310"></canvas>
         </div>
 
         <div class="ha-continuum-controls">
-            <div class="ha-regime-header">
-                <span class="ha-regime-kicker" id="continuum-regime-kicker">POWERS OF TEN &middot; MACROSCOPIC CONTINUUM</span>
-                <a href="/physics/topic/fluids-nonlinear" class="ha-regime-link" id="continuum-regime-link">Explore Continuum Hub &rarr;</a>
-            </div>
-
-            <!-- 5 Pre-Typeset Regime Equations for 0ms Flicker-Free Switching -->
-            <div class="ha-regime-equations" aria-live="off">
-                <div class="ha-regime-eq-slot" data-regime="0">
-                    \( Z = \int \mathcal{D}\phi \, \exp\!\left(\frac{i}{\hbar}\int d^4x \sqrt{-g}\,\mathcal{L}\right) \)
-                </div>
-                <div class="ha-regime-eq-slot" data-regime="1">
-                    \( \mathcal{L}_{\text{YM}} = -\frac{1}{4}F_{\mu\nu}^a F^{a\mu\nu} + i\bar{\psi}\gamma^\mu D_\mu \psi \)
-                </div>
-                <div class="ha-regime-eq-slot" data-regime="2">
-                    \( i\hbar\frac{\partial \Psi}{\partial t} = \left(-\frac{\hbar^2}{2m}\nabla^2 + V(\mathbf{r})\right)\Psi \)
-                </div>
-                <div class="ha-regime-eq-slot is-active" data-regime="3">
-                    \( \rho\frac{D\mathbf{u}}{Dt} = -\nabla p + \mu\nabla^2\mathbf{u}, \quad \nabla \times \mathbf{B} = \mu_0\mathbf{J} + \frac{1}{c^2}\frac{\partial \mathbf{E}}{\partial t} \)
-                </div>
-                <div class="ha-regime-eq-slot" data-regime="4">
-                    \( G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}, \quad ds^2 = -c^2 dt^2 + a^2(t)\,d\mathbf{x}^2 \)
-                </div>
-            </div>
-
-            <p class="ha-regime-prompt" id="continuum-regime-prompt">
-                Scrub across 61 orders of spatial magnitude (or drag directly across the viewport) to watch physical law transition from quantum path integrals and gauge confinement to continuum vortices and relativistic lensing.
-            </p>
-
             <div class="ha-slider-block">
                 <div class="ha-slider-labels">
-                    <label for="scale-continuum-slider" class="ha-slider-name">
-                        Spatial Length Scale (<span>log₁₀ L / m</span>)
-                    </label>
-                    <output id="continuum-scale-readout" for="scale-continuum-slider" class="ha-slider-val">10⁰·⁰ m</output>
+                    <div class="ha-slider-left-meta">
+                        <span class="ha-regime-kicker" id="continuum-regime-kicker">POWERS OF TEN &middot; MACROSCOPIC CONTINUUM</span>
+                        <span class="ha-meta-sep" aria-hidden="true">&mdash;</span>
+                        <label for="scale-continuum-slider" class="ha-slider-name" id="continuum-landmark-label">
+                            Human &amp; Laboratory Continuum (1 m)
+                        </label>
+                    </div>
+                    <div class="ha-slider-right-meta">
+                        <span class="ha-energy-readout" id="continuum-energy-readout">ħc / L ~ 0.20 μeV</span>
+                        <output id="continuum-scale-readout" for="scale-continuum-slider" class="ha-slider-val">10⁰·⁰ m</output>
+                    </div>
                 </div>
+
                 <input type="range"
                        id="scale-continuum-slider"
                        class="ha-range-input"
@@ -226,90 +199,141 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
                        max="26"
                        step="0.1"
                        value="0.0" />
+
                 <div class="ha-scale-stops" role="group" aria-label="Scale Landmarks">
-                    <button type="button" class="ha-scale-stop" data-exp="-35">10⁻³⁵ Planck</button>
-                    <button type="button" class="ha-scale-stop" data-exp="-15">10⁻¹⁵ Proton</button>
-                    <button type="button" class="ha-scale-stop" data-exp="-10">10⁻¹⁰ Atom</button>
-                    <button type="button" class="ha-scale-stop is-active" data-exp="0">10⁰ Human</button>
-                    <button type="button" class="ha-scale-stop" data-exp="9">10⁹ Stellar</button>
-                    <button type="button" class="ha-scale-stop" data-exp="26">10²⁶ Horizon</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 0%;" data-exp="-35">10⁻³⁵ Planck</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 21.31%;" data-exp="-22">10⁻²² Weak</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 32.79%;" data-exp="-15">10⁻¹⁵ Proton</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 40.98%;" data-exp="-10">10⁻¹⁰ Atom</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 49.18%;" data-exp="-5">10⁻⁵ Wave</button>
+                    <button type="button" class="ha-scale-stop is-active" style="--stop-pct: 57.38%;" data-exp="0">10⁰ Human</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 72.13%;" data-exp="9">10⁹ Stellar</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 91.48%;" data-exp="20.8">10²¹ Galaxy</button>
+                    <button type="button" class="ha-scale-stop" style="--stop-pct: 100%;" data-exp="26">10²⁶ Horizon</button>
                 </div>
             </div>
 
-            <div id="continuum-telemetry-strip" class="ha-telemetry-strip" aria-live="polite"></div>
+            <div class="ha-regime-bar">
+                <p class="ha-regime-prompt" id="continuum-regime-prompt">
+                    Discrete quantum phases average into Navier–Stokes vortex wakes, Maxwell electromagnetic waves, and Hamiltonian trajectories.
+                </p>
+
+                <!-- 5 Pre-Typeset Regime Equations for 0ms Flicker-Free Switching -->
+                <div class="ha-regime-equations" aria-live="off">
+                    <div class="ha-regime-eq-slot" data-regime="0">
+                        \( Z = \int \mathcal{D}\phi \, \exp\!\left(\frac{i}{\hbar}\int d^4x \sqrt{-g}\,\mathcal{L}\right) \)
+                    </div>
+                    <div class="ha-regime-eq-slot" data-regime="1">
+                        \( \mathcal{L}_{\text{YM}} = -\frac{1}{4}F_{\mu\nu}^a F^{a\mu\nu} + i\bar{\psi}\gamma^\mu D_\mu \psi \)
+                    </div>
+                    <div class="ha-regime-eq-slot" data-regime="2">
+                        \( i\hbar\frac{\partial \Psi}{\partial t} = \left(-\frac{\hbar^2}{2m}\nabla^2 + V(\mathbf{r})\right)\Psi \)
+                    </div>
+                    <div class="ha-regime-eq-slot is-active" data-regime="3">
+                        \( \rho\frac{D\mathbf{u}}{Dt} = -\nabla p + \mu\nabla^2\mathbf{u}, \quad \nabla \times \mathbf{B} = \mu_0\mathbf{J} + \frac{1}{c^2}\frac{\partial \mathbf{E}}{\partial t} \)
+                    </div>
+                    <div class="ha-regime-eq-slot" data-regime="4">
+                        \( G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}, \quad ds^2 = -c^2 dt^2 + a^2(t)\,d\mathbf{x}^2 \)
+                    </div>
+                </div>
+
+                <a href="/physics/topic/fluids-nonlinear" class="ha-regime-link" id="continuum-regime-link">Explore Continuum Hub &rarr;</a>
+            </div>
         </div>
     </section>
 
-    <!-- 3. OPEN EDITORIAL DISCIPLINE ATLAS (ALL 12 PILLAR HUBS SCANNABLE AT ONCE) -->
+    <!-- 3. INDEPENDENT STACKABLE ACCORDIONS FOR SECTIONS 01–03 (12 MAIN TOPICS) -->
     <section class="ha-atlas-section" id="discipline-atlas" aria-label="12 Encyclopedia Pillar Disciplines">
-        <?php foreach ($strataDefinitions as $stratum): ?>
-            <div class="ha-stratum-row">
-                <div class="ha-stratum-margin">
-                    <div class="ha-stratum-num-row">
-                        <span class="ha-stratum-num"><?= htmlspecialchars($stratum['num']) ?></span>
-                        <span class="ha-stratum-tier"><?= htmlspecialchars($stratum['tier']) ?></span>
-                    </div>
-                    <h2 class="ha-stratum-title"><?= htmlspecialchars($stratum['title']) ?></h2>
-                    <p class="ha-stratum-narrative"><?= htmlspecialchars($stratum['narrative']) ?></p>
-                </div>
+        <?php foreach ($strataDefinitions as $sIdx => $stratum):
+            $isOpen = ($sIdx === 0);
+            $panelId = 'ha-stratum-panel-' . htmlspecialchars($stratum['num']);
+            $triggerId = 'ha-stratum-trigger-' . htmlspecialchars($stratum['num']);
+            $previewTitles = [];
+            foreach ($stratum['slugs'] as $pSlug) {
+                if (!empty($topicsBySlug[$pSlug]['title'])) {
+                    $previewTitles[] = (string)$topicsBySlug[$pSlug]['title'];
+                }
+            }
+            $previewSummary = implode(' · ', $previewTitles);
+        ?>
+            <div class="ha-accordion-section<?= $isOpen ? ' is-open' : '' ?>" data-stratum="<?= htmlspecialchars($stratum['num']) ?>">
+                <h2 class="ha-accordion-heading">
+                    <button type="button"
+                            class="ha-accordion-trigger"
+                            id="<?= $triggerId ?>"
+                            aria-expanded="<?= $isOpen ? 'true' : 'false' ?>"
+                            aria-controls="<?= $panelId ?>">
+                        <span class="ha-accordion-title-wrap">
+                            <span class="ha-stratum-num"><?= htmlspecialchars($stratum['num']) ?></span>
+                            <span class="ha-accordion-title"><?= htmlspecialchars($stratum['title']) ?></span>
+                            <span class="ha-stratum-tier"><?= htmlspecialchars($stratum['tier']) ?></span>
+                        </span>
 
-                <div class="ha-discipline-ledger">
-                    <?php foreach ($stratum['slugs'] as $slug):
-                        $topic = $topicsBySlug[$slug] ?? null;
-                        if (!$topic) continue;
-                        $meta = get_topic_icon_and_class($slug);
-                        $cfg = $disciplineCatalog[$slug] ?? [
-                            'badge' => 'DISCIPLINE',
-                            'theme' => 'var(--accent-default)',
-                            'scale_label' => 'Multi-Scale',
-                            'characteristic_exp' => '0.0',
-                            'regimes' => '3',
-                            'equation' => '',
-                        ];
-                        $chapterCnt = (int)($topic['chapter_count'] ?? 0);
-                        $roadmapCnt = (int)($topic['roadmap_count'] ?? 0);
-                        $flagshipFid = (string)($topic['flagship_formula_id'] ?? '');
-                        $eqHref = $flagshipFid !== ''
-                            ? '/physics/equation-explainer?id=' . rawurlencode($flagshipFid) . '&domain=' . rawurlencode($slug)
-                            : '/physics/topic/' . rawurlencode($slug);
-                    ?>
-                        <div class="ha-discipline-row"
-                             style="--disc-accent: <?= htmlspecialchars($cfg['theme']) ?>;"
-                             data-slug="<?= htmlspecialchars($slug) ?>"
-                             data-regimes="<?= htmlspecialchars($cfg['regimes']) ?>"
-                             data-exp="<?= htmlspecialchars($cfg['characteristic_exp']) ?>">
+                        <span class="ha-accordion-right">
+                            <span class="ha-accordion-peek"><?= htmlspecialchars($previewSummary) ?></span>
+                            <span class="ha-accordion-chevron" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </span>
+                        </span>
+                    </button>
+                </h2>
 
-                            <a href="/physics/topic/<?= htmlspecialchars($slug) ?>" class="ha-discipline-main">
-                                <div class="ha-discipline-head">
-                                    <span class="ha-discipline-icon" aria-hidden="true"><?= $meta['svg'] ?? '' ?></span>
-                                    <h3 class="ha-discipline-title"><?= htmlspecialchars((string)$topic['title']) ?></h3>
-                                    <span class="ha-discipline-badge"><?= htmlspecialchars($cfg['badge']) ?></span>
-                                    <?php if ($chapterCnt > 0 && $roadmapCnt > 0): ?>
-                                        <span class="ha-discipline-counts"><?= $chapterCnt ?> ch &middot; <?= $roadmapCnt ?> treatises</span>
+                <div class="ha-accordion-body"
+                     id="<?= $panelId ?>"
+                     role="region"
+                     aria-labelledby="<?= $triggerId ?>">
+                    <div class="ha-accordion-inner"<?= $isOpen ? '' : ' inert' ?>>
+                        <p class="ha-accordion-narrative"><?= htmlspecialchars($stratum['narrative']) ?></p>
+
+                        <div class="ha-discipline-grid">
+                            <?php foreach ($stratum['slugs'] as $slug):
+                                $topic = $topicsBySlug[$slug] ?? null;
+                                if (!$topic) continue;
+                                $meta = get_topic_icon_and_class($slug);
+                                $cfg = $disciplineCatalog[$slug] ?? [
+                                    'badge' => 'DISCIPLINE',
+                                    'theme' => 'var(--accent-default)',
+                                    'scale_label' => 'Multi-Scale',
+                                    'characteristic_exp' => '0.0',
+                                    'regimes' => '3',
+                                    'equation' => '',
+                                ];
+                                $flagshipFid = (string)($topic['flagship_formula_id'] ?? '');
+                                $eqHref = $flagshipFid !== ''
+                                    ? '/physics/equation-explainer?id=' . rawurlencode($flagshipFid) . '&domain=' . rawurlencode($slug)
+                                    : '/physics/topic/' . rawurlencode($slug);
+                            ?>
+                                <div class="ha-discipline-row"
+                                     style="--disc-accent: <?= htmlspecialchars($cfg['theme']) ?>;"
+                                     data-slug="<?= htmlspecialchars($slug) ?>"
+                                     data-regimes="<?= htmlspecialchars($cfg['regimes']) ?>"
+                                     data-exp="<?= htmlspecialchars($cfg['characteristic_exp']) ?>">
+
+                                    <a href="/physics/topic/<?= htmlspecialchars($slug) ?>" class="ha-discipline-main">
+                                        <div class="ha-discipline-head">
+                                            <span class="ha-discipline-icon" aria-hidden="true"><?= $meta['svg'] ?? '' ?></span>
+                                            <h3 class="ha-discipline-title"><?= htmlspecialchars((string)$topic['title']) ?></h3>
+                                        </div>
+                                        <?php if (!empty($topic['description'])): ?>
+                                            <p class="ha-discipline-desc"><?= htmlspecialchars((string)$topic['description']) ?></p>
+                                        <?php endif; ?>
+                                    </a>
+
+                                    <?php if (!empty($cfg['equation'])): ?>
+                                        <div class="ha-discipline-aside">
+                                            <a href="<?= htmlspecialchars($eqHref) ?>"
+                                               class="ha-discipline-eq"
+                                               title="Inspect flagship identity in Equation Explainer">
+                                                \( <?= $cfg['equation'] ?> \)
+                                            </a>
+                                        </div>
                                     <?php endif; ?>
                                 </div>
-                                <?php if (!empty($topic['description'])): ?>
-                                    <p class="ha-discipline-desc"><?= htmlspecialchars((string)$topic['description']) ?></p>
-                                <?php endif; ?>
-                            </a>
-
-                            <div class="ha-discipline-aside">
-                                <button type="button"
-                                        class="ha-scale-chip"
-                                        data-jump-exp="<?= htmlspecialchars($cfg['characteristic_exp']) ?>"
-                                        title="Tune Scale Continuum to <?= htmlspecialchars((string)$topic['title']) ?>">
-                                    <?= htmlspecialchars($cfg['scale_label']) ?>
-                                </button>
-                                <?php if (!empty($cfg['equation'])): ?>
-                                    <a href="<?= htmlspecialchars($eqHref) ?>"
-                                       class="ha-discipline-eq"
-                                       title="Inspect flagship identity in Equation Explainer">
-                                        \( <?= $cfg['equation'] ?> \)
-                                    </a>
-                                <?php endif; ?>
-                            </div>
+                            <?php endforeach; ?>
                         </div>
-                    <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         <?php endforeach; ?>
@@ -370,6 +394,12 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
             </div>
         </div>
     </section>
+
+    <?php if (!empty($subtitle)): ?>
+        <footer class="ha-bottom-disclaimer" role="contentinfo">
+            <p class="ha-colophon"><?= htmlspecialchars($subtitle) ?></p>
+        </footer>
+    <?php endif; ?>
 
 </div>
 

@@ -2083,7 +2083,7 @@ class PhysicsController
         $this->renderWithLayout('physics/home', [
             'title' => 'The Physics Lab',
             'meta_description' => 'University-level interactive physics encyclopedia, 15,500+ formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
-            'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain hands-on experience with AI-assisted software development using undergraduate-level physics as an interest base.',
+            'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain experience with AI-assisted software development using undergraduate-level physics as an interest base.',
             'topics' => $topics,
             'total_subtopics' => $totalSubtopics,
             'total_formulas' => $totalFormulas,

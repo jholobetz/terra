@@ -545,6 +545,14 @@ def are_physically_same_identity(rec_a: dict, rec_b: dict) -> bool:
 
     words_a = extract_title_content_words(rec_a.get("title", ""))
     words_b = extract_title_content_words(rec_b.get("title", ""))
+
+    # Coordinate-system / symmetry-group mismatch veto (e.g. spherical vs cylindrical vs cartesian)
+    coord_systems = {"spherical", "cylindrical", "cartesian", "polar", "parabolic", "toroidal", "elliptic"}
+    ca = words_a & coord_systems
+    cb = words_b & coord_systems
+    if ca and cb and ca != cb:
+        return False
+
     shared_title_words = words_a & words_b
 
     if same_or_umbrella_domain and len(shared_title_words) >= 1:
@@ -580,17 +588,17 @@ def build_stage2_groups(formulas: dict, subtopic_files: dict) -> list[dict]:
     by_core_eq = collections.defaultdict(list)
 
     for fid, rec in sorted(formulas.items()):
-        if rec.get("record_type", "equation") != "equation":
+        if rec.get("record_type", "equation") not in ("equation", "inequality"):
             continue
         raw_eq = (rec.get("equation") or "").strip()
         if not raw_eq or raw_eq.startswith("<svg"):
             continue
-        if "=" not in raw_eq and "\\equiv" not in raw_eq and "\\approx" not in raw_eq:
+        if not any(op in raw_eq for op in ("=", "\\equiv", "\\approx", "<", ">", "\\le", "\\ge", "\\gg", "\\ll")):
             continue
         cek = norm_core_eq_key(raw_eq)
-        if len(cek) < 6:
+        if len(cek) < 5:
             continue
-        # Skip ultra-short trivial zeroings like x=0, v=0, \nabla\cdot B=0? Keep >=10 chars if ending in =0
+        # Skip ultra-short trivial zeroings like x=0, v=0 (keep >=10 chars if ending in =0)
         if cek.endswith("=0") and len(cek) < 10:
             continue
         unit_sys = rec.get("unit_system", "SI")

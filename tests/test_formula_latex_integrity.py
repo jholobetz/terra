@@ -401,3 +401,37 @@ def test_derived_graph_and_latex_index_parity():
 
     assert not dangling_targets, f"Found {len(dangling_targets)} dangling formula IDs in formulas_latex_index.json: {dangling_targets[:10]}"
     assert not hex_residue_keys, f"Found {len(hex_residue_keys)} stale hex-residue keys in formulas_latex_index.json: {hex_residue_keys[:10]}"
+
+
+def test_no_robotic_ast_template_titles():
+    """Ensures zero synthetic AST-template placeholder titles remain across all 256 formula shards."""
+    robotic_title_re = re.compile(
+        r"^(?:"
+        r"Transformation and Invariance Structure$|"
+        r"Second Variation of Action|"
+        r"Algebraic Constitutive Relation in |"
+        r"Differential Field Equation in |"
+        r"Leading-Order Approximation in |"
+        r"Inequality Bound and Regime Criterion in |"
+        r"Quantum Expectation Value and Matrix Element |"
+        r"Asymptotic Limiting Regime in |"
+        r"Power-Law Scaling and Proportionality in |"
+        r"Integral Formulation (?:in|of) |"
+        r"Dynamical Rate Equation in |"
+        r"Analytic Functional Relation in |"
+        r"Discrete Mode Summation Identity in |"
+        r"Matrix and Tensor Operator Identity in |"
+        r"Defining Mathematical Identity in |"
+        r"Closed-Contour Surface Flux Integral in |"
+        r"Partial Derivative Operator Relation in "
+        r")",
+        re.IGNORECASE,
+    )
+    offenders = []
+    for f in ALL_FORMULAS:
+        fid = f.get("_id") or f.get("id", "unknown")
+        title = (f.get("title") or "").strip()
+        if robotic_title_re.search(title):
+            offenders.append(f"{fid}: '{title}'")
+    assert not offenders, f"Found {len(offenders)} robotic AST-template titles:\n  " + "\n  ".join(offenders[:20])
+

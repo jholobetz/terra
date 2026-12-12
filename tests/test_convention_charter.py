@@ -30,6 +30,7 @@ EXPLICIT_WEST_REF_IDS = {
     "minkowski-metric-signature-plus-minus-minus-minus",
     "minkowski-metric-signature-spacetime-convention-0bf7edf9",
     "minkowski-metric-time-time-component-fa7c7fd8",
+    "spacelike-separation-squared-negative",
 }
 
 # Signature-invariant proper-time formulas (c^2 d\tau^2 = c^2 dt^2 - d\mathbf{x}^2 > 0 in both signatures)
@@ -73,7 +74,10 @@ FORBIDDEN_WEST_EQUATION_PATTERNS = [
     ),
     (
         "west_four_momentum_norm",
-        re.compile(r"[pP]\^\\mu\s*[pP]_\\mu\s*=\s*\+?\s*m(?:_0)?\^2|[pP]_\\mu\s*[pP]\^\\mu\s*=\s*\+?\s*m(?:_0)?\^2"),
+        re.compile(
+            r"[pP]\^\{?\\mu\}?\s*[pP]_\{?\\mu\}?(?:\s*=\s*[^=]+)*\s*=\s*\+?\s*m(?:_0)?\^2"
+            r"|[pP]_\{?\\mu\}?\s*[pP]\^\{?\\mu\}?(?:\s*=\s*[^=]+)*\s*=\s*\+?\s*m(?:_0)?\^2"
+        ),
     ),
     (
         "west_four_velocity_norm",
@@ -290,4 +294,66 @@ def test_formula_card_prose_adheres_to_east_coast_charter():
                         violations.append(f"{fid}.{pf} [{rname}]: {m.group(0)}")
 
     assert not violations, f"Found {len(violations)} silent West-Coast prose violations:\n  " + "\n  ".join(violations[:25])
+
+
+def test_spacetime_interval_and_microcausality_inequalities_adhere_to_east_coast():
+    """
+    Enforces East-Coast (-, +, +, +) inequality signs across all formula shards:
+      - Timelike intervals satisfy ds^2 < 0 (and causal intervals ds^2 <= 0), never > 0 or >= 0.
+      - Spacelike intervals and QFT microcausality commutators/anticommutators satisfy
+        ds^2 > 0 / (x - y)^2 > 0 (and spacelike-or-null ds^2 >= 0), never < 0 or <= 0.
+      - Formula equations contain zero raw non-ASCII Unicode math glyphs outside \\text{...}/\\mathrm{...}.
+    """
+    west_timelike_ineq_re = re.compile(
+        r"(?:\\mathrm\{d\}s\^2|\\Delta\s*s\^2|\bds\^2|\bs\^2|\\eta_\{\\mu\\nu\}\s*\\Delta\s*x\^\\mu\s*\\Delta\s*x\^\\nu|g_\{\\mu\\nu\}\s*dx\^\\mu\s*dx\^\\nu)"
+        r"[^<>]*?(?:>|\\ge|\\geq)\s*0"
+    )
+    west_spacelike_ineq_re = re.compile(
+        r"(?:\\mathrm\{d\}s\^2|\\Delta\s*s\^2|\bds\^2|\bs\^2|\(\s*x(?:_[ijAB12])?\s*-\s*(?:y|x_[jiAB12])\s*\)\^2|\\eta_\{\\mu\\nu\}\s*\([^)]+\)\s*\([^)]+\))"
+        r"[^<>]*?(?:<|\\le|\\leq)\s*0"
+    )
+    west_explicit_diff_re = re.compile(
+        r"(?:\\mathrm\{d\}s\^2|\\Delta\s*s\^2|\bds\^2)\s*(?:=|\\equiv)\s*\+?\s*c\^2\s*(?:\\mathrm\{d\}t\^2|\(\\Delta\s*t\)\^2|\\Delta\s*t\^2|dt\^2)\s*-"
+    )
+    text_block_re = re.compile(r"\\(?:text|mathrm)\{[^{}]*\}")
+
+    ineq_violations = []
+    unicode_violations = []
+
+    for _sp, shard_data in get_cached_shard_dicts():
+        for fid, fm in shard_data.items():
+            eq = str(fm.get("equation", ""))
+            stripped_eq = text_block_re.sub("", eq)
+            non_ascii = [ch for ch in stripped_eq if ord(ch) > 127]
+            if non_ascii:
+                unicode_violations.append(f"{fid}: non-ASCII {sorted(set(non_ascii))} in '{eq}'")
+
+            if fid in EXPLICIT_WEST_REF_IDS or fid in SIGNATURE_INVARIANT_PROPER_TAU_IDS:
+                continue
+
+            title_l = str(fm.get("title", "")).lower()
+            if west_explicit_diff_re.search(eq):
+                ineq_violations.append(f"{fid} [west_interval_diff]: {eq}")
+
+            is_timelike_title = (
+                ("timelike" in title_l or "time-like" in title_l or "causal connection" in title_l or "causal (timelike" in title_l or "causal structure" in title_l)
+                and "spacelike" not in title_l
+                and "space-like" not in title_l
+                and "ricci" not in title_l
+                and "killing" not in title_l
+            )
+            is_spacelike_or_micro_title = (
+                "spacelike" in title_l
+                or "space-like" in title_l
+                or "microcausality" in title_l
+            )
+
+            if is_timelike_title and west_timelike_ineq_re.search(eq):
+                ineq_violations.append(f"{fid} [west_timelike_gt_zero] title='{fm.get('title')}': {eq}")
+            if is_spacelike_or_micro_title and west_spacelike_ineq_re.search(eq):
+                ineq_violations.append(f"{fid} [west_spacelike_lt_zero] title='{fm.get('title')}': {eq}")
+
+    assert not unicode_violations, f"Found non-ASCII Unicode math glyphs in equations:\n  " + "\n  ".join(unicode_violations)
+    assert not ineq_violations, f"Found West-Coast spacetime/microcausality inequality violations:\n  " + "\n  ".join(ineq_violations)
+
 

@@ -62,93 +62,208 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
         </div>
     </div>
 
-    <!-- Interactive Equation Launchpad (Displayed when no equation is loaded) -->
-    <div id="explainer-placeholder" class="glass-card explainer-launchpad" style="<?= (!empty($formula) || !empty($latex)) ? 'display: none;' : 'display: flex;' ?> padding: 28px 28px 26px; margin-bottom: 25px; flex-direction: column; gap: 24px;">
-        
-        <!-- 1. Search or Compile Any LaTeX Equation Bar -->
-        <div class="launchpad-search-section">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-                <label for="launchpad-latex-input" style="font-family: 'Space Grotesk', sans-serif; font-size: 0.84rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-default, #64ffda);">
-                    Search Catalog or Paste LaTeX Expression
-                </label>
-                <span style="font-size: 0.78rem; color: var(--text-muted, #94a3b8);">
-                    Search physical formulas by name or enter custom LaTeX
-                </span>
-            </div>
-            <div style="position: relative; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;">
-                <div style="position: relative; flex: 1; min-width: 260px;">
-                    <input type="text"
-                           id="launchpad-latex-input"
-                           placeholder="Search 'Schrödinger', 'Euler-Lagrange', 'Blackbody', or type LaTeX like E = mc^2..."
-                           autocomplete="off"
-                           style="width: 100%; height: 46px; padding: 0 16px; background: rgba(3, 7, 18, 0.85); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; color: #f8fafc; font-family: 'Fira Code', 'Space Grotesk', monospace; font-size: 0.94rem; box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s;" />
-                    <div id="launchpad-autocomplete-dropdown" style="display: none; position: absolute; z-index: 120; left: 0; right: 0; top: calc(100% + 6px); background: rgba(15, 23, 42, 0.98); backdrop-filter: blur(16px); border: 1px solid rgba(100, 255, 218, 0.28); border-radius: 10px; max-height: 320px; overflow-y: auto; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);"></div>
+    <!-- Interactive Equation Atlas (Homepage-Aligned Blueprint when no specific equation is loaded) -->
+    <?php
+    $atlasStrata = !empty($atlas_strata) && is_array($atlas_strata) ? $atlas_strata : [];
+    $totalAtlasEqs = 0;
+    foreach ($atlasStrata as $st) {
+        $totalAtlasEqs += !empty($st['items']) && is_array($st['items']) ? count($st['items']) : 0;
+    }
+    $quickInsertTokens = [
+        ['label' => '∇·', 'tex' => '\\nabla \\cdot ', 'title' => 'Divergence operator'],
+        ['label' => '∇×', 'tex' => '\\nabla \\times ', 'title' => 'Curl operator'],
+        ['label' => '∂_μ', 'tex' => '\\partial_\\mu ', 'title' => 'Covariant partial derivative'],
+        ['label' => '∂/∂t', 'tex' => '\\frac{\\partial}{\\partial t}', 'title' => 'Partial time derivative'],
+        ['label' => 'ℏ', 'tex' => '\\hbar ', 'title' => 'Reduced Planck constant'],
+        ['label' => 'Ĥ', 'tex' => '\\hat{H}', 'title' => 'Hamiltonian operator'],
+        ['label' => 'g_μν', 'tex' => 'g_{\\mu\\nu}', 'title' => 'Spacetime metric tensor'],
+        ['label' => '□', 'tex' => '\\Box ', 'title' => 'd’Alembertian wave operator'],
+        ['label' => '∫ d⁴x', 'tex' => '\\int d^4x\\, ', 'title' => 'Spacetime action integral'],
+        ['label' => 'Ψ', 'tex' => '\\Psi ', 'title' => 'Quantum state / wavefunction'],
+    ];
+    ?>
+    <div id="explainer-placeholder" class="ee-atlas-launchpad" style="<?= (!empty($formula) || !empty($latex)) ? 'display: none;' : 'display: flex;' ?>">
+
+        <!-- 1. 100%-WIDE LIVE EQUATION OBSERVATORY & HORIZONTAL COMPILER DECK -->
+        <section class="ee-atlas-stage" aria-label="Live LaTeX Compiler and Token Preview">
+            <div class="ee-live-viewport">
+                <div class="ee-live-kicker-row">
+                    <span class="ee-live-kicker" id="launchpad-live-kicker">LIVE COMPILER PREVIEW &middot; REAL-TIME AST TOKENIZATION</span>
+                    <span class="ee-live-hint" id="launchpad-live-title">Schrödinger Time-Evolution Axiom</span>
                 </div>
-                <button type="button" id="launchpad-compile-btn" class="launchpad-btn-primary">
-                    <span>Analyze Equation</span>
-                    <span>&rarr;</span>
-                </button>
-            </div>
-        </div>
 
-        <!-- 2. Curated Flagship Equations Quick-Load Grid -->
-        <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                <span style="font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #cbd5e1;">
-                    Flagship Identities — Click to Dissect
-                </span>
+                <div class="ee-live-math" id="launchpad-live-math">
+                    \[ i\hbar \frac{\partial \Psi}{\partial t} = \hat{H}\Psi \]
+                </div>
+
+                <div class="ee-live-tokens" id="launchpad-live-tokens" aria-live="polite"></div>
             </div>
 
-            <div class="launchpad-examples-grid">
-                <button type="button" class="launchpad-example-card" data-formula-id="euler-lagrange-equations-dcda7a85">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">Analytical Mechanics</span>
-                    </span>
-                    <span class="launchpad-card-title">Euler–Lagrange Equations</span>
-                    <span class="launchpad-card-math">\(\frac{d}{dt}\left(\frac{\partial L}{\partial \dot{q}_i}\right) - \frac{\partial L}{\partial q_i} = 0\)</span>
-                </button>
+            <div class="ee-compiler-deck">
+                <div class="ee-search-row">
+                    <div class="ee-search-input-wrap">
+                        <svg class="ee-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text"
+                               id="launchpad-latex-input"
+                               class="ee-compiler-input"
+                               placeholder="Search 15,600+ equations by name ('Euler-Lagrange', 'Kerr') or type LaTeX like i\hbar\partial_t\Psi = \hat{H}\Psi..."
+                               autocomplete="off"
+                               aria-label="Search catalog or type custom LaTeX expression" />
+                        <div id="launchpad-autocomplete-dropdown" class="ee-autocomplete-dropdown" style="display: none;"></div>
+                    </div>
 
-                <button type="button" class="launchpad-example-card" data-formula-id="time-independent-schrodinger-53ae29ae">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">Quantum Mechanics</span>
-                    </span>
-                    <span class="launchpad-card-title">Time-Independent Schrödinger Equation</span>
-                    <span class="launchpad-card-math">\(\hat{H}|\psi\rangle = E|\psi\rangle\)</span>
-                </button>
+                    <button type="button" id="launchpad-compile-btn" class="ee-compile-cta">
+                        <span>Analyze Equation</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+                </div>
 
-                <button type="button" class="launchpad-example-card" data-formula-id="schwarzschild-metric">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">General Relativity</span>
-                    </span>
-                    <span class="launchpad-card-title">Schwarzschild Spacetime Metric</span>
-                    <span class="launchpad-card-math">\(ds^2 = -\left(1 - \frac{2GM}{c^2 r}\right)c^2 dt^2 + \left(1 - \frac{2GM}{c^2 r}\right)^{-1} dr^2 + r^2 d\Omega^2\)</span>
-                </button>
-
-                <button type="button" class="launchpad-example-card" data-formula-id="dirac-equation-relativistic">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">Quantum Field Theory</span>
-                    </span>
-                    <span class="launchpad-card-title">Relativistic Dirac Equation</span>
-                    <span class="launchpad-card-math">\((i\gamma^\mu \partial_\mu - m)\psi = 0\)</span>
-                </button>
-
-                <button type="button" class="launchpad-example-card" data-formula-id="local-energy-conservation-in-electromagnetism-7fd769fd">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">Electrodynamics</span>
-                    </span>
-                    <span class="launchpad-card-title">Poynting's Theorem (EM Energy Conservation)</span>
-                    <span class="launchpad-card-math">\(\frac{\partial u}{\partial t} + \nabla \cdot \mathbf{S} = -\mathbf{J} \cdot \mathbf{E}\)</span>
-                </button>
-
-                <button type="button" class="launchpad-example-card" data-formula-id="plancks-law">
-                    <span class="launchpad-card-top">
-                        <span class="launchpad-card-domain">Thermodynamics &amp; Quantum</span>
-                    </span>
-                    <span class="launchpad-card-title">Planck's Blackbody Radiation Law</span>
-                    <span class="launchpad-card-math">\(\rho(\nu, T) = \frac{8\pi h\nu^3}{c^3} \frac{1}{e^{h\nu / (k_B T)} - 1}\)</span>
-                </button>
+                <div class="ee-symbol-rail" role="group" aria-label="Quick-Insert Physics Operators">
+                    <span class="ee-rail-label">INSERT TOKEN</span>
+                    <?php foreach ($quickInsertTokens as $tok): ?>
+                        <button type="button"
+                                class="ee-token-insert-btn"
+                                data-insert-tex="<?= htmlspecialchars($tok['tex'], ENT_QUOTES, 'UTF-8') ?>"
+                                title="<?= htmlspecialchars($tok['title'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?= htmlspecialchars($tok['label'], ENT_QUOTES, 'UTF-8') ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <!-- 2. SLIM FILTER BAR + 4 INDEPENDENT STACKABLE EQUATION ACCORDIONS (01–03 STRATA + 04 PROOFS) -->
+        <?php if (!empty($atlasStrata)): ?>
+            <div class="ee-filter-bar">
+                <div class="ee-filter-box">
+                    <svg class="ee-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="launchpad-filter-input" placeholder="Filter <?= $totalAtlasEqs ?> flagship identities &amp; proofs..." autocomplete="off" aria-label="Filter flagship equations" />
+                    <span id="launchpad-match-counter" class="ee-match-counter"></span>
+                </div>
+            </div>
+
+            <section class="ee-atlas-accordions" aria-label="Canonical Equations by Physical Stratum">
+                <?php foreach ($atlasStrata as $stratum):
+                    $isOpen = !empty($stratum['is_open']);
+                    $panelId = 'ee-stratum-panel-' . htmlspecialchars($stratum['num']);
+                    $triggerId = 'ee-stratum-trigger-' . htmlspecialchars($stratum['num']);
+                ?>
+                    <div class="ee-accordion-section<?= $isOpen ? ' is-open' : '' ?>"
+                         data-stratum="<?= htmlspecialchars($stratum['num']) ?>">
+                        <h2 class="ee-accordion-heading">
+                            <button type="button"
+                                    class="ee-accordion-trigger"
+                                    id="<?= $triggerId ?>"
+                                    aria-expanded="<?= $isOpen ? 'true' : 'false' ?>"
+                                    aria-controls="<?= $panelId ?>">
+                                <span class="ee-accordion-title-wrap">
+                                    <span class="ee-stratum-num"><?= htmlspecialchars($stratum['num']) ?></span>
+                                    <span class="ee-accordion-title"><?= htmlspecialchars($stratum['title']) ?></span>
+                                    <span class="ee-stratum-tier"><?= htmlspecialchars($stratum['tier']) ?></span>
+                                </span>
+
+                                <span class="ee-accordion-right">
+                                    <?php if (!empty($stratum['peek_summary'])): ?>
+                                        <span class="ee-accordion-peek"><?= htmlspecialchars($stratum['peek_summary']) ?></span>
+                                    <?php endif; ?>
+                                    <span class="ee-accordion-chevron" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </span>
+                                </span>
+                            </button>
+                        </h2>
+
+                        <div class="ee-accordion-body"
+                             id="<?= $panelId ?>"
+                             role="region"
+                             aria-labelledby="<?= $triggerId ?>">
+                            <div class="ee-accordion-inner"<?= $isOpen ? '' : ' inert' ?>>
+                                <?php if (!empty($stratum['narrative'])): ?>
+                                    <p class="ee-accordion-narrative"><?= htmlspecialchars($stratum['narrative']) ?></p>
+                                <?php endif; ?>
+
+                                <div class="ee-eq-grid">
+                                    <?php foreach ($stratum['items'] as $eqItem):
+                                        $searchHay = strtolower($eqItem['title'] . ' ' . $eqItem['domain_title'] . ' ' . $eqItem['summary'] . ' ' . $eqItem['latex']);
+                                    ?>
+                                        <button type="button"
+                                                class="launchpad-example-card ee-eq-row"
+                                                style="--eq-accent: <?= htmlspecialchars($eqItem['accent']) ?>;"
+                                                data-formula-id="<?= htmlspecialchars($eqItem['id']) ?>"
+                                                data-preview-tex="<?= htmlspecialchars($eqItem['latex'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-preview-title="<?= htmlspecialchars($eqItem['title'], ENT_QUOTES, 'UTF-8') ?>"
+                                                data-search-text="<?= htmlspecialchars($searchHay, ENT_QUOTES, 'UTF-8') ?>">
+                                            <span class="ee-eq-head">
+                                                <span class="ee-eq-title"><?= htmlspecialchars($eqItem['title']) ?></span>
+                                                <span class="ee-eq-domain"><?= htmlspecialchars($eqItem['domain_title']) ?></span>
+                                                <?php if ($eqItem['proof_steps'] > 0): ?>
+                                                    <span class="ee-eq-proof-tag"><?= (int)$eqItem['proof_steps'] ?>-step proof</span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <?php if ($eqItem['summary'] !== ''): ?>
+                                                <span class="ee-eq-summary"><?= htmlspecialchars($eqItem['summary']) ?></span>
+                                            <?php endif; ?>
+                                            <span class="ee-eq-math">\( <?= $eqItem['latex'] ?> \)</span>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+
+        <!-- 3. SECTION 05: 3-COLUMN HOVER-TO-IGNITE COMPANION ANALYTICAL WORKBENCHES -->
+        <section class="ee-living-lab" aria-label="Companion Symbolic and Derivation Workbenches">
+            <div class="ee-lab-header">
+                <div class="ee-lab-title-wrap">
+                    <span class="ee-stratum-num">05</span>
+                    <h2 class="ee-lab-heading">Companion Analytical Workbenches</h2>
+                    <span class="ee-stratum-tier">Computational Lab</span>
+                </div>
+                <div class="ee-lab-all-links">
+                    <a href="/physics/simulations" class="ee-text-link">All Simulations &rarr;</a>
+                    <a href="/physics/lab-tools" class="ee-text-link">Lab Cockpit &rarr;</a>
+                </div>
+            </div>
+
+            <p class="ee-lab-intro">
+                Extend individual equation dissection across the full derivation DAG, multi-formalism notation translation, and live SymPy symbolic transformations.
+            </p>
+
+            <div class="ee-lab-grid">
+                <a href="/physics/universe-graph" class="ee-lab-item" style="--lab-accent: #34d399;">
+                    <div class="ee-lab-plate" aria-hidden="true">
+                        <canvas class="ee-lab-canvas" data-lab-plate="universe_graph" width="380" height="92"></canvas>
+                    </div>
+                    <span class="ee-lab-kicker">DERIVATION LINEAGE DAG</span>
+                    <strong class="ee-lab-name">Physics Universe Graph &rarr;</strong>
+                    <span class="ee-lab-desc">Traverse the loop-free 15,614-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.</span>
+                </a>
+
+                <a href="/physics/notation-toggle" class="ee-lab-item" style="--lab-accent: #38bdf8;">
+                    <div class="ee-lab-plate" aria-hidden="true">
+                        <canvas class="ee-lab-canvas" data-lab-plate="notation" width="380" height="92"></canvas>
+                    </div>
+                    <span class="ee-lab-kicker">MULTI-FORMALISM ROSETTA</span>
+                    <strong class="ee-lab-name">Notation Toggle Workbench &rarr;</strong>
+                    <span class="ee-lab-desc">Translate Maxwell, Einstein, Schrödinger, and Dirac equations live across vector calculus, tensor index, and differential forms.</span>
+                </a>
+
+                <a href="/physics/legendre-transformer" class="ee-lab-item" style="--lab-accent: #a78bfa;">
+                    <div class="ee-lab-plate" aria-hidden="true">
+                        <canvas class="ee-lab-canvas" data-lab-plate="legendre" width="380" height="92"></canvas>
+                    </div>
+                    <span class="ee-lab-kicker">SYMPY CAS WORKBENCH</span>
+                    <strong class="ee-lab-name">Analytical Mechanics Legendre &rarr;</strong>
+                    <span class="ee-lab-desc">Symbolic velocity inversion q̇ᵢ(q, p), Hessian regularity Wᵢⱼ, constraint detection, and live L &harr; H duality across 10 presets.</span>
+                </a>
+            </div>
+        </section>
+
     </div>
 
     <!-- WORKBENCH STAGE 1: Narrative & Breakdown (Side-by-Side Grid) -->

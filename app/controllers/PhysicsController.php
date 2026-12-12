@@ -769,6 +769,7 @@ class PhysicsController
             'subtopicSlug' => $subtopicSlug,
             'subtopicVariables' => $subtopicVariables,
             'domain' => $domain,
+            'atlas_strata' => $this->buildExplainerAtlasStrata($domain),
             'currentUser' => $currentUser,
             'extra_css' => ['equation_explainer.css']
         ];
@@ -777,6 +778,218 @@ class PhysicsController
         }
 
         $this->renderWithLayout('physics/equation_explainer', $renderData);
+    }
+
+    /**
+     * Assembles the 4-accordion canonical equation & multi-step proof catalog for the Equation Explainer landing atlas
+     * (01–03 matching the Homepage's 3 strata + 04 Verified Step-by-Step Derivations).
+     */
+    private function buildExplainerAtlasStrata(string $requestedDomain = ''): array
+    {
+        $topicAccents = [
+            'classical-mechanics' => 'var(--accent-classical)',
+            'electromagnetism' => 'var(--accent-electromagnetism)',
+            'fluids-nonlinear' => 'var(--accent-fluids)',
+            'thermodynamics-statistical-mechanics' => 'var(--accent-thermodynamics)',
+            'quantum-physics' => 'var(--accent-quantum)',
+            'condensed-matter' => 'var(--accent-condensed)',
+            'standard-model' => 'var(--accent-standard-model)',
+            'theoretical-physics' => 'var(--accent-theoretical)',
+            'relativity' => 'var(--accent-relativity)',
+            'astrophysics' => 'var(--accent-astrophysics)',
+            'mathematical-methods' => 'var(--accent-math-methods)',
+            'philosophy-of-physics' => 'var(--accent-philosophy)',
+        ];
+
+        $topicsRaw = $this->service()->fetchAllData('topics');
+        $topicsBySlug = [];
+        foreach ($topicsRaw as $t) {
+            $s = (string)($t['slug'] ?? '');
+            if ($s !== '') {
+                $topicsBySlug[$s] = $t;
+            }
+        }
+
+        $formatItem = function (string $fid, string $fallbackSlug = '') use ($topicsBySlug, $topicAccents): ?array {
+            $resolvedId = $this->service()->resolveFormulaId(trim($fid));
+            if ($resolvedId === '') {
+                return null;
+            }
+            $f = $this->service()->loadFormula($resolvedId);
+            if (!is_array($f) || empty($f['id'])) {
+                return null;
+            }
+            $tex = trim((string)($f['latex_source'] ?? ''));
+            if ($tex === '') {
+                $eqRaw = trim((string)($f['equation'] ?? ''));
+                if ($eqRaw !== '' && !str_starts_with($eqRaw, '<svg')) {
+                    $tex = preg_replace('/^(?:\\\\\[|\$\$)|(?:\\\\\]|\$\$)$/', '', $eqRaw) ?? $eqRaw;
+                }
+            }
+            if ($tex === '') {
+                return null;
+            }
+
+            $catSlug = $fallbackSlug !== '' ? $fallbackSlug : (string)($f['category'] ?? '');
+            $domainTitle = !empty($topicsBySlug[$catSlug]['title'])
+                ? (string)$topicsBySlug[$catSlug]['title']
+                : ucwords(str_replace(['-', '_'], ' ', $catSlug ?: 'Physics'));
+            $accent = $topicAccents[$catSlug] ?? 'var(--accent-default, #64ffda)';
+
+            $rawDesc = trim(strip_tags((string)($f['intuitive_summary'] ?? $f['description'] ?? '')));
+            // Strip inline LaTeX blocks from 1-line card preview text so plain text reads cleanly alongside the rendered math
+            $cleanDesc = trim(preg_replace('/\s+/', ' ', preg_replace('/\$[^$]+\$|\\\\\([\s\S]*?\\\\\)/', '', $rawDesc) ?? $rawDesc) ?? $rawDesc);
+            $cleanDesc = preg_replace('/\s+([,.;:!?])/', '$1', $cleanDesc) ?? $cleanDesc;
+            $sentences = preg_split('/(?<=[.!?])\s+/', $cleanDesc, 2);
+            $summary = mb_strimwidth((string)($sentences[0] ?? $cleanDesc), 0, 145, '...');
+
+            $proofSteps = (!empty($f['derivation_steps']) && is_array($f['derivation_steps']))
+                ? count($f['derivation_steps'])
+                : 0;
+
+            return [
+                'id' => (string)$f['id'],
+                'title' => (string)($f['title'] ?? $f['id']),
+                'latex' => trim($tex),
+                'summary' => $summary,
+                'domain_slug' => $catSlug,
+                'domain_title' => $domainTitle,
+                'accent' => $accent,
+                'proof_steps' => $proofSteps,
+            ];
+        };
+
+        $strataSpec = [
+            [
+                'num' => '01',
+                'tier' => 'Macroscopic & Continuum',
+                'title' => 'Classical, Field & Thermal Dynamics',
+                'narrative' => 'Variational mechanics, covariant electrodynamics, Navier–Stokes nonlinear flows, and ensemble thermodynamics.',
+                'slugs' => ['classical-mechanics', 'electromagnetism', 'fluids-nonlinear', 'thermodynamics-statistical-mechanics'],
+                'seed_ids' => [
+                    'classical-mechanics' => ['euler-lagrange-equations-dcda7a85', 'hamiltons-equations'],
+                    'electromagnetism' => ['local-energy-conservation-in-electromagnetism-7fd769fd', 'larmor-formula-aa594928'],
+                    'fluids-nonlinear' => ['bernoulli-constant-standard-form-ff90fb4b'],
+                    'thermodynamics-statistical-mechanics' => ['carnot-efficiency-factor-47f8b746', 'stefan-boltzmann-law'],
+                ],
+            ],
+            [
+                'num' => '02',
+                'tier' => 'Microscopic & Gauge',
+                'title' => 'Quantum, Subatomic & Condensed Matter',
+                'narrative' => 'Hilbert-space wave mechanics, crystalline electronic bands, relativistic Dirac spinors, and Yang–Mills gauge fields.',
+                'slugs' => ['quantum-physics', 'condensed-matter', 'standard-model', 'theoretical-physics'],
+                'seed_ids' => [
+                    'quantum-physics' => ['time-independent-schrodinger-53ae29ae', 'algebraic-uncertainty-bound-9e7e0df3'],
+                    'standard-model' => ['dirac-equation-relativistic'],
+                    'theoretical-physics' => ['plancks-law'],
+                ],
+            ],
+            [
+                'num' => '03',
+                'tier' => 'Covariant & Structural',
+                'title' => 'Spacetime, Cosmology & Formal Foundations',
+                'narrative' => 'Pseudo-Riemannian curvature, Friedmann cosmic expansion, spectral wave operators, and quantum measurement bounds.',
+                'slugs' => ['relativity', 'astrophysics', 'mathematical-methods', 'philosophy-of-physics'],
+                'seed_ids' => [
+                    'relativity' => ['schwarzschild-metric', 'relativistic-energy-momentum-invariant-f61a9ff1'],
+                    'astrophysics' => ['jeans-mass-critical-threshold-21a223b3', 'chandrasekhar-limit-88f98df2-31bbfff0-c5efb2d1'],
+                    'mathematical-methods' => ['wave-equation-physics-816dc899'],
+                ],
+            ],
+        ];
+
+        $openStratumIdx = 0;
+        if ($requestedDomain !== '') {
+            foreach ($strataSpec as $idx => $sp) {
+                if (in_array($requestedDomain, $sp['slugs'], true)) {
+                    $openStratumIdx = $idx;
+                    break;
+                }
+            }
+        }
+
+        $builtStrata = [];
+        foreach ($strataSpec as $idx => $sp) {
+            $items = [];
+            $seen = [];
+            foreach ($sp['slugs'] as $tSlug) {
+                $pickedForTopic = 0;
+                $candidates = $sp['seed_ids'][$tSlug] ?? [];
+                $topicRow = $topicsBySlug[$tSlug] ?? [];
+                $rawFids = $topicRow['formula_ids'] ?? ($topicRow['formula_data'] ?? []);
+                $topicFids = is_string($rawFids) ? (json_decode($rawFids, true) ?: []) : (is_array($rawFids) ? $rawFids : []);
+                foreach ($topicFids as $tf) {
+                    if (is_string($tf) && trim($tf) !== '') {
+                        $candidates[] = trim($tf);
+                    }
+                }
+
+                foreach ($candidates as $candId) {
+                    if ($pickedForTopic >= 2) {
+                        break;
+                    }
+                    $item = $formatItem($candId, $tSlug);
+                    if ($item && !isset($seen[$item['id']])) {
+                        $seen[$item['id']] = true;
+                        $items[] = $item;
+                        $pickedForTopic++;
+                    }
+                }
+            }
+
+            $peekTitles = array_slice(array_map(static fn(array $it): string => $it['title'], $items), 0, 4);
+            $builtStrata[] = [
+                'num' => $sp['num'],
+                'tier' => $sp['tier'],
+                'title' => $sp['title'],
+                'narrative' => $sp['narrative'],
+                'is_open' => ($idx === $openStratumIdx),
+                'peek_summary' => implode(' · ', $peekTitles),
+                'items' => $items,
+            ];
+        }
+
+        // 04: Verified Multi-Step Derivations across diverse domains
+        $proofCandidates = [
+            ['euler-lagrange-equations-dcda7a85', 'classical-mechanics'],
+            ['time-independent-schrodinger-53ae29ae', 'quantum-physics'],
+            ['schwarzschild-metric', 'relativity'],
+            ['dirac-equation-relativistic', 'standard-model'],
+            ['local-energy-conservation-in-electromagnetism-7fd769fd', 'electromagnetism'],
+            ['plancks-law', 'thermodynamics-statistical-mechanics'],
+            ['exact-gravitational-redshift-factor-schwarzschild-5a0de121', 'relativity'],
+            ['bernoulli-constant-standard-form-ff90fb4b', 'fluids-nonlinear'],
+            ['virial-theorem', 'astrophysics'],
+            ['larmor-formula-aa594928', 'electromagnetism'],
+        ];
+        $proofItems = [];
+        $seenProofs = [];
+        foreach ($proofCandidates as [$pId, $pDomain]) {
+            if (count($proofItems) >= 8) {
+                break;
+            }
+            $item = $formatItem($pId, $pDomain);
+            if ($item && $item['proof_steps'] > 0 && !isset($seenProofs[$item['id']])) {
+                $seenProofs[$item['id']] = true;
+                $proofItems[] = $item;
+            }
+        }
+
+        if (!empty($proofItems)) {
+            $peekProofs = array_slice(array_map(static fn(array $it): string => $it['title'], $proofItems), 0, 4);
+            $builtStrata[] = [
+                'num' => '04',
+                'tier' => 'Verified Multi-Step Proofs',
+                'title' => 'Step-by-Step Derivations',
+                'narrative' => 'Canonical identities equipped with sequential, algebraically verified derivation chains from parent axioms.',
+                'is_open' => false,
+                'peek_summary' => implode(' · ', $peekProofs),
+                'items' => $proofItems,
+            ];
+        }
+
+        return $builtStrata;
     }
 
     /**

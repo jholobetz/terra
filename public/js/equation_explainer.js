@@ -571,11 +571,17 @@ const EquationExplainer = {
         this.launchpadAutocomplete = document.getElementById('launchpad-autocomplete-dropdown');
         this.launchpadCompileBtn = document.getElementById('launchpad-compile-btn');
         this.launchpadExampleCards = document.querySelectorAll('.launchpad-example-card');
+        this.launchpadLiveMath = document.getElementById('launchpad-live-math');
+        this.launchpadLiveTokens = document.getElementById('launchpad-live-tokens');
+        this.launchpadLiveTitle = document.getElementById('launchpad-live-title');
+        this.launchpadFilterInput = document.getElementById('launchpad-filter-input');
+        this.launchpadMatchCounter = document.getElementById('launchpad-match-counter');
+        this.launchpadPreviewTex = 'i\\hbar \\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi';
     },
 
     submitLaunchpadInput() {
         if (!this.launchpadInput) return;
-        const val = this.launchpadInput.value.trim();
+        const val = this.launchpadInput.value.trim() || this.launchpadPreviewTex || '';
         if (!val) {
             this.launchpadInput.focus();
             return;
@@ -586,6 +592,71 @@ const EquationExplainer = {
         }
         this.updateUrlParams(val, null);
         this.handleInputChange();
+    },
+
+    updateLaunchpadLivePreview(rawLatex, titleHint = '') {
+        if (!this.launchpadLiveMath || !this.launchpadLiveTokens) return;
+        const tex = String(rawLatex || '').trim();
+        if (!tex) return;
+
+        // Avoid compiling plain-English multi-word search queries (e.g. "blackbody radiation") as raw math
+        const looksLikePlainQuery = /^[a-zA-Z][a-zA-Z0-9\s\-']+$/.test(tex) && tex.includes(' ') && !/[=\\^_+\-*/<>()]/.test(tex.replace(/-/g, ''));
+        if (looksLikePlainQuery) {
+            return;
+        }
+
+        this.launchpadPreviewTex = tex;
+        if (this.launchpadLiveTitle && titleHint) {
+            this.launchpadLiveTitle.textContent = titleHint;
+        }
+
+        if (this._lastRenderedLaunchpadTex !== tex) {
+            this._lastRenderedLaunchpadTex = tex;
+            this.launchpadLiveMath.innerHTML = '\\[ ' + this.escapeMathForHtml(tex) + ' \\]';
+            this.triggerTypeset([this.launchpadLiveMath]);
+        }
+
+        // Tokenize live via ExplainerTokenizer
+        if (typeof this.extractAllMathTokens === 'function') {
+            const tokens = this.extractAllMathTokens(tex, {}) || [];
+            const dynOverrides = typeof this.getDynamicOverrides === 'function' ? this.getDynamicOverrides(tex) : {};
+            const domainKey = (typeof this.detectDomainFromLatex === 'function' && this.detectDomainFromLatex(tex)) || 'classical_mechanics';
+            const seenSyms = new Set();
+            const pills = [];
+
+            for (const tok of tokens) {
+                if (!tok || !tok.symbol || tok.type === 'modifier') continue;
+                const sym = String(tok.symbol).trim();
+                if (!sym || seenSyms.has(sym)) continue;
+                seenSyms.add(sym);
+
+                const dictEntry = dynOverrides[sym] || (this.variableDictionary && this.variableDictionary[sym]) || null;
+                let name = '';
+                if (dictEntry) {
+                    if (dictEntry.domains && dictEntry.domains[domainKey] && dictEntry.domains[domainKey].name) {
+                        name = dictEntry.domains[domainKey].name;
+                    } else if (dictEntry.name) {
+                        name = dictEntry.name;
+                    }
+                }
+                if (!name) {
+                    name = tok.type === 'operator' ? 'Operator' : (tok.type === 'constant' ? 'Constant' : 'Physical Quantity');
+                }
+                // Keep pill labels concise
+                name = String(name).replace(/\s*\([^)]*\)\s*$/, '').split(/\s*[—–]\s*/)[0].trim();
+                const isOp = tok.type === 'operator';
+                const prettySym = sym.replace(/^\\/, '').replace(/[{}]/g, '');
+                pills.push(
+                    `<span class="ee-live-tok-pill${isOp ? ' is-op' : ''}">` +
+                    `<span class="ee-live-tok-sym">${this.escapeMathForHtml(prettySym || sym)}</span>` +
+                    `<span class="ee-live-tok-name">${this.escapeMathForHtml(name)}</span>` +
+                    `</span>`
+                );
+                if (pills.length >= 8) break;
+            }
+
+            this.launchpadLiveTokens.innerHTML = pills.join('');
+        }
     },
 
     bindEvents() {
@@ -619,7 +690,7 @@ const EquationExplainer = {
             }
         });
 
-        // Launchpad Quick-Load Example Cards
+        // Launchpad Quick-Load Example Cards + Hover Preview into Top Observatory
         if (this.launchpadExampleCards) {
             this.launchpadExampleCards.forEach(card => {
                 card.addEventListener('click', () => {
@@ -628,12 +699,32 @@ const EquationExplainer = {
                         this.loadFormulaById(id, { switchToNarrative: true });
                     }
                 });
+                const previewCardInStage = () => {
+                    if (this.launchpadInput && this.launchpadInput.value.trim()) return;
+                    const pTex = card.getAttribute('data-preview-tex');
+                    const pTitle = card.getAttribute('data-preview-title') || '';
+                    if (pTex) {
+                        this.updateLaunchpadLivePreview(pTex, pTitle);
+                    }
+                };
+                card.addEventListener('mouseenter', previewCardInStage);
+                card.addEventListener('focus', previewCardInStage);
             });
         }
 
-        // Launchpad Search & Compile Input
+        // Launchpad Search & Live Compile Input
         if (this.launchpadInput) {
             this.launchpadInput.addEventListener('input', () => {
+                const immediateVal = this.launchpadInput.value.trim();
+                if (immediateVal) {
+                    this.updateLaunchpadLivePreview(immediateVal, 'Custom Expression Preview');
+                } else {
+                    this.updateLaunchpadLivePreview(
+                        'i\\hbar \\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi',
+                        'Schrödinger Time-Evolution Axiom'
+                    );
+                }
+
                 clearTimeout(this.launchpadDebounceTimer);
                 this.launchpadDebounceTimer = setTimeout(() => {
                     const q = this.launchpadInput.value.trim();
@@ -657,6 +748,89 @@ const EquationExplainer = {
             this.launchpadCompileBtn.addEventListener('click', () => {
                 this.submitLaunchpadInput();
             });
+        }
+
+        // Quick-Insert Physics Symbol Rail
+        if (typeof document !== 'undefined' && document.querySelectorAll) {
+            const insertBtns = Array.from(document.querySelectorAll('.ee-token-insert-btn[data-insert-tex]') || []);
+            insertBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (!this.launchpadInput) return;
+                    const snippet = btn.getAttribute('data-insert-tex') || '';
+                    const el = this.launchpadInput;
+                    const start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+                    const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+                    el.value = el.value.slice(0, start) + snippet + el.value.slice(end);
+                    const caret = start + snippet.length;
+                    el.focus();
+                    if (typeof el.setSelectionRange === 'function') {
+                        el.setSelectionRange(caret, caret);
+                    }
+                    this.updateLaunchpadLivePreview(el.value.trim(), 'Custom Expression Preview');
+                });
+            });
+
+            // Independent 01–04 Equation Accordions + Filter Auto-Expand/Restore
+            const accSections = Array.from(document.querySelectorAll('.ee-accordion-section') || []);
+            const setAccOpen = (sec, open) => {
+                sec.classList.toggle('is-open', open);
+                const trig = sec.querySelector('.ee-accordion-trigger');
+                if (trig) trig.setAttribute('aria-expanded', open ? 'true' : 'false');
+                const inner = sec.querySelector('.ee-accordion-inner');
+                if (inner) {
+                    if (open) inner.removeAttribute('inert');
+                    else inner.setAttribute('inert', '');
+                }
+            };
+
+            accSections.forEach((sec) => {
+                sec.dataset.userOpen = sec.classList.contains('is-open') ? '1' : '0';
+                const trig = sec.querySelector('.ee-accordion-trigger');
+                if (trig) {
+                    trig.addEventListener('click', () => {
+                        const nextOpen = !sec.classList.contains('is-open');
+                        sec.dataset.userOpen = nextOpen ? '1' : '0';
+                        setAccOpen(sec, nextOpen);
+                    });
+                }
+            });
+
+            if (this.launchpadFilterInput) {
+                const allEqRows = Array.from(document.querySelectorAll('.ee-eq-row') || []);
+                const applyEqFilter = () => {
+                    const q = this.launchpadFilterInput.value.trim().toLowerCase();
+                    let hits = 0;
+                    accSections.forEach((sec) => {
+                        let secHits = 0;
+                        Array.from(sec.querySelectorAll('.ee-eq-row') || []).forEach((row) => {
+                            const hay = row.getAttribute('data-search-text') || '';
+                            const match = !q || hay.includes(q);
+                            row.style.display = match ? '' : 'none';
+                            if (match) {
+                                secHits++;
+                                hits++;
+                            }
+                        });
+                        sec.style.display = secHits > 0 ? '' : 'none';
+                        setAccOpen(sec, q ? secHits > 0 : sec.dataset.userOpen === '1');
+                    });
+                    if (this.launchpadMatchCounter) {
+                        this.launchpadMatchCounter.textContent = q ? `${hits} / ${allEqRows.length}` : '';
+                    }
+                };
+                this.launchpadFilterInput.addEventListener('input', applyEqFilter);
+                this.launchpadFilterInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.launchpadFilterInput.value) {
+                        this.launchpadFilterInput.value = '';
+                        applyEqFilter();
+                    }
+                });
+            }
+
+            // Initialize initial live tokens & Section 05 companion hover-to-ignite plates
+            this._lastRenderedLaunchpadTex = 'i\\hbar \\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi';
+            this.updateLaunchpadLivePreview(this._lastRenderedLaunchpadTex, 'Schrödinger Time-Evolution Axiom');
+            this.initLaunchpadLabPlates();
         }
 
         // Handle browser back/forward buttons natively
@@ -2576,6 +2750,9 @@ const EquationExplainer = {
         if (this.mathPreviewCard) this.mathPreviewCard.style.display = 'none';
         this.explainerPlaceholder.style.display = 'flex';
         this.triggerTypeset([this.explainerPlaceholder]);
+        if (this._launchpadPlateStates && Array.isArray(this._launchpadPlateStates)) {
+            this._launchpadPlateStates.forEach((st) => st.sizePlate());
+        }
         if (this.explainerNavTabs) this.explainerNavTabs.style.display = 'none';
         const chainEl = document.getElementById('hero-ancestry-chain');
         const downstreamBar = document.getElementById('hero-ancestry-downstream');
@@ -2605,6 +2782,208 @@ const EquationExplainer = {
 
     setupSolverLink(latex) {
         // Deprecated: standalone dimensional solver removed in favor of upcoming integrated lab tools workbench
+    },
+
+    initLaunchpadLabPlates() {
+        if (typeof document === 'undefined' || !document.querySelectorAll) return;
+        const canvases = Array.from(document.querySelectorAll('.ee-lab-canvas[data-lab-plate]') || []);
+        if (!canvases.length) return;
+
+        const PLATE_RENDERERS = {
+            universe_graph(pCtx, w, h, t, active) {
+                const tiers = [
+                    [{ x: w * 0.12, y: h * 0.34 }, { x: w * 0.12, y: h * 0.68 }],
+                    [{ x: w * 0.37, y: h * 0.22 }, { x: w * 0.37, y: h * 0.52 }, { x: w * 0.37, y: h * 0.8 }],
+                    [{ x: w * 0.63, y: h * 0.28 }, { x: w * 0.63, y: h * 0.66 }],
+                    [{ x: w * 0.88, y: h * 0.36 }, { x: w * 0.88, y: h * 0.7 }],
+                ];
+                const dagEdges = [
+                    [tiers[0][0], tiers[1][0]], [tiers[0][0], tiers[1][1]], [tiers[0][1], tiers[1][1]],
+                    [tiers[0][1], tiers[1][2]], [tiers[1][0], tiers[2][0]], [tiers[1][1], tiers[2][0]],
+                    [tiers[1][1], tiers[2][1]], [tiers[1][2], tiers[2][1]], [tiers[2][0], tiers[3][0]],
+                    [tiers[2][0], tiers[3][1]], [tiers[2][1], tiers[3][1]],
+                ];
+                dagEdges.forEach(([a, b]) => {
+                    const mx = (a.x + b.x) * 0.5;
+                    pCtx.beginPath();
+                    pCtx.moveTo(a.x, a.y);
+                    pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                    pCtx.strokeStyle = 'rgba(52, 211, 153, 0.18)';
+                    pCtx.lineWidth = 1.05;
+                    pCtx.stroke();
+                });
+                const altRoute = active && Math.floor((t * 0.55) % 2) === 1;
+                const pathNodes = altRoute
+                    ? [tiers[0][1], tiers[1][1], tiers[2][1], tiers[3][1]]
+                    : [tiers[0][0], tiers[1][1], tiers[2][0], tiers[3][0]];
+                for (let i = 0; i < pathNodes.length - 1; i++) {
+                    const a = pathNodes[i], b = pathNodes[i + 1], mx = (a.x + b.x) * 0.5;
+                    pCtx.beginPath();
+                    pCtx.moveTo(a.x, a.y);
+                    pCtx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+                    pCtx.strokeStyle = '#34d399';
+                    pCtx.lineWidth = 2.0;
+                    pCtx.stroke();
+                }
+                if (active) {
+                    const prog = (t * 1.35) % 3;
+                    const seg = Math.min(2, Math.floor(prog)), u = prog - seg;
+                    const a = pathNodes[seg], b = pathNodes[seg + 1], mx = (a.x + b.x) * 0.5, inv = 1 - u;
+                    const px = inv * inv * inv * a.x + 3 * inv * inv * u * mx + 3 * inv * u * u * mx + u * u * u * b.x;
+                    const py = inv * inv * inv * a.y + 3 * inv * inv * u * a.y + 3 * inv * u * u * b.y + u * u * u * b.y;
+                    pCtx.beginPath();
+                    pCtx.arc(px, py, 3.1, 0, Math.PI * 2);
+                    pCtx.fillStyle = '#ecfdf5';
+                    pCtx.fill();
+                }
+                tiers.forEach((col) => col.forEach((n) => {
+                    const onPath = pathNodes.includes(n);
+                    pCtx.beginPath();
+                    pCtx.arc(n.x, n.y, onPath ? 4.1 : 2.8, 0, Math.PI * 2);
+                    pCtx.fillStyle = onPath ? '#6ee7b7' : 'rgba(52, 211, 153, 0.38)';
+                    pCtx.fill();
+                }));
+            },
+
+            notation(pCtx, w, h, t, active) {
+                const cols = [
+                    { x: w * 0.2, title: 'VECTOR', eq: '∇ × B − ∂E/∂t' },
+                    { x: w * 0.5, title: 'TENSOR', eq: '∂_μ F^μν = μ₀J^ν' },
+                    { x: w * 0.8, title: 'FORMS', eq: 'd⋆F = μ₀ J' },
+                ];
+                const litIdx = active ? Math.floor((t * 1.4) % 3) : 1;
+                pCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+                pCtx.lineWidth = 1.1;
+                pCtx.beginPath();
+                pCtx.moveTo(w * 0.29, h * 0.52);
+                pCtx.lineTo(w * 0.39, h * 0.52);
+                pCtx.moveTo(w * 0.61, h * 0.52);
+                pCtx.lineTo(w * 0.71, h * 0.52);
+                pCtx.stroke();
+
+                pCtx.textAlign = 'center';
+                cols.forEach((c, idx) => {
+                    const lit = idx === litIdx;
+                    pCtx.font = '700 8.5px "Space Grotesk", sans-serif';
+                    pCtx.fillStyle = lit ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+                    pCtx.fillText(c.title, c.x, h * 0.32);
+                    pCtx.font = '600 10.5px "Space Grotesk", monospace';
+                    pCtx.fillStyle = lit ? '#f8fafc' : 'rgba(203, 213, 225, 0.65)';
+                    pCtx.fillText(c.eq, c.x, h * 0.58);
+                });
+                pCtx.textAlign = 'left';
+            },
+
+            legendre(pCtx, w, h, t, active) {
+                const leftCx = w * 0.27, baseY = h * 0.78, spanW = w * 0.17, curveH = h * 0.56;
+                pCtx.beginPath();
+                for (let s = -24; s <= 24; s++) {
+                    const u = s / 24;
+                    const x = leftCx + u * spanW, y = baseY - u * u * curveH;
+                    if (s === -24) pCtx.moveTo(x, y);
+                    else pCtx.lineTo(x, y);
+                }
+                pCtx.strokeStyle = '#a78bfa';
+                pCtx.lineWidth = 1.9;
+                pCtx.stroke();
+
+                const phase = active ? t * 1.9 : 0.75;
+                const u0 = 0.68 * Math.cos(phase);
+                const tx = leftCx + u0 * spanW, ty = baseY - u0 * u0 * curveH;
+                const slope = (-2 * u0 * curveH) / spanW;
+                pCtx.beginPath();
+                pCtx.moveTo(tx - 24, ty - slope * 24);
+                pCtx.lineTo(tx + 24, ty + slope * 24);
+                pCtx.strokeStyle = '#ddd6fe';
+                pCtx.lineWidth = 1.35;
+                pCtx.stroke();
+
+                const rightCx = w * 0.74, rightCy = h * 0.5;
+                [0.48, 0.78, 1.06].forEach((s, idx) => {
+                    pCtx.beginPath();
+                    pCtx.ellipse(rightCx, rightCy, w * 0.14 * s, h * 0.31 * s, 0, 0, Math.PI * 2);
+                    pCtx.strokeStyle = idx === 1 ? 'rgba(167, 139, 250, 0.85)' : 'rgba(167, 139, 250, 0.28)';
+                    pCtx.lineWidth = idx === 1 ? 1.7 : 1.05;
+                    pCtx.stroke();
+                });
+                pCtx.beginPath();
+                pCtx.arc(rightCx + Math.sin(phase) * (w * 0.14 * 0.78), rightCy - Math.cos(phase) * (h * 0.31 * 0.78), 3.4, 0, Math.PI * 2);
+                pCtx.fillStyle = '#ede9fe';
+                pCtx.fill();
+            },
+        };
+
+        this._launchpadPlateStates = canvases.map((cEl) => {
+            if (!cEl || !cEl.getContext) return { sizePlate() {} };
+            const key = cEl.getAttribute('data-lab-plate') || '';
+            const renderer = PLATE_RENDERERS[key];
+            const parentItem = cEl.closest ? cEl.closest('.ee-lab-item') : null;
+            const pCtx = cEl.getContext('2d');
+            const state = { w: 380, h: 92, active: false, raf: null, tOffset: 0, lastStart: 0 };
+
+            function drawPlate(tSec) {
+                if (!renderer || !pCtx) return;
+                pCtx.clearRect(0, 0, state.w, state.h);
+                renderer(pCtx, state.w, state.h, tSec, state.active);
+            }
+
+            function sizePlate() {
+                if (!cEl.parentElement || !cEl.parentElement.getBoundingClientRect) return;
+                const rect = cEl.parentElement.getBoundingClientRect();
+                if (rect.width < 10 || rect.height < 10) return;
+                const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+                state.w = rect.width;
+                state.h = rect.height;
+                cEl.width = Math.round(state.w * dpr);
+                cEl.height = Math.round(state.h * dpr);
+                pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                drawPlate(state.tOffset);
+            }
+
+            function stepPlate(now) {
+                if (!state.active || (typeof document !== 'undefined' && document.hidden)) {
+                    state.raf = null;
+                    return;
+                }
+                drawPlate(state.tOffset + (now - state.lastStart) * 0.001);
+                state.raf = requestAnimationFrame(stepPlate);
+            }
+
+            function ignite() {
+                if (state.active) return;
+                state.active = true;
+                state.lastStart = performance.now();
+                if (!state.raf) state.raf = requestAnimationFrame(stepPlate);
+            }
+
+            function extinguish() {
+                if (!state.active) return;
+                state.tOffset += (performance.now() - state.lastStart) * 0.001;
+                state.active = false;
+                if (state.raf) {
+                    cancelAnimationFrame(state.raf);
+                    state.raf = null;
+                }
+                drawPlate(state.tOffset);
+            }
+
+            if (parentItem && parentItem.addEventListener) {
+                parentItem.addEventListener('mouseenter', ignite);
+                parentItem.addEventListener('mouseleave', extinguish);
+                parentItem.addEventListener('focusin', ignite);
+                parentItem.addEventListener('focusout', extinguish);
+            }
+
+            state.sizePlate = sizePlate;
+            sizePlate();
+            return state;
+        });
+
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('resize', () => {
+                this._launchpadPlateStates.forEach((st) => st.sizePlate());
+            });
+        }
     },
 
     /* ==========================================================================

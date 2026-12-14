@@ -511,19 +511,22 @@ $runner->run('VariableAggregatorTest', 'testBuildSubtopicVariablesDeduplicatesEq
 // ============================================================================
 // 4. LabToolsLauncher Suite
 // ============================================================================
-$runner->run('LabToolsLauncherTest', 'testResolveSpecificDomainAndDefaultMappings', function (NativePhpTestRunner $t) {
-    // 1. Direct match
+$runner->run('LabToolsLauncherTest', 'testResolveCuratedMappingsWithoutCatchAllFallbacks', function (NativePhpTestRunner $t) {
+    // 1. Direct curated matches
     $kepler = \app\logic\LabToolsLauncher::resolve('keplers-second-law', 'astrophysics');
+    $t->assertTrue(is_array($kepler), 'Curated slug must return launcher array');
     $t->assertContains('preset=kepler', $kepler['url']);
 
-    // 2. Domain fallback
-    $quantum = \app\logic\LabToolsLauncher::resolve('unmapped-custom-quantum-node', 'quantum-physics');
-    $t->assertSame('quantum', $quantum['theme']);
+    $bell = \app\logic\LabToolsLauncher::resolve('bell-inequality', 'philosophy-of-physics');
+    $t->assertTrue(is_array($bell), 'Bell inequality must resolve to Bell Locality simulation');
+    $t->assertContains('/physics/simulations/bells-inequality', $bell['url']);
 
-    // 3. Default cockpit fallback
+    // 2. Unmapped topics must return null (zero silent domain or cockpit catch-all fallbacks)
+    $quantum = \app\logic\LabToolsLauncher::resolve('unmapped-custom-quantum-node', 'quantum-physics');
+    $t->assertSame(null, $quantum);
+
     $default = \app\logic\LabToolsLauncher::resolve('completely-unknown-slug-xyz', 'unknown-domain');
-    $t->assertSame('/physics/lab-tools', $default['url']);
-    $t->assertSame('default', $default['theme']);
+    $t->assertSame(null, $default);
 });
 
 // ============================================================================

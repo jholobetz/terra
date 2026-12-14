@@ -1,4 +1,14 @@
 <?php
+/**
+ * Subtopic Treatise — Unified Editorial Blueprint (OPS 1.0 & OPS 2.0 Compatible)
+ * 1. Clean Masthead (understated breadcrumb + Space Grotesk H1 + hairline rule, zero watermark clutter).
+ * 2. Open Editorial Treatise Column (supporting OPS 2.0 <h3>, responsive .math-display, and .physics-diagram).
+ * 3. Curated-Only Interactive Workbench Strip (zero catch-all domain fallbacks).
+ * 4. Editorial Governing Identities Deck (_equations_partial.php).
+ * 5. Restrained Canonical References Footer (retiring the legacy "100% Literature Consensus" badge & Wikipedia scrapes).
+ * 6. Open Left-Rule Connected Treatises Grid & Minimal Back Footer.
+ */
+
 require_once __DIR__ . '/_topic_icons.php';
 
 // Resolve parent topic slug from breadcrumbs or parents for category-specific theming
@@ -6,13 +16,13 @@ $parentSlug = null;
 if (!empty($breadcrumbs) && is_array($breadcrumbs)) {
     foreach ($breadcrumbs as $crumb) {
         if (isset($crumb['url']) && strpos($crumb['url'], '/physics/topic/') === 0) {
-            $parentSlug = str_replace('/physics/topic/', '', $crumb['url']);
+            $parentSlug = str_replace('/physics/topic/', '', (string)$crumb['url']);
             break;
         }
-        if (!empty($crumb['is_multi']) && !empty($crumb['links'])) {
+        if (!empty($crumb['is_multi']) && !empty($crumb['links']) && is_array($crumb['links'])) {
             foreach ($crumb['links'] as $link) {
                 if (isset($link['url']) && strpos($link['url'], '/physics/topic/') === 0) {
-                    $parentSlug = str_replace('/physics/topic/', '', $link['url']);
+                    $parentSlug = str_replace('/physics/topic/', '', (string)$link['url']);
                     break 2;
                 }
             }
@@ -33,7 +43,6 @@ if (empty($parentSlug) && !empty($parents)) {
 $meta = get_topic_icon_and_class($parentSlug ?? '');
 $theme = $meta['theme'] ?? 'default';
 
-// Fallback theme resolution from alias/category mappings
 if ($theme === 'default' && !empty($parentSlug)) {
     $aliasThemeMap = [
         'quantum-mechanics' => 'quantum',
@@ -59,221 +68,251 @@ if ($theme === 'default' && !empty($parentSlug)) {
         'astrophysics' => 'astrophysics',
         'cosmology' => 'astrophysics',
         'philosophy-of-physics' => 'philosophy',
-        'philosophy' => 'philosophy'
+        'philosophy' => 'philosophy',
     ];
     if (isset($aliasThemeMap[$parentSlug])) {
         $theme = $aliasThemeMap[$parentSlug];
     }
 }
 
-if (empty($labLauncher)) {
+if (!array_key_exists('labLauncher', get_defined_vars())) {
     require_once __DIR__ . '/../../logic/LabToolsLauncher.php';
     $labLauncher = \app\logic\LabToolsLauncher::resolve($slug ?? '', $parentSlug ?? '');
 }
+
+// Build clean Canonical References list:
+// 1. Prefer structured OPS 2.0 $references array.
+// 2. Otherwise salvage authentic academic DOI/publisher citations from legacy $verification['citations']
+//    while strictly rejecting Wikipedia links and uncurated keyword-scraped Semantic Scholar entries.
+$editorialReferences = [];
+if (!empty($references) && is_array($references)) {
+    foreach ($references as $ref) {
+        if (!is_array($ref)) {
+            continue;
+        }
+        $work = trim((string)($ref['work'] ?? $ref['title'] ?? ''));
+        if ($work === '') {
+            continue;
+        }
+        $editorialReferences[] = [
+            'title' => $work,
+            'author' => is_array($ref['authors'] ?? null)
+                ? implode(', ', $ref['authors'])
+                : trim((string)($ref['author'] ?? '')),
+            'section' => trim((string)($ref['section'] ?? '')),
+            'meta' => trim((string)($ref['journal'] ?? '')),
+            'year' => !empty($ref['year']) ? (string)$ref['year'] : '',
+            'doi' => trim((string)($ref['doi'] ?? '')),
+            'url' => trim((string)($ref['url'] ?? '')),
+        ];
+    }
+} elseif (!empty($verification['citations']) && is_array($verification['citations'])) {
+    foreach ($verification['citations'] as $cit) {
+        if (!is_array($cit)) {
+            continue;
+        }
+        $citTitle = trim((string)($cit['title'] ?? ''));
+        $citUrl = trim((string)($cit['url'] ?? ''));
+        if ($citTitle === '') {
+            continue;
+        }
+        $combinedLower = strtolower($citTitle . ' ' . $citUrl);
+        if (str_contains($combinedLower, 'wikipedia')) {
+            continue;
+        }
+        $hasCuratedMeta = !empty($cit['journal']) || !empty($cit['year']);
+        if (!$hasCuratedMeta) {
+            continue;
+        }
+        $editorialReferences[] = [
+            'title' => $citTitle,
+            'author' => implode(', ', (array)($cit['authors'] ?? [])),
+            'section' => trim((string)($cit['section'] ?? '')),
+            'meta' => trim((string)($cit['journal'] ?? '')),
+            'year' => !empty($cit['year']) ? (string)$cit['year'] : '',
+            'doi' => trim((string)($cit['doi'] ?? '')),
+            'url' => $citUrl,
+        ];
+    }
+}
 ?>
 
-<article class="subtopic-content" style="--accent-color: var(--accent-<?= $theme ?>);">
-    
-    <!-- Cosmic Command Header (Uniform with Topic Hub) -->
-    <header class="topic-command-header subtopic-command-header">
-        <div class="topic-header-watermark">
-            <?= $meta['svg'] ?>
-        </div>
+<article class="subtopic-content subtopic-editorial-view" style="--accent-color: var(--accent-<?= htmlspecialchars($theme) ?>);">
 
-        <nav class="breadcrumb subtopic-glass-breadcrumb" aria-label="Breadcrumb">
-            <a href="/physics">Home</a>
-            <?php foreach ($breadcrumbs as $crumb): ?>
-                <span class="breadcrumb-sep" aria-hidden="true">&rsaquo;</span>
-                <?php if (isset($crumb['is_multi'])): ?>
-                    <?php foreach ($crumb['links'] as $index => $link): ?>
-                        <?php if ($index > 0): ?>
-                            <span class="breadcrumb-sep" aria-hidden="true">|</span>
-                        <?php endif; ?>
-                        <a href="<?= htmlspecialchars($link['url']) ?>" title="<?= htmlspecialchars(strip_tags($link['title'])) ?>"><?= $link['title'] ?></a>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <a href="<?= htmlspecialchars($crumb['url']) ?>" title="<?= htmlspecialchars(strip_tags($crumb['title'])) ?>"><?= $crumb['title'] ?></a>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </nav>
+    <!-- 1. CLEAN EDITORIAL MASTHEAD -->
+    <header class="st-masthead">
+        <?php if (!empty($breadcrumbs) && is_array($breadcrumbs)): ?>
+            <nav class="breadcrumb st-breadcrumb" aria-label="Breadcrumb">
+                <a href="/physics">Home</a>
+                <?php foreach ($breadcrumbs as $crumb): ?>
+                    <span class="breadcrumb-sep" aria-hidden="true">&rsaquo;</span>
+                    <?php if (!empty($crumb['is_multi']) && !empty($crumb['links']) && is_array($crumb['links'])): ?>
+                        <?php foreach ($crumb['links'] as $index => $link): ?>
+                            <?php if ($index > 0): ?>
+                                <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                            <?php endif; ?>
+                            <a href="<?= htmlspecialchars((string)$link['url']) ?>" title="<?= htmlspecialchars(strip_tags((string)$link['title'])) ?>"><?= $link['title'] ?></a>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <a href="<?= htmlspecialchars((string)($crumb['url'] ?? '/physics')) ?>" title="<?= htmlspecialchars(strip_tags((string)($crumb['title'] ?? ''))) ?>"><?= $crumb['title'] ?? '' ?></a>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
 
-        <h1 class="topic-title"><?= htmlspecialchars($title ?? 'Subtopic') ?></h1>
+        <h1 class="st-title"><?= htmlspecialchars($title ?? 'Subtopic') ?></h1>
     </header>
-    
-    <div class="content-body subtopic-prose-card" id="subtopic-main-prose">
+
+    <!-- 2. OPEN EDITORIAL TREATISE PROSE -->
+    <div class="content-body subtopic-prose-card st-prose" id="subtopic-main-prose">
         <?= $content ?? '<p>No content available for this subtopic.</p>' ?>
     </div>
 
-    <?php if (!empty($labLauncher)): ?>
-        <!-- Contextual Lab Tools Cockpit Bridge Banner -->
-        <section class="subtopic-cockpit-bridge" style="margin: 36px 0 24px 0; background: radial-gradient(circle at 10% 50%, rgba(30, 41, 59, 0.6) 0%, rgba(10, 15, 26, 0.85) 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 4px solid var(--accent-color, #38bdf8); border-radius: 12px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); backdrop-filter: blur(10px);">
-            <div style="display: flex; align-items: center; gap: 16px;">
-                <div style="font-size: 2.2rem; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); flex-shrink: 0;">
-                    <?= $labLauncher['icon'] ?>
+    <!-- 3. CURATED-ONLY INTERACTIVE WORKBENCH / SIMULATION BRIDGE -->
+    <?php if (!empty($labLauncher) && is_array($labLauncher)): ?>
+        <section class="subtopic-cockpit-bridge st-workbench-strip" aria-label="Interactive Companion Workbench">
+            <div class="st-workbench-copy">
+                <div class="st-workbench-kicker">
+                    INTERACTIVE WORKBENCH<?php if (!empty($labLauncher['badge_label'])): ?> &middot; <?= htmlspecialchars((string)$labLauncher['badge_label']) ?><?php endif; ?>
                 </div>
-                <div>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap;">
-                        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.05rem; color: #ffffff;">
-                            <?= htmlspecialchars($labLauncher['tool_name']) ?>
-                        </span>
-                        <span style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; padding: 2px 8px; border-radius: 12px;">
-                            <?= htmlspecialchars($labLauncher['badge_label']) ?>
-                        </span>
-                    </div>
-                    <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.4; max-width: 680px;">
-                        <?= htmlspecialchars($labLauncher['description']) ?>
-                    </p>
-                </div>
+                <div class="st-workbench-title"><?= htmlspecialchars((string)($labLauncher['tool_name'] ?? 'Interactive Workbench')) ?></div>
+                <?php if (!empty($labLauncher['description'])): ?>
+                    <p class="st-workbench-desc"><?= htmlspecialchars((string)$labLauncher['description']) ?></p>
+                <?php endif; ?>
             </div>
-            <a href="<?= htmlspecialchars($labLauncher['url']) ?>" class="btn btn-primary lab-launcher-cta" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: none; padding: 10px 18px; border-radius: 8px; color: #fff; font-size: 0.88rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25); white-space: nowrap; flex-shrink: 0; transition: transform 0.2s, box-shadow 0.2s;">
-                <?= htmlspecialchars($labLauncher['action_label']) ?> &rarr;
+            <a href="<?= htmlspecialchars((string)($labLauncher['url'] ?? '/physics/lab-tools')) ?>" class="lab-launcher-cta st-workbench-link">
+                <?= htmlspecialchars((string)($labLauncher['action_label'] ?? 'Launch Workbench')) ?> &rarr;
             </a>
         </section>
     <?php endif; ?>
 
+    <!-- 4. GOVERNING IDENTITIES DECK -->
     <?php $this->render('physics/_equations_partial', [
         'equations' => $equations ?? [],
         'breakdowns' => $breakdowns ?? [],
         'formulas' => $formulas ?? [],
-        'nonce' => $nonce,
-        'subtopicSlug' => $slug,
-        'domain' => $parentSlug
+        'nonce' => $nonce ?? '',
+        'subtopicSlug' => $slug ?? '',
+        'domain' => $parentSlug,
     ]); ?>
 
-    <?php if (!empty($verification)): ?>
-        <section id="literature-consensus" class="verification-section" style="margin-top: 50px; padding: 28px; background: linear-gradient(135deg, rgba(15, 23, 42, 0.75) 0%, rgba(3, 7, 18, 0.9) 100%); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 4px solid var(--accent-color); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); backdrop-filter: blur(12px);">
-            <h3 style="color: #ccd6f6; margin-top: 0; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 4px var(--accent-color));"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                <span style="background: linear-gradient(90deg, #f1f5f9 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Scientific Accreditation & Literature Consensus</span>
-            </h3>
-            
-            <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px;">
-                This topic has been audited and stamped by the automated physics-lab multi-agent verification system. The contents match the consensus of peer-reviewed academic literature with an alignment score of <strong style="color: var(--accent-color);"><?= number_format($verification['consensus_score'] * 100, 0) ?>%</strong>.
-            </p>
-            
-            <div class="verification-meta" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.85rem; color: var(--text-muted);">
-                <div>
-                    <strong style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Verification Date</strong>
-                    <div style="color: #ccd6f6; margin-top: 3px; font-weight: 500;"><?= htmlspecialchars($verification['verified_date']) ?></div>
-                </div>
-                <div>
-                    <strong style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Verification Threshold</strong>
-                    <div style="color: #ccd6f6; margin-top: 3px; font-weight: 500;">
-                        <?= $verification['consensus_score'] >= 0.50 ? '0.50 (Standard / Mathematical)' : '0.35 (Conceptual / Subjective)' ?>
-                    </div>
-                </div>
-                <div>
-                    <strong style="color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Audit Agents</strong>
-                    <div style="color: #ccd6f6; margin-top: 3px; font-family: monospace; font-size: 0.8rem;">
-                        <?= htmlspecialchars($verification['agents']['critic'] ?? 'LiteratureCritic') ?>
-                    </div>
-                </div>
-            </div>
-
-            <?php if (!empty($verification['citations'])): ?>
-                <h4 style="color: var(--accent-color); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1.5px; margin-top: 0; margin-bottom: 16px; font-weight: 600; font-family: 'Space Grotesk', sans-serif;">Verified References</h4>
-                <ul class="citation-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px;">
-                    <?php foreach ($verification['citations'] as $cit): ?>
-                        <li class="citation-item" style="position: relative; padding-left: 24px; transition: transform 0.2s;">
-                            <span style="position: absolute; left: 0; top: 1px; color: var(--accent-color); font-size: 1.2rem; line-height: 1;">&bull;</span>
-                            <div style="font-size: 0.95rem; color: #ccd6f6; font-weight: 500; line-height: 1.4;">
-                                <?php if (!empty($cit['url'])): ?>
-                                    <a href="<?= htmlspecialchars($cit['url']) ?>" target="_blank" rel="noopener noreferrer" class="citation-ext-link" style="color: #ccd6f6; text-decoration: none; border-bottom: 1px dashed rgba(100, 255, 218, 0.4); transition: all 0.2s;">
-                                        <?= htmlspecialchars($cit['title']) ?>
-                                    </a>
-                                <?php else: ?>
-                                    <?= htmlspecialchars($cit['title']) ?>
-                                <?php endif; ?>
-                            </div>
-                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-                                By <?= htmlspecialchars(implode(', ', (array)($cit['authors'] ?? []))) ?>
-                                <?php if (!empty($cit['doi'])): ?>
-                                    &middot; DOI: <span style="font-family: monospace; opacity: 0.8;"><?= htmlspecialchars($cit['doi']) ?></span>
-                                <?php endif; ?>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
+    <!-- 5. RESTRAINED CANONICAL REFERENCES -->
+    <?php if (!empty($editorialReferences)): ?>
+        <section id="canonical-references" class="st-references-section" aria-label="Canonical References">
+            <div class="st-section-kicker">CANONICAL REFERENCES</div>
+            <ol class="st-reference-list">
+                <?php foreach ($editorialReferences as $ref): ?>
+                    <li class="st-reference-item">
+                        <div class="st-reference-main">
+                            <?php if ($ref['author'] !== ''): ?>
+                                <span class="st-ref-author"><?= htmlspecialchars($ref['author']) ?>,</span>
+                            <?php endif; ?>
+                            <?php if ($ref['url'] !== ''): ?>
+                                <a href="<?= htmlspecialchars($ref['url']) ?>" target="_blank" rel="noopener noreferrer" class="st-ref-work">
+                                    <?= htmlspecialchars($ref['title']) ?>
+                                </a>
+                            <?php else: ?>
+                                <span class="st-ref-work"><?= htmlspecialchars($ref['title']) ?></span>
+                            <?php endif; ?>
+                            <?php if ($ref['section'] !== ''): ?>
+                                <span class="st-ref-meta">&mdash; <?= htmlspecialchars($ref['section']) ?></span>
+                            <?php endif; ?>
+                            <?php if ($ref['meta'] !== '' || $ref['year'] !== ''): ?>
+                                <span class="st-ref-meta">
+                                    (<?= htmlspecialchars(trim($ref['meta'] . ($ref['meta'] !== '' && $ref['year'] !== '' ? ', ' : '') . $ref['year'])) ?>)
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($ref['doi'] !== ''): ?>
+                                <span class="st-ref-doi">DOI: <?= htmlspecialchars($ref['doi']) ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         </section>
     <?php endif; ?>
 
-    <?php if (!empty($related_topics)): ?>
-        <section class="related-topics" style="margin-top: 50px; padding-top: 30px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
-                <h3 style="color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 10px;">
-                    <span style="color: var(--accent-color, #64ffda);">◈</span> Further Manifold Exploration
-                </h3>
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace; letter-spacing: 0.1em;">CONNECTED SUBTOPICS</span>
-            </div>
-            <div class="concept-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+    <!-- 6. OPEN EDITORIAL CONNECTED TREATISES -->
+    <?php if (!empty($related_topics) && is_array($related_topics)): ?>
+        <section class="related-topics st-related-section" aria-label="Connected Subtopics">
+            <div class="st-section-kicker">CONNECTED TREATISES</div>
+            <div class="st-related-grid">
                 <?php foreach ($related_topics as $rel):
-                    $relUrl = $rel['url'] ?? ('/physics/subtopic/' . ($rel['slug'] ?? ''));
-                    $relDomain = $rel['domain'] ?? 'Physics';
-                    $relSnippet = $rel['snippet'] ?? 'Explore governing principles, mathematical derivations, and topological connections.';
+                    $relSlug = (string)($rel['slug'] ?? '');
+                    $relUrl = (string)($rel['url'] ?? ('/physics/subtopic/' . $relSlug));
+                    $relDomain = (string)($rel['domain'] ?? 'Physics');
+                    $relSnippet = (string)($rel['snippet'] ?? '');
                     $isBridge = !empty($rel['is_bridge']);
                 ?>
-                    <a href="<?= htmlspecialchars($relUrl) ?>" class="concept-card related-concept-card" data-subtopic-slug="<?= htmlspecialchars($rel['slug']) ?>">
-                        <div class="card-glass-sheen"></div>
-                        <div class="concept-anchor related-card-anchor">
-                            <span class="level-tag <?= $isBridge ? 'level-bridge' : 'level-analytical' ?>">
-                                <?= $isBridge ? '⇄ Bridge &middot; ' : '' ?><?= htmlspecialchars($relDomain) ?>
-                            </span>
-                            <h4><strong><?= htmlspecialchars($rel['title']) ?></strong></h4>
+                    <a href="<?= htmlspecialchars($relUrl) ?>"
+                       class="related-concept-card st-related-item"
+                       data-subtopic-slug="<?= htmlspecialchars($relSlug) ?>">
+                        <span class="st-related-kicker<?= $isBridge ? ' is-bridge' : '' ?>">
+                            <?= $isBridge ? '&#8644; Bridge &middot; ' : '' ?><?= htmlspecialchars($relDomain) ?>
+                        </span>
+                        <div class="st-related-head">
+                            <span><?= htmlspecialchars((string)($rel['title'] ?? $relSlug)) ?></span>
+                            <span class="st-related-arrow" aria-hidden="true">&rarr;</span>
                         </div>
-                        <div class="concept-detail subtopic-card-abstract">
-                            <p><?= htmlspecialchars($relSnippet) ?></p>
-                        </div>
-                        <div class="concept-card-footer">
-                            <span class="explore-subtopic-btn">Explore Deep Dive &rarr;</span>
-                        </div>
+                        <?php if ($relSnippet !== ''): ?>
+                            <p class="st-related-desc subtopic-card-abstract"><?= htmlspecialchars($relSnippet) ?></p>
+                        <?php endif; ?>
                     </a>
                 <?php endforeach; ?>
             </div>
         </section>
     <?php endif; ?>
 
-    <footer class="subtopic-footer" style="margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
-        <?php 
-        if (!empty($breadcrumbs)): 
+    <!-- 7. MINIMAL FOOTER -->
+    <footer class="subtopic-footer st-footer">
+        <?php
+        $backUrl = '/physics';
+        $backTitle = 'All Physics Disciplines';
+        if (!empty($breadcrumbs) && is_array($breadcrumbs)) {
             $lastCrumb = end($breadcrumbs);
-            $backUrl = null;
-            $backTitle = null;
             if (!empty($lastCrumb['url'])) {
-                $backUrl = $lastCrumb['url'];
-                $backTitle = $lastCrumb['title'] ?? 'Parent Topic';
+                $backUrl = (string)$lastCrumb['url'];
+                $backTitle = strip_tags((string)($lastCrumb['title'] ?? 'Parent Discipline'));
             } elseif (!empty($lastCrumb['is_multi']) && !empty($lastCrumb['links'][0])) {
-                $backUrl = $lastCrumb['links'][0]['url'] ?? '/physics';
-                $backTitle = $lastCrumb['links'][0]['title'] ?? 'Parent Topic';
+                $backUrl = (string)($lastCrumb['links'][0]['url'] ?? '/physics');
+                $backTitle = strip_tags((string)($lastCrumb['links'][0]['title'] ?? 'Parent Discipline'));
             }
-            if ($backUrl):
+        }
         ?>
-            <a href="<?= htmlspecialchars($backUrl) ?>" class="btn btn-secondary" style="font-family: 'Space Grotesk', sans-serif;">&larr; Back to <?= htmlspecialchars($backTitle) ?></a>
-        <?php 
-            endif;
-        endif; 
-        ?>
-        <a href="/physics/random" class="btn btn-secondary" style="font-family: 'Space Grotesk', sans-serif; color: #64ffda; border-color: rgba(100, 255, 218, 0.3);">🎲 Discover Random Subtopic</a>
+        <a href="<?= htmlspecialchars($backUrl) ?>" class="st-back-link">&larr; Back to <?= htmlspecialchars($backTitle) ?></a>
     </footer>
 </article>
 
-<!-- Floating Glassmorphic Hover Card Container for Option A -->
-<!-- Floating Glassmorphic Hover Card Container for Option A -->
-<div id="var-hover-card" style="display: none; position: absolute; z-index: 9999; width: 300px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(100, 255, 218, 0.3); border-radius: 8px; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(12px); pointer-events: auto;">
-    <div id="var-card-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 8px; margin-bottom: 8px;">
-        <span id="var-card-symbol" style="font-size: 1.1rem; font-weight: 700; color: #64ffda; font-family: 'Fira Code', monospace;"></span>
-        <span id="var-card-unit" style="font-size: 0.75rem; color: #8892b0; font-family: monospace;"></span>
+<!-- Variable Glossary Hover Card -->
+<div id="var-hover-card" class="st-var-hover-card">
+    <div id="var-card-header" class="st-var-card-header">
+        <span id="var-card-symbol" class="st-var-card-symbol"></span>
+        <span id="var-card-unit" class="st-var-card-unit"></span>
     </div>
-    <div id="var-card-name" style="font-size: 0.9rem; font-weight: 600; color: #f1f5f9; margin-bottom: 6px;"></div>
-    <div id="var-card-desc" style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4; margin-bottom: 10px;"></div>
-    <div id="var-card-eqs-title" style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #64ffda; margin-bottom: 4px;">Subtopic Formulas</div>
-    <div id="var-card-eqs-list" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.75rem; color: #cbd5e1;"></div>
+    <div id="var-card-name" class="st-var-card-name"></div>
+    <div id="var-card-desc" class="st-var-card-desc"></div>
+    <div id="var-card-eqs-title" class="st-var-card-eqs-title">Governing Identities</div>
+    <div id="var-card-eqs-list" class="st-var-card-eqs-list"></div>
 </div>
 
-<script<?= $nonce ? ' nonce="' . $nonce . '"' : '' ?>>
+<script<?= !empty($nonce) ? ' nonce="' . htmlspecialchars((string)$nonce, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 window.SUBTOPIC_VARIABLES = <?= json_encode($subtopicVariables ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const mainProse = document.getElementById('subtopic-main-prose');
+
+    // Enhance static compiled MathJax SVGs with screen-reader LaTeX aria-labels
+    if (mainProse) {
+        mainProse.querySelectorAll('svg[data-tex]').forEach(svg => {
+            if (svg.hasAttribute('data-diagram')) return;
+            const rawTex = svg.getAttribute('data-tex');
+            if (rawTex && !svg.hasAttribute('aria-label')) {
+                svg.setAttribute('role', 'img');
+                svg.setAttribute('aria-label', rawTex);
+            }
+        });
+    }
+
     const vars = window.SUBTOPIC_VARIABLES || {};
     const hoverCard = document.getElementById('var-hover-card');
     if (!hoverCard || Object.keys(vars).length === 0) return;
@@ -288,11 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isOverCard = false;
 
     function updateCardVisibility() {
-        if (isOverNode || isOverCard) {
-            hoverCard.style.display = 'block';
-        } else {
-            hoverCard.style.display = 'none';
-        }
+        hoverCard.style.display = (isOverNode || isOverCard) ? 'block' : 'none';
     }
 
     hoverCard.addEventListener('mouseenter', () => {
@@ -378,20 +413,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Helper: Clean TeX string to extract core variable symbol key (single variable tokens only)
     function getSymbolKeyFromTex(tex) {
         if (!tex) return null;
         let clean = tex.trim();
-        // Skip equations or complex relational expressions
         if (clean.includes('=') || clean.includes('\\int') || clean.includes('\\sum') || clean.includes('\\prod') || clean.includes('\\frac')) {
             return null;
         }
 
-        // Direct matching for multi-character compound terms (check subtopic-scoped vars first!)
         if (tex.includes('M_{\\text{SUSY}}') || tex.includes('M_{\\mathrm{SUSY}}') || tex.includes('M_{SUSY}') || tex.includes('M_{\\text{susy}}')) return 'M_SUSY';
         if (tex.includes('\\tau_G') || tex.includes('\\tau_g') || tex.includes('\\tau_{G}')) return 'tau_G';
         if (tex.includes('\\Delta E_G') || tex.includes('\\Delta E_{G}')) return 'Delta_E_G';
-        if (tex.includes('R_0') || tex.includes('R_{0}')) return vars['R_0'] ? 'R_0' : 'R_0';
+        if (tex.includes('R_0') || tex.includes('R_{0}')) return 'R_0';
         if (tex.includes('g_{i\\bar{j}}') || tex.includes('g_{i\\bar{j}')) return 'g_kahler';
         if (tex.includes('g_{ij}')) return 'g_ij';
         if (tex.includes('g_{\\mu\\nu}') || tex.includes('g_{\\mu \\nu}')) return 'g_munu';
@@ -401,23 +433,19 @@ document.addEventListener('DOMContentLoaded', () => {
         clean = clean.replace(/\\(mathbf|vec|hat|tilde|mathrm|boldsymbol)\{([^}]+)\}/g, '$2');
         clean = clean.replace(/[\$\\{\}]/g, '').trim();
         if (/^-?\d+(\.\d+)?$/.test(clean)) return null;
-        
+
         if (vars[clean]) return clean;
         if (CONTEXTUAL_PHYSICS_TERMS[clean]) return clean;
 
-        // Subscript protection: DO NOT strip subscripts if subscript is a semantic qualifier (e.g. SUSY, CMB, eff, ext, vac, G)
         if (clean.includes('_')) {
             const [base, sub] = clean.split('_');
-            // Only allow single-character coordinate/tensor indices to strip to base (e.g. x_i -> x, v_x -> v)
-            if (/^[ijkxyz123]$/i.test(sub)) {
-                if (vars[base]) return base;
+            if (/^[ijkxyz123]$/i.test(sub) && vars[base]) {
+                return base;
             }
         }
-
         return null;
     }
 
-    // Helper to populate and typeset hover card content with MathJax
     function populateHoverCard(data, symKey) {
         const rawSym = data.symbol || data.display_symbol || symKey;
         const formattedSym = (rawSym.indexOf('\\(') !== -1 || rawSym.indexOf('$') !== -1) ? rawSym : `\\(${rawSym}\\)`;
@@ -430,21 +458,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.equations && data.equations.length > 0) {
             data.equations.forEach(eq => {
                 const d = document.createElement('div');
-                d.style.cssText = 'background: rgba(255,255,255,0.05); padding: 6px 8px; border-radius: 4px; border-left: 2px solid #64ffda; display: flex; flex-direction: column; gap: 4px;';
+                d.className = 'st-var-card-eq-item';
                 const rawEq = eq.equation || '';
                 const formattedEq = (rawEq.indexOf('\\(') !== -1 || rawEq.indexOf('$') !== -1) ? rawEq : `\\(${rawEq}\\)`;
                 const explainerUrl = `/physics/equation-explainer?latex=${encodeURIComponent(rawEq)}${eq.id ? '&id=' + encodeURIComponent(eq.id) : ''}`;
                 d.innerHTML = `
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                        <span style="font-weight:600; color:#e2e8f0; font-size:0.75rem;">${eq.title}:</span>
-                        <a href="${explainerUrl}" class="explainer-link-btn" style="font-size: 0.68rem; font-weight: 600; color: #64ffda; text-decoration: none; border: 1px solid rgba(100, 255, 218, 0.3); padding: 1px 6px; border-radius: 4px; background: rgba(100, 255, 218, 0.08); transition: all 0.2s;">Analyze &rarr;</a>
+                    <div class="st-var-card-eq-head">
+                        <span>${eq.title}:</span>
+                        <a href="${explainerUrl}" class="explainer-link-btn">Inspect &rarr;</a>
                     </div>
-                    <div style="color:#64ffda; font-size:0.8rem;">${formattedEq}</div>
+                    <div class="st-var-card-eq-math">${formattedEq}</div>
                 `;
                 cardEqsList.appendChild(d);
             });
         } else {
-            cardEqsList.innerHTML = '<span style="opacity: 0.6; font-style: italic;">No specific formulas listed</span>';
+            cardEqsList.innerHTML = '<span class="st-var-card-empty">No specific identities listed</span>';
         }
 
         if (window.MathJax && window.MathJax.typesetPromise) {
@@ -452,61 +480,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const mainProse = document.getElementById('subtopic-main-prose');
     if (mainProse) {
-        // Query all inline math SVGs or data-tex containers in subtopic prose
         const mathNodes = mainProse.querySelectorAll('svg[data-tex], [data-tex]');
-        
         mathNodes.forEach(node => {
-            // Option 2: Skip nodes inside standalone display equation cards/containers
-            if (node.closest('.formula-card, .equation-card, .display-math, [display="true"]')) {
+            if (node.closest('.formula-card, .equation-card, .math-display, .display-math, [display="true"], [data-display="1"], .physics-diagram')) {
                 return;
             }
 
             const tex = node.getAttribute('data-tex');
             const symKey = getSymbolKeyFromTex(tex);
             const varData = (symKey && vars[symKey]) ? vars[symKey] : (symKey && CONTEXTUAL_PHYSICS_TERMS[symKey] ? CONTEXTUAL_PHYSICS_TERMS[symKey] : null);
-            
+
             if (symKey && varData) {
-                // Style as interactive variable token
                 node.classList.add('var-math-token');
                 node.setAttribute('data-sym', symKey);
-                node.style.cursor = 'pointer';
-                node.style.borderBottom = '1.5px dotted #64ffda';
-                node.style.borderRadius = '2px';
-                node.style.transition = 'all 0.2s';
 
-                // Option A Hover Card Listener
-                node.addEventListener('mouseenter', (e) => {
+                node.addEventListener('mouseenter', () => {
                     populateHoverCard(varData, symKey);
-
                     isOverNode = true;
                     updateCardVisibility();
 
                     const rect = node.getBoundingClientRect();
-                    hoverCard.style.left = `${rect.left + window.scrollX}px`;
+                    const clampedLeft = Math.min(rect.left + window.scrollX, window.innerWidth + window.scrollX - 324);
+                    hoverCard.style.left = `${Math.max(12, clampedLeft)}px`;
                     hoverCard.style.top = `${rect.bottom + window.scrollY + 8}px`;
-
-                    // Option B Bidirectional Sync: Highlight sidebar badge
-                    const sidebarItem = document.querySelector(`.var-legend-item[data-sym="${symKey}"]`);
-                    if (sidebarItem) {
-                        sidebarItem.style.background = 'rgba(100, 255, 218, 0.16)';
-                        sidebarItem.style.borderColor = 'rgba(100, 255, 218, 0.5)';
-                    }
                 });
 
                 node.addEventListener('mouseleave', () => {
                     isOverNode = false;
                     setTimeout(() => { updateCardVisibility(); }, 150);
-
-                    const sidebarItem = document.querySelector(`.var-legend-item[data-sym="${symKey}"]`);
-                    if (sidebarItem) {
-                        sidebarItem.style.background = 'rgba(255, 255, 255, 0.03)';
-                        sidebarItem.style.borderColor = 'rgba(255, 255, 255, 0.06)';
-                    }
                 });
 
-                // Prevent accidental page redirects on single-letter variable clicks
                 node.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -516,187 +520,553 @@ document.addEventListener('DOMContentLoaded', () => {
                     updateCardVisibility();
 
                     const rect = node.getBoundingClientRect();
-                    hoverCard.style.left = `${rect.left + window.scrollX}px`;
+                    const clampedLeft = Math.min(rect.left + window.scrollX, window.innerWidth + window.scrollX - 324);
+                    hoverCard.style.left = `${Math.max(12, clampedLeft)}px`;
                     hoverCard.style.top = `${rect.bottom + window.scrollY + 8}px`;
                 });
             }
         });
     }
-
-    // Option B Sidebar Legend Hover Events (Bidirectional Sync to Prose SVGs)
-    document.querySelectorAll('.var-legend-item').forEach(item => {
-        const symKey = item.getAttribute('data-sym');
-        
-        item.addEventListener('mouseenter', () => {
-            const data = vars[symKey];
-            if (!data) return;
-
-            populateHoverCard(data, symKey);
-
-            isOverNode = true;
-            updateCardVisibility();
-
-            const rect = item.getBoundingClientRect();
-            hoverCard.style.left = `${rect.left + window.scrollX - 310}px`;
-            hoverCard.style.top = `${rect.top + window.scrollY}px`;
-
-            // Highlight all matching math SVGs in prose
-            if (mainProse) {
-                mainProse.querySelectorAll(`.var-math-token[data-sym="${symKey}"]`).forEach(n => {
-                    n.style.background = 'rgba(100, 255, 218, 0.2)';
-                    n.style.boxShadow = '0 0 8px rgba(100, 255, 218, 0.5)';
-                });
-            }
-        });
-
-        item.addEventListener('mouseleave', () => {
-            isOverNode = false;
-            setTimeout(() => { updateCardVisibility(); }, 150);
-
-            if (mainProse) {
-                mainProse.querySelectorAll(`.var-math-token[data-sym="${symKey}"]`).forEach(n => {
-                    n.style.background = 'transparent';
-                    n.style.boxShadow = 'none';
-                });
-            }
-        });
-    });
 });
 </script>
 
-<!-- Interactive 3D Parallax Tilt & Subtopic Styling -->
-<script nonce="<?= $nonce ?>">
-(function() {
-    document.querySelectorAll('.related-concept-card').forEach(card => {
-        let bounds;
-        function rotateToMouse(e) {
-            if (!bounds) bounds = card.getBoundingClientRect();
-            const mouseX = e.clientX;
-            const mouseY = e.clientY;
-            const leftX = mouseX - bounds.left;
-            const topY = mouseY - bounds.top;
-            const center = {
-                x: leftX - bounds.width / 2,
-                y: topY - bounds.height / 2
-            };
-            const tiltX = (center.y / (bounds.height / 2)) * -6;
-            const tiltY = (center.x / (bounds.width / 2)) * 6;
-            card.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`;
-        }
-
-        card.addEventListener('mouseenter', () => {
-            bounds = card.getBoundingClientRect();
-            card.style.transition = 'transform 0.1s ease-out, box-shadow 0.3s ease, border-color 0.3s ease';
-        });
-        card.addEventListener('mousemove', rotateToMouse);
-        card.addEventListener('mouseleave', () => {
-            card.style.transition = 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease';
-            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-        });
-    });
-})();
-</script>
-
 <style>
-.subtopic-command-header {
-    margin-bottom: 24px;
+.subtopic-editorial-view {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 4px 0 48px;
+    color: #f1f5f9;
 }
 
-.subtopic-glass-breadcrumb {
-    position: relative;
-    z-index: 2;
+/* 1. CLEAN MASTHEAD */
+.st-masthead {
+    padding: 0 0 22px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.st-breadcrumb {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 6px;
-    margin-bottom: 10px;
-    font-size: clamp(0.72rem, 0.8vw, 0.76rem);
+    gap: 4px 8px;
+    margin-bottom: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #64748b;
     line-height: 1.45;
 }
 
-.subtopic-glass-breadcrumb a {
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.st-breadcrumb a {
+    color: #94a3b8;
+    text-decoration: none;
+    transition: color 0.15s ease;
 }
 
-.subtopic-glass-breadcrumb .breadcrumb-sep {
-    flex-shrink: 0;
+.st-breadcrumb a:hover {
+    color: var(--accent-color, #64ffda);
+}
+
+.st-breadcrumb .breadcrumb-sep {
     opacity: 0.45;
     user-select: none;
 }
 
-.subtopic-prose-card {
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.5) 0%, rgba(3, 7, 18, 0.7) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-left: 3px solid var(--accent-color, #64ffda);
-    border-radius: 12px;
-    padding: 28px 32px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(12px);
-}
-
-.subtopic-prose-card a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn),
-.content-body a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn) {
-    color: var(--secondary-color, #b485ff);
-    text-decoration: none;
-    border-bottom: 1px dashed rgba(180, 133, 255, 0.45);
-    font-weight: 500;
-    transition: all 0.2s ease;
-    padding-bottom: 1px;
-}
-
-.subtopic-prose-card a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn):hover,
-.content-body a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn):hover {
+.st-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.85rem, 3vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+    margin: 0;
     color: #ffffff;
-    border-bottom-style: solid;
-    border-bottom-color: var(--secondary-color, #b485ff);
-    text-shadow: 0 0 10px rgba(180, 133, 255, 0.5);
 }
 
-.explainer-link-btn:hover {
-    background: rgba(100, 255, 218, 0.14) !important;
-    border-color: var(--accent-default, #64ffda) !important;
+/* 2. OPEN EDITORIAL TREATISE PROSE (OPS 1.0 & OPS 2.0) — QUIET SILVER MATH & DUSTY STEEL-BLUE LINKS */
+.st-prose.subtopic-prose-card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: 1.03rem;
+    line-height: 1.78;
+    color: #cbd5e1;
 }
 
-.lab-launcher-cta:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4) !important;
+.st-prose p {
+    margin: 0 0 1.35rem 0;
 }
 
-.citation-list .citation-item:hover {
+.st-prose p:last-child {
+    margin-bottom: 0;
+}
+
+.st-prose strong {
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+/* OPS 2.0 Internal Section Subheadings */
+.st-prose h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+    color: #f8fafc;
+    margin: 2.25rem 0 0.85rem 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--accent-color, #64ffda);
+}
+
+/* Dusty Antique Brass (#d4be8d) Inline Math — Faint Same-Colour Underline on Rollover Only */
+#subtopic-main-prose svg:not([data-diagram]),
+#subtopic-main-prose mjx-container {
+    color: #d4be8d !important;
+}
+
+#subtopic-main-prose p svg:not([data-diagram]),
+#subtopic-main-prose p mjx-container:not([display="true"]) {
+    box-sizing: content-box;
+    padding-bottom: 1px;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+#subtopic-main-prose p svg:not([data-diagram]):hover,
+#subtopic-main-prose p mjx-container:not([display="true"]):hover,
+#subtopic-main-prose .var-math-token:hover {
+    color: #eab949 !important;
+    background: transparent !important;
+    border-bottom-color: rgba(234, 185, 73, 0.62) !important;
+    filter: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* OPS 2.0 & Legacy Centered Display Equations — Open-Air Textbook Style (Same #d4be8d Base -> Bold Gold #eab949 on Rollover) */
+.st-prose .math-display {
+    margin: 1.4rem 0 !important;
+    padding: 6px 0 !important;
+    text-align: center;
+    max-width: 100%;
+    overflow-x: auto;
+    box-sizing: border-box;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    scrollbar-width: thin;
+}
+
+#subtopic-main-prose .math-display svg,
+#subtopic-main-prose .math-display mjx-container {
+    color: #d4be8d !important;
+    border-bottom: none !important;
+    transition: color 0.18s ease;
+}
+
+#subtopic-main-prose .math-display:hover svg,
+#subtopic-main-prose .math-display:hover mjx-container,
+#subtopic-main-prose .math-display svg:hover,
+#subtopic-main-prose .math-display mjx-container:hover {
+    color: #eab949 !important;
+    border-bottom: none !important;
+    filter: none !important;
+    outline: none !important;
+}
+
+/* OPS 2.0 Vector Physics Schematics */
+.st-prose figure.physics-diagram {
+    margin: 1.9rem 0;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 6px;
+    text-align: center;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.st-prose figure.physics-diagram svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.st-prose figure.physics-diagram figcaption {
+    margin-top: 12px;
+    font-size: 0.83rem;
+    line-height: 1.52;
+    color: #94a3b8;
+    text-align: left;
+}
+
+/* Dusty Steel-Blue Subtopic Links — Faint Same-Colour Underline on Rollover Only
+   (ID-scoped to beat physics.css .subtopic-prose-card a:not(...) 5-class specificity) */
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn),
+#subtopic-main-prose a.subtopic-link {
+    color: #8ab4d8;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    font-weight: 500;
+    padding-bottom: 1px;
+    text-shadow: none;
+    transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn) strong,
+#subtopic-main-prose a.subtopic-link strong {
+    color: inherit;
+    font-weight: 500;
+}
+
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn):hover,
+#subtopic-main-prose a.subtopic-link:hover {
+    color: #58a2e8;
+    border-bottom: 1px solid rgba(88, 162, 232, 0.62);
+    text-shadow: none;
+}
+
+/* 3. CURATED-ONLY INTERACTIVE WORKBENCH STRIP (OPEN HAIRLINE, ZERO BOX) */
+.st-workbench-strip {
+    margin: 34px 0 0;
+    padding: 18px 2px 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.st-workbench-copy {
+    min-width: 0;
+}
+
+.st-workbench-kicker,
+.st-section-kicker {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent-color, #64ffda);
+    text-transform: uppercase;
+}
+
+.st-workbench-kicker {
+    margin-bottom: 4px;
+}
+
+.st-workbench-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 3px;
+}
+
+.st-workbench-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #94a3b8;
+    max-width: 660px;
+}
+
+.st-workbench-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    padding-bottom: 1px;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.st-workbench-link:hover {
+    color: var(--accent-color, #64ffda);
+    border-bottom-color: var(--accent-color, #64ffda);
+}
+
+/* 5. CANONICAL REFERENCES */
+.st-references-section {
+    margin-top: 36px;
+    padding-top: 26px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.st-references-section .st-section-kicker {
+    margin-bottom: 14px;
+}
+
+.st-reference-list {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #94a3b8;
+    font-size: 0.87rem;
+    line-height: 1.55;
+}
+
+.st-reference-main {
+    color: #cbd5e1;
+}
+
+.st-ref-author {
+    color: #e2e8f0;
+    font-weight: 500;
+}
+
+.st-ref-work {
+    color: #f8fafc;
+    font-style: italic;
+    text-decoration: none;
+}
+
+a.st-ref-work {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+a.st-ref-work:hover {
+    color: var(--accent-color, #64ffda);
+    border-bottom-color: var(--accent-color, #64ffda);
+}
+
+.st-ref-meta {
+    color: #94a3b8;
+}
+
+.st-ref-doi {
+    margin-left: 6px;
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+/* 6. OPEN EDITORIAL CONNECTED TREATISES */
+.st-related-section {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.st-related-section .st-section-kicker {
+    margin-bottom: 18px;
+}
+
+.st-related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 34px;
+}
+
+.st-related-item {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    transition: border-color 0.16s ease;
+}
+
+.st-related-item:hover {
+    border-left-color: var(--accent-color, #64ffda);
+}
+
+.st-related-kicker {
+    display: block;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.st-related-kicker.is-bridge {
+    color: #c084fc;
+}
+
+.st-related-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 5px;
+    transition: color 0.15s ease;
+}
+
+.st-related-item:hover .st-related-head {
+    color: var(--accent-color, #64ffda);
+}
+
+.st-related-arrow {
+    color: var(--accent-color, #64ffda);
+    transition: transform 0.16s ease;
+}
+
+.st-related-item:hover .st-related-arrow {
     transform: translateX(4px);
 }
 
-.citation-list .citation-ext-link:hover {
-    color: var(--accent-color) !important;
-    border-bottom-color: var(--accent-color) !important;
+.st-related-desc {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.52;
+    color: #94a3b8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
-a.related-concept-card {
+/* 7. MINIMAL FOOTER */
+.st-footer {
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.st-back-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #94a3b8;
     text-decoration: none;
-    color: inherit;
-    cursor: pointer;
+    transition: color 0.16s ease;
 }
 
-.related-concept-card .related-card-anchor {
+.st-back-link:hover {
+    color: #ffffff;
+}
+
+/* VARIABLE GLOSSARY HOVER CARD */
+.st-var-hover-card {
+    display: none;
+    position: absolute;
+    z-index: 9999;
+    width: 300px;
+    background: rgba(2, 6, 23, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid var(--accent-color, #64ffda);
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+}
+
+.st-var-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+}
+
+.st-var-card-symbol,
+.st-var-card-symbol mjx-container {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #d4be8d !important;
+}
+
+.st-var-card-unit {
+    font-size: 0.74rem;
+    color: #94a3b8;
+    font-family: monospace;
+}
+
+.st-var-card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 5px;
+}
+
+.st-var-card-desc {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    line-height: 1.45;
+    margin-bottom: 10px;
+}
+
+.st-var-card-eqs-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.st-var-card-eqs-list {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: #cbd5e1;
+}
+
+.st-var-card-eq-item {
+    background: rgba(255, 255, 255, 0.03);
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left: 2px solid var(--accent-color, #64ffda);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.st-var-card-eq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    font-weight: 600;
+    color: #e2e8f0;
+    font-size: 0.74rem;
 }
 
-.related-concept-card .level-bridge {
-    background: rgba(180, 133, 255, 0.12);
-    color: #c4a1ff;
-    border: 1px solid rgba(180, 133, 255, 0.32);
+.st-var-card-eq-math,
+.st-var-card-eq-math mjx-container {
+    color: #d4be8d !important;
+    font-size: 0.8rem;
 }
 
-@media (max-width: 800px) {
-    .subtopic-cockpit-bridge {
+.st-var-card-empty {
+    opacity: 0.6;
+    font-style: italic;
+}
+
+@media (max-width: 760px) {
+    .st-workbench-strip {
         flex-direction: column;
-        align-items: flex-start !important;
-        gap: 16px !important;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .st-related-grid {
+        grid-template-columns: 1fr;
     }
 }
 </style>

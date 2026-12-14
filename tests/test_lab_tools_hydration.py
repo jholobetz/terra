@@ -163,11 +163,11 @@ def test_cockpit_deep_links_resolve_correctly():
 
 
 def test_subtopic_encyclopedia_launchers_resolution():
-    """Verify that LabToolsLauncher resolves appropriate interactive targets for diverse subtopics."""
+    """Verify that LabToolsLauncher resolves curated interactive targets and returns null for unmapped topics."""
     php_code = """
     require_once 'app/logic/LabToolsLauncher.php';
 
-    $testCases = [
+    $curatedCases = [
         ['slug' => 'lagrangian-mechanics', 'parent' => 'classical-mechanics', 'expected_tool' => 'Analytical Mechanics Workbench', 'expected_param' => 'preset=sho'],
         ['slug' => 'noethers-theorem', 'parent' => 'theoretical-physics', 'expected_tool' => "Noether's Vault", 'expected_param' => 'symmetry=time_translation'],
         ['slug' => 'schrodinger-equation', 'parent' => 'quantum-physics', 'expected_tool' => 'Correspondence Workspace', 'expected_param' => 'mode=ehrenfest'],
@@ -176,24 +176,29 @@ def test_subtopic_encyclopedia_launchers_resolution():
         ['slug' => 'pendulum', 'parent' => 'classical-mechanics', 'expected_tool' => 'Simulations Observatory', 'expected_param' => '/physics/simulations/pendulum'],
         ['slug' => 'keplers-second-law', 'parent' => 'astrophysics', 'expected_tool' => 'Analytical Mechanics Workbench', 'expected_param' => 'preset=kepler'],
         ['slug' => 'rotational-dynamics', 'parent' => 'classical-mechanics', 'expected_tool' => 'Analytical Mechanics Workbench', 'expected_param' => 'preset=coriolis'],
-        // Generic fallback test
-        ['slug' => 'unknown-arbitrary-topic', 'parent' => 'quantum-physics', 'expected_tool' => 'Correspondence Workspace', 'expected_param' => 'correspondence-workspace'],
-        ['slug' => 'unknown-arbitrary-topic', 'parent' => '', 'expected_tool' => 'The Unified Physics Laboratory', 'expected_param' => '/physics/lab-tools']
     ];
 
     $results = [];
-    foreach ($testCases as $tc) {
+    foreach ($curatedCases as $tc) {
         $launcher = \\App\\Logic\\LabToolsLauncher::resolve($tc['slug'], $tc['parent']);
         $results[] = [
             'slug' => $tc['slug'],
-            'url' => $launcher['url'],
-            'tool_name' => $launcher['tool_name'],
-            'has_tool' => strpos($launcher['tool_name'], $tc['expected_tool']) !== false,
-            'has_param' => strpos($launcher['url'], $tc['expected_param']) !== false,
-            'is_valid_url' => strpos($launcher['url'], '/physics/') === 0
+            'url' => $launcher['url'] ?? '',
+            'tool_name' => $launcher['tool_name'] ?? '',
+            'has_tool' => is_array($launcher) && strpos($launcher['tool_name'], $tc['expected_tool']) !== false,
+            'has_param' => is_array($launcher) && strpos($launcher['url'], $tc['expected_param']) !== false,
+            'is_valid_url' => is_array($launcher) && strpos($launcher['url'], '/physics/') === 0
         ];
     }
-    echo json_encode($results);
+
+    $unmappedDomain = \\App\\Logic\\LabToolsLauncher::resolve('unknown-arbitrary-topic', 'quantum-physics');
+    $unmappedEmpty = \\App\\Logic\\LabToolsLauncher::resolve('unknown-arbitrary-topic', '');
+
+    echo json_encode([
+        'curated' => $results,
+        'unmapped_domain_is_null' => $unmappedDomain === null,
+        'unmapped_empty_is_null' => $unmappedEmpty === null,
+    ]);
     """
 
     res = subprocess.run(
@@ -203,17 +208,19 @@ def test_subtopic_encyclopedia_launchers_resolution():
         text=True
     )
 
-    assert res.returncode == 0, f"Launcher resolution test failed: {res.stderr}\n{res.stdout}"
+    assert res.returncode == 0, f"Launcher resolution test failed: {res.stderr}\\n{res.stdout}"
     import json
-    results = json.loads(res.stdout)
-    for r in results:
+    payload = json.loads(res.stdout)
+    for r in payload["curated"]:
         assert r["has_tool"], f"Tool name mismatch for {r['slug']}: got {r['tool_name']}"
         assert r["has_param"], f"URL parameter mismatch for {r['slug']}: got {r['url']}"
         assert r["is_valid_url"], f"Invalid URL for {r['slug']}: got {r['url']}"
+    assert payload["unmapped_domain_is_null"], "Unmapped subtopic must not silently fall back to a domain-wide tool"
+    assert payload["unmapped_empty_is_null"], "Unmapped subtopic must return null"
 
 
 def test_subtopic_html_rendering_with_launchers():
-    """Verify that Flight PHP renders subtopics with the cockpit bridge and clean header (no title-bar badges)."""
+    """Verify editorial subtopic rendering: curated bridge shown, unmapped bridge omitted, inflated accreditation retired, clean references rendered."""
     php_code = """
     define('FLIGHT_SKIP_START', true);
     require 'app/config/bootstrap.php';
@@ -228,7 +235,14 @@ def test_subtopic_html_rendering_with_launchers():
         'breadcrumbs' => [['url' => '/physics/topic/classical-mechanics', 'title' => 'Classical Mechanics']],
         'parents' => ['classical-mechanics'],
         'labLauncher' => $launcher,
-        'verification' => ['consensus_score' => 0.98, 'verified_date' => '2026-10-01', 'citations' => []],
+        'verification' => [
+            'consensus_score' => 1.0,
+            'verified_date' => '2026-10-01',
+            'citations' => [
+                ['title' => 'Wikipedia: Lagrangian mechanics', 'authors' => ['Wikipedia Contributors'], 'url' => 'https://en.wikipedia.org/wiki/Lagrangian_mechanics'],
+                ['title' => 'Classical Mechanics', 'authors' => ['Herbert Goldstein'], 'year' => 2002, 'journal' => 'Addison-Wesley']
+            ]
+        ],
         'nonce' => 'testnonce'
     ]);
 
@@ -236,10 +250,21 @@ def test_subtopic_html_rendering_with_launchers():
     Flight::view()->render('physics/subtopic');
     $html = ob_get_clean();
 
+    Flight::view()->set('labLauncher', null);
+    ob_start();
+    Flight::view()->render('physics/subtopic');
+    $htmlUnmapped = ob_get_clean();
+
     $checks = [
         'no-lab-launcher-badge' => strpos($html, 'lab-launcher-badge') === false,
         'no-verification-badge-in-header' => strpos($html, 'Academic Consensus Verified') === false,
+        'no-inflated-literature-consensus' => strpos($html, 'Scientific Accreditation & Literature Consensus') === false,
+        'no-literature-critic-stamp' => strpos($html, 'LiteratureCritic') === false,
+        'no-wikipedia-pseudo-citation' => strpos($html, 'Wikipedia Contributors') === false,
+        'no-random-subtopic-footer-btn' => strpos($html, 'Discover Random Subtopic') === false,
+        'curated-reference-salvaged' => strpos($html, 'Herbert Goldstein') !== false && strpos($html, 'CANONICAL REFERENCES') !== false,
         'subtopic-cockpit-bridge' => strpos($html, 'subtopic-cockpit-bridge') !== false,
+        'unmapped-omits-cockpit-bridge' => strpos($htmlUnmapped, 'subtopic-cockpit-bridge') === false,
         'Analytical Mechanics Workbench' => strpos($html, 'Analytical Mechanics Workbench') !== false,
         'legendre-transformer?preset=sho' => strpos($html, 'legendre-transformer?preset=sho') !== false
     ];

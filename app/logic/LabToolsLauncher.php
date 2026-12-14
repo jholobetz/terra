@@ -114,6 +114,15 @@ class LabToolsLauncher
             'icon' => '🎛️',
             'theme' => 'classical'
         ],
+        'coupled-oscillators' => [
+            'url' => '/physics/legendre-transformer?preset=duffing&autorun=1',
+            'tool_name' => 'Analytical Mechanics Workbench',
+            'action_label' => 'Analyze Anharmonic Duality',
+            'badge_label' => 'Duffing Quartic',
+            'description' => 'Perform exact canonical Legendre transformation on nonlinear quartic oscillator potentials.',
+            'icon' => '🎛️',
+            'theme' => 'classical'
+        ],
 
         // 2. Noether's Vault (Symmetries & Conserved Currents)
         'noethers-theorem' => [
@@ -375,139 +384,76 @@ class LabToolsLauncher
             'description' => 'Align background sources behind a gravitational lens to form full Einstein rings and double-image arcs.',
             'icon' => '🔭',
             'theme' => 'astrophysics'
-        ]
-    ];
-
-    /**
-     * Domain fallback mappings for encyclopedia subtopics without an explicit override.
-     */
-    private static array $domainFallbacks = [
-        'classical-mechanics' => [
-            'url' => '/physics/legendre-transformer?preset=sho&autorun=1',
-            'tool_name' => 'Analytical Mechanics Workbench',
-            'action_label' => 'Open in Analytical Workbench',
-            'badge_label' => 'SymPy CAS Duality',
-            'description' => 'Evaluate Lagrangian-to-Hamiltonian Legendre transformations and canonical phase trajectories.',
-            'icon' => '🧮',
-            'theme' => 'classical'
         ],
-        'quantum-physics' => [
-            'url' => '/physics/correspondence-workspace?mode=ehrenfest&pot=harmonic',
-            'tool_name' => 'Correspondence Workspace',
-            'action_label' => 'Launch Quantum Correspondence',
-            'badge_label' => 'Crank-Nicolson Solver',
-            'description' => 'Observe wave packet evolution, expectation value divergence, and phase space Wigner distributions.',
-            'icon' => '⚛️',
-            'theme' => 'quantum'
-        ],
-        'relativity' => [
-            'url' => '/physics/notation-toggle?theory=einstein&rep=standard_tensor',
-            'tool_name' => 'The Rosetta Stone of Physics',
-            'action_label' => 'Compare Relativistic Formalisms',
-            'badge_label' => 'Tensor Geometry',
-            'description' => 'Toggle equations between 3D vector projections, 4D spacetime tensors, and exterior forms.',
-            'icon' => '📐',
-            'theme' => 'relativity'
-        ],
-        'electromagnetism' => [
-            'url' => '/physics/notation-toggle?theory=maxwell&rep=relativistic_tensor',
-            'tool_name' => 'The Rosetta Stone of Physics',
-            'action_label' => 'Compare Electromagnetic Formalisms',
-            'badge_label' => 'Gibbs vs Covariant',
-            'description' => 'Switch between Gibbs vector calculus, 4D relativistic tensors, and differential forms.',
-            'icon' => '⚡',
-            'theme' => 'electromagnetism'
-        ],
-        'astrophysics' => [
-            'url' => '/physics/anthropic-tuner?preset=collapse',
-            'tool_name' => 'The Multiverse Creator',
-            'action_label' => 'Tune Cosmological Dials',
-            'badge_label' => 'Cosmic Scaling',
-            'description' => 'Simulate gravitational stability bounds, nuclear fusion pressure, and orbital limits.',
-            'icon' => '🌌',
-            'theme' => 'astrophysics'
-        ],
-        'theoretical-physics' => [
-            'url' => '/physics/noethers-vault?symmetry=time_translation',
-            'tool_name' => 'Noether\'s Vault',
-            'action_label' => 'Test Symmetries in Noether\'s Vault',
-            'badge_label' => 'Symmetry & Conservation',
-            'description' => 'Trace continuous Lie group symmetries to conserved physical Noether currents.',
-            'icon' => '🏛️',
-            'theme' => 'theoretical'
-        ],
-        'standard-model' => [
-            'url' => '/physics/notation-toggle?theory=dirac&rep=covariant_form',
-            'tool_name' => 'The Rosetta Stone of Physics',
-            'action_label' => 'Inspect Quantum Field Formalisms',
-            'badge_label' => 'Dirac Spinors',
-            'description' => 'Compare Dirac equation representations across covariant, Hamiltonian, and chiral forms.',
-            'icon' => '📐',
-            'theme' => 'standard-model'
-        ],
-        'thermodynamics-statistical-mechanics' => [
+        'thermodynamics-second-law' => [
             'url' => '/physics/simulations/maxwells-demon',
             'tool_name' => 'Simulations Observatory',
-            'action_label' => 'Launch Thermodynamic Simulation',
-            'badge_label' => 'Entropy Sandbox',
-            'description' => 'Explore microstates, Maxwell-Boltzmann velocity distributions, and information entropy.',
+            'action_label' => 'Test Maxwell\'s Demon Paradox',
+            'badge_label' => 'Information Entropy',
+            'description' => 'Sort thermal ensembles across a chamber partition and reconcile apparent entropy decrease with Landauer bit erasure.',
             'icon' => '🔥',
             'theme' => 'thermodynamics'
         ],
-        'fluids-nonlinear' => [
-            'url' => '/physics/simulations/vortex-street',
+        'bell-inequality' => [
+            'url' => '/physics/simulations/bells-inequality',
             'tool_name' => 'Simulations Observatory',
-            'action_label' => 'Run Nonlinear Fluid Simulation',
-            'badge_label' => 'Fluid Shedding',
-            'description' => 'Observe vorticity shedding, boundary-layer turbulence, and nonlinear chaotic flow.',
-            'icon' => '🌊',
-            'theme' => 'fluids'
-        ],
-        'condensed-matter' => [
-            'url' => '/physics/correspondence-workspace?mode=phase&pot=harmonic',
-            'tool_name' => 'Correspondence Workspace',
-            'action_label' => 'Explore Phase Space Manifold',
-            'badge_label' => 'Phase Coherence',
-            'description' => 'Analyze collective quantum states and phase space dynamics in lattice structures.',
+            'action_label' => 'Run Bell Locality & CHSH Experiment',
+            'badge_label' => 'EPR Entanglement Test',
+            'description' => 'Measure singlet spin/polarization correlations across analyzer angles against Tsirelson\'s 2√2 quantum bound.',
             'icon' => '⚛️',
-            'theme' => 'condensed'
+            'theme' => 'quantum'
         ],
-        'mathematical-methods' => [
-            'url' => '/physics/legendre-transformer?preset=central_force&autorun=1',
-            'tool_name' => 'Analytical Mechanics Workbench',
-            'action_label' => 'Symbolic CAS Workspace',
-            'badge_label' => 'SymPy CAS Engine',
-            'description' => 'Invert coupled curvilinear coordinates, evaluate Jacobian determinants, and solve stationary metrics.',
-            'icon' => '🧮',
-            'theme' => 'math-methods'
+        'path-integral-formulation' => [
+            'url' => '/physics/simulations/path-integral',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Simulate Feynman Sum-Over-Histories',
+            'badge_label' => 'Stationary Phase',
+            'description' => 'Accumulate complex action phasors exp(iS/ħ) across competing trajectories to observe constructive classical interference.',
+            'icon' => '〰️',
+            'theme' => 'theoretical'
         ],
-        'philosophy-of-physics' => [
-            'url' => '/physics/anthropic-tuner?preset=standard',
-            'tool_name' => 'The Multiverse Creator',
-            'action_label' => 'Explore Cosmological Constants',
-            'badge_label' => 'Anthropic Crucible',
-            'description' => 'Test the fine-tuning of fundamental physical constants against anthropic boundaries.',
-            'icon' => '🌌',
-            'theme' => 'philosophy'
+        'gausss-law' => [
+            'url' => '/physics/simulations/electric-field',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Launch Electric Field & Flux Solver',
+            'badge_label' => 'Vector Superposition',
+            'description' => 'Superpose multi-charge electric vector fields, field lines, and equipotential surfaces in real time.',
+            'icon' => '⚡',
+            'theme' => 'electromagnetism'
+        ],
+        'coulomb-force' => [
+            'url' => '/physics/simulations/electric-field',
+            'tool_name' => 'Simulations Observatory',
+            'action_label' => 'Launch Electric Field & Flux Solver',
+            'badge_label' => 'Vector Superposition',
+            'description' => 'Superpose multi-charge electric vector fields, field lines, and equipotential surfaces in real time.',
+            'icon' => '⚡',
+            'theme' => 'electromagnetism'
         ]
     ];
 
     /**
-     * Resolves the optimal Lab Tool launcher for a given subtopic slug.
-     * 
+     * Resolves a curated Lab Tool or Simulation launcher for a given subtopic slug.
+     * Returns null when no authentic topic-specific match exists (zero silent catch-all fallbacks).
+     *
      * @param string $slug Subtopic slug identifier
-     * @param string $parentSlug Parent category slug or domain
-     * @return array Launcher metadata array
+     * @param string $parentSlug Unused legacy parent category parameter preserved for call-site compatibility
+     * @return array|null Launcher metadata array or null when unmapped
      */
-    public static function resolve(string $slug, string $parentSlug = ''): array
+    public static function resolve(string $slug, string $parentSlug = ''): ?array
     {
+        $trimmed = trim($slug);
+        if ($trimmed === '') {
+            return null;
+        }
+
         // 1. Direct match in curated mappings
-        if (isset(self::$specificMappings[$slug])) {
-            return self::$specificMappings[$slug];
+        if (isset(self::$specificMappings[$trimmed])) {
+            return self::$specificMappings[$trimmed];
         }
 
         // 2. Canonical hyphen-bounded token match (never reverse-substring short slugs into longer patterns)
-        $normalizedSlug = strtolower(trim($slug));
+        $normalizedSlug = strtolower($trimmed);
         if (isset(self::$specificMappings[$normalizedSlug])) {
             return self::$specificMappings[$normalizedSlug];
         }
@@ -520,21 +466,6 @@ class LabToolsLauncher
             }
         }
 
-        // 3. Domain fallback
-        $normalizedParent = strtolower(trim($parentSlug));
-        if (!empty($normalizedParent) && isset(self::$domainFallbacks[$normalizedParent])) {
-            return self::$domainFallbacks[$normalizedParent];
-        }
-
-        // 4. Default to Unified Physics Cockpit
-        return [
-            'url' => '/physics/lab-tools',
-            'tool_name' => 'The Unified Physics Laboratory',
-            'action_label' => 'Open in Lab Tools Cockpit',
-            'badge_label' => 'Crucible & Prisms',
-            'description' => 'Explore the mathematical symmetries, phase space flows, and quantum transitions governing this physical manifold.',
-            'icon' => '🔬',
-            'theme' => 'default'
-        ];
+        return null;
     }
 }

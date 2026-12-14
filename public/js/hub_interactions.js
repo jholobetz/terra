@@ -16,13 +16,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 const isHidden = window.getComputedStyle(body).display === 'none';
                 if (isHidden) {
                     body.style.display = 'block';
-                    card.style.borderColor = 'var(--accent-color)';
-                    icon.innerText = '[ Click to Collapse ]';
+                    card.classList.add('is-expanded');
+                    if (icon) icon.innerText = 'Collapse −';
                     if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) MathJax.typesetPromise([body]);
                 } else {
                     body.style.display = 'none';
-                    card.style.borderColor = '#233554';
-                    icon.innerText = '[ Click to Expand Depth ]';
+                    card.classList.remove('is-expanded');
+                    if (icon) icon.innerText = 'Breakdown +';
                 }
             }
         });

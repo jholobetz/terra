@@ -874,6 +874,102 @@ $runner->run('PhysicsServiceTest', 'testTopicHubPlayableAxiomsAndDeltaCaseGuard'
     );
 });
 
+$runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', function (NativePhpTestRunner $t) {
+    Flight::register('authService', \app\logic\AuthService::class);
+    $app = new \flight\Engine();
+    $app->set('flight.views.path', PROJECT_ROOT . '/app/views');
+    $app->register('db', stdClass::class);
+    $app->register('physicsService', \app\logic\PhysicsService::class, [$app]);
+    $app->register('authService', \app\logic\AuthService::class);
+    $svc = $app->physicsService();
+    $svc->setPreviewMode(true);
+
+    $matchesFormulaOrVariant = static function (array $formula, string $renderedTex) use ($svc): bool {
+        $normRendered = $svc->normalizeLatex($renderedTex);
+        if ($normRendered === '') {
+            return false;
+        }
+        $primaryEq = (string)($formula['latex_source'] ?? $formula['equation'] ?? '');
+        if ($primaryEq !== '' && $svc->normalizeLatex($primaryEq) === $normRendered) {
+            return true;
+        }
+        foreach (($formula['notation_variants'] ?? []) as $nv) {
+            $nvTex = is_array($nv) ? (string)($nv['latex'] ?? '') : (is_string($nv) ? $nv : '');
+            if ($nvTex !== '' && $svc->normalizeLatex($nvTex) === $normRendered) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // 1. All 12 HOMEPAGE_FLAGSHIP_FORMULAS resolve to real shard records
+    $flagshipMap = \app\controllers\PhysicsController::HOMEPAGE_FLAGSHIP_FORMULAS;
+    $t->assertSame(12, count($flagshipMap), 'HOMEPAGE_FLAGSHIP_FORMULAS must cover all 12 canonical disciplines');
+    foreach ($flagshipMap as $domainSlug => $fid) {
+        $resolvedId = $svc->resolveFormulaId($fid);
+        $formula = $svc->loadFormula($resolvedId);
+        $t->assertTrue(is_array($formula) && !empty($formula['id']), "Homepage flagship '{$fid}' for {$domainSlug} must resolve to a shard record");
+    }
+
+    // 2. Render live Homepage and verify every .ha-discipline-eq and .ha-regime-eq-link displays the exact LaTeX of its target formula ID
+    $ctrl = new \app\controllers\PhysicsController($app);
+    ob_start();
+    $ctrl->index();
+    $homeHtml = (string)ob_get_clean();
+
+    $t->assertTrue(
+        preg_match_all('~<a\b[^>]*class="ha-discipline-eq"[^>]*>(.*?)</a>~si', $homeHtml, $discMatches, PREG_SET_ORDER) === 12,
+        'Homepage must render 12 .ha-discipline-eq anchors'
+    );
+    foreach ($discMatches as $m) {
+        $tag = $m[0];
+        $inner = html_entity_decode(trim(strip_tags($m[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $innerTex = trim((string)preg_replace('/^\\\\\(\s*|\s*\\\\\)$/', '', $inner));
+        $hasId = preg_match('/data-formula-id="([^"]+)"/', $tag, $idMatch) === 1;
+        $t->assertTrue($hasId, 'Every .ha-discipline-eq anchor must expose data-formula-id');
+        $fid = html_entity_decode($idMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $t->assertContains('id=' . rawurlencode($fid), $tag, "Discipline href must link to ?id={$fid}");
+        $formula = $svc->loadFormula($svc->resolveFormulaId($fid));
+        $t->assertTrue(
+            is_array($formula) && $matchesFormulaOrVariant($formula, $innerTex),
+            "Homepage discipline equation '{$innerTex}' must match linked formula record '{$fid}'"
+        );
+    }
+
+    $regimeCount = preg_match_all('~<a\b[^>]*class="ha-regime-eq-link"[^>]*>(.*?)</a>~si', $homeHtml, $regimeMatches, PREG_SET_ORDER);
+    $t->assertTrue($regimeCount >= 5, 'Homepage Powers-of-Ten bar must render canonical .ha-regime-eq-link anchors across all 5 regimes');
+    foreach ($regimeMatches as $m) {
+        $tag = $m[0];
+        $inner = html_entity_decode(trim(strip_tags($m[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $innerTex = trim((string)preg_replace('/^\\\\\(\s*|\s*\\\\\)$/', '', $inner));
+        $hasId = preg_match('/data-formula-id="([^"]+)"/', $tag, $idMatch) === 1;
+        $t->assertTrue($hasId, 'Every .ha-regime-eq-link must carry data-formula-id');
+        $fid = html_entity_decode($idMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $formula = $svc->loadFormula($svc->resolveFormulaId($fid));
+        $t->assertTrue(
+            is_array($formula) && $matchesFormulaOrVariant($formula, $innerTex),
+            "Homepage regime equation '{$innerTex}' must match linked formula record '{$fid}'"
+        );
+    }
+
+    // 3. Topic Hub subtopic rows must never blindly link hero_math to an unrelated formula_ids[0] card (e.g. potential-energy != force-from-potential)
+    $topicHtml = '';
+    try {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml) {
+            ob_start();
+            $ctrl->viewTopic('classical-mechanics');
+            $topicHtml = (string)ob_get_clean();
+        });
+    } finally {
+        $svc->clearCache();
+    }
+    $t->assertContains('data-subtopic-slug="potential-energy"', $topicHtml, 'Classical Mechanics Topic Hub must render potential-energy row');
+    $t->assertFalse(
+        str_contains($topicHtml, 'id=force-from-potential&amp;subtopic=potential-energy'),
+        'potential-energy hero equation must never falsely link to force-from-potential (formula_ids[0])'
+    );
+});
+
 // ============================================================================
 // 6. ShardSyncService Suite
 // ============================================================================

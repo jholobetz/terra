@@ -300,7 +300,7 @@ const MathJaxInspector = {
                 if (formulaId && linkEl && !linkHasLatexParam) {
                     e.preventDefault();
                     e.stopPropagation();
-                    window.location.href = '/physics/equation-explainer?id=' + encodeURIComponent(formulaId);
+                    window.location.href = linkEl.href;
                     return;
                 }
 

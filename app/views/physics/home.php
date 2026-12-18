@@ -16,7 +16,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻⁴ – 10⁸ m',
         'characteristic_exp' => '1.0',
         'regimes' => '3',
-        'equation' => '\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0',
+        'formula_id' => 'euler-lagrange-equations',
+        'equation' => '\\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0',
     ],
     'electromagnetism' => [
         'badge' => 'FIELDS',
@@ -24,7 +25,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻¹² – 10⁹ m',
         'characteristic_exp' => '-1.0',
         'regimes' => '2,3',
-        'equation' => '\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J} + \\frac{1}{c^2}\\frac{\\partial \\mathbf{E}}{\\partial t}',
+        'formula_id' => 'ampere-maxwell-law',
+        'equation' => '\\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J} + \\mu_0 \\epsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}',
     ],
     'fluids-nonlinear' => [
         'badge' => 'CONTINUUM',
@@ -32,7 +34,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻⁵ – 10⁷ m',
         'characteristic_exp' => '0.0',
         'regimes' => '3',
-        'equation' => '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}',
+        'formula_id' => 'hydrodynamic-stability-identity-1-2331b432-0e706a9a',
+        'equation' => '\\rho \\left(\\frac{\\partial \\mathbf{u}}{\\partial t} + \\mathbf{u} \\cdot \\nabla \\mathbf{u}\\right) = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}',
     ],
     'thermodynamics-statistical-mechanics' => [
         'badge' => 'STATISTICAL',
@@ -40,7 +43,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻¹⁰ – 10⁴ m',
         'characteristic_exp' => '-3.0',
         'regimes' => '2,3',
-        'equation' => 'S = k_B \\ln \\Omega, \\quad dF = -S\\,dT - P\\,dV',
+        'formula_id' => 'statistical-entropy-bcb2d134',
+        'equation' => 'S = k_B \\ln \\Omega',
     ],
     'quantum-physics' => [
         'badge' => 'QUANTUM',
@@ -48,7 +52,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻¹⁵ – 10⁻⁷ m',
         'characteristic_exp' => '-10.0',
         'regimes' => '1,2',
-        'equation' => 'i\\hbar \\frac{\\partial}{\\partial t}\\Psi = \\hat{H}\\Psi',
+        'formula_id' => 'time-dependent-schrodinger-equation',
+        'equation' => '\\hat{H} |\\Psi(t)\\rangle = i\\hbar \\frac{\\partial}{\\partial t} |\\Psi(t)\\rangle',
     ],
     'condensed-matter' => [
         'badge' => 'MATTER',
@@ -56,6 +61,7 @@ $disciplineCatalog = [
         'scale_label' => '10⁻¹⁰ – 10⁻³ m',
         'characteristic_exp' => '-8.5',
         'regimes' => '2',
+        'formula_id' => 'bloch-wavefunction-condensed-c8c165bc',
         'equation' => '\\psi_{n\\mathbf{k}}(\\mathbf{r}) = e^{i\\mathbf{k}\\cdot\\mathbf{r}} u_{n\\mathbf{k}}(\\mathbf{r})',
     ],
     'standard-model' => [
@@ -64,7 +70,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻¹⁹ – 10⁻¹⁴ m',
         'characteristic_exp' => '-15.0',
         'regimes' => '1',
-        'equation' => '\\mathcal{L}_{\\text{SM}} = -\\frac{1}{4}F_{\\mu\\nu}^a F^{a\\mu\\nu} + i\\bar{\\psi}\\gamma^\\mu D_\\mu \\psi',
+        'formula_id' => 'standard-model-lagrangian-f2947c97',
+        'equation' => '\\mathcal{L}_{\\text{SM}} = -\\frac{1}{4} F_{\\mu\\nu}F^{\\mu\\nu} + i\\bar{\\psi}\\not\\!D\\psi + (D_\\mu\\phi)^\\dagger(D^\\mu\\phi) - V(\\phi) + \\mathcal{L}_{\\text{Yukawa}}',
     ],
     'theoretical-physics' => [
         'badge' => 'ACTION & DUALITY',
@@ -72,7 +79,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁻³⁵ – 10⁻¹⁸ m',
         'characteristic_exp' => '-33.0',
         'regimes' => '0,1',
-        'equation' => 'Z = \\int \\mathcal{D}\\phi \\, e^{\\frac{i}{\\hbar} S[\\phi]}',
+        'formula_id' => 'path-integral-7abe0d1c',
+        'equation' => 'Z = \\int \\mathcal{D}\\phi e^{iS[\\phi]/\\hbar}',
     ],
     'relativity' => [
         'badge' => 'SPACETIME',
@@ -80,6 +88,7 @@ $disciplineCatalog = [
         'scale_label' => '10⁴ – 10²⁴ m',
         'characteristic_exp' => '10.0',
         'regimes' => '4',
+        'formula_id' => 'einstein-field-equations-cosmological-constant',
         'equation' => 'G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = \\frac{8\\pi G}{c^4} T_{\\mu\\nu}',
     ],
     'astrophysics' => [
@@ -88,7 +97,8 @@ $disciplineCatalog = [
         'scale_label' => '10⁹ – 10²⁶ m',
         'characteristic_exp' => '23.0',
         'regimes' => '4',
-        'equation' => 'H^2 = \\frac{8\\pi G}{3}\\rho - \\frac{k c^2}{a^2} + \\frac{\\Lambda c^2}{3}',
+        'formula_id' => 'expansion-clock-26a3aced',
+        'equation' => 'H^2(t) = \\frac{8\\pi G}{3}\\rho - \\frac{k c^2}{a^2} + \\frac{\\Lambda c^2}{3}',
     ],
     'mathematical-methods' => [
         'badge' => 'FORMALISM',
@@ -96,7 +106,8 @@ $disciplineCatalog = [
         'scale_label' => 'All Scales',
         'characteristic_exp' => '-25.0',
         'regimes' => '0,2,3,4',
-        'equation' => '\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x)\\, e^{-2\\pi i x \\xi}\\,dx',
+        'formula_id' => 's-matrix-basis-identity-1-b99f66de-20172664',
+        'equation' => '\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x) e^{-2\\pi i x \\xi} dx',
     ],
     'philosophy-of-physics' => [
         'badge' => 'FOUNDATIONS',
@@ -104,7 +115,8 @@ $disciplineCatalog = [
         'scale_label' => 'Epistemic & Bell',
         'characteristic_exp' => '-35.0',
         'regimes' => '0,2,4',
-        'equation' => '\\langle \\hat{A} \\rangle = \\operatorname{Tr}(\\hat{\\rho}\\hat{A}), \\quad |S_{\\text{CHSH}}| \\le 2\\sqrt{2}',
+        'formula_id' => 'bell-chsh-inequality-a9d6c165',
+        'equation' => '|\\langle A B \\rangle - \\langle A B\' \\rangle| + \\langle A\' B \\rangle + \\langle A\' B\' \\rangle \\le 2',
     ],
 ];
 
@@ -218,22 +230,61 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
                     Discrete quantum phases average into Navier–Stokes vortex wakes, Maxwell electromagnetic waves, and Hamiltonian trajectories.
                 </p>
 
-                <!-- 5 Pre-Typeset Regime Equations for 0ms Flicker-Free Switching -->
+                <!-- 5 Pre-Typeset Regime Equations Bound Directly to Canonical Formula IDs -->
                 <div class="ha-regime-equations" aria-live="off">
                     <div class="ha-regime-eq-slot" data-regime="0">
-                        \( Z = \int \mathcal{D}\phi \, \exp\!\left(\frac{i}{\hbar}\int d^4x \sqrt{-g}\,\mathcal{L}\right) \)
+                        <a href="/physics/equation-explainer?id=path-integral-7abe0d1c&amp;domain=theoretical-physics"
+                           class="ha-regime-eq-link"
+                           data-formula-id="path-integral-7abe0d1c"
+                           title="Inspect Path Integral Partition Function in Equation Explainer">
+                            \( Z = \int \mathcal{D}\phi e^{iS[\phi]/\hbar} \)
+                        </a>
                     </div>
                     <div class="ha-regime-eq-slot" data-regime="1">
-                        \( \mathcal{L}_{\text{YM}} = -\frac{1}{4}F_{\mu\nu}^a F^{a\mu\nu} + i\bar{\psi}\gamma^\mu D_\mu \psi \)
+                        <a href="/physics/equation-explainer?id=standard-model-lagrangian-f2947c97&amp;domain=standard-model"
+                           class="ha-regime-eq-link"
+                           data-formula-id="standard-model-lagrangian-f2947c97"
+                           title="Inspect Standard Model Lagrangian in Equation Explainer">
+                            \( \mathcal{L}_{\text{SM}} = -\frac{1}{4} F_{\mu\nu}F^{\mu\nu} + i\bar{\psi}\not\!D\psi + (D_\mu\phi)^\dagger(D^\mu\phi) - V(\phi) + \mathcal{L}_{\text{Yukawa}} \)
+                        </a>
                     </div>
                     <div class="ha-regime-eq-slot" data-regime="2">
-                        \( i\hbar\frac{\partial \Psi}{\partial t} = \left(-\frac{\hbar^2}{2m}\nabla^2 + V(\mathbf{r})\right)\Psi \)
+                        <a href="/physics/equation-explainer?id=time-dependent-schrodinger-equation&amp;domain=quantum-physics"
+                           class="ha-regime-eq-link"
+                           data-formula-id="time-dependent-schrodinger-equation"
+                           title="Inspect Time-Dependent Schrödinger Equation in Equation Explainer">
+                            \( \hat{H} |\Psi(t)\rangle = i\hbar \frac{\partial}{\partial t} |\Psi(t)\rangle \)
+                        </a>
                     </div>
                     <div class="ha-regime-eq-slot is-active" data-regime="3">
-                        \( \rho\frac{D\mathbf{u}}{Dt} = -\nabla p + \mu\nabla^2\mathbf{u}, \quad \nabla \times \mathbf{B} = \mu_0\mathbf{J} + \frac{1}{c^2}\frac{\partial \mathbf{E}}{\partial t} \)
+                        <a href="/physics/equation-explainer?id=hydrodynamic-stability-identity-1-2331b432-0e706a9a&amp;domain=fluids-nonlinear"
+                           class="ha-regime-eq-link"
+                           data-formula-id="hydrodynamic-stability-identity-1-2331b432-0e706a9a"
+                           title="Inspect Incompressible Navier–Stokes Equations in Equation Explainer">
+                            \( \rho \left(\frac{\partial \mathbf{u}}{\partial t} + \mathbf{u} \cdot \nabla \mathbf{u}\right) = -\nabla p + \mu \nabla^2 \mathbf{u} \)
+                        </a>
+                        <span class="ha-regime-eq-sep" aria-hidden="true">&middot;</span>
+                        <a href="/physics/equation-explainer?id=ampere-maxwell-law&amp;domain=electromagnetism"
+                           class="ha-regime-eq-link"
+                           data-formula-id="ampere-maxwell-law"
+                           title="Inspect Ampère–Maxwell Law in Equation Explainer">
+                            \( \nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0 \epsilon_0 \frac{\partial \mathbf{E}}{\partial t} \)
+                        </a>
                     </div>
                     <div class="ha-regime-eq-slot" data-regime="4">
-                        \( G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}, \quad ds^2 = -c^2 dt^2 + a^2(t)\,d\mathbf{x}^2 \)
+                        <a href="/physics/equation-explainer?id=einstein-field-equations-cosmological-constant&amp;domain=relativity"
+                           class="ha-regime-eq-link"
+                           data-formula-id="einstein-field-equations-cosmological-constant"
+                           title="Inspect Einstein Field Equations in Equation Explainer">
+                            \( G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu} \)
+                        </a>
+                        <span class="ha-regime-eq-sep" aria-hidden="true">&middot;</span>
+                        <a href="/physics/equation-explainer?id=expansion-clock-26a3aced&amp;domain=astrophysics"
+                           class="ha-regime-eq-link"
+                           data-formula-id="expansion-clock-26a3aced"
+                           title="Inspect First Friedmann Equation in Equation Explainer">
+                            \( H^2(t) = \frac{8\pi G}{3}\rho - \frac{k c^2}{a^2} + \frac{\Lambda c^2}{3} \)
+                        </a>
                     </div>
                 </div>
 
@@ -300,7 +351,13 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
                                     'regimes' => '3',
                                     'equation' => '',
                                 ];
-                                $flagshipFid = (string)($topic['flagship_formula_id'] ?? '');
+                                $flagshipFid = (string)($topic['flagship_formula_id'] ?? ($cfg['formula_id'] ?? ''));
+                                $displayEquation = !empty($topic['flagship_equation'])
+                                    ? (string)$topic['flagship_equation']
+                                    : (string)($cfg['equation'] ?? '');
+                                $flagshipTitleAttr = !empty($topic['flagship_title'])
+                                    ? ('Inspect ' . $topic['flagship_title'] . ' in Equation Explainer')
+                                    : 'Inspect flagship identity in Equation Explainer';
                                 $eqHref = $flagshipFid !== ''
                                     ? '/physics/equation-explainer?id=' . rawurlencode($flagshipFid) . '&domain=' . rawurlencode($slug)
                                     : '/physics/topic/' . rawurlencode($slug);
@@ -321,12 +378,13 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
                                         <?php endif; ?>
                                     </a>
 
-                                    <?php if (!empty($cfg['equation'])): ?>
+                                    <?php if ($displayEquation !== ''): ?>
                                         <div class="ha-discipline-aside">
                                             <a href="<?= htmlspecialchars($eqHref) ?>"
                                                class="ha-discipline-eq"
-                                               title="Inspect flagship identity in Equation Explainer">
-                                                \( <?= $cfg['equation'] ?> \)
+                                               <?php if ($flagshipFid !== ''): ?>data-formula-id="<?= htmlspecialchars($flagshipFid) ?>"<?php endif; ?>
+                                               title="<?= htmlspecialchars($flagshipTitleAttr) ?>">
+                                                \( <?= $displayEquation ?> \)
                                             </a>
                                         </div>
                                     <?php endif; ?>

@@ -1789,31 +1789,60 @@ class PhysicsController
             $heroTex = $extractHeroTex((string)($sub['hero_math'] ?? ''));
             $normHero = $heroTex !== '' ? $this->service()->normalizeLatex($heroTex) : '';
             $fids = is_array($sub['formula_ids'] ?? null) ? $sub['formula_ids'] : [];
-            $firstValidId = '';
 
             foreach ($fids as $fid) {
                 if (!is_string($fid) || trim($fid) === '') continue;
                 $loaded = $this->service()->loadFormula($fid);
                 if (!$loaded || empty($loaded['id'])) continue;
                 $cid = (string)$loaded['id'];
-                if ($firstValidId === '') {
-                    $firstValidId = $cid;
-                }
                 if ($normHero !== '') {
                     $eqTex = (string)($loaded['latex_source'] ?? $loaded['equation'] ?? '');
                     if ($eqTex !== '' && !str_starts_with(trim($eqTex), '<svg') && $this->service()->normalizeLatex($eqTex) === $normHero) {
                         return ['id' => $cid, 'tex' => $heroTex];
                     }
+                    foreach (($loaded['notation_variants'] ?? []) as $nv) {
+                        $nvTex = is_array($nv) ? (string)($nv['latex'] ?? '') : (is_string($nv) ? $nv : '');
+                        if ($nvTex !== '' && $this->service()->normalizeLatex($nvTex) === $normHero) {
+                            return ['id' => $cid, 'tex' => $heroTex];
+                        }
+                    }
                 }
             }
 
-            if ($firstValidId !== '') {
-                return ['id' => $firstValidId, 'tex' => $heroTex];
+            if ($heroTex !== '' && !$this->service()->isStandaloneSingleSymbol($heroTex)) {
+                $byLatex = $this->service()->searchFormulaByLatex($heroTex);
+                if ($byLatex && !empty($byLatex['id'])) {
+                    $canonHero = $this->service()->canonicalizeLatex($heroTex);
+                    $hitMatches = false;
+                    $hitEqs = [(string)($byLatex['latex_source'] ?? $byLatex['equation'] ?? '')];
+                    foreach (($byLatex['notation_variants'] ?? []) as $nv) {
+                        $nvTex = is_array($nv) ? (string)($nv['latex'] ?? '') : (is_string($nv) ? $nv : '');
+                        if ($nvTex !== '') {
+                            $hitEqs[] = $nvTex;
+                        }
+                    }
+                    foreach ($hitEqs as $hEq) {
+                        if ($hEq === '' || str_starts_with(trim($hEq), '<svg')) {
+                            continue;
+                        }
+                        if ($this->service()->normalizeLatex($hEq) === $normHero
+                            || ($canonHero !== '' && $canonHero !== '=' && $this->service()->canonicalizeLatex($hEq) === $canonHero)) {
+                            $hitMatches = true;
+                            break;
+                        }
+                    }
+                    if ($hitMatches) {
+                        return ['id' => (string)$byLatex['id'], 'tex' => $heroTex];
+                    }
+                }
             }
 
             $slugFormula = $this->service()->loadFormula($subSlug);
             if ($slugFormula && !empty($slugFormula['id'])) {
-                return ['id' => (string)$slugFormula['id'], 'tex' => $heroTex];
+                $slugEqTex = (string)($slugFormula['latex_source'] ?? $slugFormula['equation'] ?? '');
+                if ($normHero === '' || ($slugEqTex !== '' && !str_starts_with(trim($slugEqTex), '<svg') && $this->service()->normalizeLatex($slugEqTex) === $normHero)) {
+                    return ['id' => (string)$slugFormula['id'], 'tex' => $heroTex];
+                }
             }
 
             return ['id' => '', 'tex' => $heroTex];
@@ -2237,12 +2266,32 @@ class PhysicsController
     }
 
     /**
+     * Canonical single-source-of-truth flagship formula IDs for the 12 Homepage discipline rows.
+     * Both the visually rendered LaTeX on `/` and the Equation Explainer `?id=` link derive from this record.
+     */
+    public const HOMEPAGE_FLAGSHIP_FORMULAS = [
+        'classical-mechanics' => 'euler-lagrange-equations',
+        'electromagnetism' => 'ampere-maxwell-law',
+        'fluids-nonlinear' => 'hydrodynamic-stability-identity-1-2331b432-0e706a9a',
+        'thermodynamics-statistical-mechanics' => 'statistical-entropy-bcb2d134',
+        'quantum-physics' => 'time-dependent-schrodinger-equation',
+        'condensed-matter' => 'bloch-wavefunction-condensed-c8c165bc',
+        'standard-model' => 'standard-model-lagrangian-f2947c97',
+        'theoretical-physics' => 'path-integral-7abe0d1c',
+        'relativity' => 'einstein-field-equations-cosmological-constant',
+        'astrophysics' => 'expansion-clock-26a3aced',
+        'mathematical-methods' => 's-matrix-basis-identity-1-b99f66de-20172664',
+        'philosophy-of-physics' => 'bell-chsh-inequality-a9d6c165',
+    ];
+
+    /**
      * Homepage view action.
      */
     public function index()
     {
         $topics = $this->service()->fetchAllData('topics');
         foreach ($topics as &$topic) {
+            $tSlug = (string)($topic['slug'] ?? '');
             $cleanContent = trim(strip_tags($topic['content'] ?? $topic['intro'] ?? ''));
             $sentences = preg_split('/(?<=[.!?])\s+/', $cleanContent, 2);
             $firstSentence = $sentences[0] ?? $cleanContent;
@@ -2260,16 +2309,30 @@ class PhysicsController
             $topic['chapter_count'] = $chapterCount;
             $topic['roadmap_count'] = $roadmapCount;
 
-            $rawFids = $topic['formula_ids'] ?? ($topic['formula_data'] ?? []);
-            $fids = is_string($rawFids) ? (json_decode($rawFids, true) ?: []) : (is_array($rawFids) ? $rawFids : []);
-            $firstFid = '';
-            foreach ($fids as $cand) {
-                if (is_string($cand) && trim($cand) !== '') {
-                    $firstFid = $this->service()->resolveFormulaId(trim($cand));
-                    break;
+            $mappedFid = self::HOMEPAGE_FLAGSHIP_FORMULAS[$tSlug] ?? '';
+            if ($mappedFid === '') {
+                $rawFids = $topic['formula_ids'] ?? ($topic['formula_data'] ?? []);
+                $fids = is_string($rawFids) ? (json_decode($rawFids, true) ?: []) : (is_array($rawFids) ? $rawFids : []);
+                foreach ($fids as $cand) {
+                    if (is_string($cand) && trim($cand) !== '') {
+                        $mappedFid = trim($cand);
+                        break;
+                    }
                 }
             }
-            $topic['flagship_formula_id'] = $firstFid;
+
+            $resolvedFid = $mappedFid !== '' ? $this->service()->resolveFormulaId($mappedFid) : '';
+            $loadedFlagship = $resolvedFid !== '' ? $this->service()->loadFormula($resolvedFid) : null;
+            if ($loadedFlagship && !empty($loadedFlagship['id'])) {
+                $topic['flagship_formula_id'] = (string)$loadedFlagship['id'];
+                $eqTex = (string)($loadedFlagship['latex_source'] ?? $loadedFlagship['equation'] ?? '');
+                $topic['flagship_equation'] = !str_starts_with(trim($eqTex), '<svg') ? $eqTex : '';
+                $topic['flagship_title'] = (string)($loadedFlagship['title'] ?? '');
+            } else {
+                $topic['flagship_formula_id'] = $resolvedFid;
+                $topic['flagship_equation'] = '';
+                $topic['flagship_title'] = '';
+            }
         }
         unset($topic);
 
@@ -2311,6 +2374,7 @@ class PhysicsController
     private function getSharedLayoutDependencies(): array
     {
         return [
+            PROJECT_ROOT . '/app/controllers/PhysicsController.php',
             PROJECT_ROOT . '/app/views/physics/layout.php',
             PROJECT_ROOT . '/app/views/physics/_topic_icons.php',
             PROJECT_ROOT . '/app/config/simulations.json',
@@ -2400,7 +2464,6 @@ class PhysicsController
             PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
-            PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/logic/LabToolsLauncher.php',
             PROJECT_ROOT . '/app/config/variable_registry.json',
             PROJECT_ROOT . '/app/config/content/constants.json',

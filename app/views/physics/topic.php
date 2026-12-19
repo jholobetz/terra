@@ -95,16 +95,24 @@ $playableConfigs = [
         ],
     ],
     'thermodynamics-statistical-mechanics' => [
-        'axiom_title' => 'Maxwell–Boltzmann Ensemble & Thermal Entropy',
+        'axiom_title' => 'Maxwell–Boltzmann Ensemble & Near-Zero Quantum Crossover',
         'formula_id' => 'maxwell-boltzmann-speed-distribution',
         'latex' => 'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2 / 2k_B T}',
         'param_label' => 'Ensemble Temperature',
-        'param_symbol' => 'T (K)',
-        'min' => '120',
-        'max' => '1200',
-        'step' => '10',
-        'default' => '460',
-        'prompt' => 'Heat the molecular ensemble to shift peak thermal speed v_p rightward while broadening microstate entropy S = k_B ln Ω.',
+        'param_symbol' => 'T (0.5 – 1200 K, √T scale)',
+        'min' => '0.7071',
+        'max' => '34.6410',
+        'step' => '0.02',
+        'default' => '17.3205',
+        'default_display' => '300 K',
+        'hint' => 'Drag adiabatic piston, click chamber for H-theorem pulse, or chill to 0.5 K for BEC overlap',
+        'prompt' => 'Chill toward 0.5 K to watch Heisenberg de Broglie wavepackets (λ_th ∝ 1/√T) swell and condense into a coherent ground-state spire, drag the adiabatic piston for PdV work, or click the chamber for an H-theorem pulse.',
+        'stops' => [
+            ['val' => '0.8944', 'label' => '0.8 K BEC'],
+            ['val' => '4.6904', 'label' => '22 K de Broglie'],
+            ['val' => '17.3205', 'label' => '300 K Room Equilibrium'],
+            ['val' => '32.4037', 'label' => '1050 K High-Entropy Tail'],
+        ],
     ],
     'astrophysics' => [
         'axiom_title' => 'Friedmann Cosmic Scale-Factor Evolution',
@@ -453,7 +461,7 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
                     </div>
                     <div class="ps-slider-right-meta">
                         <div id="playable-telemetry-strip" class="ps-telemetry-strip" aria-live="polite"></div>
-                        <output id="playable-param-readout" for="playable-axiom-slider" class="ps-slider-val"><?= htmlspecialchars($playCfg['default']) ?></output>
+                        <output id="playable-param-readout" for="playable-axiom-slider" class="ps-slider-val"><?= htmlspecialchars((string)($playCfg['default_display'] ?? $playCfg['default'])) ?></output>
                     </div>
                 </div>
 

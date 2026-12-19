@@ -956,8 +956,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $topicHtml = '';
     $emHtml = '';
     $fluidsHtml = '';
+    $thermoHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -969,6 +970,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('fluids-nonlinear');
             $fluidsHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('thermodynamics-statistical-mechanics');
+            $thermoHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1004,6 +1009,18 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('Twin Standing Eddies', $fluidsHtml, 'Fluids stops must include Twin Standing Eddies preset');
     $t->assertContains('inject tracer dye', $fluidsHtml, 'Fluids stage must render dye-injection direct-manipulation hint');
     $t->assertFalse(str_contains($fluidsHtml, 'onclick='), 'Fluids topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $thermoHtml),
+        'Thermodynamics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('0.8 K BEC', $thermoHtml, 'Thermodynamics stops must include ultracold 0.8 K BEC preset');
+    $t->assertContains('22 K de Broglie', $thermoHtml, 'Thermodynamics stops must include 22 K de Broglie preset');
+    $t->assertContains('300 K Room Equilibrium', $thermoHtml, 'Thermodynamics stops must include 300 K Room Equilibrium preset');
+    $t->assertContains('>300 K</output>', $thermoHtml, 'Thermodynamics √T slider must render human-readable 300 K initial readout');
+    $t->assertContains('adiabatic piston', $thermoHtml, 'Thermodynamics stage must render adiabatic piston direct-manipulation hint');
+    $t->assertFalse(str_contains($thermoHtml, 'onclick='), 'Thermodynamics topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

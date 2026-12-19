@@ -143,7 +143,20 @@
             .join('');
     }
 
+    function thermoKelvinFromSlider(s) {
+        const T = s * s;
+        return Math.max(0.5, Math.min(1200, T));
+    }
+
+    function thermoSliderFromKelvin(T) {
+        return Math.sqrt(Math.max(0.5, Math.min(1200, T)));
+    }
+
     function formatSliderDisplay(v) {
+        if (domain === 'thermodynamics-statistical-mechanics') {
+            const T = thermoKelvinFromSlider(v);
+            return T < 10 ? T.toFixed(1) + ' K' : Math.round(T) + ' K';
+        }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
         if (step >= 0.1) return v.toFixed(1);
@@ -170,14 +183,6 @@
             btn.classList.toggle('is-active', btn === bestBtn);
         });
     }
-
-    // Persistent thermal particles for thermodynamics chamber
-    const gasParticles = Array.from({ length: 34 }, (_, i) => ({
-        x: ((i * 73) % 100) / 100,
-        y: ((i * 41 + 17) % 100) / 100,
-        vx: Math.cos(i * 1.9),
-        vy: Math.sin(i * 1.9),
-    }));
 
     function drawLabel(text, x, y, color = '#94a3b8', align = 'left', size = 11) {
         ctx.save();
@@ -2001,73 +2006,644 @@
         drawLabel(`Net = ${netDisp} q₁/ε₀`, lay.plotRight, sumY, ringColor, 'right', 10.0);
     }
 
-    // --- 6. THERMODYNAMICS: Kinetic Chamber + Maxwell-Boltzmann Distribution ---
-    function renderThermodynamics(T, dt) {
-        const boxX = 16, boxY = 24, boxW = 175, boxH = H - 48;
-        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-        ctx.lineWidth = 1.3;
-        ctx.strokeRect(boxX, boxY, boxW, boxH);
+    // --- 6. THERMODYNAMICS & STAT. MECH.: 3D Hard-Sphere Chamber, Adiabatic Piston, de Broglie & BEC ---
+    const THERMO_N = 136;
+    const THERMO_BINS = 36;
+    const THERMO_U_MAX = 3.50;   // u = 1.0 corresponds to v_p(300 K) = 422 m/s
+    const THERMO_REF_VOL = 0.76;
+    const THERMO_TAU_ZPE = 0.0042; // Irreducible Heisenberg zero-point ground-state width (~1.26 K scale)
+    const thermoSim = {
+        initialized: false,
+        lastW: 0,
+        volFrac: THERMO_REF_VOL, // [0.34, 1.00]
+        mols: [],
+        flashes: [],
+        histSmooth: new Float32Array(THERMO_BINS),
+        fAxisSmooth: 1.72,
+        klDiv: 0,
+        pulseBannerTimer: 0,
+        dragMode: null, // 'piston' | null
+        hoverPiston: false,
+        dragOffX: 0,
+    };
 
-        const speedScale = Math.sqrt(T / 300) * 1.45;
-        gasParticles.forEach(p => {
-            p.x += p.vx * speedScale * dt * 0.42;
-            p.y += p.vy * speedScale * dt * 0.42;
-            if (p.x < 0.04) { p.x = 0.04; p.vx = Math.abs(p.vx); }
-            if (p.x > 0.96) { p.x = 0.96; p.vx = -Math.abs(p.vx); }
-            if (p.y < 0.05) { p.y = 0.05; p.vy = Math.abs(p.vy); }
-            if (p.y > 0.95) { p.y = 0.95; p.vy = -Math.abs(p.vy); }
+    function getThermoLayout() {
+        const splitX = Math.max(235, Math.min(595, W * 0.435));
+        const boxLeft = 18;
+        const maxBoxRight = splitX - 24;
+        const maxSpan = Math.max(120, maxBoxRight - boxLeft);
+        const pistonX = boxLeft + thermoSim.volFrac * maxSpan;
+        const boxTop = 30;
+        const boxBottom = H - 38;
+        const boxH = Math.max(110, boxBottom - boxTop);
 
-            ctx.fillStyle = accent(0.85);
-            ctx.beginPath();
-            ctx.arc(boxX + p.x * boxW, boxY + p.y * boxH, 3.1, 0, Math.PI * 2);
-            ctx.fill();
-        });
+        const gx0 = splitX + 24;
+        const gx1 = W - 18;
+        const gyTop = 32;
+        const gy0 = H - 40;
 
-        // Right: Maxwell-Boltzmann curve f(v)
-        const gx0 = 225, gx1 = W - 18, gy0 = H - 30;
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        return {
+            splitX, boxLeft, maxBoxRight, maxSpan, pistonX,
+            boxTop, boxBottom, boxH,
+            gx0, gx1, gyTop, gy0,
+        };
+    }
+
+    function thermoCriticalTempK(volFrac) {
+        // Einstein BEC critical temperature T_c ∝ n^{2/3} ∝ V^{-2/3} (12 K at reference volume V₀)
+        const relVol = Math.max(0.25, volFrac / THERMO_REF_VOL);
+        return 12.0 * Math.pow(relVol, -2 / 3);
+    }
+
+    function thermoCondensateFraction(T, volFrac) {
+        const Tc = thermoCriticalTempK(volFrac);
+        if (T >= Tc) return 0;
+        return Math.max(0, Math.min(0.992, 1 - Math.pow(Math.max(0, T) / Tc, 1.5)));
+    }
+
+    function thermoThirdLawEntropy(T, volFrac) {
+        // Quantum-regularized entropy S / Nk_B: matches ideal-gas ΔS at high T while obeying Nernst Third Law S → 0 as T → 0
+        const relVol = Math.max(0.25, volFrac / THERMO_REF_VOL);
+        const Tc = thermoCriticalTempK(volFrac);
+        if (T <= Tc) {
+            return 1.28 * Math.pow(Math.max(0, T) / Tc, 1.5);
+        }
+        const sAtTc = 1.28;
+        return sAtTc + 1.5 * Math.log(T / Tc) + 0.35 * Math.log(relVol);
+    }
+
+    function gaussianPair() {
+        let u1 = Math.random();
+        if (u1 < 1e-7) u1 = 1e-7;
+        const u2 = Math.random();
+        const mag = Math.sqrt(-2.0 * Math.log(u1));
+        return [mag * Math.cos(2 * Math.PI * u2), mag * Math.sin(2 * Math.PI * u2)];
+    }
+
+    function exactNormalizedMbDensity(u, tau) {
+        if (u <= 0 || tau <= 1e-6) return 0;
+        return (4 / (Math.sqrt(Math.PI) * Math.pow(tau, 1.5))) * (u * u) * Math.exp(-(u * u) / tau);
+    }
+
+    function exactBimodalDensity(u, T, volFrac) {
+        const f0 = thermoCondensateFraction(T, volFrac);
+        const tauTh = Math.max(THERMO_TAU_ZPE, T / 300);
+        const mbTh = exactNormalizedMbDensity(u, tauTh);
+        if (f0 <= 1e-4) return mbTh;
+        const mbCond = exactNormalizedMbDensity(u, THERMO_TAU_ZPE);
+        return (1 - f0) * mbTh + f0 * mbCond;
+    }
+
+    function moleculeColorForSpeed(u, isCondensed = false) {
+        if (isCondensed) return '#a78bfa';    // Coherent ground-state matter-wave violet-cyan
+        if (u < 0.35) return '#60a5fa';       // Ultracold sapphire
+        if (u < 0.78) return '#38bdf8';       // Cold sky blue
+        if (u < 1.35) return '#2dd4bf';       // Room-thermal teal
+        if (u < 1.98) return '#fbbf24';       // Energetic warm gold
+        return '#fb923c';                     // High-energy Boltzmann tail coral-amber
+    }
+
+    function computeRawThermoHistogram(outBins) {
+        outBins.fill(0);
+        const du = THERMO_U_MAX / THERMO_BINS;
+        const n = thermoSim.mols.length || 1;
+        for (let i = 0; i < thermoSim.mols.length; i++) {
+            const m = thermoSim.mols[i];
+            const u = Math.hypot(m.ux, m.uy, m.uz);
+            const idx = Math.min(THERMO_BINS - 1, Math.floor(u / du));
+            outBins[idx] += 1 / (n * du);
+        }
+    }
+
+    function rescaleThermoTemperature(newT) {
+        if (!thermoSim.mols.length) return;
+        const clampedT = Math.max(0.5, Math.min(1200, newT));
+        const f0 = thermoCondensateFraction(clampedT, thermoSim.volFrac);
+        const nCond = Math.round(f0 * thermoSim.mols.length);
+        const tauTh = Math.max(THERMO_TAU_ZPE, clampedT / 300);
+        const sigmaCond = Math.sqrt(0.5 * THERMO_TAU_ZPE);
+        const sigmaTh = Math.sqrt(0.5 * tauTh);
+
+        // Rescale thermal fraction while relaxing condensed fraction into ground-state zero-point packet
+        let sumThU2 = 0;
+        const nTh = thermoSim.mols.length - nCond;
+        for (let i = nCond; i < thermoSim.mols.length; i++) {
+            const m = thermoSim.mols[i];
+            sumThU2 += m.ux * m.ux + m.uy * m.uy + m.uz * m.uz;
+        }
+        const curTauTh = nTh > 0 ? (2 / (3 * nTh)) * sumThU2 : 0;
+
+        for (let i = 0; i < thermoSim.mols.length; i++) {
+            const m = thermoSim.mols[i];
+            if (i < nCond) {
+                const [g1, g2] = gaussianPair();
+                const [g3] = gaussianPair();
+                m.ux = g1 * sigmaCond;
+                m.uy = g2 * sigmaCond;
+                m.uz = g3 * sigmaCond;
+            } else if (curTauTh > 1e-6) {
+                const scale = Math.sqrt(tauTh / curTauTh);
+                m.ux *= scale;
+                m.uy *= scale;
+                m.uz *= scale;
+            } else {
+                const [g1, g2] = gaussianPair();
+                const [g3] = gaussianPair();
+                m.ux = g1 * sigmaTh;
+                m.uy = g2 * sigmaTh;
+                m.uz = g3 * sigmaTh;
+            }
+        }
+        computeRawThermoHistogram(thermoSim.histSmooth);
+    }
+
+    function triggerMonoEnergeticPulse(T) {
+        if (!thermoSim.mols.length) return;
+        const tau = Math.max(THERMO_TAU_ZPE * 1.4, Math.max(0.5, Math.min(1200, T)) / 300);
+        const uRms = Math.sqrt(1.5 * tau);
+        for (let i = 0; i < thermoSim.mols.length; i++) {
+            const cosTh = 2 * Math.random() - 1;
+            const sinTh = Math.sqrt(Math.max(0, 1 - cosTh * cosTh));
+            const phi = Math.random() * Math.PI * 2;
+            thermoSim.mols[i].ux = uRms * sinTh * Math.cos(phi);
+            thermoSim.mols[i].uy = uRms * sinTh * Math.sin(phi);
+            thermoSim.mols[i].uz = uRms * cosTh;
+        }
+        computeRawThermoHistogram(thermoSim.histSmooth);
+        thermoSim.pulseBannerTimer = 2.8;
+    }
+
+    function initThermoSim(T) {
+        const lay = getThermoLayout();
+        const tau = Math.max(THERMO_TAU_ZPE, Math.max(0.5, Math.min(1200, T)) / 300);
+        const sigma = Math.sqrt(0.5 * tau);
+        const pad = 6;
+        const spanX = Math.max(40, lay.pistonX - lay.boxLeft - pad * 2);
+        const spanY = Math.max(40, lay.boxH - pad * 2);
+
+        thermoSim.mols = [];
+        for (let i = 0; i < THERMO_N; i++) {
+            const [g1, g2] = gaussianPair();
+            const [g3] = gaussianPair();
+            thermoSim.mols.push({
+                x: lay.boxLeft + pad + ((i * 73 + 19) % 997) / 997 * spanX,
+                y: lay.boxTop + pad + ((i * 137 + 43) % 991) / 991 * spanY,
+                ux: g1 * sigma,
+                uy: g2 * sigma,
+                uz: g3 * sigma,
+                phase: (i * 2.39996) % (Math.PI * 2),
+            });
+        }
+        rescaleThermoTemperature(T);
+        computeRawThermoHistogram(thermoSim.histSmooth);
+        thermoSim.flashes = [];
+        thermoSim.initialized = true;
+        thermoSim.lastW = W;
+    }
+
+    function stepThermoPhysics(dt, T, lay, tSec) {
+        if (dt <= 0) return;
+        const rMol = 3.1;
+        const dCol = 7.4;
+        const dCol2 = dCol * dCol;
+        const pxSpeedScale = 112;
+        const subSteps = 2;
+        const h = dt / subSteps;
+        const minX = lay.boxLeft + rMol + 1;
+        const maxX = lay.pistonX - rMol - 3;
+        const minY = lay.boxTop + rMol + 1;
+        const maxY = lay.boxBottom - rMol - 1;
+        const trapCx = (lay.boxLeft + lay.pistonX) * 0.5;
+        const trapCy = (lay.boxTop + lay.boxBottom) * 0.5;
+
+        const f0 = thermoSim.pulseBannerTimer > 1.2 ? 0 : thermoCondensateFraction(T, thermoSim.volFrac);
+        const nCond = Math.round(f0 * thermoSim.mols.length);
+        const sigmaCond = Math.sqrt(0.5 * THERMO_TAU_ZPE);
+
+        for (let s = 0; s < subSteps; s++) {
+            // 1. Coherent BEC ground-state zero-point wavepacket (indices 0 .. nCond - 1) + free thermal flight
+            for (let i = 0; i < thermoSim.mols.length; i++) {
+                const m = thermoSim.mols[i];
+                if (i < nCond) {
+                    // Gently draw condensed atoms into the coherent ground-state wavefunction core with Heisenberg zero-point breathing
+                    const breath = 1 + 0.08 * Math.sin(tSec * 2.6);
+                    const ringFrac = Math.sqrt((i + 0.5) / Math.max(1, nCond));
+                    const targetR = ringFrac * Math.min(26, (maxX - minX) * 0.22) * breath;
+                    const ang = m.phase + tSec * 0.45;
+                    const tx = trapCx + Math.cos(ang) * targetR;
+                    const ty = trapCy + Math.sin(ang) * targetR * 0.86;
+                    m.x += (tx - m.x) * Math.min(1, h * 4.2);
+                    m.y += (ty - m.y) * Math.min(1, h * 4.2);
+                    // Maintain irreducible zero-point momentum floor Δp ≥ ħ / (2 Δx)
+                    const zpeSpeed = sigmaCond * (1.05 + 0.35 * Math.sin(tSec * 3.1 + m.phase));
+                    m.ux = -Math.sin(ang) * zpeSpeed;
+                    m.uy = Math.cos(ang) * zpeSpeed;
+                    m.uz = Math.cos(tSec * 2.3 + m.phase) * sigmaCond * 0.7;
+                    continue;
+                }
+
+                m.x += m.ux * pxSpeedScale * h;
+                m.y += m.uy * pxSpeedScale * h;
+
+                if (m.x < minX) {
+                    m.x = minX;
+                    m.ux = Math.abs(m.ux);
+                } else if (m.x > maxX) {
+                    m.x = maxX;
+                    if (m.ux > 0.65 && thermoSim.flashes.length < 18 && Math.random() < 0.35) {
+                        thermoSim.flashes.push({ y: m.y, alpha: Math.min(0.85, m.ux * 0.32) });
+                    }
+                    m.ux = -Math.abs(m.ux);
+                }
+
+                if (m.y < minY) {
+                    m.y = minY;
+                    m.uy = Math.abs(m.uy);
+                } else if (m.y > maxY) {
+                    m.y = maxY;
+                    m.uy = -Math.abs(m.uy);
+                }
+            }
+
+            // 2. Pairwise 3D elastic hard-sphere collisions among uncondensed thermal atoms
+            const n = thermoSim.mols.length;
+            for (let i = nCond; i < n - 1; i++) {
+                const a = thermoSim.mols[i];
+                for (let j = i + 1; j < n; j++) {
+                    const b = thermoSim.mols[j];
+                    const dx = b.x - a.x;
+                    if (Math.abs(dx) > dCol) continue;
+                    const dy = b.y - a.y;
+                    if (Math.abs(dy) > dCol) continue;
+                    const dist2 = dx * dx + dy * dy;
+                    if (dist2 >= dCol2 || dist2 < 1e-5) continue;
+
+                    const dist = Math.sqrt(dist2);
+                    const ex = dx / dist;
+                    const ey = dy / dist;
+
+                    const overlap = 0.5 * (dCol - dist);
+                    a.x -= ex * overlap;
+                    a.y -= ey * overlap;
+                    b.x += ex * overlap;
+                    b.y += ey * overlap;
+
+                    const sinA = (Math.random() - 0.5) * 1.44;
+                    const cosA = Math.sqrt(Math.max(0.05, 1 - sinA * sinA));
+                    const nx = cosA * ex;
+                    const ny = cosA * ey;
+                    const nz = sinA;
+
+                    const dvx = a.ux - b.ux;
+                    const dvy = a.uy - b.uy;
+                    const dvz = a.uz - b.uz;
+                    const relDot = dvx * nx + dvy * ny + dvz * nz;
+                    if (relDot <= 0) continue;
+
+                    a.ux -= relDot * nx;
+                    a.uy -= relDot * ny;
+                    a.uz -= relDot * nz;
+                    b.ux += relDot * nx;
+                    b.uy += relDot * ny;
+                    b.uz += relDot * nz;
+                }
+            }
+        }
+
+        for (let i = thermoSim.flashes.length - 1; i >= 0; i--) {
+            thermoSim.flashes[i].alpha -= dt * 2.8;
+            if (thermoSim.flashes[i].alpha <= 0.02) {
+                thermoSim.flashes.splice(i, 1);
+            }
+        }
+
+        if (thermoSim.pulseBannerTimer > 0) {
+            thermoSim.pulseBannerTimer = Math.max(0, thermoSim.pulseBannerTimer - dt);
+        }
+
+        // Smooth 36-bin empirical histogram & compute KL divergence against bimodal equilibrium curve
+        const rawBins = new Float32Array(THERMO_BINS);
+        computeRawThermoHistogram(rawBins);
+        const du = THERMO_U_MAX / THERMO_BINS;
+        const blend = Math.min(0.45, dt * 8.0);
+        let kl = 0;
+        let peakCurve = 1.4;
+        for (let b = 0; b < THERMO_BINS; b++) {
+            thermoSim.histSmooth[b] += (rawBins[b] - thermoSim.histSmooth[b]) * blend;
+            const hVal = thermoSim.histSmooth[b];
+            const uMid = (b + 0.5) * du;
+            const fEq = Math.max(1e-4, exactBimodalDensity(uMid, T, thermoSim.volFrac));
+            if (fEq > peakCurve) peakCurve = fEq;
+            if (hVal > peakCurve) peakCurve = hVal;
+            if (hVal > 1e-4) {
+                kl += hVal * Math.log(hVal / fEq) * du;
+            }
+        }
+        thermoSim.klDiv = Math.max(0, kl);
+
+        // Smooth auto-ranging vertical axis ceiling below 80 K so near-zero BEC spire never clips
+        const targetAxis = Math.max(1.72, Math.min(13.5, peakCurve * 1.14));
+        thermoSim.fAxisSmooth += (targetAxis - thermoSim.fAxisSmooth) * Math.min(1, dt * 8.5);
+    }
+
+    function renderThermodynamics(T, dt, tSec = 0) {
+        if (!thermoSim.initialized || Math.abs(W - thermoSim.lastW) > 140) {
+            initThermoSim(T);
+        }
+        const lay = getThermoLayout();
+        stepThermoPhysics(dt, T, lay, tSec);
+
+        const Tc = thermoCriticalTempK(thermoSim.volFrac);
+        const f0 = thermoCondensateFraction(T, thermoSim.volFrac);
+        const nCond = thermoSim.pulseBannerTimer > 1.2 ? 0 : Math.round(f0 * thermoSim.mols.length);
+
+        // Divider line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(gx0, gy0);
-        ctx.lineTo(gx1, gy0);
+        ctx.moveTo(lay.splitX, 14);
+        ctx.lineTo(lay.splitX, H - 14);
         ctx.stroke();
 
-        // Reference 300K ghost curve
-        const plotCurve = (temp, stroke, width, fillAlpha) => {
-            const a = temp / 360;
+        // =====================================================================
+        // LEFT LENS: KINETIC CHAMBER, DE BROGLIE WAVEPACKETS & BEC SUPER-WAVE
+        // =====================================================================
+        const chamberTitle = f0 > 0.02
+            ? `QUANTUM CONDENSATE  (T < T_c = ${Tc.toFixed(1)} K · ${Math.round(f0 * 100)}% BEC)`
+            : (T < 42 ? 'DE BROGLIE WAVEPACKET SWELLING  (λ_th ∝ 1/√T)' : 'ELASTIC KINETIC CHAMBER  &  ADIABATIC PISTON');
+        drawLabel(chamberTitle, 18, 19, f0 > 0.02 ? '#c4b5fd' : 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        // Outer guide cylinder track
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lay.boxLeft, lay.boxTop, lay.maxSpan, lay.boxH);
+        ctx.restore();
+
+        // Active gas chamber backdrop
+        const tau = Math.max(THERMO_TAU_ZPE, T / 300);
+        const heatTint = Math.max(0, Math.min(1, (T - 150) / 950));
+        ctx.fillStyle = `rgba(${Math.round(14 + heatTint * 36)}, 22, ${Math.round(52 - heatTint * 26)}, 0.44)`;
+        ctx.fillRect(lay.boxLeft, lay.boxTop, lay.pistonX - lay.boxLeft, lay.boxH);
+
+        // Coherent Macroscopic Bose-Einstein Condensate Ground-State Matter-Wave Cloud (when T < T_c)
+        const trapCx = (lay.boxLeft + lay.pistonX) * 0.5;
+        const trapCy = (lay.boxTop + lay.boxBottom) * 0.5;
+        if (f0 > 0.01 && thermoSim.pulseBannerTimer <= 1.2) {
+            const breath = 1 + 0.07 * Math.sin(tSec * 2.6);
+            const cloudR = (16 + f0 * 30) * breath;
+            const grad = ctx.createRadialGradient(trapCx, trapCy, 2, trapCx, trapCy, cloudR);
+            grad.addColorStop(0, `rgba(196, 181, 253, ${(0.42 * f0).toFixed(3)})`);
+            grad.addColorStop(0.48, `rgba(56, 189, 248, ${(0.24 * f0).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = grad;
             ctx.beginPath();
-            for (let x = gx0; x <= gx1; x += 4) {
-                const v = ((x - gx0) / (gx1 - gx0)) * 3.6;
-                const fv = (v * v / Math.pow(a, 1.5)) * Math.exp(-(v * v) / a);
-                const y = gy0 - fv * (H * 0.62);
-                if (x === gx0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+            ctx.arc(trapCx, trapCy, cloudR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Coherent matter-wave phase rings
+            ctx.strokeStyle = `rgba(196, 181, 253, ${(0.28 * f0).toFixed(3)})`;
+            ctx.lineWidth = 1.0;
+            for (const rf of [0.48, 0.78]) {
+                ctx.beginPath();
+                ctx.ellipse(trapCx, trapCy, cloudR * rf, cloudR * rf * 0.86, 0, 0, Math.PI * 2);
+                ctx.stroke();
             }
-            ctx.strokeStyle = stroke;
-            ctx.lineWidth = width;
-            ctx.stroke();
-            if (fillAlpha > 0) {
-                ctx.lineTo(gx1, gy0);
-                ctx.lineTo(gx0, gy0);
-                ctx.closePath();
-                ctx.fillStyle = accent(fillAlpha);
+        }
+
+        // Thermal de Broglie wavepacket swelling halos below 45 K (λ_th = h / √(2π m k_B T))
+        const showDeBroglie = T < 45;
+        const haloR = showDeBroglie
+            ? Math.min(20, 3.2 + 2.8 * (Math.sqrt(45 / Math.max(0.5, T)) - 1))
+            : 0;
+
+        for (let i = 0; i < thermoSim.mols.length; i++) {
+            const m = thermoSim.mols[i];
+            const isCond = i < nCond;
+            const u = Math.hypot(m.ux, m.uy, m.uz);
+
+            if (showDeBroglie && !isCond && haloR > 4.0) {
+                ctx.fillStyle = 'rgba(96, 165, 250, 0.12)';
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, haloR, 0, Math.PI * 2);
                 ctx.fill();
             }
-        };
 
-        plotCurve(300, 'rgba(148,163,184,0.28)', 1.1, 0);
-        plotCurve(T, accent(0.95), 2.2, 0.11);
+            ctx.fillStyle = moleculeColorForSpeed(u, isCond);
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, isCond ? 2.4 : 3.0, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
-        const vpNorm = Math.sqrt(T / 360) / 3.6;
-        const vpX = gx0 + Math.min(0.96, vpNorm) * (gx1 - gx0);
-        ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = accent(0.7);
+        if (f0 > 0.25 && thermoSim.pulseBannerTimer <= 1.2) {
+            drawLabel('ψ₀ Coherent BEC Core (Zero-Point Motion)', trapCx, lay.boxBottom - 9, 'rgba(221, 214, 254, 0.88)', 'center', 8.9);
+        }
+
+        // Chamber walls
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(vpX, gy0);
-        ctx.lineTo(vpX, 26);
+        ctx.moveTo(lay.pistonX, lay.boxTop);
+        ctx.lineTo(lay.boxLeft, lay.boxTop);
+        ctx.lineTo(lay.boxLeft, lay.boxBottom);
+        ctx.lineTo(lay.pistonX, lay.boxBottom);
         ctx.stroke();
-        ctx.setLineDash([]);
-        drawLabel('Peak speed v_p', vpX + 6, 36, accent(1), 'left', 10.5);
-        drawLabel('Molecular speed v →', gx1, gy0 + 18, '#64748b', 'right', 10.5);
+
+        // Wall-impact pressure flashes on piston face
+        for (let i = 0; i < thermoSim.flashes.length; i++) {
+            const fl = thermoSim.flashes[i];
+            ctx.fillStyle = `rgba(253, 224, 71, ${fl.alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(lay.pistonX - 2, fl.y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Draggable Adiabatic Piston Head + Shaft
+        const pistActive = thermoSim.hoverPiston || thermoSim.dragMode === 'piston';
+        const pistW = 9;
+        ctx.fillStyle = pistActive ? accent(0.92) : '#cbd5e1';
+        ctx.fillRect(lay.pistonX - 2, lay.boxTop - 1, pistW, lay.boxH + 2);
+
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 1.1;
+        for (const off of [-14, 0, 14]) {
+            const gy = (lay.boxTop + lay.boxBottom) * 0.5 + off;
+            ctx.beginPath();
+            ctx.moveTo(lay.pistonX + 1, gy - 4);
+            ctx.lineTo(lay.pistonX + 1, gy + 4);
+            ctx.moveTo(lay.pistonX + 4, gy - 4);
+            ctx.lineTo(lay.pistonX + 4, gy + 4);
+            ctx.stroke();
+        }
+
+        const shaftMidY = (lay.boxTop + lay.boxBottom) * 0.5;
+        ctx.fillStyle = pistActive ? accent(0.55) : 'rgba(148, 163, 184, 0.35)';
+        ctx.fillRect(lay.pistonX + pistW - 2, shaftMidY - 3.5, Math.max(8, lay.splitX - 12 - (lay.pistonX + pistW)), 7);
+
+        // Bottom chamber readout: Volume V/V₀ & Pressure P/P₀ (with Bose condensate pressure softening below T_c)
+        const relVol = thermoSim.volFrac / THERMO_REF_VOL;
+        const activeThermalFrac = 1 - f0;
+        const relPres = ((T / 300) * Math.max(0.015, activeThermalFrac)) / Math.max(0.2, relVol);
+        drawLabel(`Volume V = ${relVol.toFixed(2)} V₀`, lay.boxLeft, H - 14, '#94a3b8', 'left', 9.4);
+        drawLabel(`Pressure P = ${relPres < 0.05 ? relPres.toFixed(3) : relPres.toFixed(2)} P₀`, lay.maxBoxRight, H - 14, '#fbbf24', 'right', 9.4);
+
+        if (thermoSim.pulseBannerTimer > 0) {
+            drawLabel('Mono-Energetic Pulse → Collisions Relaxing to Equilibrium', trapCx, lay.boxTop + 15, '#fef08a', 'center', 9.1);
+        }
+
+        // =====================================================================
+        // RIGHT LENS: 36-BIN AUTO-RANGING HISTOGRAM, BIMODAL SPIRE & MB f(v)
+        // =====================================================================
+        const zoomFactor = thermoSim.fAxisSmooth / 1.72;
+        drawLabel(
+            zoomFactor > 1.15
+                ? `VELOCITY DISTRIBUTION  f(v)  (AUTO-SCALED ×${zoomFactor.toFixed(1)} FOR ULTRACOLD SPIRE)`
+                : 'SPEED DISTRIBUTION  f(v)  (EMPIRICAL COLLISIONS vs. ANALYTIC MB)',
+            lay.gx0,
+            19,
+            zoomFactor > 1.15 ? '#c4b5fd' : 'rgba(148, 163, 184, 0.78)',
+            'left',
+            9.5
+        );
+
+        const gW = Math.max(120, lay.gx1 - lay.gx0);
+        const gH = Math.max(110, lay.gy0 - lay.gyTop);
+        const fAxisMax = Math.max(1.72, thermoSim.fAxisSmooth);
+
+        const xOfU = (u) => lay.gx0 + Math.min(1, Math.max(0, u / THERMO_U_MAX)) * gW;
+        const yOfF = (f) => lay.gy0 - Math.min(1.03, Math.max(0, f / fAxisMax)) * gH;
+
+        // 1. 36-Bin High-Resolution Empirical Speed Histogram
+        const du = THERMO_U_MAX / THERMO_BINS;
+        const barW = gW / THERMO_BINS;
+        for (let b = 0; b < THERMO_BINS; b++) {
+            const hVal = thermoSim.histSmooth[b];
+            if (hVal < 0.005) continue;
+            const uMid = (b + 0.5) * du;
+            const bx = lay.gx0 + b * barW + 0.7;
+            const by = yOfF(hVal);
+            const bh = lay.gy0 - by;
+            const isCondBin = f0 > 0.05 && b <= 2;
+            const col = moleculeColorForSpeed(uMid, isCondBin);
+
+            ctx.globalAlpha = isCondBin ? 0.36 : 0.26;
+            ctx.fillStyle = col;
+            ctx.fillRect(bx, by, Math.max(1.5, barW - 1.4), bh);
+
+            ctx.globalAlpha = isCondBin ? 0.85 : 0.65;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.0;
+            ctx.strokeRect(bx, by, Math.max(1.5, barW - 1.4), bh);
+        }
+        ctx.globalAlpha = 1.0;
+
+        // 2. Reference 300 K Room-Temperature Ghost Curve (scaled on the exact same vertical axis!)
+        if (Math.abs(T - 300) > 15) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            for (let s = 0; s <= 120; s++) {
+                const u = (s / 120) * THERMO_U_MAX;
+                const x = xOfU(u);
+                const y = yOfF(exactNormalizedMbDensity(u, 1.0));
+                if (s === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 3. Analytic Distribution Curve (Pure Classical MB above T_c, Bimodal BEC Spire + Thermal Pedestal below T_c)
+        ctx.beginPath();
+        const curveSamples = 240;
+        for (let s = 0; s <= curveSamples; s++) {
+            // Finer sampling near u → 0 so the narrow ultracold ground-state spire is razor-crisp
+            const frac = s / curveSamples;
+            const u = (frac * frac * 0.65 + frac * 0.35) * THERMO_U_MAX;
+            const x = xOfU(u);
+            const y = yOfF(exactBimodalDensity(u, T, thermoSim.volFrac));
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = f0 > 0.05 ? '#c4b5fd' : accent(0.96);
+        ctx.lineWidth = 2.25;
+        ctx.stroke();
+
+        // Baseline axis & speed ticks
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.gx0, lay.gy0);
+        ctx.lineTo(lay.gx1, lay.gy0);
+        ctx.stroke();
+
+        for (const ms of [0, 400, 800, 1200]) {
+            const tx = xOfU(ms / 422);
+            drawLabel(`${ms}`, tx, lay.gy0 + 13, '#64748b', ms === 0 ? 'left' : 'center', 8.9);
+        }
+        drawLabel('Speed v (m/s) →', lay.gx1, lay.gy0 + 13, '#64748b', 'right', 8.9);
+
+        // 4. Characteristic Speed Triad Markers (or BEC Ground-State Spire Callout below T_c)
+        if (f0 > 0.12) {
+            const uSpire = Math.sqrt(THERMO_TAU_ZPE);
+            const sx = xOfU(uSpire);
+            const sy = yOfF(exactBimodalDensity(uSpire, T, thermoSim.volFrac));
+            ctx.fillStyle = '#c4b5fd';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel(`BEC Ground Spire (${Math.round(f0 * 100)}% N₀)`, sx + 8, Math.max(lay.gyTop + 10, sy + 4), '#ddd6fe', 'left', 9.1);
+        } else {
+            const uPeak = Math.sqrt(tau);
+            const uMean = (2 / Math.sqrt(Math.PI)) * Math.sqrt(tau);
+            const uRms = Math.sqrt(1.5 * tau);
+            const triad = [
+                { u: uPeak, lbl: 'v_p', col: accent(0.9), dash: [3, 3] },
+                { u: uMean, lbl: '⟨v⟩', col: 'rgba(56, 189, 248, 0.85)', dash: [2, 3] },
+                { u: uRms, lbl: 'v_rms', col: 'rgba(251, 191, 36, 0.88)', dash: [4, 3] },
+            ];
+            triad.forEach((mk, idx) => {
+                if (mk.u > THERMO_U_MAX * 0.98) return;
+                const mx = xOfU(mk.u);
+                const my = yOfF(exactBimodalDensity(mk.u, T, thermoSim.volFrac));
+                ctx.save();
+                ctx.setLineDash(mk.dash);
+                ctx.strokeStyle = mk.col;
+                ctx.lineWidth = 1.15;
+                ctx.beginPath();
+                ctx.moveTo(mx, lay.gy0);
+                ctx.lineTo(mx, my);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = mk.col;
+                ctx.beginPath();
+                ctx.arc(mx, my, 3.0, 0, Math.PI * 2);
+                ctx.fill();
+                drawLabel(mk.lbl, mx, Math.max(lay.gyTop + 8, my - (8 + (idx % 2) * 10)), mk.col, 'center', 9.0);
+            });
+        }
+
+        // 5. Third-Law Regularized Entropy & Quantum Crossover Status at foot of Right Lens
+        const sThirdLaw = thermoThirdLawEntropy(T, thermoSim.volFrac);
+        const relaxing = thermoSim.pulseBannerTimer > 0.2 && thermoSim.klDiv > 0.22;
+        let footerStatus = 'Boltzmann Classical Equilibrium (S = S_max)';
+        let footerCol = 'rgba(148, 163, 184, 0.82)';
+        if (relaxing) {
+            footerStatus = 'H-Theorem: Non-Equilibrium Collisions Increasing S (dS/dt > 0)';
+            footerCol = '#fef08a';
+        } else if (f0 > 0.02) {
+            footerStatus = 'Bose–Einstein Condensate & Nernst Third-Law Limit (S → 0, Zero-Point E₀ > 0)';
+            footerCol = '#c4b5fd';
+        } else if (T < 42) {
+            footerStatus = 'Quantum Crossover: Heisenberg de Broglie Wavepackets Swelling (λ_th → d)';
+            footerCol = '#7dd3fc';
+        }
+        drawLabel(footerStatus, lay.gx0, H - 12, footerCol, 'left', 9.1);
+        drawLabel(`Entropy S / Nk_B = ${sThirdLaw.toFixed(2)}`, lay.gx1, H - 12, f0 > 0.02 ? '#c4b5fd' : accent(0.95), 'right', 9.5);
     }
 
     // --- 7. ASTROPHYSICS: Friedmann Scale-Factor Evolution a(t) ---
@@ -2467,12 +3043,20 @@
                 break;
             }
             case 'thermodynamics-statistical-mechanics': {
-                const vp = Math.round(410 * Math.sqrt(v / 300));
-                const ds = (1.5 * Math.log(v / 300)).toFixed(2);
+                const T = thermoKelvinFromSlider(v);
+                const f0 = thermoCondensateFraction(T, thermoSim.volFrac);
+                const vp = Math.round(422 * Math.sqrt(T / 300));
+                const vrms = Math.round(517 * Math.sqrt(T / 300));
+                const sThird = thermoThirdLawEntropy(T, thermoSim.volFrac);
+                const stateSummary = f0 > 0.02
+                    ? `BEC Condensate (${Math.round(f0 * 100)}% N₀)`
+                    : (T < 42 ? 'de Broglie Wave Swelling' : `${vp} / ${vrms} m/s`);
+                const stateLabel = (f0 > 0.02 || T < 42) ? 'Quantum Crossover' : 'Peak / RMS Speed';
+                const eEv = Math.max(0.00016, (0.0388 * T) / 300);
                 setTelemetry([
-                    { label: 'Most Probable Speed v_p', value: vp + ' m/s (N₂)', accent: true },
-                    { label: 'Entropy Shift ΔS / Nk_B', value: (ds >= 0 ? '+' : '') + ds },
-                    { label: 'Mean Energy ⟨E⟩', value: '3/2 k_B T' },
+                    { label: stateLabel, value: stateSummary, accent: true },
+                    { label: 'Entropy S / Nk_B', value: sThird.toFixed(2), accent: f0 > 0.02 },
+                    { label: f0 > 0.02 ? 'Zero-Point + Thermal ⟨E⟩' : 'Equipartition ⟨E⟩', value: eEv < 0.005 ? `${(eEv * 1000).toFixed(2)} meV` : `${eEv.toFixed(3)} eV` },
                 ]);
                 break;
             }
@@ -2566,7 +3150,7 @@
             case 'quantum-physics': renderQuantum(smoothVal, t); break;
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
             case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
-            case 'thermodynamics-statistical-mechanics': renderThermodynamics(smoothVal, prefersReduced ? 0 : dt); break;
+            case 'thermodynamics-statistical-mechanics': renderThermodynamics(thermoKelvinFromSlider(smoothVal), prefersReduced ? 0 : dt, t); break;
             case 'astrophysics': renderAstrophysics(smoothVal); break;
             case 'condensed-matter': renderCondensedMatter(smoothVal); break;
             case 'standard-model': renderStandardModel(smoothVal); break;
@@ -2630,6 +3214,8 @@
         targetVal = parseFloat(slider.value);
         if (domain === 'classical-mechanics' && source !== 'canvas') {
             seedClassicalFromEnergy(targetVal);
+        } else if (domain === 'thermodynamics-statistical-mechanics' && source !== 'canvas') {
+            rescaleThermoTemperature(thermoKelvinFromSlider(targetVal));
         }
         if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
         syncStopButtons(targetVal);
@@ -2981,6 +3567,87 @@
         canvas.addEventListener('pointerleave', () => {
             if (fluidsSim.hoverCyl) {
                 fluidsSim.hoverCyl = false;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'thermodynamics-statistical-mechanics') {
+        canvas.classList.add('is-direct-stage');
+
+        const applyPistonDrag = (clientX) => {
+            if (thermoSim.dragMode !== 'piston') return;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width) return;
+            const x = clientX - rect.left - thermoSim.dragOffX;
+            const lay = getThermoLayout();
+            const oldVol = thermoSim.volFrac;
+            const newVol = Math.max(0.34, Math.min(1.00, (x - lay.boxLeft) / lay.maxSpan));
+            if (Math.abs(newVol - oldVol) < 1e-4) return;
+
+            // Reversible 3D monatomic adiabatic compression/expansion: T · V^{2/3} = const
+            const curT = thermoKelvinFromSlider(targetVal);
+            const rawNewT = curT * Math.pow(oldVol / newVol, 2 / 3);
+            const clampedT = Math.max(0.5, Math.min(1200, rawNewT));
+
+            // Proportionally remap particle x-positions inside the moving piston wall
+            const oldSpan = oldVol * lay.maxSpan;
+            const newSpan = newVol * lay.maxSpan;
+            for (let i = 0; i < thermoSim.mols.length; i++) {
+                const m = thermoSim.mols[i];
+                const relX = Math.max(0.02, Math.min(0.98, (m.x - lay.boxLeft) / Math.max(20, oldSpan)));
+                m.x = lay.boxLeft + relX * newSpan;
+            }
+            thermoSim.volFrac = newVol;
+            rescaleThermoTemperature(clampedT);
+            syncSliderAndTelemetryOnly(thermoSliderFromKelvin(clampedT));
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getThermoLayout();
+
+            if (Math.abs(x - (lay.pistonX + 2)) <= 20 && y >= lay.boxTop - 8 && y <= lay.boxBottom + 8) {
+                isDraggingCanvas = true;
+                thermoSim.dragMode = 'piston';
+                thermoSim.dragOffX = x - lay.pistonX;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+            } else if (x >= lay.boxLeft && x < lay.pistonX - 10 && y >= lay.boxTop && y <= lay.boxBottom) {
+                // Click inside gas chamber launches mono-energetic non-equilibrium H-theorem pulse
+                triggerMonoEnergeticPulse(thermoKelvinFromSlider(targetVal));
+                ensureLoop();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && thermoSim.dragMode === 'piston') {
+                applyPistonDrag(e.clientX);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getThermoLayout();
+            const nearPiston = Math.abs(x - (lay.pistonX + 2)) <= 18 && y >= lay.boxTop - 8 && y <= lay.boxBottom + 8;
+            if (nearPiston !== thermoSim.hoverPiston) {
+                thermoSim.hoverPiston = nearPiston;
+                canvas.classList.toggle('is-hover-handle', nearPiston);
+                ensureLoop();
+            }
+        });
+
+        const endThermoDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            thermoSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+        };
+        canvas.addEventListener('pointerup', endThermoDrag);
+        canvas.addEventListener('pointercancel', endThermoDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (thermoSim.hoverPiston) {
+                thermoSim.hoverPiston = false;
                 canvas.classList.remove('is-hover-handle');
             }
         });

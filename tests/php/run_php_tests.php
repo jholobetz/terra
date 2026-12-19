@@ -961,8 +961,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $condensedHtml = '';
     $smHtml = '';
     $theoHtml = '';
+    $relHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -994,6 +995,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('theoretical-physics');
             $theoHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('relativity');
+            $relHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1085,6 +1090,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>0.55 S₀ (Crossover)</output>', $theoHtml, 'Theoretical Physics stage must render 0.55 S₀ (Crossover) arrival readout');
     $t->assertContains('Cornu spiral', $theoHtml, 'Theoretical Physics stage must render Cornu spiral direct-manipulation hint');
     $t->assertFalse(str_contains($theoHtml, 'onclick='), 'Theoretical Physics topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $relHtml),
+        'Relativity Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('0.60 Relativistic (γ = 1.25)', $relHtml, 'Relativity stops must include 0.60 Relativistic (γ = 1.25) preset');
+    $t->assertContains('0.866 Half-Scale (γ = 2.00)', $relHtml, 'Relativity stops must include 0.866 Half-Scale (γ = 2.00) preset');
+    $t->assertContains('>0.600 c (γ = 1.25)</output>', $relHtml, 'Relativity stage must render 0.600 c (γ = 1.25) arrival readout');
+    $t->assertContains('Bow/Stern simultaneity flash', $relHtml, 'Relativity stage must render simultaneity flash direct-manipulation hint');
+    $t->assertFalse(str_contains($relHtml, 'onclick='), 'Relativity topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

@@ -14,16 +14,24 @@ $theme = $meta['theme'] ?? 'default';
 
 $playableConfigs = [
     'relativity' => [
-        'axiom_title' => 'Lorentz Boost & Invariant Light Cone',
+        'axiom_title' => 'Einstein Light-Clock, Lorentz Contraction & Minkowski Cone',
         'formula_id' => 'lorentz-factor-exact',
         'latex' => 'ds^2 = -c^2 dt^2 + dx^2, \\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}',
-        'param_label' => 'Relative Velocity',
+        'param_label' => 'Relative Frame Velocity',
         'param_symbol' => 'v / c',
-        'min' => '0',
-        'max' => '0.95',
-        'step' => '0.01',
-        'default' => '0.55',
-        'prompt' => 'Drag velocity v/c to watch boosted spacetime axes (x\', ct\') scissor symmetrically toward the invariant 45° light cone.',
+        'min' => '0.00',
+        'max' => '0.99',
+        'step' => '0.005',
+        'default' => '0.60',
+        'default_display' => '0.600 c (γ = 1.25)',
+        'hint' => 'Drag worldline ct\' or vessel to boost v/c, click vessel for Bow/Stern simultaneity flash, or drag event E(x, ct)',
+        'prompt' => 'Because light speed c is invariant, the moving ship’s photon traces a longer diagonal sawtooth path—slowing its ticks (Δt = γΔτ) while its hull Lorentz-contracts (L = L₀/γ); fire a Bow/Stern simultaneity flash or drag event E(x, ct) across the 45° Minkowski light cone.',
+        'stops' => [
+            ['val' => '0.00', 'label' => '0.00 Rest Frame (γ = 1.00)'],
+            ['val' => '0.60', 'label' => '0.60 Relativistic (γ = 1.25)'],
+            ['val' => '0.866', 'label' => '0.866 Half-Scale (γ = 2.00)'],
+            ['val' => '0.985', 'label' => '0.985 Ultra-Relativistic (γ = 5.80)'],
+        ],
     ],
     'fluids-nonlinear' => [
         'axiom_title' => 'Navier–Stokes Wake & Hopf Vortex Bifurcation',

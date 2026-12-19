@@ -128,6 +128,7 @@
 
     // Animated domains that evolve continuously with time t
     const ANIMATED_DOMAINS = new Set([
+        'relativity',
         'fluids-nonlinear',
         'quantum-physics',
         'classical-mechanics',
@@ -155,6 +156,10 @@
     }
 
     function formatSliderDisplay(v) {
+        if (domain === 'relativity') {
+            const g = 1 / Math.sqrt(Math.max(1e-5, 1 - v * v));
+            return `${v.toFixed(3)} c (γ = ${g.toFixed(2)})`;
+        }
         if (domain === 'thermodynamics-statistical-mechanics') {
             const T = thermoKelvinFromSlider(v);
             return T < 10 ? T.toFixed(1) + ' K' : Math.round(T) + ' K';
@@ -211,102 +216,632 @@
         ctx.restore();
     }
 
-    // --- 1. RELATIVITY: Minkowski Lorentz Boost & Invariant Light Cone ---
-    function renderRelativity(beta) {
-        const ox = W * 0.44;
-        const oy = H * 0.78;
-        const R = Math.min(W * 0.42, H * 0.7);
-        const gamma = 1 / Math.sqrt(Math.max(1e-4, 1 - beta * beta));
+    // --- 1. RELATIVITY: Einstein Photon Light-Clock, Lorentz Contraction & Minkowski Causal Cone ---
+    const REL_CLOCK_RATE = 1.05; // Lab half-bounces per second
+    const relSim = {
+        initialized: false,
+        labPhase: 0.25,          // Continuous lab half-tick count (1.0 = one vertical bounce H_clock)
+        shipPhase: 0.20,         // Continuous ship proper half-tick count (advances at 1/γ)
+        shipU: 0.24,             // Normalized horizontal vessel center along flight track [0, 1]
+        sawtooth: [],            // Recorded lab-frame (x, y) photon positions inside moving ship
+        labMirrorFlash: 0,
+        shipMirrorFlash: 0,
+        // Bow/Stern Relativity-of-Simultaneity pulse state
+        simPulse: null,          // { emitX, emitShipU, emitBeta, dist, sternHit, bowHit, sternX, bowX, age }
+        // Draggable Test Spacetime Event E(x, ct) in Minkowski units
+        evX: 1.08,
+        evCt: 0.54,
+        dragMode: null,          // 'event' | 'worldline' | 'ship' | null
+        dragStartX: 0,
+        dragStartBeta: 0.60,
+        dragMoved: false,
+        hoverTarget: null,       // 'event' | 'worldline' | 'ship' | 'flashBtn' | null
+    };
 
-        // Rest-frame orthogonal grid
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    function relGamma(beta) {
+        return 1 / Math.sqrt(Math.max(1e-4, 1 - beta * beta));
+    }
+
+    function getRelativityLayout() {
+        const splitX = Math.max(305, Math.min(705, W * 0.515));
+        const leftX0 = 18;
+        const leftX1 = splitX - 18;
+
+        // Stationary Lab Reference Light-Clock on left margin
+        const labClockX = leftX0 + 34;
+        const clockTop = 64;
+        const clockBot = H - 64;
+        const clockH = Math.max(96, clockBot - clockTop);
+        const clockMidY = (clockTop + clockBot) * 0.5;
+
+        // Moving Relativistic Vessel Arena
+        const trackLeft = leftX0 + 82;
+        const trackRight = leftX1 - 8;
+        const trackW = Math.max(140, trackRight - trackLeft);
+        const restHullW = Math.min(126, trackW * 0.44);
+
+        const flashBtnW = 112;
+        const flashBtnH = 20;
+        const flashBtnX = leftX1 - flashBtnW;
+        const flashBtnY = 8;
+
+        // Right Lens: Isotropic 1:1 Minkowski Spacetime Diagram (strictly 45° light cones!)
+        const rightX0 = splitX + 22;
+        const rightX1 = W - 18;
+        const rightW = Math.max(180, rightX1 - rightX0);
+        const minkTop = 30;
+        const minkBot = H - 28;
+        const minkH = Math.max(140, minkBot - minkTop);
+
+        // Origin O(0, 0) with ct ∈ [-0.42, +1.62] and x ∈ [-1.55, +1.55]
+        const unitPx = Math.min((rightW * 0.46) / 1.52, minkH / 2.04);
+        const ox = (rightX0 + rightX1) * 0.5;
+        const oy = minkTop + 1.62 * unitPx;
+
+        return {
+            splitX,
+            leftX0, leftX1,
+            labClockX, clockTop, clockBot, clockH, clockMidY,
+            trackLeft, trackRight, trackW, restHullW,
+            flashBtnX, flashBtnY, flashBtnW, flashBtnH,
+            rightX0, rightX1, rightW,
+            minkTop, minkBot, ox, oy, unitPx,
+        };
+    }
+
+    function triggerRelativitySimultaneityPulse(beta, lay) {
+        const g = relGamma(beta);
+        const hullW = Math.max(18, lay.restHullW / g);
+        const margin = hullW * 0.5 + 8;
+        const span = Math.max(30, lay.trackW - 2 * margin);
+        const shipCx = lay.trackLeft + margin + relSim.shipU * span;
+
+        relSim.simPulse = {
+            emitX: shipCx,
+            dist: 0, // Distance traveled by both ±c pulses in pixels
+            sternHit: null,
+            bowHit: null,
+            age: 0,
+        };
+    }
+
+    function triangleBounce01(phase) {
+        // Maps continuous half-tick phase ≥ 0 to vertical fraction [0 (bottom), 1 (top)]
+        const m = ((phase % 2) + 2) % 2;
+        return m <= 1 ? m : 2 - m;
+    }
+
+    function renderRelativity(beta, dt, t) {
+        const lay = getRelativityLayout();
+        const gamma = relGamma(beta);
+        const hullW = Math.max(16, lay.restHullW / gamma);
+        const margin = Math.min(lay.trackW * 0.35, hullW * 0.5 + 8);
+        const flightSpan = Math.max(24, lay.trackW - 2 * margin);
+
+        if (!relSim.initialized) {
+            relSim.initialized = true;
+            relSim.sawtooth = [];
+        }
+
+        if (dt > 0) {
+            const dLab = dt * REL_CLOCK_RATE; // Lab half-ticks elapsed (light moves dLab * clockH px!)
+            const dShip = dLab / gamma;       // Proper half-ticks elapsed (Δτ = Δt / γ)
+
+            const prevLabTick = Math.floor(relSim.labPhase);
+            const prevShipTick = Math.floor(relSim.shipPhase);
+            relSim.labPhase += dLab;
+            relSim.shipPhase += dShip;
+
+            if (Math.floor(relSim.labPhase) > prevLabTick) relSim.labMirrorFlash = 1.0;
+            if (Math.floor(relSim.shipPhase) > prevShipTick) relSim.shipMirrorFlash = 1.0;
+            relSim.labMirrorFlash = Math.max(0, relSim.labMirrorFlash - dt * 3.4);
+            relSim.shipMirrorFlash = Math.max(0, relSim.shipMirrorFlash - dt * 3.4);
+
+            // Exact lab-frame ship displacement: dx = β * c * dt = β * (dLab * clockH) pixels!
+            const dxPx = beta * dLab * lay.clockH;
+            relSim.shipU += dxPx / flightSpan;
+            if (relSim.shipU > 1.0) {
+                relSim.shipU -= 1.0;
+                relSim.sawtooth = [];
+                if (relSim.simPulse) relSim.simPulse = null;
+            }
+
+            const shipCxNow = lay.trackLeft + margin + relSim.shipU * flightSpan;
+            const shipPhotFrac = triangleBounce01(relSim.shipPhase);
+            const shipPhotY = lay.clockBot - shipPhotFrac * lay.clockH;
+            relSim.sawtooth.push({ x: shipCxNow, y: shipPhotY });
+            if (relSim.sawtooth.length > 165) relSim.sawtooth.shift();
+
+            // Advance Bow/Stern Relativity-of-Simultaneity photons at exact pixel speed c!
+            if (relSim.simPulse) {
+                const p = relSim.simPulse;
+                p.age += dt;
+                p.dist += dLab * lay.clockH;
+                const xLeftPhot = p.emitX - p.dist;
+                const xRightPhot = p.emitX + p.dist;
+                const sternXNow = shipCxNow - hullW * 0.5;
+                const bowXNow = shipCxNow + hullW * 0.5;
+
+                if (!p.sternHit && xLeftPhot <= sternXNow) {
+                    p.sternHit = { x: sternXNow, tLab: p.age };
+                }
+                if (!p.bowHit && xRightPhot >= bowXNow) {
+                    p.bowHit = { x: bowXNow, tLab: p.age };
+                }
+                if (p.age > 3.6 || (p.sternHit && p.bowHit && p.age > p.bowHit.tLab + 1.45)) {
+                    relSim.simPulse = null;
+                }
+            }
+        }
+
+        const shipCx = lay.trackLeft + margin + relSim.shipU * flightSpan;
+        const labPhotFrac = triangleBounce01(relSim.labPhase);
+        const labPhotY = lay.clockBot - labPhotFrac * lay.clockH;
+        const shipPhotFrac = triangleBounce01(relSim.shipPhase);
+        const shipPhotY = lay.clockBot - shipPhotFrac * lay.clockH;
+
+        // Divider between Left Lens (Einstein Light-Clock Arena) and Right Lens (Minkowski Diagram)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
         ctx.lineWidth = 1;
-        for (let g = -4; g <= 4; g++) {
-            const d = (g / 4) * R;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: EINSTEIN PHOTON LIGHT-CLOCK & LORENTZ-CONTRACTED VESSEL
+        // =====================================================================
+        drawLabel('EINSTEIN LIGHT-CLOCK & LENGTH CONTRACTION', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [⚡ Bow/Stern Flash] button in top-right of Left Lens
+        const flashHot = relSim.hoverTarget === 'flashBtn' || relSim.simPulse !== null;
+        ctx.save();
+        ctx.fillStyle = flashHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = flashHot ? 'rgba(251, 191, 36, 0.92)' : 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.flashBtnX, lay.flashBtnY, lay.flashBtnW, lay.flashBtnH, 5);
+        else ctx.rect(lay.flashBtnX, lay.flashBtnY, lay.flashBtnW, lay.flashBtnH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel('⚡ Bow/Stern Flash', lay.flashBtnX + lay.flashBtnW * 0.5, lay.flashBtnY + 13.5, '#fde68a', 'center', 9.0);
+        ctx.restore();
+
+        // 1. Stationary Lab Reference Light-Clock (v = 0)
+        ctx.save();
+        // Vertical photon guide line
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(lay.labClockX, lay.clockTop);
+        ctx.lineTo(lay.labClockX, lay.clockBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Top & bottom lab mirrors
+        const mwLab = 26;
+        for (const my of [lay.clockTop, lay.clockBot]) {
+            ctx.fillStyle = relSim.labMirrorFlash > 0.1 ? '#7dd3fc' : '#334155';
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(lay.labClockX - mwLab * 0.5, my - 2.5, mwLab, 5);
+            ctx.strokeRect(lay.labClockX - mwLab * 0.5, my - 2.5, mwLab, 5);
+        }
+
+        // Bouncing Lab Photon (speed c)
+        const labGlow = ctx.createRadialGradient(lay.labClockX, labPhotY, 0.5, lay.labClockX, labPhotY, 9);
+        labGlow.addColorStop(0, 'rgba(186, 230, 253, 0.95)');
+        labGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = labGlow;
+        ctx.beginPath();
+        ctx.arc(lay.labClockX, labPhotY, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(lay.labClockX, labPhotY, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawLabel('LAB (v=0)', lay.labClockX, lay.clockTop - 13, '#94a3b8', 'center', 8.7);
+        drawLabel(`t = ${relSim.labPhase.toFixed(1)}`, lay.labClockX, lay.clockBot + 18, '#7dd3fc', 'center', 9.2);
+        ctx.restore();
+
+        // Subtle separator behind lab reference clock
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.beginPath();
+        ctx.moveTo(lay.trackLeft - 8, 38);
+        ctx.lineTo(lay.trackLeft - 8, H - 30);
+        ctx.stroke();
+
+        // 2. Moving Relativistic Vessel & Sawtooth Diagonal Photon Path (speed = exact same c!)
+        ctx.save();
+        // Diagonal lab-frame sawtooth photon trail
+        if (relSim.sawtooth.length > 1) {
             ctx.beginPath();
-            ctx.moveTo(ox - R, oy - Math.abs(d));
-            ctx.lineTo(ox + R, oy - Math.abs(d));
-            ctx.moveTo(ox + d, oy);
-            ctx.lineTo(ox + d, oy - R);
+            for (let i = 0; i < relSim.sawtooth.length; i++) {
+                const pt = relSim.sawtooth[i];
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = 1.75;
             ctx.stroke();
         }
 
-        // Shaded causal future light cone
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.055)';
+        // Faint dashed Rest-Length Blueprint Ghost L₀ around shipCx to contrast against contracted L = L₀/γ
+        if (beta > 0.05) {
+            const ghostHalf = lay.restHullW * 0.5;
+            const calY = lay.clockBot + 16;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+            ctx.setLineDash([2, 3]);
+            ctx.lineWidth = 1.0;
+            ctx.strokeRect(shipCx - ghostHalf, lay.clockTop - 5, lay.restHullW, lay.clockH + 10);
+            ctx.setLineDash([]);
+
+            // Rest length L₀ vs Contracted L caliper below vessel
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(shipCx - ghostHalf, calY);
+            ctx.lineTo(shipCx + ghostHalf, calY);
+            ctx.stroke();
+        }
+
+        // Contracted Relativistic Vessel Frame (width L = L₀ / γ)
+        const shipHot = relSim.hoverTarget === 'ship' || relSim.dragMode === 'ship';
+        const halfHull = hullW * 0.5;
+        ctx.fillStyle = shipHot ? 'rgba(30, 41, 59, 0.62)' : 'rgba(15, 23, 42, 0.52)';
+        ctx.strokeStyle = shipHot ? '#fde68a' : accent(0.75);
+        ctx.lineWidth = shipHot ? 1.8 : 1.35;
         ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(ox - R, oy - R);
-        ctx.lineTo(ox + R, oy - R);
+        if (ctx.roundRect) ctx.roundRect(shipCx - halfHull, lay.clockTop - 5, hullW, lay.clockH + 10, 7);
+        else ctx.rect(shipCx - halfHull, lay.clockTop - 5, hullW, lay.clockH + 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Internal co-moving vertical axis inside vessel
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(shipCx, lay.clockTop);
+        ctx.lineTo(shipCx, lay.clockBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Vessel Top & Bottom Light-Clock Mirrors (width contracts by 1/γ too!)
+        const mwShip = Math.max(12, Math.min(hullW - 4, 34 / gamma));
+        for (const my of [lay.clockTop, lay.clockBot]) {
+            ctx.fillStyle = relSim.shipMirrorFlash > 0.1 ? '#fde047' : '#334155';
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(shipCx - mwShip * 0.5, my - 2.5, mwShip, 5);
+            ctx.strokeRect(shipCx - mwShip * 0.5, my - 2.5, mwShip, 5);
+        }
+
+        // Bouncing Ship Photon (golden, exact Euclidean lab speed c!)
+        const sGlow = ctx.createRadialGradient(shipCx, shipPhotY, 0.5, shipCx, shipPhotY, 10);
+        sGlow.addColorStop(0, 'rgba(254, 240, 138, 0.96)');
+        sGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sGlow;
+        ctx.beginPath();
+        ctx.arc(shipCx, shipPhotY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(shipCx, shipPhotY, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bow/Stern Relativity-of-Simultaneity Pulses inside the Vessel
+        if (relSim.simPulse) {
+            const p = relSim.simPulse;
+            const sternX = shipCx - halfHull;
+            const bowX = shipCx + halfHull;
+            const xL = p.emitX - p.dist;
+            const xR = p.emitX + p.dist;
+
+            if (!p.sternHit) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(Math.max(sternX, xL), lay.clockMidY, 4.0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.moveTo(sternX, lay.clockMidY - 18);
+                ctx.lineTo(sternX, lay.clockMidY + 18);
+                ctx.stroke();
+                drawLabel('① Stern Hit', sternX - 4, lay.clockMidY - 22, '#7dd3fc', 'right', 8.8);
+            }
+
+            if (!p.bowHit) {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(Math.min(bowX, xR), lay.clockMidY, 4.0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.moveTo(bowX, lay.clockMidY - 18);
+                ctx.lineTo(bowX, lay.clockMidY + 18);
+                ctx.stroke();
+                drawLabel(
+                    beta < 0.02 ? '① Bow Hit (Sync)' : '② Bow Hit (Late!)',
+                    bowX + 4,
+                    lay.clockMidY - 22,
+                    '#fde68a',
+                    'left',
+                    8.8
+                );
+            }
+        }
+
+        // Contracted length & proper time labels attached to vessel
+        const clampShipLblX = Math.max(lay.trackLeft + 44, Math.min(lay.trackRight - 44, shipCx));
+        drawLabel(
+            `SHIP (v = ${beta.toFixed(2)}c)  ·  L = ${(100 / gamma).toFixed(0)}% L₀`,
+            clampShipLblX,
+            lay.clockTop - 13,
+            '#fde68a',
+            'center',
+            8.9
+        );
+        drawLabel(
+            `τ = ${relSim.shipPhase.toFixed(1)}  (dτ/dt = ${(1 / gamma).toFixed(2)})`,
+            clampShipLblX,
+            lay.clockBot + 18,
+            accent(0.98),
+            'center',
+            9.2
+        );
+        ctx.restore();
+
+        drawLabel(
+            'Diagonal photon path cΔt = √((cΔτ)² + (vΔt)²)  ⇒  Δt = γ Δτ',
+            (lay.leftX0 + lay.leftX1) * 0.5,
+            H - 10,
+            '#64748b',
+            'center',
+            8.9
+        );
+
+        // =====================================================================
+        // RIGHT LENS: ISOTROPIC MINKOWSKI MANIFOLD & EAST-COAST INTERVAL ds²
+        // =====================================================================
+        drawLabel('MINKOWSKI CAUSAL CONE  ·  ds² = −c²t² + x²', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        const toMX = (xVal) => lay.ox + xVal * lay.unitPx;
+        const toMY = (ctVal) => lay.oy - ctVal * lay.unitPx;
+        const xLim = 1.52;
+        const ctTop = 1.60;
+        const ctBot = -0.38;
+
+        ctx.save();
+        // Clip Minkowski plot box cleanly
+        ctx.beginPath();
+        ctx.rect(lay.rightX0 - 4, lay.minkTop - 4, lay.rightW + 8, lay.minkBot - lay.minkTop + 10);
+        ctx.clip();
+
+        // 1. Rest-Frame Orthogonal Minkowski Grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let g = -2; g <= 2; g++) {
+            const gv = g * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(toMX(-xLim), toMY(gv));
+            ctx.lineTo(toMX(xLim), toMY(gv));
+            ctx.moveTo(toMX(gv), toMY(ctBot));
+            ctx.lineTo(toMX(gv), toMY(ctTop));
+            ctx.stroke();
+        }
+
+        // 2. Shaded Future & Past 45° Causal Light Cone (ds² ≤ 0)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.065)';
+        ctx.beginPath();
+        ctx.moveTo(lay.ox, lay.oy);
+        ctx.lineTo(toMX(-ctTop), toMY(ctTop));
+        ctx.lineTo(toMX(ctTop), toMY(ctTop));
         ctx.closePath();
         ctx.fill();
 
-        // Invariant hyperbola c^2 t^2 - x^2 = s^2
-        const tauScale = R * 0.46;
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.setLineDash([3, 4]);
         ctx.beginPath();
-        for (let u = -1.35; u <= 1.35; u += 0.05) {
-            const hx = ox + tauScale * Math.sinh(u);
-            const hy = oy - tauScale * Math.cosh(u);
-            if (hy >= oy - R - 8) {
-                if (u === -1.35) ctx.moveTo(hx, hy);
-                else ctx.lineTo(hx, hy);
+        ctx.moveTo(lay.ox, lay.oy);
+        ctx.lineTo(toMX(ctBot), toMY(ctBot));
+        ctx.lineTo(toMX(-ctBot), toMY(ctBot));
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Skewed Boosted Simultaneity Grid Lines (t' = const, parallel to x')
+        if (beta > 0.02) {
+            ctx.strokeStyle = accent(0.14);
+            ctx.lineWidth = 1;
+            for (const tauTick of [0.45, 0.90, 1.35]) {
+                // Boosted line ct' = tauTick => ct - β x = tauTick / γ
+                const xA = -xLim;
+                const ctA = tauTick / gamma + beta * xA;
+                const xB = xLim;
+                const ctB = tauTick / gamma + beta * xB;
+                ctx.beginPath();
+                ctx.moveTo(toMX(xA), toMY(ctA));
+                ctx.lineTo(toMX(xB), toMY(ctB));
+                ctx.stroke();
             }
+        }
+
+        // 4. East-Coast Invariant Hyperbolas: Timelike (ds² = -1) & Spacelike (ds² = +1)
+        const tauCal = 0.85;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.1;
+        // Timelike hyperbola ct = tauCal * cosh(η), x = tauCal * sinh(η)
+        ctx.beginPath();
+        for (let u = -1.45; u <= 1.45; u += 0.05) {
+            const hx = toMX(tauCal * Math.sinh(u));
+            const hy = toMY(tauCal * Math.cosh(u));
+            if (u === -1.45) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+        }
+        ctx.stroke();
+
+        // Spacelike hyperbola x = +tauCal * cosh(η), ct = tauCal * sinh(η)
+        ctx.beginPath();
+        for (let u = -0.55; u <= 1.25; u += 0.05) {
+            const hx = toMX(tauCal * Math.cosh(u));
+            const hy = toMY(tauCal * Math.sinh(u));
+            if (u === -0.55) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
         }
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // 45° Invariant Light-Cone Rays (x = ±ct)
+        // 5. Invariant 45° Null Light-Cone Rays (ds² = 0, x = ±ct)
         ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.65;
         ctx.beginPath();
-        ctx.moveTo(ox - R, oy - R);
-        ctx.lineTo(ox, oy);
-        ctx.lineTo(ox + R, oy - R);
-        ctx.stroke();
-        drawLabel('x = +ct (Light Cone)', ox + R - 6, oy - R + 14, '#facc15', 'right', 10.5);
-
-        // Rest-frame axes (x, ct)
-        ctx.strokeStyle = 'rgba(148,163,184,0.5)';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(ox - R * 1.05, oy);
-        ctx.lineTo(ox + R * 1.05, oy);
-        ctx.moveTo(ox, oy + 18);
-        ctx.lineTo(ox, oy - R * 1.04);
-        ctx.stroke();
-        drawLabel('ct', ox - 8, oy - R + 4, '#94a3b8', 'right');
-        drawLabel('x', ox + R + 8, oy + 4, '#94a3b8', 'left');
-
-        // Boosted (ct', x') axes scissoring toward x = ct at angle atan(beta)
-        const len = R * 0.98;
-        const norm = Math.hypot(1, beta);
-        const ctPx = ox + (beta / norm) * len;
-        const ctPy = oy - (1 / norm) * len;
-        const xPx = ox + (1 / norm) * len;
-        const xPy = oy - (beta / norm) * len;
-
-        ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(ctPx, ctPy);
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(xPx, xPy);
+        ctx.moveTo(toMX(ctBot), toMY(ctBot));
+        ctx.lineTo(toMX(ctTop), toMY(ctTop));
+        ctx.moveTo(toMX(-ctBot), toMY(ctBot));
+        ctx.lineTo(toMX(-ctTop), toMY(ctTop));
         ctx.stroke();
 
-        drawLabel("ct'", ctPx + 6, ctPy + 2, accent(1), 'left', 12);
-        drawLabel("x'", xPx + 6, xPy + 4, accent(1), 'left', 12);
+        // 6. Rest-Frame Lab Axes (x, ct)
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(toMX(-xLim), lay.oy);
+        ctx.lineTo(toMX(xLim), lay.oy);
+        ctx.moveTo(lay.ox, toMY(ctBot));
+        ctx.lineTo(lay.ox, toMY(ctTop));
+        ctx.stroke();
 
-        // Event of moving clock at proper time tau = 1 along hyperbola
-        const evX = ox + tauScale * gamma * beta;
-        const evY = oy - tauScale * gamma;
-        if (evY > 10) {
-            ctx.fillStyle = '#ffffff';
+        // 7. Scissoring Boosted Axes (ct' worldline & x' line of simultaneity)
+        const wlHot = relSim.hoverTarget === 'worldline' || relSim.dragMode === 'worldline';
+        const axisSpan = 1.50;
+        const normB = Math.hypot(1, beta);
+        const ctEndCt = (1 / normB) * axisSpan;
+        const ctEndX = (beta / normB) * axisSpan;
+        const xEndX = (1 / normB) * axisSpan;
+        const xEndCt = (beta / normB) * axisSpan;
+
+        ctx.strokeStyle = wlHot ? '#fde68a' : accent(0.95);
+        ctx.lineWidth = wlHot ? 2.6 : 2.15;
+        ctx.beginPath();
+        ctx.moveTo(toMX(-ctEndX * 0.24), toMY(-ctEndCt * 0.24));
+        ctx.lineTo(toMX(ctEndX), toMY(ctEndCt));
+        ctx.moveTo(toMX(-xEndX * 0.24), toMY(-xEndCt * 0.24));
+        ctx.lineTo(toMX(xEndX), toMY(xEndCt));
+        ctx.stroke();
+
+        // Proper-time calibration event where ct' pierces ds² = -tauCal²
+        const calX = tauCal * gamma * beta;
+        const calCt = tauCal * gamma;
+        if (calCt <= ctTop + 0.15 && calX <= xLim + 0.1) {
+            const pulseR = 3.8 + 2.2 * relSim.shipMirrorFlash;
+            ctx.fillStyle = '#fde047';
             ctx.beginPath();
-            ctx.arc(evX, evY, 4.5, 0, Math.PI * 2);
+            ctx.arc(toMX(calX), toMY(calCt), pulseR, 0, Math.PI * 2);
             ctx.fill();
         }
+
+        // Coupled Bow/Stern Simultaneity 45° Rays on Minkowski Diagram when active
+        if (relSim.simPulse) {
+            // Emit event at origin O; stern/bow worldlines at x' = ±0.45 => simultaneous hits lie on tilted x' slice!
+            const halfRest = 0.42;
+            const ctEmit = 0.35 * gamma;
+            const xEmit = 0.35 * gamma * beta;
+            // Left ray x - xEmit = -(ct - ctEmit) meets stern worldline x = -halfRest/γ + β ct
+            const ctStern = ctEmit + (halfRest / gamma) / (1 + beta);
+            const xStern = xEmit - (ctStern - ctEmit);
+            const ctBow = Math.min(ctTop, ctEmit + (halfRest / gamma) / Math.max(0.12, 1 - beta));
+            const xBow = xEmit + (ctBow - ctEmit);
+
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.setLineDash([2, 2]);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(toMX(xEmit), toMY(ctEmit));
+            ctx.lineTo(toMX(xStern), toMY(ctStern));
+            ctx.moveTo(toMX(xEmit), toMY(ctEmit));
+            ctx.lineTo(toMX(xBow), toMY(ctBow));
+            // Boosted simultaneity chord connecting both reflections (parallel to x'!)
+            ctx.moveTo(toMX(xStern), toMY(ctStern));
+            ctx.lineTo(toMX(xBow), toMY(ctBow));
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 8. Interactive Draggable Test Event E(x, ct) & Skewed Lorentz Projections
+        const ex = relSim.evX;
+        const ect = relSim.evCt;
+        const ds2 = -ect * ect + ex * ex; // East-Coast (-, +, +, +)
+        const exPrime = gamma * (ex - beta * ect);
+        const ectPrime = gamma * (ect - beta * ex);
+
+        // Skewed projection from E onto ct' axis (parallel to x': slope β) and onto x' axis (parallel to ct': slope 1/β)
+        // Event E = (ct'/γ? No: E = ectPrime * e_{ct'} + exPrime * e_{x'}, where e_{ct'} = (γβ, γ), e_{x'} = (γ, γβ)!)
+        // Check: ectPrime*(γβ) + exPrime*(γ) = γ²(ct - βx)β + γ²(x - βct) = γ²(1 - β²)x = x! Exact!
+        const projCtX = ectPrime * gamma * beta;
+        const projCtY = ectPrime * gamma;
+        const projXX = exPrime * gamma;
+        const projXY = exPrime * gamma * beta;
+
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.45)';
+        ctx.setLineDash([2, 3]);
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(toMX(ex), toMY(ect));
+        ctx.lineTo(toMX(projCtX), toMY(projCtY));
+        ctx.moveTo(toMX(ex), toMY(ect));
+        ctx.lineTo(toMX(projXX), toMY(projXY));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const isNull = Math.abs(ds2) <= 0.045;
+        const isTimelike = !isNull && ds2 < 0;
+        const evCol = isNull ? '#facc15' : (isTimelike ? '#34d399' : '#e879f9');
+        const evHot = relSim.hoverTarget === 'event' || relSim.dragMode === 'event';
+
+        const evSx = toMX(ex);
+        const evSy = toMY(ect);
+        ctx.fillStyle = evCol;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = evHot ? 2.0 : 1.4;
+        ctx.beginPath();
+        ctx.arc(evSx, evSy, evHot ? 6.0 : 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Axis & Event Labels (unclipped so text stays crisp)
+        drawLabel('ct', lay.ox - 7, lay.minkTop + 9, '#94a3b8', 'right', 9.8);
+        drawLabel('x', toMX(xLim) - 2, lay.oy + 13, '#94a3b8', 'right', 9.8);
+        drawLabel('ds² = 0', toMX(ctTop * 0.92) - 4, toMY(ctTop * 0.92) + 13, '#facc15', 'right', 8.9);
+
+        if (beta > 0.03) {
+            drawLabel("ct'", Math.min(lay.rightX1 - 14, toMX(ctEndX) + 6), Math.max(28, toMY(ctEndCt) + 4), accent(1), 'left', 10.5);
+            drawLabel("x'", Math.min(lay.rightX1 - 14, toMX(xEndX) + 5), Math.max(28, toMY(xEndCt) - 4), accent(1), 'left', 10.5);
+        }
+
+        const regimeTag = isNull
+            ? `E: Lightlike Null (ds² ≈ 0)`
+            : (isTimelike
+                ? `E: Timelike (ds² = ${ds2.toFixed(2)} < 0, Δτ = ${Math.sqrt(-ds2).toFixed(2)})`
+                : `E: Spacelike (ds² = +${ds2.toFixed(2)} > 0, ct' = ${ectPrime >= 0 ? '+' : '−'}${Math.abs(ectPrime).toFixed(2)})`);
+        const tagAlign = evSx > lay.ox + 28 ? 'right' : 'left';
+        const tagX = tagAlign === 'right' ? Math.min(lay.rightX1 - 4, evSx - 8) : Math.max(lay.rightX0 + 4, evSx + 8);
+        const tagY = Math.max(34, Math.min(H - 24, evSy - 8));
+        drawLabel(regimeTag, tagX, tagY, evCol, tagAlign, 8.9);
+
+        drawLabel(
+            'Drag Event E(x, ct): Timelike (ds² < 0) vs Spacelike (ds² > 0, order ct\' can flip)',
+            (lay.rightX0 + lay.rightX1) * 0.5,
+            H - 10,
+            '#64748b',
+            'center',
+            8.8
+        );
     }
 
     // --- 2. FLUIDS & NONLINEAR: Incompressible Wake, Lagrangian Dye Tank & Hopf Limit Cycle ---
@@ -5244,11 +5779,18 @@
     function updateTelemetryForDomain(v) {
         switch (domain) {
             case 'relativity': {
-                const g = 1 / Math.sqrt(Math.max(1e-4, 1 - v * v));
+                const g = relGamma(v);
+                const ds2 = -relSim.evCt * relSim.evCt + relSim.evX * relSim.evX;
+                const ectP = g * (relSim.evCt - v * relSim.evX);
+                const causal = Math.abs(ds2) <= 0.045
+                    ? 'Lightlike Null (ds² ≈ 0)'
+                    : (ds2 < 0
+                        ? `Timelike (ds² = ${ds2.toFixed(2)}, Δτ = ${Math.sqrt(-ds2).toFixed(2)})`
+                        : `Spacelike (ds² = +${ds2.toFixed(2)}, ct' = ${ectP >= 0 ? '+' : '−'}${Math.abs(ectP).toFixed(2)})`);
                 setTelemetry([
-                    { label: 'Lorentz Factor γ', value: g.toFixed(3), accent: true },
-                    { label: 'Time Dilation dτ/dt', value: (1 / g).toFixed(3) },
-                    { label: 'Axis Tilt arctan(v/c)', value: ((Math.atan(v) * 180) / Math.PI).toFixed(1) + '°' },
+                    { label: 'Lorentz γ & Clock Rate', value: `γ = ${g.toFixed(2)}  ·  dτ/dt = ${(1 / g).toFixed(3)}`, accent: true },
+                    { label: 'Hull Length L = L₀/γ', value: `${(100 / g).toFixed(1)}% L₀  (Tilt ${((Math.atan(v) * 180) / Math.PI).toFixed(1)}°)` },
+                    { label: 'Event E Interval ds²', value: causal, accent: ds2 > 0.045 && ectP < 0 },
                 ]);
                 break;
             }
@@ -5438,7 +5980,7 @@
         ctx.clearRect(0, 0, W, H);
 
         switch (domain) {
-            case 'relativity': renderRelativity(smoothVal); break;
+            case 'relativity': renderRelativity(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'fluids-nonlinear': renderFluids(smoothVal, prefersReduced ? 0 : dt); break;
             case 'quantum-physics': renderQuantum(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
@@ -6334,6 +6876,138 @@
         canvas.addEventListener('pointerleave', () => {
             if (tpSim.hoverTarget !== null) {
                 tpSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'relativity') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitRelativityTarget = (x, y, lay) => {
+            if (
+                x >= lay.flashBtnX - 4 && x <= lay.flashBtnX + lay.flashBtnW + 4 &&
+                y >= lay.flashBtnY - 4 && y <= lay.flashBtnY + lay.flashBtnH + 4
+            ) {
+                return 'flashBtn';
+            }
+            if (x < lay.splitX) {
+                return 'ship';
+            }
+            // Right Lens: check proximity to draggable Test Event E(x, ct) first
+            const evSx = lay.ox + relSim.evX * lay.unitPx;
+            const evSy = lay.oy - relSim.evCt * lay.unitPx;
+            if (Math.hypot(x - evSx, y - evSy) <= 19) {
+                return 'event';
+            }
+            // Check proximity to worldline ct' in future cone
+            const dxM = (x - lay.ox) / lay.unitPx;
+            const dctM = (lay.oy - y) / lay.unitPx;
+            if (dctM > 0.12 && dxM >= -0.15) {
+                const distWl = Math.abs(dxM - targetVal * dctM) / Math.hypot(1, targetVal);
+                if (distWl <= 0.18) return 'worldline';
+            }
+            return 'event';
+        };
+
+        const applyRelativityDrag = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getRelativityLayout();
+
+            if (relSim.dragMode === 'event') {
+                relSim.evX = Math.max(-1.42, Math.min(1.42, (x - lay.ox) / lay.unitPx));
+                relSim.evCt = Math.max(-0.30, Math.min(1.50, (lay.oy - y) / lay.unitPx));
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+                return;
+            }
+
+            if (relSim.dragMode === 'worldline') {
+                const dxM = Math.max(0, (x - lay.ox) / lay.unitPx);
+                const dctM = Math.max(0.18, (lay.oy - y) / lay.unitPx);
+                const rawBeta = Math.max(0, Math.min(0.99, dxM / dctM));
+                const snapped = Math.round(rawBeta / 0.005) * 0.005;
+                onParamInput(snapped, 'canvas');
+                return;
+            }
+
+            if (relSim.dragMode === 'ship') {
+                const dx = x - relSim.dragStartX;
+                if (Math.abs(dx) > 5) relSim.dragMoved = true;
+                const span = Math.max(110, lay.trackW * 0.65);
+                const rawBeta = Math.max(0, Math.min(0.99, relSim.dragStartBeta + (dx / span) * 0.99));
+                const snapped = Math.round(rawBeta / 0.005) * 0.005;
+                onParamInput(snapped, 'canvas');
+            }
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getRelativityLayout();
+            const hit = hitRelativityTarget(x, y, lay);
+
+            if (hit === 'flashBtn') {
+                triggerRelativitySimultaneityPulse(targetVal, lay);
+                ensureLoop();
+                return;
+            }
+            if (hit === 'ship') {
+                isDraggingCanvas = true;
+                relSim.dragMode = 'ship';
+                relSim.dragStartX = x;
+                relSim.dragStartBeta = targetVal;
+                relSim.dragMoved = false;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                return;
+            }
+            if (hit === 'event' || hit === 'worldline') {
+                isDraggingCanvas = true;
+                relSim.dragMode = hit;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applyRelativityDrag(e.clientX, e.clientY);
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && relSim.dragMode) {
+                applyRelativityDrag(e.clientX, e.clientY);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getRelativityLayout();
+            const hover = hitRelativityTarget(x, y, lay);
+            if (hover !== relSim.hoverTarget) {
+                relSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endRelativityDrag = () => {
+            if (!isDraggingCanvas) return;
+            const wasClickOnShip = relSim.dragMode === 'ship' && !relSim.dragMoved;
+            isDraggingCanvas = false;
+            relSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            if (wasClickOnShip) {
+                triggerRelativitySimultaneityPulse(targetVal, getRelativityLayout());
+            }
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endRelativityDrag);
+        canvas.addEventListener('pointercancel', endRelativityDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (relSim.hoverTarget !== null) {
+                relSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

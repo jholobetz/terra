@@ -963,8 +963,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $theoHtml = '';
     $relHtml = '';
     $astroHtml = '';
+    $mathHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml, &$astroHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml, &$astroHtml, &$mathHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -1004,6 +1005,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('astrophysics');
             $astroHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('mathematical-methods');
+            $mathHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1117,6 +1122,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>0.69 (ΛCDM, 13.8 Gyr)</output>', $astroHtml, 'Astrophysics stage must render 0.69 (ΛCDM, 13.8 Gyr) arrival readout');
     $t->assertContains('Type Ia supernova', $astroHtml, 'Astrophysics stage must render Type Ia supernova direct-manipulation hint');
     $t->assertFalse(str_contains($astroHtml, 'onclick='), 'Astrophysics topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $mathHtml),
+        'Mathematical Methods Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('N = 5 Square Synthesis', $mathHtml, 'Mathematical Methods stops must include N = 5 Square Synthesis preset');
+    $t->assertContains('N = 35 Gibbs Limit (~8.95%)', $mathHtml, 'Mathematical Methods stops must include N = 35 Gibbs Limit preset');
+    $t->assertContains('>N = 5 (up to 9ω₀)</output>', $mathHtml, 'Mathematical Methods stage must render N = 5 (up to 9ω₀) arrival readout');
+    $t->assertContains('Sketch any custom wave', $mathHtml, 'Mathematical Methods stage must render freehand wave sketch hint');
+    $t->assertFalse(str_contains($mathHtml, 'onclick='), 'Mathematical Methods topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

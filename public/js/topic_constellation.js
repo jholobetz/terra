@@ -138,6 +138,7 @@
         'condensed-matter',
         'standard-model',
         'theoretical-physics',
+        'mathematical-methods',
     ]);
 
     function setTelemetry(items) {
@@ -186,6 +187,11 @@
         if (domain === 'theoretical-physics') {
             const tag = v < 0.14 ? 'Classical' : (v < 0.40 ? 'WKB' : (v < 0.92 ? 'Crossover' : 'Quantum'));
             return `${v.toFixed(2)} S₀ (${tag})`;
+        }
+        if (domain === 'mathematical-methods') {
+            const n = Math.max(1, Math.round(v));
+            const isSq = typeof mmSim === 'undefined' || mmSim.mode === 'square';
+            return isSq ? `N = ${n} (up to ${2 * n - 1}ω₀)` : `N = ${n} (1..${n}ω₀)`;
         }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
@@ -6175,60 +6181,483 @@
         ctx.restore();
     }
 
-    // --- 11. MATHEMATICAL METHODS: Fourier Partial Sum Synthesis ---
-    function renderMathMethods(N) {
-        const nTerms = Math.max(1, Math.round(N));
-        const x0 = 28, x1 = W - 28, cy = H * 0.5, amp = H * 0.32;
+    // --- 11. MATHEMATICAL METHODS: Spinning Fourier Epicycles, Gibbs Ringing & Hilbert Sketcher ---
+    const MM_SAMPLES = 256;
+    const MM_MAX_K = 35;
+    const mmSim = {
+        initialized: false,
+        mode: 'square', // 'square' | 'custom' | 'spectrum'
+        phase: 0.35,    // θ(t) = ω₀ t in [0, 2π)
+        samples: new Float32Array(MM_SAMPLES),
+        a0: 0,
+        ak: new Float32Array(MM_MAX_K + 1),
+        bk: new Float32Array(MM_MAX_K + 1),
+        totalEnergy: 1.0,
+        dragMode: null, // 'sketch' | 'bar' | null
+        lastSketchIdx: -1,
+        lastSketchVal: 0,
+        hoverTarget: null, // 'sketch' | 'bar' | 'resetBtn' | null
+        hoverBarIdx: -1,
+    };
 
-        // Target ideal square wave
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        for (let i = 0; i <= 240; i++) {
-            const th = (i / 240) * Math.PI * 2;
-            const sq = Math.sin(th) >= 0 ? 1 : -1;
-            const x = x0 + (i / 240) * (x1 - x0);
-            const y = cy - sq * amp;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+    function resetMathSquareWave() {
+        mmSim.initialized = true;
+        mmSim.mode = 'square';
+        mmSim.a0 = 0;
+        mmSim.ak.fill(0);
+        mmSim.bk.fill(0);
+        for (let m = 0; m < MM_SAMPLES; m++) {
+            const th = ((m + 0.5) / MM_SAMPLES) * Math.PI * 2;
+            mmSim.samples[m] = th < Math.PI ? 1.0 : -1.0;
         }
-        ctx.stroke();
-        ctx.setLineDash([]);
+        for (let n = 1; n <= MM_MAX_K; n++) {
+            const kOdd = 2 * n - 1;
+            if (kOdd <= MM_MAX_K) {
+                mmSim.bk[kOdd] = 4 / (Math.PI * kOdd);
+            }
+        }
+        mmSim.totalEnergy = 1.0;
+    }
 
-        // Individual harmonics (faint)
-        for (let n = 1; n <= Math.min(nTerms, 6); n++) {
-            const k = 2 * n - 1;
+    function recomputeMathFourierFromSamples() {
+        let sum0 = 0;
+        let eTot = 0;
+        for (let m = 0; m < MM_SAMPLES; m++) {
+            const val = mmSim.samples[m];
+            sum0 += val;
+            eTot += val * val;
+        }
+        mmSim.a0 = (2 * sum0) / MM_SAMPLES;
+        mmSim.totalEnergy = Math.max(1e-4, eTot / MM_SAMPLES);
+
+        for (let k = 1; k <= MM_MAX_K; k++) {
+            let ca = 0;
+            let cb = 0;
+            const factor = (k * Math.PI * 2) / MM_SAMPLES;
+            for (let m = 0; m < MM_SAMPLES; m++) {
+                const ang = (m + 0.5) * factor;
+                const val = mmSim.samples[m];
+                ca += val * Math.cos(ang);
+                cb += val * Math.sin(ang);
+            }
+            mmSim.ak[k] = (2 * ca) / MM_SAMPLES;
+            mmSim.bk[k] = (2 * cb) / MM_SAMPLES;
+        }
+    }
+
+    function getActiveMathModes(nTerms) {
+        // In canonical 'square' mode, N counts the first N odd harmonics k = 1, 3, ..., 2N-1:
+        // f_N(x) = (4/π) ∑_{n=1}^N sin((2n-1)x)/(2n-1).
+        // In 'custom' (hand-sketched) or 'spectrum' (plucked bars) mode, N includes harmonics k = 1..N.
+        const list = [];
+        if (mmSim.mode === 'square') {
+            for (let n = 1; n <= nTerms; n++) {
+                const k = 2 * n - 1;
+                list.push({ k, a: 0, b: 4 / (Math.PI * k) });
+            }
+        } else {
+            for (let k = 1; k <= Math.min(MM_MAX_K, nTerms); k++) {
+                list.push({ k, a: mmSim.ak[k], b: mmSim.bk[k] });
+            }
+        }
+        return list;
+    }
+
+    function evalMathPartialSum(th, dcHalf, modes) {
+        let sum = dcHalf;
+        for (let i = 0; i < modes.length; i++) {
+            const m = modes[i];
+            if (m.a === 0) {
+                sum += m.b * Math.sin(m.k * th);
+            } else {
+                sum += m.a * Math.cos(m.k * th) + m.b * Math.sin(m.k * th);
+            }
+        }
+        return sum;
+    }
+
+    function computeMathParsevalFraction(nTerms) {
+        if (mmSim.mode === 'square') {
+            let ePart = 0;
+            for (let n = 1; n <= nTerms; n++) {
+                const b = 4 / (Math.PI * (2 * n - 1));
+                ePart += 0.5 * b * b;
+            }
+            return Math.min(1, ePart / 1.0);
+        }
+        let ePart = 0.25 * mmSim.a0 * mmSim.a0;
+        for (let k = 1; k <= Math.min(MM_MAX_K, nTerms); k++) {
+            ePart += 0.5 * (mmSim.ak[k] * mmSim.ak[k] + mmSim.bk[k] * mmSim.bk[k]);
+        }
+        return Math.min(1, ePart / Math.max(1e-4, mmSim.totalEnergy));
+    }
+
+    function getMathMethodsLayout() {
+        const splitX = Math.max(255, Math.min(540, W * 0.40));
+        const leftX0 = 18;
+        const leftX1 = splitX - 16;
+        const epiCx = (leftX0 + leftX1) * 0.5;
+        const waveTop = 34;
+        const waveBot = Math.round(H * 0.675);
+        const waveCy = (waveTop + waveBot) * 0.5;
+        // Share exact vertical amplitude scale ampPx between Left-Lens Epicycles and Right-Lens Waveform!
+        const ampPx = Math.min((waveBot - waveTop) * 0.37, (leftX1 - leftX0) * 0.29);
+
+        const rightX0 = splitX + 22;
+        const rightX1 = W - 18;
+        const wx0 = rightX0 + 8;
+        const wx1 = rightX1 - 8;
+
+        const specTop = waveBot + 18;
+        const specBot = H - 22;
+
+        const resetW = 112;
+        const resetH = 20;
+        const resetX = rightX1 - resetW;
+        const resetY = 8;
+
+        return {
+            splitX,
+            leftX0, leftX1, epiCx,
+            waveTop, waveBot, waveCy, ampPx,
+            rightX0, rightX1, wx0, wx1,
+            specTop, specBot,
+            resetX, resetY, resetW, resetH,
+        };
+    }
+
+    function renderMathMethods(N, dt) {
+        if (!mmSim.initialized) resetMathSquareWave();
+        const nTerms = Math.max(1, Math.round(N));
+        const lay = getMathMethodsLayout();
+
+        if (dt > 0 && mmSim.dragMode !== 'sketch') {
+            mmSim.phase = (mmSim.phase + dt * 1.15) % (Math.PI * 2);
+        }
+
+        const dcHalf = mmSim.mode === 'square' ? 0 : 0.5 * mmSim.a0;
+        const modes = getActiveMathModes(nTerms);
+        const parsevalFrac = computeMathParsevalFraction(nTerms);
+
+        // Divider between Left Lens (Spinning Epicycles) and Right Lens (Waveform + Hilbert Spectrum)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: TIP-TO-TAIL SPINNING FOURIER EPICYCLE PHASOR ENGINE
+        // =====================================================================
+        drawLabel('ORTHOGONAL EPICYCLE SUM  ∑ c_k exp(ikω₀t)', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Subtle phasor crosshairs centered at (epiCx, waveCy - dcHalf * ampPx)
+        const baseCy = lay.waveCy - dcHalf * lay.ampPx;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.leftX0 + 8, lay.waveCy);
+        ctx.lineTo(lay.leftX1 - 8, lay.waveCy);
+        ctx.moveTo(lay.epiCx, lay.waveTop - 2);
+        ctx.lineTo(lay.epiCx, lay.specBot - 6);
+        ctx.stroke();
+
+        // Chain spinning harmonic circles & vectors tip-to-tail:
+        // a_k cos(kθ) + b_k sin(kθ) = A_k sin(kθ + φ_k), with φ_k = atan2(a_k, b_k)
+        let tipX = lay.epiCx;
+        let tipY = baseCy;
+        for (let i = 0; i < modes.length; i++) {
+            const m = modes[i];
+            const amp = Math.hypot(m.a, m.b);
+            const rPx = amp * lay.ampPx;
+            if (rPx < 0.25) continue;
+            const phi = Math.atan2(m.a, m.b);
+            const ang = m.k * mmSim.phase + phi;
+            const nextX = tipX + Math.cos(ang) * rPx;
+            const nextY = tipY - Math.sin(ang) * rPx; // Screen y inverted => tipY = waveCy - f_N(θ)*ampPx exact!
+
+            // Harmonic orbit circle (draw first 14 circles cleanly so high-N stays crisp)
+            if (i < 14 && rPx > 1.2) {
+                ctx.strokeStyle = i === 0 ? 'rgba(125, 211, 252, 0.28)' : 'rgba(148, 163, 184, 0.17)';
+                ctx.lineWidth = 1.0;
+                ctx.beginPath();
+                ctx.arc(tipX, tipY, rPx, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Phasor arm vector
+            ctx.strokeStyle = i === 0 ? '#7dd3fc' : accent(Math.max(0.45, 0.92 - i * 0.03));
+            ctx.lineWidth = i === 0 ? 1.85 : 1.35;
             ctx.beginPath();
-            ctx.strokeStyle = 'rgba(148,163,184,0.16)';
-            ctx.lineWidth = 1;
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(nextX, nextY);
+            ctx.stroke();
+
+            if (i < 8) {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(tipX, tipY, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            tipX = nextX;
+            tipY = nextY;
+        }
+
+        // Glowing outermost epicycle stylus tip
+        const tipGlow = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, 10);
+        tipGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        tipGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = tipGlow;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawLabel(
+            `Parseval L² Energy Captured: ${(parsevalFrac * 100).toFixed(1)}% of ‖f‖²`,
+            lay.epiCx,
+            H - 10,
+            accent(0.95),
+            'center',
+            8.9
+        );
+
+        // =====================================================================
+        // RIGHT LENS: SYNTHESIZED WAVEFORM f_N(x), GIBBS CALIPER & SPECTRUM |c_k|
+        // =====================================================================
+        const modeTitle = mmSim.mode === 'square'
+            ? 'FOURIER PARTIAL SUM f_N(x) & GIBBS RINGING'
+            : (mmSim.mode === 'custom'
+                ? 'CUSTOM HILBERT SKETCH f(x) & PARTIAL SUM f_N(x)'
+                : 'SCULPTED HARMONIC SPECTRUM SYNTHESIS f_N(x)');
+        drawLabel(modeTitle, lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Top-right interactive Reset / Sketch hint badge
+        const rstHot = mmSim.hoverTarget === 'resetBtn';
+        ctx.save();
+        ctx.fillStyle = rstHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = mmSim.mode !== 'square'
+            ? (rstHot ? '#fde68a' : 'rgba(251, 191, 36, 0.72)')
+            : (rstHot ? 'rgba(125, 211, 252, 0.90)' : 'rgba(148, 163, 184, 0.35)');
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.resetX, lay.resetY, lay.resetW, lay.resetH, 5);
+        else ctx.rect(lay.resetX, lay.resetY, lay.resetW, lay.resetH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel(
+            mmSim.mode !== 'square' ? '↺ Square Wave' : '✎ Draw on Wave',
+            lay.resetX + lay.resetW * 0.5,
+            lay.resetY + 13.5,
+            mmSim.mode !== 'square' ? '#fde68a' : '#bae6fd',
+            'center',
+            9.0
+        );
+        ctx.restore();
+
+        const wSpan = Math.max(120, lay.wx1 - lay.wx0);
+        const yOfVal = (val) => lay.waveCy - val * lay.ampPx;
+
+        // Zero axis & ±1 reference levels
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.wx0, lay.waveCy);
+        ctx.lineTo(lay.wx1, lay.waveCy);
+        ctx.stroke();
+
+        // Target Waveform f(x) (dashed square wave OR user's hand-sketched periodic curve) + L² residual shading
+        if (mmSim.mode !== 'spectrum') {
+            // Shaded L² error residual between target f(x) and truncated f_N(x)
+            const resSteps = 180;
+            ctx.beginPath();
+            for (let i = 0; i <= resSteps; i++) {
+                const u = i / resSteps;
+                const th = u * Math.PI * 2;
+                const px = lay.wx0 + u * wSpan;
+                const fTarg = mmSim.mode === 'square'
+                    ? (th < Math.PI ? 1.0 : -1.0)
+                    : mmSim.samples[Math.min(MM_SAMPLES - 1, Math.floor(u * MM_SAMPLES))];
+                const py = yOfVal(fTarg);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            for (let i = resSteps; i >= 0; i--) {
+                const u = i / resSteps;
+                const th = u * Math.PI * 2;
+                const px = lay.wx0 + u * wSpan;
+                const py = yOfVal(evalMathPartialSum(th, dcHalf, modes));
+                ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(248, 113, 113, 0.10)';
+            ctx.fill();
+
+            // Target waveform stroke
+            ctx.beginPath();
+            ctx.strokeStyle = mmSim.mode === 'custom' ? 'rgba(253, 224, 71, 0.65)' : 'rgba(226, 232, 240, 0.34)';
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.3;
             for (let i = 0; i <= 220; i++) {
-                const th = (i / 220) * Math.PI * 2;
-                const x = x0 + (i / 220) * (x1 - x0);
-                const y = cy - ((4 / (Math.PI * k)) * Math.sin(k * th)) * amp;
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+                const u = i / 220;
+                const th = u * Math.PI * 2;
+                const fTarg = mmSim.mode === 'square'
+                    ? (th < Math.PI ? 1.0 : -1.0)
+                    : mmSim.samples[Math.min(MM_SAMPLES - 1, Math.floor(u * MM_SAMPLES))];
+                const px = lay.wx0 + u * wSpan;
+                const py = yOfVal(fTarg);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Faint individual harmonic components (first 5 modes)
+        for (let i = 0; i < Math.min(modes.length, 5); i++) {
+            const m = modes[i];
+            if (Math.hypot(m.a, m.b) < 0.02) continue;
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+            ctx.lineWidth = 0.95;
+            for (let s = 0; s <= 160; s++) {
+                const u = s / 160;
+                const th = u * Math.PI * 2;
+                const val = m.a * Math.cos(m.k * th) + m.b * Math.sin(m.k * th);
+                const px = lay.wx0 + u * wSpan;
+                const py = yOfVal(val);
+                if (s === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
             }
             ctx.stroke();
         }
 
-        // Partial sum f_N(x)
+        // Synthesized Fourier Partial Sum f_N(x) (high-res 360 samples so N=35 Gibbs horns are razor-sharp!)
+        let peakVal = -Infinity;
+        let peakX = lay.wx0;
+        const nPlot = 360;
         ctx.beginPath();
-        ctx.strokeStyle = accent(0.96);
-        ctx.lineWidth = 2.3;
-        for (let i = 0; i <= 320; i++) {
-            const th = (i / 320) * Math.PI * 2;
-            let sum = 0;
-            for (let n = 1; n <= nTerms; n++) {
-                const k = 2 * n - 1;
-                sum += (4 / (Math.PI * k)) * Math.sin(k * th);
+        for (let i = 0; i <= nPlot; i++) {
+            const u = i / nPlot;
+            const th = u * Math.PI * 2;
+            const val = evalMathPartialSum(th, dcHalf, modes);
+            const px = lay.wx0 + u * wSpan;
+            const py = yOfVal(val);
+            if (u < 0.5 && val > peakVal) {
+                peakVal = val;
+                peakX = px;
             }
-            const x = x0 + (i / 320) * (x1 - x0);
-            const y = cy - sum * amp;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
         }
+        ctx.strokeStyle = accent(0.98);
+        ctx.lineWidth = 2.25;
         ctx.stroke();
+
+        // Wilbraham–Gibbs ~8.95% Overshoot Caliper in canonical Square-Wave mode (for N ≥ 2)
+        if (mmSim.mode === 'square' && nTerms >= 2 && peakVal > 1.02) {
+            const yPlat = yOfVal(1.0);
+            const yPeak = yOfVal(peakVal);
+            const gibbsPct = ((peakVal - 1.0) / 2.0) * 100; // % of jump height Δf = 2
+            ctx.strokeStyle = '#f87171';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(peakX, yPlat);
+            ctx.lineTo(peakX, yPeak);
+            ctx.moveTo(peakX - 4, yPeak);
+            ctx.lineTo(peakX + 4, yPeak);
+            ctx.stroke();
+            drawLabel(
+                `Gibbs +${gibbsPct.toFixed(2)}% jump`,
+                Math.min(lay.wx1 - 54, peakX + 7),
+                Math.max(30, yPeak + 3),
+                '#fca5a5',
+                'left',
+                8.7
+            );
+        }
+
+        // Strictly Horizontal Projection Laser from Left-Lens Epicycle Tip (tipX, tipY) to Gliding Bead on f_N(x)!
+        const beadX = lay.wx0 + (mmSim.phase / (Math.PI * 2)) * wSpan;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.48)';
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(beadX, tipY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(beadX, tipY, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Period axis ticks (0, π, 2π)
+        drawLabel('0', lay.wx0, lay.waveBot + 10, '#64748b', 'left', 8.5);
+        drawLabel('π', lay.wx0 + wSpan * 0.5, lay.waveBot + 10, '#64748b', 'center', 8.5);
+        drawLabel('2π', lay.wx1, lay.waveBot + 10, '#64748b', 'right', 8.5);
+
+        // =====================================================================
+        // LOWER RIGHT DECK: ORTHOGONAL SPECTRAL BARS |c_k| = |⟨φ_k | f⟩|
+        // =====================================================================
+        const nBars = 16;
+        const barSpanW = wSpan;
+        const slotW = barSpanW / nBars;
+        const maxBarH = Math.max(20, lay.specBot - lay.specTop - 4);
+        const maxAmpRef = 1.32; // 4/π ≈ 1.273
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.wx0, lay.specBot);
+        ctx.lineTo(lay.wx1, lay.specBot);
+        ctx.stroke();
+
+        for (let b = 0; b < nBars; b++) {
+            const kFreq = mmSim.mode === 'square' ? (2 * b + 1) : (b + 1);
+            const amp = mmSim.mode === 'square'
+                ? (4 / (Math.PI * kFreq))
+                : Math.hypot(mmSim.ak[kFreq] || 0, mmSim.bk[kFreq] || 0);
+            const isIncluded = mmSim.mode === 'square' ? (b + 1 <= nTerms) : (kFreq <= nTerms);
+            const isHover = mmSim.hoverBarIdx === b;
+
+            const bx = lay.wx0 + (b + 0.5) * slotW;
+            const bw = Math.max(4, Math.min(18, slotW * 0.58));
+            const bh = Math.max(2, Math.min(maxBarH, (amp / maxAmpRef) * maxBarH));
+
+            ctx.fillStyle = isIncluded
+                ? (isHover ? '#fde047' : accent(0.88))
+                : (isHover ? 'rgba(253, 224, 71, 0.45)' : 'rgba(148, 163, 184, 0.22)');
+            ctx.fillRect(bx - bw * 0.5, lay.specBot - bh, bw, bh);
+
+            if (b < 8 || b % 2 === 1) {
+                drawLabel(
+                    `${kFreq}ω`,
+                    bx,
+                    H - 8,
+                    isIncluded ? '#cbd5e1' : '#475569',
+                    'center',
+                    8.1
+                );
+            }
+        }
+        drawLabel('Hilbert Spectrum |c_k| (drag bars to sculpt)', lay.wx1, lay.specTop + 7, '#64748b', 'right', 8.5);
+        ctx.restore();
     }
 
     // --- 12. PHILOSOPHY OF PHYSICS: Bell-CHSH Nonlocality Curve ---
@@ -6452,11 +6881,17 @@
                 break;
             }
             case 'mathematical-methods': {
+                if (!mmSim.initialized) resetMathSquareWave();
                 const n = Math.max(1, Math.round(v));
+                const pFrac = computeMathParsevalFraction(n);
+                const topFreq = mmSim.mode === 'square' ? `${2 * n - 1} ω₀ (${n} Odd Modes)` : `${n} ω₀ (${n} Hilbert Modes)`;
+                const convInfo = mmSim.mode === 'square'
+                    ? (n === 1 ? 'Pure Sinusoid (No Jump)' : 'Gibbs Constant ≈ +8.95% Jump')
+                    : (mmSim.mode === 'custom' ? 'Freehand Wave Inner Products ⟨φ_k|f⟩' : 'Custom Sculpted Eigenmodes');
                 setTelemetry([
-                    { label: 'Highest Harmonic', value: `${2 * n - 1} ω₀`, accent: true },
-                    { label: 'Basis Functions', value: `${n} Orthogonal Sine Modes` },
-                    { label: 'Jump Overshoot', value: 'Gibbs Constant ≈ 8.95%' },
+                    { label: 'Active Bandwidth', value: topFreq, accent: true },
+                    { label: 'Parseval L² Completeness', value: `${(pFrac * 100).toFixed(1)}% of ‖f‖²`, accent: pFrac > 0.98 },
+                    { label: 'Boundary Convergence', value: convInfo },
                 ]);
                 break;
             }
@@ -6508,7 +6943,7 @@
             case 'condensed-matter': renderCondensedMatter(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'standard-model': renderStandardModel(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'theoretical-physics': renderTheoretical(smoothVal, prefersReduced ? 0 : dt, t); break;
-            case 'mathematical-methods': renderMathMethods(smoothVal); break;
+            case 'mathematical-methods': renderMathMethods(smoothVal, prefersReduced ? 0 : dt); break;
             case 'philosophy-of-physics': renderPhilosophy(smoothVal); break;
             default: renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
         }
@@ -7654,6 +8089,196 @@
             if (astroSim.hoverTarget !== null || astroSim.hoverGalIdx !== -1) {
                 astroSim.hoverTarget = null;
                 astroSim.hoverGalIdx = -1;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'mathematical-methods') {
+        canvas.classList.add('is-direct-stage');
+
+        const applyMathSketch = (x, y, lay, isStart) => {
+            const wSpan = Math.max(80, lay.wx1 - lay.wx0);
+            const u = Math.max(0, Math.min(0.999, (x - lay.wx0) / wSpan));
+            const idx = Math.floor(u * MM_SAMPLES);
+            const val = Math.max(-1.25, Math.min(1.25, (lay.waveCy - y) / Math.max(16, lay.ampPx)));
+
+            if (mmSim.mode !== 'custom') {
+                // Seed sample buffer from current partial sum before painting user's stroke
+                const nTerms = Math.max(1, Math.round(targetVal));
+                const dcHalf = mmSim.mode === 'square' ? 0 : 0.5 * mmSim.a0;
+                const curModes = getActiveMathModes(nTerms);
+                for (let m = 0; m < MM_SAMPLES; m++) {
+                    const th = ((m + 0.5) / MM_SAMPLES) * Math.PI * 2;
+                    mmSim.samples[m] = evalMathPartialSum(th, dcHalf, curModes);
+                }
+                mmSim.mode = 'custom';
+            }
+
+            if (isStart || mmSim.lastSketchIdx < 0) {
+                for (let d = -2; d <= 2; d++) {
+                    const j = (idx + d + MM_SAMPLES) % MM_SAMPLES;
+                    mmSim.samples[j] = val;
+                }
+            } else {
+                const i0 = mmSim.lastSketchIdx;
+                const v0 = mmSim.lastSketchVal;
+                const steps = Math.abs(idx - i0);
+                if (steps === 0) {
+                    mmSim.samples[idx] = val;
+                } else {
+                    for (let s = 0; s <= steps; s++) {
+                        const f = s / steps;
+                        const j = Math.round(i0 + (idx - i0) * f);
+                        if (j >= 0 && j < MM_SAMPLES) {
+                            mmSim.samples[j] = v0 + (val - v0) * f;
+                        }
+                    }
+                }
+            }
+
+            mmSim.lastSketchIdx = idx;
+            mmSim.lastSketchVal = val;
+            recomputeMathFourierFromSamples();
+            if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+            updateTelemetryForDomain(targetVal);
+            ensureLoop();
+        };
+
+        const applyMathBarDrag = (x, y, lay) => {
+            const nBars = 16;
+            const slotW = Math.max(8, (lay.wx1 - lay.wx0) / nBars);
+            const bIdx = Math.max(0, Math.min(nBars - 1, Math.floor((x - lay.wx0) / slotW)));
+
+            if (mmSim.mode === 'square') {
+                // Convert active odd square-wave harmonics into editable spectrum buffer
+                mmSim.a0 = 0;
+                mmSim.ak.fill(0);
+                mmSim.bk.fill(0);
+                for (let k = 1; k <= MM_MAX_K; k += 2) {
+                    mmSim.bk[k] = 4 / (Math.PI * k);
+                }
+                mmSim.totalEnergy = 1.0;
+                mmSim.mode = 'spectrum';
+            } else if (mmSim.mode === 'custom') {
+                mmSim.mode = 'spectrum';
+            }
+
+            const kFreq = bIdx + 1;
+            const maxBarH = Math.max(20, lay.specBot - lay.specTop - 4);
+            const amp = Math.max(0, Math.min(1.32, ((lay.specBot - y) / maxBarH) * 1.32));
+            mmSim.ak[kFreq] = 0;
+            mmSim.bk[kFreq] = amp;
+
+            // Update total spectrum energy for Parseval readout
+            let eSum = 0.25 * mmSim.a0 * mmSim.a0;
+            for (let k = 1; k <= MM_MAX_K; k++) {
+                eSum += 0.5 * (mmSim.ak[k] * mmSim.ak[k] + mmSim.bk[k] * mmSim.bk[k]);
+            }
+            mmSim.totalEnergy = Math.max(1e-4, eSum);
+
+            if (kFreq > targetVal) {
+                syncSliderAndTelemetryOnly(kFreq);
+            } else {
+                if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+            }
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!mmSim.initialized) resetMathSquareWave();
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getMathMethodsLayout();
+
+            if (
+                x >= lay.resetX - 4 && x <= lay.resetX + lay.resetW + 4 &&
+                y >= lay.resetY - 4 && y <= lay.resetY + lay.resetH + 4
+            ) {
+                resetMathSquareWave();
+                if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+                return;
+            }
+
+            if (x >= lay.wx0 - 6 && x <= lay.wx1 + 6 && y >= lay.specTop - 6) {
+                isDraggingCanvas = true;
+                mmSim.dragMode = 'bar';
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applyMathBarDrag(x, y, lay);
+                return;
+            }
+
+            if (x >= lay.wx0 - 6 && x <= lay.wx1 + 6 && y >= lay.waveTop - 8 && y <= lay.waveBot + 10) {
+                isDraggingCanvas = true;
+                mmSim.dragMode = 'sketch';
+                mmSim.lastSketchIdx = -1;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applyMathSketch(x, y, lay, true);
+                return;
+            }
+
+            // Dragging/clicking on Left-Lens epicycle dial scrubs phase θ manually
+            if (x < lay.splitX) {
+                mmSim.phase = ((Math.atan2(lay.waveCy - y, x - lay.epiCx) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                ensureLoop();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getMathMethodsLayout();
+
+            if (isDraggingCanvas) {
+                if (mmSim.dragMode === 'sketch') applyMathSketch(x, y, lay, false);
+                else if (mmSim.dragMode === 'bar') applyMathBarDrag(x, y, lay);
+                return;
+            }
+
+            let hover = null;
+            let barIdx = -1;
+            if (
+                x >= lay.resetX - 4 && x <= lay.resetX + lay.resetW + 4 &&
+                y >= lay.resetY - 4 && y <= lay.resetY + lay.resetH + 4
+            ) {
+                hover = 'resetBtn';
+            } else if (x >= lay.wx0 && x <= lay.wx1 && y >= lay.specTop - 4) {
+                hover = 'bar';
+                const slotW = Math.max(8, (lay.wx1 - lay.wx0) / 16);
+                barIdx = Math.max(0, Math.min(15, Math.floor((x - lay.wx0) / slotW)));
+            } else if (x >= lay.wx0 && x <= lay.wx1 && y >= lay.waveTop && y <= lay.waveBot) {
+                hover = 'sketch';
+            }
+
+            if (hover !== mmSim.hoverTarget || barIdx !== mmSim.hoverBarIdx) {
+                mmSim.hoverTarget = hover;
+                mmSim.hoverBarIdx = barIdx;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endMathDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            mmSim.dragMode = null;
+            mmSim.lastSketchIdx = -1;
+            canvas.classList.remove('is-grabbing');
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endMathDrag);
+        canvas.addEventListener('pointercancel', endMathDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (mmSim.hoverTarget !== null || mmSim.hoverBarIdx !== -1) {
+                mmSim.hoverTarget = null;
+                mmSim.hoverBarIdx = -1;
                 canvas.classList.remove('is-hover-handle');
             }
         });

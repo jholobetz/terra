@@ -134,6 +134,7 @@
         'classical-mechanics',
         'electromagnetism',
         'thermodynamics-statistical-mechanics',
+        'astrophysics',
         'condensed-matter',
         'standard-model',
         'theoretical-physics',
@@ -159,6 +160,12 @@
         if (domain === 'relativity') {
             const g = 1 / Math.sqrt(Math.max(1e-5, 1 - v * v));
             return `${v.toFixed(3)} c (γ = ${g.toFixed(2)})`;
+        }
+        if (domain === 'astrophysics') {
+            const sign = v < -0.004 ? '−' : '';
+            const age = astroAgeTodayGyr(v).toFixed(1);
+            const tag = Math.abs(v - 0.69) < 0.025 ? 'ΛCDM, ' : '';
+            return `${sign}${Math.abs(v).toFixed(2)} (${tag}${age} Gyr)`;
         }
         if (domain === 'thermodynamics-statistical-mechanics') {
             const T = thermoKelvinFromSlider(v);
@@ -3675,81 +3682,586 @@
         drawLabel(`Entropy S / Nk_B = ${sThirdLaw.toFixed(2)}`, lay.gx1, H - 12, f0 > 0.02 ? '#c4b5fd' : accent(0.95), 'right', 9.5);
     }
 
-    // --- 7. ASTROPHYSICS: Friedmann Scale-Factor Evolution a(t) ---
-    function renderAstrophysics(omL) {
+    // --- 7. ASTROPHYSICS: Expanding FLRW Comoving Web, Supernova Redshift & Friedmann Fate ---
+    const ASTRO_HUBBLE_GYR = 14.45; // H₀⁻¹ ≈ 14.45 Gyr => 13.8 Gyr exact Planck age at Ω_Λ = 0.69
+    const astroSim = {
+        initialized: false,
+        epochFrac: 0.36,         // Normalized playback position along integrated history [0.02, 0.98]
+        autoPlay: true,
+        galaxies: [],            // Comoving coordinates (cx, cy, armAngle, hueKind)
+        photons: [],             // In-flight supernova photon wavepackets { galIdx, uProg, aEmit, tracked }
+        snFlashes: [],           // { galIdx, life }
+        autoEmitTimer: 0,
+        dragMode: null,          // 'epoch' | null
+        hoverTarget: null,       // 'galaxy' | 'epoch' | 'todayBtn' | null
+        hoverGalIdx: -1,
+    };
+
+    function astroAgeTodayGyr(omL) {
         const omM = Math.max(0.02, 1 - omL);
-        const gx0 = 46, gx1 = W - 20, gy0 = H - 30, gyTop = 20;
+        let tau0;
+        if (omL > 1e-4) {
+            const x = Math.sqrt(omL / omM);
+            tau0 = (2 / (3 * Math.sqrt(omL))) * Math.log(x + Math.sqrt(1 + x * x));
+        } else if (omL < -1e-4) {
+            const x = Math.min(0.999, Math.sqrt(Math.abs(omL) / omM));
+            tau0 = (2 / (3 * Math.sqrt(Math.abs(omL)))) * Math.asin(x);
+        } else {
+            tau0 = 2 / (3 * Math.sqrt(omM));
+        }
+        return tau0 * ASTRO_HUBBLE_GYR;
+    }
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(gx0, gyTop);
-        ctx.lineTo(gx0, gy0);
-        ctx.lineTo(gx1, gy0);
-        ctx.stroke();
-
-        // Integrate da/dt = sqrt(omM / a + omL * a^2)
-        const integrate = (m, l) => {
-            const pts = [];
-            let a = 0.03;
-            let t = 0;
-            const dt = 0.015;
-            let tNow = null;
-            for (let i = 0; i < 240; i++) {
-                pts.push([t, a]);
-                if (tNow === null && a >= 1.0) tNow = t;
-                const rate = Math.sqrt(Math.max(1e-4, m / a + l * a * a));
-                a += rate * dt;
-                t += dt;
-                if (a > 3.2) break;
+    function initAstroSim() {
+        if (astroSim.initialized) return;
+        astroSim.initialized = true;
+        // 16 deterministic comoving field galaxies arranged on multi-ring cosmic web around Milky Way (0, 0)
+        const rings = [
+            { r: 0.30, n: 5, off: 0.25 },
+            { r: 0.56, n: 6, off: 0.78 },
+            { r: 0.84, n: 5, off: 0.12 },
+        ];
+        astroSim.galaxies = [];
+        rings.forEach((rg, rIdx) => {
+            for (let k = 0; k < rg.n; k++) {
+                const ang = rg.off + (k / rg.n) * Math.PI * 2 + Math.sin(k * 2.1 + rIdx) * 0.16;
+                const rad = rg.r * (0.92 + 0.14 * ((k * 0.618) % 1));
+                astroSim.galaxies.push({
+                    ux: Math.cos(ang) * rad,
+                    uy: Math.sin(ang) * rad * 0.78,
+                    orient: ang * 1.7,
+                    spiral: (k + rIdx) % 2 === 0,
+                });
             }
-            return { pts, tNow: tNow || 1.0 };
+        });
+    }
+
+    function integrateFriedmannCurve(omL) {
+        // Exact 2nd-order Raychaudhuri-Friedmann ODE: d²a/dτ² = -Ω_m / (2a²) + Ω_Λ a
+        // Smoothly handles accelerating ΛCDM, decelerating EdS, AND Big Crunch turnaround (da/dτ = 0 → a → 0)!
+        const omM = Math.max(0.02, 1 - omL);
+        const a0 = 0.04;
+        const tau0 = (2 / 3) * Math.pow(a0, 1.5) / Math.sqrt(omM);
+        let a = a0;
+        let v = Math.sqrt(Math.max(1e-4, omM / a0 + omL * a0 * a0));
+        let tau = tau0;
+
+        const pts = [{ tau: 0, a: 0.01, v }];
+        pts.push({ tau, a, v });
+
+        const h = 0.014;
+        const maxSteps = 310;
+        const maxA = 3.05;
+        let todayTau = null;
+        let turnPt = null;
+        let crunchTau = null;
+        const aInflect = omL > 0.005 ? Math.pow(omM / (2 * omL), 1 / 3) : null;
+        let inflectPt = null;
+
+        const accel = (aVal) => {
+            const ac = Math.max(0.025, aVal);
+            return -omM / (2 * ac * ac) + omL * ac;
         };
 
-        const ref = integrate(1.0, 0.0); // Matter-only Einstein-de Sitter
-        const cur = integrate(omM, omL);
-        const maxT = 2.6;
-        const maxA = 2.8;
+        for (let step = 0; step < maxSteps; step++) {
+            const prevA = a;
+            const prevV = v;
+            const prevTau = tau;
 
-        const toXY = (t, a) => [
-            gx0 + (t / maxT) * (gx1 - gx0),
-            gy0 - Math.min(1, a / maxA) * (gy0 - gyTop),
-        ];
+            // Symplectic Velocity-Verlet step
+            const acc0 = accel(a);
+            const vHalf = v + 0.5 * h * acc0;
+            const aNext = a + h * vHalf;
+            if (aNext <= 0.02 && prevV < 0) {
+                const frac = Math.max(0, (prevA - 0.01) / Math.max(1e-4, prevA - aNext));
+                crunchTau = prevTau + frac * h;
+                pts.push({ tau: crunchTau, a: 0.01, v: vHalf });
+                break;
+            }
+            const acc1 = accel(aNext);
+            const vNext = vHalf + 0.5 * h * acc1;
 
-        // Ghost matter-only curve
-        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ref.pts.forEach(([t, a], idx) => {
-            if (t > maxT) return;
-            const [x, y] = toXY(t, a);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            a = aNext;
+            v = vNext;
+            tau += h;
+            pts.push({ tau, a, v });
+
+            if (todayTau === null && prevA < 1.0 && a >= 1.0 && v > 0) {
+                const f = (1.0 - prevA) / Math.max(1e-5, a - prevA);
+                todayTau = prevTau + f * h;
+            }
+            if (inflectPt === null && aInflect !== null && aInflect < maxA && prevA < aInflect && a >= aInflect && v > 0) {
+                const f = (aInflect - prevA) / Math.max(1e-5, a - prevA);
+                inflectPt = { tau: prevTau + f * h, a: aInflect };
+            }
+            if (turnPt === null && prevV > 0 && v <= 0) {
+                const f = prevV / Math.max(1e-5, prevV - v);
+                turnPt = { tau: prevTau + f * h, a: prevA + f * (a - prevA) };
+            }
+
+            if (a > maxA || (crunchTau === null && tau > 4.25)) break;
+        }
+
+        const lastTau = pts[pts.length - 1].tau;
+        const maxTauPlot = crunchTau !== null ? Math.max(2.6, crunchTau * 1.04) : Math.max(2.55, Math.min(3.1, lastTau));
+        return {
+            pts,
+            todayTau,
+            inflectPt,
+            turnPt,
+            crunchTau,
+            maxTauPlot,
+            maxAPlot: 2.85,
+        };
+    }
+
+    function sampleAstroEpoch(curve, frac) {
+        const targetTau = Math.max(0.02, Math.min(curve.pts[curve.pts.length - 1].tau, frac * curve.maxTauPlot));
+        for (let i = 1; i < curve.pts.length; i++) {
+            const p0 = curve.pts[i - 1];
+            const p1 = curve.pts[i];
+            if (targetTau <= p1.tau || i === curve.pts.length - 1) {
+                const u = Math.max(0, Math.min(1, (targetTau - p0.tau) / Math.max(1e-5, p1.tau - p0.tau)));
+                return {
+                    tau: p0.tau + u * (p1.tau - p0.tau),
+                    a: p0.a + u * (p1.a - p0.a),
+                    v: p0.v + u * (p1.v - p0.v),
+                };
+            }
+        }
+        return curve.pts[curve.pts.length - 1];
+    }
+
+    function astroRedshiftColor(onePlusZ) {
+        // Spectral mapping: < 0.96 blueshifted UV-violet, ~1.0 cyan-blue, ~1.35 gold, ≥ 1.85 deep crimson IR
+        if (onePlusZ < 0.96) return '#a78bfa';
+        if (onePlusZ < 1.18) return '#38bdf8';
+        if (onePlusZ < 1.48) return '#34d399';
+        if (onePlusZ < 1.85) return '#fbbf24';
+        return '#f87171';
+    }
+
+    function getAstrophysicsLayout() {
+        const splitX = Math.max(300, Math.min(695, W * 0.505));
+        const leftX0 = 18;
+        const leftX1 = splitX - 18;
+        const webTop = 30;
+        const webBot = H - 26;
+        const webCx = (leftX0 + leftX1) * 0.5;
+        const webCy = (webTop + webBot) * 0.5;
+        const comovScale = Math.min((leftX1 - leftX0) * 0.34, (webBot - webTop) * 0.42);
+
+        const rightX0 = splitX + 24;
+        const rightX1 = W - 18;
+        const gx0 = rightX0 + 18;
+        const gx1 = rightX1 - 6;
+        const gyTop = 32;
+        const gy0 = H - 34;
+
+        const todayBtnW = 106;
+        const todayBtnH = 20;
+        const todayBtnX = rightX1 - todayBtnW;
+        const todayBtnY = 8;
+
+        return {
+            splitX,
+            leftX0, leftX1,
+            webTop, webBot, webCx, webCy, comovScale,
+            rightX0, rightX1,
+            gx0, gx1, gyTop, gy0,
+            todayBtnX, todayBtnY, todayBtnW, todayBtnH,
+        };
+    }
+
+    function spawnSupernovaPhoton(galIdx, aEmit, tracked = true) {
+        if (galIdx < 0 || galIdx >= astroSim.galaxies.length) return;
+        astroSim.photons.push({
+            galIdx,
+            uProg: 0.0,
+            aEmit: Math.max(0.08, aEmit),
+            tracked,
         });
+        if (astroSim.photons.length > 10) astroSim.photons.shift();
+        astroSim.snFlashes.push({ galIdx, life: 0.75 });
+    }
+
+    function renderAstrophysics(omL, dt, t) {
+        initAstroSim();
+        const lay = getAstrophysicsLayout();
+        const curve = integrateFriedmannCurve(omL);
+        const refCurve = integrateFriedmannCurve(0.0); // Matter-only Einstein-de Sitter reference
+
+        const maxValidFrac = Math.min(0.985, curve.pts[curve.pts.length - 1].tau / curve.maxTauPlot);
+
+        if (dt > 0) {
+            if (astroSim.autoPlay && astroSim.dragMode !== 'epoch') {
+                astroSim.epochFrac += dt * 0.068;
+                if (astroSim.epochFrac >= maxValidFrac) {
+                    astroSim.epochFrac = 0.05;
+                    astroSim.photons = [];
+                }
+            } else {
+                astroSim.epochFrac = Math.min(maxValidFrac, astroSim.epochFrac);
+            }
+
+            const epNow = sampleAstroEpoch(curve, astroSim.epochFrac);
+
+            // Periodic ambient distant galaxy photon emission so redshift stretching is always visible
+            astroSim.autoEmitTimer += dt;
+            if (astroSim.autoEmitTimer > 1.55 && epNow.a > 0.22) {
+                astroSim.autoEmitTimer = 0;
+                const outerIdx = 11 + (Math.floor(t * 1.7) % 5);
+                spawnSupernovaPhoton(Math.min(astroSim.galaxies.length - 1, outerIdx), epNow.a, false);
+            }
+
+            for (let i = astroSim.photons.length - 1; i >= 0; i--) {
+                const ph = astroSim.photons[i];
+                ph.uProg += dt * 0.42;
+                if (ph.uProg >= 1.0) {
+                    astroSim.photons.splice(i, 1);
+                }
+            }
+
+            for (let i = astroSim.snFlashes.length - 1; i >= 0; i--) {
+                astroSim.snFlashes[i].life -= dt;
+                if (astroSim.snFlashes[i].life <= 0) astroSim.snFlashes.splice(i, 1);
+            }
+        }
+
+        const ep = sampleAstroEpoch(curve, Math.min(maxValidFrac, astroSim.epochFrac));
+        const aVis = Math.max(0.14, Math.min(2.35, ep.a)); // Visual clamping near Big Bang/Crunch singularities
+
+        // Divider between Left Lens (Expanding Comoving Web) and Right Lens (Friedmann Scale Factor a(t))
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: EXPANDING FLRW COMOVING GRID & REDSHIFTING SUPERNOVA WAVES
+        // =====================================================================
+        drawLabel('COMOVING COSMIC WEB  ·  1 + z = a_obs / a_emit', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lay.leftX0, lay.webTop, lay.leftX1 - lay.leftX0, lay.webBot - lay.webTop);
+        ctx.clip();
+
+        // Hot early-universe / Big-Crunch plasma glow when scale factor a(t) < 0.35
+        if (ep.a < 0.38) {
+            const heat = Math.min(1, (0.38 - ep.a) / 0.30);
+            const pGrad = ctx.createRadialGradient(lay.webCx, lay.webCy, 4, lay.webCx, lay.webCy, lay.comovScale * 1.3);
+            pGrad.addColorStop(0, `rgba(251, 146, 60, ${(0.34 * heat).toFixed(3)})`);
+            pGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(lay.leftX0, lay.webTop, lay.leftX1 - lay.leftX0, lay.webBot - lay.webTop);
+        }
+
+        // 1. Stretching Comoving Metric Grid (spacing ∝ a(t)!)
+        const gridStep = Math.max(11, 30 * aVis);
+        ctx.strokeStyle = ep.v < 0 ? 'rgba(248, 113, 113, 0.13)' : 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let k = -8; k <= 8; k++) {
+            const gx = lay.webCx + k * gridStep;
+            const gy = lay.webCy + k * gridStep;
+            ctx.moveTo(gx, lay.webTop);
+            ctx.lineTo(gx, lay.webBot);
+            ctx.moveTo(lay.leftX0, gy);
+            ctx.lineTo(lay.leftX1, gy);
+        }
+        ctx.stroke();
+
+        // 2. Live Hubble Sphere Boundary (v_rec = H(a)·d = c  =>  R_H ∝ 1 / |H(a)| = a / |da/dτ|)
+        const hRate = Math.max(0.18, Math.abs(ep.v) / Math.max(0.12, ep.a));
+        const hubbleRadPx = Math.min(lay.comovScale * 2.4, (0.72 / hRate) * lay.comovScale);
+        ctx.strokeStyle = ep.v < 0 ? 'rgba(248, 113, 113, 0.35)' : 'rgba(251, 191, 36, 0.28)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.arc(lay.webCx, lay.webCy, hubbleRadPx, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Active universe curve
+        // 3. Comoving Field Galaxies r_i(t) = a(t) x_i & Hubble Flow Velocity Vectors v_i = da/dt x_i
+        for (let i = 0; i < astroSim.galaxies.length; i++) {
+            const g = astroSim.galaxies[i];
+            const gx = lay.webCx + g.ux * aVis * lay.comovScale;
+            const gy = lay.webCy + g.uy * aVis * lay.comovScale;
+            const distPx = Math.hypot(gx - lay.webCx, gy - lay.webCy);
+            const superluminal = distPx > hubbleRadPx;
+            const isHover = astroSim.hoverGalIdx === i;
+
+            // Hubble velocity vector v = H r
+            const vx = g.ux * ep.v * 11;
+            const vy = g.uy * ep.v * 11;
+            if (Math.hypot(vx, vy) > 1.8) {
+                ctx.strokeStyle = ep.v < 0
+                    ? 'rgba(248, 113, 113, 0.52)'
+                    : (superluminal ? 'rgba(251, 191, 36, 0.48)' : 'rgba(125, 211, 252, 0.38)');
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(gx, gy);
+                ctx.lineTo(gx + vx, gy + vy);
+                ctx.stroke();
+            }
+
+            // Galaxy disk / spiral arms
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.rotate(g.orient + t * 0.25);
+            if (isHover) {
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.fillStyle = g.spiral ? 'rgba(186, 230, 253, 0.85)' : 'rgba(253, 224, 71, 0.82)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, g.spiral ? 5.2 : 4.2, 2.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Supernova detonation flashes on host galaxies
+        for (let i = 0; i < astroSim.snFlashes.length; i++) {
+            const fl = astroSim.snFlashes[i];
+            const g = astroSim.galaxies[fl.galIdx];
+            if (!g) continue;
+            const gx = lay.webCx + g.ux * aVis * lay.comovScale;
+            const gy = lay.webCy + g.uy * aVis * lay.comovScale;
+            const a = fl.life / 0.75;
+            ctx.strokeStyle = `rgba(254, 249, 195, ${a.toFixed(3)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(gx, gy, (1 - a) * 18 + 3, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // 4. In-Flight Redshifting (or Blueshifting!) Supernova Photon Wavepackets
+        for (let i = 0; i < astroSim.photons.length; i++) {
+            const ph = astroSim.photons[i];
+            const g = astroSim.galaxies[ph.galIdx];
+            if (!g) continue;
+            const startX = lay.webCx + g.ux * aVis * lay.comovScale;
+            const startY = lay.webCy + g.uy * aVis * lay.comovScale;
+            const px = startX + (lay.webCx - startX) * ph.uProg;
+            const py = startY + (lay.webCy - startY) * ph.uProg;
+            const ang = Math.atan2(lay.webCy - startY, lay.webCx - startX);
+
+            const onePlusZ = Math.max(0.45, ep.a / ph.aEmit);
+            const zVal = onePlusZ - 1;
+            const col = astroRedshiftColor(onePlusZ);
+            // Physical wavelength λ(t) stretches proportionally to 1 + z = a_obs / a_emit!
+            const waveLenPx = Math.max(4.5, Math.min(20, 7.5 * onePlusZ));
+            const packetLen = 22;
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = ph.tracked ? 2.0 : 1.5;
+            ctx.beginPath();
+            for (let s = -packetLen * 0.5; s <= packetLen * 0.5; s += 1.2) {
+                const env = Math.cos((s / packetLen) * Math.PI);
+                const wy = Math.sin((s / waveLenPx) * Math.PI * 2 - t * 18) * 4.2 * env;
+                if (s === -packetLen * 0.5) ctx.moveTo(s, wy);
+                else ctx.lineTo(s, wy);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            if (ph.tracked) {
+                const zSign = zVal >= 0 ? '+' : '−';
+                drawLabel(`z = ${zSign}${Math.abs(zVal).toFixed(2)}`, px + 8, py - 7, col, 'left', 8.9);
+            }
+        }
+
+        // 5. Central Milky Way Observer Crosshair
+        ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.3;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        cur.pts.forEach(([t, a], idx) => {
-            if (t > maxT) return;
-            const [x, y] = toXY(t, a);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        });
+        ctx.arc(lay.webCx, lay.webCy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel('Observer', lay.webCx, lay.webCy + 14, '#e2e8f0', 'center', 8.6);
+        ctx.restore();
+
+        const webStatus = ep.v < -0.01
+            ? 'Contraction Phase (da/dt < 0, Incoming Photons Blueshift!)'
+            : `Scale a(t) = ${ep.a.toFixed(2)}  ·  Dashed Ring = Hubble Sphere (v_rec = c)`;
+        drawLabel(webStatus, lay.webCx, H - 10, ep.v < -0.01 ? '#fca5a5' : '#64748b', 'center', 8.8);
+
+        // =====================================================================
+        // RIGHT LENS: FRIEDMANN SCALE FACTOR a(t) & SCRUBBABLE COSMIC EPOCH
+        // =====================================================================
+        drawLabel('FRIEDMANN SCALE FACTOR a(t)', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [⊙ Lock Today a=1] / [▶ Play History] button in top-right of Right Lens
+        const btnHot = astroSim.hoverTarget === 'todayBtn';
+        ctx.save();
+        ctx.fillStyle = btnHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = btnHot ? 'rgba(251, 191, 36, 0.92)' : 'rgba(148, 163, 184, 0.36)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.todayBtnX, lay.todayBtnY, lay.todayBtnW, lay.todayBtnH, 5);
+        else ctx.rect(lay.todayBtnX, lay.todayBtnY, lay.todayBtnW, lay.todayBtnH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel(
+            astroSim.autoPlay ? '⊙ Lock Today a=1' : '▶ Play History',
+            lay.todayBtnX + lay.todayBtnW * 0.5,
+            lay.todayBtnY + 13.5,
+            '#fde68a',
+            'center',
+            8.9
+        );
+        ctx.restore();
+
+        const plotW = Math.max(120, lay.gx1 - lay.gx0);
+        const plotH = Math.max(90, lay.gy0 - lay.gyTop);
+        const toAX = (tauVal) => lay.gx0 + (tauVal / curve.maxTauPlot) * plotW;
+        const toAY = (aVal) => lay.gy0 - Math.min(1.03, aVal / curve.maxAPlot) * plotH;
+
+        // Axes & Present-Scale Horizon a = 1.0
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.gx0, lay.gyTop);
+        ctx.lineTo(lay.gx0, lay.gy0);
+        ctx.lineTo(lay.gx1, lay.gy0);
         ctx.stroke();
 
-        // Present epoch a = 1 marker
-        const [nx, ny] = toXY(cur.tNow, 1.0);
-        ctx.fillStyle = '#ffffff';
+        const yOne = toAY(1.0);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.setLineDash([2, 4]);
         ctx.beginPath();
-        ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+        ctx.moveTo(lay.gx0, yOne);
+        ctx.lineTo(lay.gx1, yOne);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawLabel('a = 1', lay.gx0 - 4, yOne + 3, '#64748b', 'right', 8.6);
+
+        // Faint dashed Matter-Only (Ω_m = 1, Ω_Λ = 0) Reference Curve
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < refCurve.pts.length; i++) {
+            const pt = refCurve.pts[i];
+            if (pt.tau > curve.maxTauPlot || pt.a > curve.maxAPlot) break;
+            const sx = toAX(pt.tau);
+            const sy = toAY(pt.a);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Active Universe Trajectory a(t)
+        ctx.beginPath();
+        for (let i = 0; i < curve.pts.length; i++) {
+            const pt = curve.pts[i];
+            if (pt.tau > curve.maxTauPlot) break;
+            const sx = toAX(pt.tau);
+            const sy = toAY(pt.a);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = curve.crunchTau !== null ? '#f87171' : accent(0.96);
+        ctx.lineWidth = 2.35;
+        ctx.stroke();
+
+        // Key Physical Landmarks on a(t): Inflection Point (ä = 0), Turnaround / Big Crunch, and Today (a = 1)
+        if (curve.inflectPt) {
+            const ix = toAX(curve.inflectPt.tau);
+            const iy = toAY(curve.inflectPt.a);
+            ctx.fillStyle = '#34d399';
+            ctx.beginPath();
+            ctx.arc(ix, iy, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel('ä = 0 (Accel. Onset)', ix + 6, iy + 11, '#6ee7b7', 'left', 8.5);
+        }
+
+        if (curve.turnPt) {
+            const tx = toAX(curve.turnPt.tau);
+            const ty = toAY(curve.turnPt.a);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel(`Turnaround a_max = ${curve.turnPt.a.toFixed(2)}`, tx, Math.max(28, ty - 8), '#fde68a', 'center', 8.7);
+        }
+
+        if (curve.crunchTau !== null) {
+            const cx = toAX(curve.crunchTau);
+            ctx.fillStyle = '#f87171';
+            ctx.beginPath();
+            ctx.arc(cx, lay.gy0, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel('Big Crunch!', Math.min(lay.gx1 - 4, cx), lay.gy0 - 8, '#fca5a5', 'right', 8.9);
+        }
+
+        if (curve.todayTau !== null) {
+            const nx = toAX(curve.todayTau);
+            const ny = toAY(1.0);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(nx, ny, 4.0, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel(`Today (${astroAgeTodayGyr(omL).toFixed(1)} Gyr)`, nx + 6, ny - 6, '#e2e8f0', 'left', 8.8);
+        }
+
+        // Scrubbable Live Cosmic Epoch Bead on a(t)
+        const epX = toAX(ep.tau);
+        const epY = toAY(ep.a);
+        const epHot = astroSim.hoverTarget === 'epoch' || astroSim.dragMode === 'epoch';
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(epX, lay.gy0);
+        ctx.lineTo(epX, epY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const eGlow = ctx.createRadialGradient(epX, epY, 1, epX, epY, epHot ? 14 : 10);
+        eGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        eGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = eGlow;
+        ctx.beginPath();
+        ctx.arc(epX, epY, epHot ? 14 : 10, 0, Math.PI * 2);
         ctx.fill();
-        drawLabel('Today (a = 1)', nx + 8, ny + 4, '#ffffff', 'left', 10.5);
-        drawLabel('Scale factor a(t)', gx0 + 8, gyTop + 10, '#94a3b8', 'left', 10.5);
-        drawLabel('Cosmic time H₀t →', gx1, gy0 + 18, '#64748b', 'right', 10.5);
+
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(epX, epY, epHot ? 5.2 : 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        const epGyr = (ep.tau * ASTRO_HUBBLE_GYR).toFixed(1);
+        drawLabel(
+            `Scrub Epoch: t = ${epGyr} Gyr  ·  Cosmic Time →`,
+            (lay.gx0 + lay.gx1) * 0.5,
+            H - 10,
+            '#64748b',
+            'center',
+            8.8
+        );
     }
 
     // --- 8. CONDENSED MATTER: Bloch Crystal Lattice, Bragg Standing Waves & Band Gap ---
@@ -5872,12 +6384,18 @@
                 break;
             }
             case 'astrophysics': {
-                const omM = (1 - v).toFixed(2);
-                const q0 = (0.5 * (1 - v) - v).toFixed(2);
+                const omM = Math.max(0.02, 1 - v);
+                const q0 = 0.5 * omM - v;
+                const ageGyr = astroAgeTodayGyr(v).toFixed(1);
+                const fate = v < -0.005
+                    ? `Big Crunch Recollapse (a_max = ${Math.pow(omM / Math.abs(v), 1 / 3).toFixed(2)})`
+                    : (v < 0.01
+                        ? 'Perpetual Deceleration (Einstein–de Sitter)'
+                        : (q0 < 0 ? 'Accelerating de Sitter Horizon (q₀ < 0)' : 'Matter-Decelerated Expansion Today'));
                 setTelemetry([
-                    { label: 'Matter Fraction Ω_m', value: omM },
-                    { label: 'Deceleration q₀', value: q0, accent: parseFloat(q0) < 0 },
-                    { label: 'Cosmic Expansion', value: parseFloat(q0) < 0 ? 'Accelerating (q₀ < 0)' : 'Decelerating (q₀ ≥ 0)' },
+                    { label: 'Cosmic Destiny', value: fate, accent: v < -0.005 || q0 < 0 },
+                    { label: 'Composition & Age', value: `Ω_m = ${omM.toFixed(2)}  ·  t₀ = ${ageGyr} Gyr` },
+                    { label: 'Deceleration q₀', value: `${q0 >= 0 ? '+' : '−'}${Math.abs(q0).toFixed(2)}`, accent: q0 < 0 },
                 ]);
                 break;
             }
@@ -5986,7 +6504,7 @@
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
             case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(thermoKelvinFromSlider(smoothVal), prefersReduced ? 0 : dt, t); break;
-            case 'astrophysics': renderAstrophysics(smoothVal); break;
+            case 'astrophysics': renderAstrophysics(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'condensed-matter': renderCondensedMatter(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'standard-model': renderStandardModel(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'theoretical-physics': renderTheoretical(smoothVal, prefersReduced ? 0 : dt, t); break;
@@ -7008,6 +7526,134 @@
         canvas.addEventListener('pointerleave', () => {
             if (relSim.hoverTarget !== null) {
                 relSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'astrophysics') {
+        canvas.classList.add('is-direct-stage');
+
+        const findNearestGalaxy = (x, y, lay, epA) => {
+            const aVis = Math.max(0.14, Math.min(2.35, epA));
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            for (let i = 0; i < astroSim.galaxies.length; i++) {
+                const g = astroSim.galaxies[i];
+                const gx = lay.webCx + g.ux * aVis * lay.comovScale;
+                const gy = lay.webCy + g.uy * aVis * lay.comovScale;
+                const d = Math.hypot(x - gx, y - gy);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestIdx = i;
+                }
+            }
+            return { idx: bestIdx, dist: bestDist };
+        };
+
+        const scrubAstroEpoch = (clientX) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width) return;
+            const x = clientX - rect.left;
+            const lay = getAstrophysicsLayout();
+            const curve = integrateFriedmannCurve(targetVal);
+            const maxFrac = Math.min(0.985, curve.pts[curve.pts.length - 1].tau / curve.maxTauPlot);
+            const raw = (x - lay.gx0) / Math.max(60, lay.gx1 - lay.gx0);
+            astroSim.epochFrac = Math.max(0.03, Math.min(maxFrac, raw));
+            ensureLoop();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getAstrophysicsLayout();
+            const curve = integrateFriedmannCurve(targetVal);
+            const ep = sampleAstroEpoch(curve, astroSim.epochFrac);
+
+            if (
+                x >= lay.todayBtnX - 4 && x <= lay.todayBtnX + lay.todayBtnW + 4 &&
+                y >= lay.todayBtnY - 4 && y <= lay.todayBtnY + lay.todayBtnH + 4
+            ) {
+                if (astroSim.autoPlay && curve.todayTau !== null) {
+                    astroSim.autoPlay = false;
+                    astroSim.epochFrac = curve.todayTau / curve.maxTauPlot;
+                } else {
+                    astroSim.autoPlay = true;
+                }
+                ensureLoop();
+                return;
+            }
+
+            if (x < lay.splitX) {
+                initAstroSim();
+                const nearest = findNearestGalaxy(x, y, lay, ep.a);
+                const chosen = nearest.idx >= 0 ? nearest.idx : 12;
+                spawnSupernovaPhoton(chosen, ep.a, true);
+                ensureLoop();
+                return;
+            }
+
+            // Right Lens: scrub cosmic epoch bead along a(t)
+            isDraggingCanvas = true;
+            astroSim.dragMode = 'epoch';
+            astroSim.autoPlay = false;
+            canvas.classList.add('is-grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            scrubAstroEpoch(e.clientX);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && astroSim.dragMode === 'epoch') {
+                scrubAstroEpoch(e.clientX);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getAstrophysicsLayout();
+            initAstroSim();
+            const curve = integrateFriedmannCurve(targetVal);
+            const ep = sampleAstroEpoch(curve, astroSim.epochFrac);
+
+            let hover = null;
+            let galIdx = -1;
+            if (
+                x >= lay.todayBtnX - 4 && x <= lay.todayBtnX + lay.todayBtnW + 4 &&
+                y >= lay.todayBtnY - 4 && y <= lay.todayBtnY + lay.todayBtnH + 4
+            ) {
+                hover = 'todayBtn';
+            } else if (x < lay.splitX) {
+                const nearest = findNearestGalaxy(x, y, lay, ep.a);
+                if (nearest.dist <= 26) {
+                    hover = 'galaxy';
+                    galIdx = nearest.idx;
+                }
+            } else if (x >= lay.gx0 - 10 && x <= lay.gx1 + 10) {
+                hover = 'epoch';
+            }
+
+            if (hover !== astroSim.hoverTarget || galIdx !== astroSim.hoverGalIdx) {
+                astroSim.hoverTarget = hover;
+                astroSim.hoverGalIdx = galIdx;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endAstroDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            astroSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endAstroDrag);
+        canvas.addEventListener('pointercancel', endAstroDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (astroSim.hoverTarget !== null || astroSim.hoverGalIdx !== -1) {
+                astroSim.hoverTarget = null;
+                astroSim.hoverGalIdx = -1;
                 canvas.classList.remove('is-hover-handle');
             }
         });

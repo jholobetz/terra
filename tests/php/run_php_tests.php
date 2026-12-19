@@ -962,8 +962,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $smHtml = '';
     $theoHtml = '';
     $relHtml = '';
+    $astroHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml, &$astroHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -999,6 +1000,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('relativity');
             $relHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('astrophysics');
+            $astroHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1101,6 +1106,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>0.600 c (γ = 1.25)</output>', $relHtml, 'Relativity stage must render 0.600 c (γ = 1.25) arrival readout');
     $t->assertContains('Bow/Stern simultaneity flash', $relHtml, 'Relativity stage must render simultaneity flash direct-manipulation hint');
     $t->assertFalse(str_contains($relHtml, 'onclick='), 'Relativity topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $astroHtml),
+        'Astrophysics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('Recollapsing Big Crunch', $astroHtml, 'Astrophysics stops must include Recollapsing Big Crunch preset');
+    $t->assertContains('0.69 Our ΛCDM (13.8 Gyr)', $astroHtml, 'Astrophysics stops must include 0.69 Our ΛCDM (13.8 Gyr) preset');
+    $t->assertContains('>0.69 (ΛCDM, 13.8 Gyr)</output>', $astroHtml, 'Astrophysics stage must render 0.69 (ΛCDM, 13.8 Gyr) arrival readout');
+    $t->assertContains('Type Ia supernova', $astroHtml, 'Astrophysics stage must render Type Ia supernova direct-manipulation hint');
+    $t->assertFalse(str_contains($astroHtml, 'onclick='), 'Astrophysics topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

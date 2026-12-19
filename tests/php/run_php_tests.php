@@ -952,13 +952,18 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
         );
     }
 
-    // 3. Topic Hub subtopic rows must never blindly link hero_math to an unrelated formula_ids[0] card (e.g. potential-energy != force-from-potential)
+    // 3. Topic Hub subtopic rows & upgraded Interactive Axiom landmark stages
     $topicHtml = '';
+    $emHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('electromagnetism');
+            $emHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -976,6 +981,15 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('Knife-Edge Separatrix', $topicHtml, 'Classical Mechanics stops must include Knife-Edge Separatrix preset');
     $t->assertContains('id="playable-canvas-hint"', $topicHtml, 'Classical Mechanics stage must render direct-manipulation canvas hint');
     $t->assertFalse(str_contains($topicHtml, 'onclick='), 'topic.php must contain zero CSP-violating inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $emHtml),
+        'Electromagnetism Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('Coulomb Monopole', $emHtml, 'Electromagnetism stops must include Coulomb Monopole preset');
+    $t->assertContains('Gaussian surface', $emHtml, 'Electromagnetism stage must render Gaussian surface direct-manipulation hint');
+    $t->assertFalse(str_contains($emHtml, 'onclick='), 'Electromagnetism topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

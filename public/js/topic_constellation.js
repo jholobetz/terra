@@ -131,6 +131,7 @@
         'fluids-nonlinear',
         'quantum-physics',
         'classical-mechanics',
+        'electromagnetism',
         'thermodynamics-statistical-mechanics',
         'theoretical-physics',
     ]);
@@ -996,80 +997,505 @@
         drawLabel('p_θ ↑', pcx + 6, phaseTop + 9, 'rgba(148, 163, 184, 0.72)', 'left', 9.5);
     }
 
-    // --- 5. ELECTROMAGNETISM: Two-Charge Superposition Field ---
-    function renderElectromagnetism(qRatio) {
-        const p1 = { x: W * 0.35, y: H * 0.5, q: 1 };
-        const p2 = { x: W * 0.65, y: H * 0.5, q: qRatio };
-        const nRays = 20;
+    // --- 5. ELECTROMAGNETISM: Topological Gauss Flux, Equipotentials & Superposition Field ---
+    const emSim = {
+        p1: { u: 0.29, v: 0.52 },
+        p2: { u: 0.72, v: 0.52 },
+        gauss: { u: 0.34, v: 0.50 },
+        dragTarget: null, // 'p1' | 'p2' | 'gauss' | null
+        hoverTarget: null,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        fluxOut: 1.0,
+        fluxIn: 0.0,
+        fluxNet: 1.0,
+        enc1: true,
+        enc2: false,
+    };
 
-        for (let i = 0; i < nRays; i++) {
-            const ang = (i / nRays) * Math.PI * 2 + 0.08;
-            let x = p1.x + Math.cos(ang) * 14;
-            let y = p1.y + Math.sin(ang) * 14;
-            ctx.beginPath();
-            ctx.strokeStyle = accent(i % 2 === 0 ? 0.65 : 0.34);
-            ctx.lineWidth = 1.3;
-            ctx.moveTo(x, y);
+    function getEmLayout() {
+        const splitX = Math.max(260, Math.min(980, W * 0.715));
+        const fieldLeft = 10;
+        const fieldRight = splitX - 10;
+        const fieldW = Math.max(180, fieldRight - fieldLeft);
+        const gaussR = Math.max(46, Math.min(72, Math.min(fieldW * 0.108, H * 0.245)));
 
-            for (let s = 0; s < 140; s++) {
-                const dx1 = x - p1.x, dy1 = y - p1.y;
-                const r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + 60, 1.5);
-                const dx2 = x - p2.x, dy2 = y - p2.y;
-                const r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + 60, 1.5);
-                const ex = p1.q * (dx1 / r1) + p2.q * (dx2 / r2);
-                const ey = p1.q * (dy1 / r1) + p2.q * (dy2 / r2);
-                const m = Math.hypot(ex, ey) || 1e-6;
-                x += (ex / m) * 7;
-                y += (ey / m) * 7;
-                ctx.lineTo(x, y);
-                if (p2.q < -0.05 && Math.hypot(x - p2.x, y - p2.y) < 13) break;
-                if (x < -10 || x > W + 10 || y < -10 || y > H + 10) break;
+        const p1x = fieldLeft + emSim.p1.u * fieldW;
+        const p1y = emSim.p1.v * H;
+        const p2x = fieldLeft + emSim.p2.u * fieldW;
+        const p2y = emSim.p2.v * H;
+        const gx = fieldLeft + emSim.gauss.u * fieldW;
+        const gy = emSim.gauss.v * H;
+
+        const plotLeft = splitX + 18;
+        const plotRight = W - 16;
+        const plotTop = 34;
+        const plotBottom = H - 56;
+        const plotMidY = (plotTop + plotBottom) * 0.5;
+
+        return {
+            splitX, fieldLeft, fieldRight, fieldW, gaussR,
+            p1x, p1y, p2x, p2y, gx, gy,
+            plotLeft, plotRight, plotTop, plotBottom, plotMidY,
+        };
+    }
+
+    function evalPlanarEmField(x, y, p1x, p1y, p2x, p2y, q2, eps2 = 9.0) {
+        const dx1 = x - p1x;
+        const dy1 = y - p1y;
+        const r1Sq = dx1 * dx1 + dy1 * dy1 + eps2;
+        let ex = dx1 / r1Sq;
+        let ey = dy1 / r1Sq;
+        if (Math.abs(q2) > 1e-4) {
+            const dx2 = x - p2x;
+            const dy2 = y - p2y;
+            const r2Sq = dx2 * dx2 + dy2 * dy2 + eps2;
+            ex += q2 * (dx2 / r2Sq);
+            ey += q2 * (dy2 / r2Sq);
+        }
+        return [ex, ey];
+    }
+
+    function evalPlanarPotential(x, y, p1x, p1y, p2x, p2y, q2, refScale) {
+        const r1 = Math.hypot(x - p1x, y - p1y) + 4.0;
+        let pot = -Math.log(r1 / refScale);
+        if (Math.abs(q2) > 1e-4) {
+            const r2 = Math.hypot(x - p2x, y - p2y) + 4.0;
+            pot -= q2 * Math.log(r2 / refScale);
+        }
+        return pot;
+    }
+
+    function traceEmStreamline(startX, startY, dirSign, lay, q2, stopTarget) {
+        const pts = [[startX, startY]];
+        let x = startX;
+        let y = startY;
+        const stepLen = 6.5;
+        const maxSteps = 135;
+
+        for (let s = 0; s < maxSteps; s++) {
+            const [ex1, ey1] = evalPlanarEmField(x, y, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, 16.0);
+            const m1 = Math.hypot(ex1, ey1);
+            if (m1 < 1e-5) break;
+            const mx = x + dirSign * (ex1 / m1) * (stepLen * 0.5);
+            const my = y + dirSign * (ey1 / m1) * (stepLen * 0.5);
+
+            const [ex2, ey2] = evalPlanarEmField(mx, my, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, 16.0);
+            const m2 = Math.hypot(ex2, ey2);
+            if (m2 < 1e-5) break;
+
+            x += dirSign * (ex2 / m2) * stepLen;
+            y += dirSign * (ey2 / m2) * stepLen;
+            pts.push([x, y]);
+
+            if (stopTarget === 'p2' && Math.hypot(x - lay.p2x, y - lay.p2y) < 12.5) {
+                pts.push([lay.p2x, lay.p2y]);
+                break;
             }
+            if (stopTarget === 'p1' && Math.hypot(x - lay.p1x, y - lay.p1y) < 13.5) {
+                return null; // Already covered by forward rays from +q1
+            }
+            if (x < lay.fieldLeft - 14 || x > lay.fieldRight + 14 || y < -14 || y > H + 14) {
+                break;
+            }
+        }
+        return pts;
+    }
+
+    function drawStreamlineWithPulses(pts, forwardFlow, t, lineAlpha, pulseColor) {
+        if (!pts || pts.length < 2) return;
+        ctx.beginPath();
+        ctx.strokeStyle = accent(lineAlpha);
+        ctx.lineWidth = 1.25;
+        for (let i = 0; i < pts.length; i++) {
+            if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
+            else ctx.lineTo(pts[i][0], pts[i][1]);
+        }
+        ctx.stroke();
+
+        // Stream glowing directional flux quanta smoothly along the traced field line
+        const spacing = 11;
+        const phase = ((t * 8.5) % spacing + spacing) % spacing;
+        const startPos = forwardFlow ? phase : (spacing - phase) % spacing;
+        for (let pos = startPos; pos < pts.length - 1; pos += spacing) {
+            const baseIdx = Math.floor(pos);
+            const frac = pos - baseIdx;
+            const px = pts[baseIdx][0] + (pts[baseIdx + 1][0] - pts[baseIdx][0]) * frac;
+            const py = pts[baseIdx][1] + (pts[baseIdx + 1][1] - pts[baseIdx][1]) * frac;
+            ctx.fillStyle = pulseColor;
+            ctx.beginPath();
+            ctx.arc(px, py, 1.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function drawEquipotentialContours(lay, q2) {
+        const nx = 44;
+        const ny = 22;
+        const x0 = lay.fieldLeft;
+        const y0 = 6;
+        const wSpan = lay.fieldRight - lay.fieldLeft;
+        const hSpan = H - 12;
+        const dx = wSpan / nx;
+        const dy = hSpan / ny;
+        const refScale = Math.max(55, 0.5 * Math.hypot(lay.p2x - lay.p1x, lay.p2y - lay.p1y));
+
+        const grid = new Float32Array((nx + 1) * (ny + 1));
+        for (let j = 0; j <= ny; j++) {
+            const py = y0 + j * dy;
+            for (let i = 0; i <= nx; i++) {
+                const px = x0 + i * dx;
+                grid[j * (nx + 1) + i] = evalPlanarPotential(px, py, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, refScale);
+            }
+        }
+
+        const levels = q2 < -0.04
+            ? [-1.65, -1.0, -0.48, 0.0, 0.48, 1.0, 1.65]
+            : [-0.75, -0.25, 0.25, 0.75, 1.3, 1.95];
+
+        const interp = (a, b, va, vb, lv) => {
+            const denom = vb - va;
+            if (Math.abs(denom) < 1e-6) return a + 0.5 * (b - a);
+            return a + ((lv - va) / denom) * (b - a);
+        };
+
+        levels.forEach((lv) => {
+            const isZero = Math.abs(lv) < 1e-4 && q2 < -0.04;
+            ctx.save();
+            if (isZero) {
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+                ctx.lineWidth = 1.15;
+            } else {
+                ctx.strokeStyle = lv > 0 ? 'rgba(248, 113, 113, 0.13)' : 'rgba(56, 189, 248, 0.13)';
+                ctx.lineWidth = 1.0;
+            }
+            ctx.beginPath();
+
+            for (let j = 0; j < ny; j++) {
+                const yT = y0 + j * dy;
+                const yB = yT + dy;
+                for (let i = 0; i < nx; i++) {
+                    const xL = x0 + i * dx;
+                    const xR = xL + dx;
+                    const vTL = grid[j * (nx + 1) + i];
+                    const vTR = grid[j * (nx + 1) + i + 1];
+                    const vBR = grid[(j + 1) * (nx + 1) + i + 1];
+                    const vBL = grid[(j + 1) * (nx + 1) + i];
+
+                    // Skip cells directly over singular charge cores
+                    if (Math.max(Math.abs(vTL), Math.abs(vTR), Math.abs(vBR), Math.abs(vBL)) > 3.6) continue;
+
+                    const mask = (vTL >= lv ? 8 : 0) | (vTR >= lv ? 4 : 0) | (vBR >= lv ? 2 : 0) | (vBL >= lv ? 1 : 0);
+                    if (mask === 0 || mask === 15) continue;
+
+                    const topX = interp(xL, xR, vTL, vTR, lv);
+                    const rightY = interp(yT, yB, vTR, vBR, lv);
+                    const botX = interp(xL, xR, vBL, vBR, lv);
+                    const leftY = interp(yT, yB, vTL, vBL, lv);
+
+                    const seg = (ax, ay, bx, by) => { ctx.moveTo(ax, ay); ctx.lineTo(bx, by); };
+                    switch (mask) {
+                        case 1: case 14: seg(xL, leftY, botX, yB); break;
+                        case 2: case 13: seg(botX, yB, xR, rightY); break;
+                        case 3: case 12: seg(xL, leftY, xR, rightY); break;
+                        case 4: case 11: seg(topX, yT, xR, rightY); break;
+                        case 5: seg(xL, leftY, topX, yT); seg(botX, yB, xR, rightY); break;
+                        case 6: case 9: seg(topX, yT, botX, yB); break;
+                        case 7: case 8: seg(xL, leftY, topX, yT); break;
+                        case 10: seg(xL, leftY, botX, yB); seg(topX, yT, xR, rightY); break;
+                    }
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
+    function computeEmGaussProfile(lay, q2) {
+        const N = 180;
+        const dPhi = (Math.PI * 2) / N;
+        const samples = new Float32Array(N);
+        let fluxOut = 0;
+        let fluxIn = 0;
+
+        for (let k = 0; k < N; k++) {
+            const phi = k * dPhi;
+            const nx = Math.cos(phi);
+            const ny = Math.sin(phi);
+            const sx = lay.gx + nx * lay.gaussR;
+            const sy = lay.gy + ny * lay.gaussR;
+            const [ex, ey] = evalPlanarEmField(sx, sy, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, 2.25);
+            // Normalized integrand f(phi) such that ∫_0^{2π} f(phi) dphi = Q_enc / q_1
+            const fVal = (lay.gaussR / (Math.PI * 2)) * (ex * nx + ey * ny);
+            samples[k] = fVal;
+            if (fVal >= 0) fluxOut += fVal * dPhi;
+            else fluxIn += fVal * dPhi;
+        }
+
+        emSim.fluxOut = fluxOut;
+        emSim.fluxIn = fluxIn;
+        emSim.fluxNet = fluxOut + fluxIn;
+        emSim.enc1 = Math.hypot(lay.p1x - lay.gx, lay.p1y - lay.gy) < lay.gaussR;
+        emSim.enc2 = Math.abs(q2) > 0.01 && Math.hypot(lay.p2x - lay.gx, lay.p2y - lay.gy) < lay.gaussR;
+        return samples;
+    }
+
+    function renderElectromagnetism(qRatio, t) {
+        const lay = getEmLayout();
+
+        // Divider between Left/Center Field Arena and Right Boundary Flux Unwrap Lens
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 14);
+        ctx.lineTo(lay.splitX, H - 14);
+        ctx.stroke();
+
+        // =====================================================================
+        // LEFT / CENTER LENS: SUPERPOSITION FIELD, EQUIPOTENTIALS & GAUSS LOOP
+        // =====================================================================
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lay.fieldLeft, 4, lay.fieldRight - lay.fieldLeft, H - 8);
+        ctx.clip();
+
+        // 1. Orthogonal marching-squares equipotential contours V(r) = const
+        drawEquipotentialContours(lay, qRatio);
+
+        // 2. Electric field streamlines + animated flux quanta
+        const nRays = 18;
+        const stopAtP2 = qRatio < -0.05 ? 'p2' : null;
+        for (let i = 0; i < nRays; i++) {
+            const ang = (i / nRays) * Math.PI * 2 + 0.09;
+            const sx = lay.p1x + Math.cos(ang) * 13;
+            const sy = lay.p1y + Math.sin(ang) * 13;
+            const pts = traceEmStreamline(sx, sy, +1, lay, qRatio, stopAtP2);
+            drawStreamlineWithPulses(pts, true, t, i % 2 === 0 ? 0.54 : 0.32, 'rgba(253, 224, 71, 0.88)');
+        }
+
+        if (qRatio > 0.05) {
+            const subRays = Math.max(6, Math.round(nRays * qRatio));
+            for (let i = 0; i < subRays; i++) {
+                const ang = (i / subRays) * Math.PI * 2 + 0.17;
+                const sx = lay.p2x + Math.cos(ang) * 12;
+                const sy = lay.p2y + Math.sin(ang) * 12;
+                const pts = traceEmStreamline(sx, sy, +1, lay, qRatio, null);
+                drawStreamlineWithPulses(pts, true, t, 0.42, 'rgba(253, 224, 71, 0.82)');
+            }
+
+            // Analytical E = 0 hyperbolic stagnation saddle marker between repulsive charges
+            const alpha = 1 / (1 + qRatio);
+            const sadX = lay.p1x + alpha * (lay.p2x - lay.p1x);
+            const sadY = lay.p1y + alpha * (lay.p2y - lay.p1y);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.65;
+            ctx.beginPath();
+            ctx.moveTo(sadX - 4.5, sadY - 4.5);
+            ctx.lineTo(sadX + 4.5, sadY + 4.5);
+            ctx.moveTo(sadX + 4.5, sadY - 4.5);
+            ctx.lineTo(sadX - 4.5, sadY + 4.5);
+            ctx.stroke();
+            drawLabel('E = 0 Saddle', sadX, sadY - 9, 'rgba(250, 204, 21, 0.88)', 'center', 9.2);
+        } else if (qRatio < -0.08) {
+            // Far-field incoming rays terminating on −q₂ from outside the finite vertical strip
+            const inRays = Math.max(6, Math.round(nRays * Math.abs(qRatio)));
+            for (let i = 0; i < inRays; i++) {
+                const ang = (i / inRays) * Math.PI * 2 + 0.14;
+                const sx = lay.p2x + Math.cos(ang) * 12;
+                const sy = lay.p2y + Math.sin(ang) * 12;
+                const backPts = traceEmStreamline(sx, sy, -1, lay, qRatio, 'p1');
+                if (backPts && backPts.length > 3) {
+                    backPts.reverse();
+                    drawStreamlineWithPulses(backPts, true, t, 0.34, 'rgba(125, 211, 252, 0.85)');
+                }
+            }
+        }
+
+        // 3. Topological Closed Gaussian Surface ∂Ω + 36 Normal Projection Bristles (E · n̂)
+        const samples = computeEmGaussProfile(lay, qRatio);
+        const netAbs = Math.abs(emSim.fluxNet);
+        const ringColor = netAbs < 0.04
+            ? 'rgba(226, 232, 240, 0.72)'
+            : (emSim.fluxNet > 0 ? 'rgba(250, 204, 21, 0.9)' : 'rgba(56, 189, 248, 0.9)');
+
+        // Subtle interior Gaussian fill
+        ctx.fillStyle = netAbs < 0.04
+            ? 'rgba(148, 163, 184, 0.045)'
+            : (emSim.fluxNet > 0 ? 'rgba(250, 204, 21, 0.06)' : 'rgba(56, 189, 248, 0.065)');
+        ctx.beginPath();
+        ctx.arc(lay.gx, lay.gy, lay.gaussR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (emSim.hoverTarget === 'gauss' || emSim.dragTarget === 'gauss') {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.lineWidth = 5.0;
+            ctx.beginPath();
+            ctx.arc(lay.gx, lay.gy, lay.gaussR, 0, Math.PI * 2);
             ctx.stroke();
         }
 
-        // If q2 > 0, trace outgoing rays from +q2 as well
-        if (qRatio > 0.08) {
-            const subRays = Math.max(6, Math.round(nRays * qRatio));
-            for (let i = 0; i < subRays; i++) {
-                const ang = (i / subRays) * Math.PI * 2 + 0.15;
-                let x = p2.x + Math.cos(ang) * 14;
-                let y = p2.y + Math.sin(ang) * 14;
-                ctx.beginPath();
-                ctx.strokeStyle = accent(0.45);
-                ctx.lineWidth = 1.2;
-                ctx.moveTo(x, y);
-                for (let s = 0; s < 110; s++) {
-                    const dx1 = x - p1.x, dy1 = y - p1.y;
-                    const r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + 60, 1.5);
-                    const dx2 = x - p2.x, dy2 = y - p2.y;
-                    const r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + 60, 1.5);
-                    const ex = dx1 / r1 + qRatio * (dx2 / r2);
-                    const ey = dy1 / r1 + qRatio * (dy2 / r2);
-                    const m = Math.hypot(ex, ey) || 1e-6;
-                    x += (ex / m) * 7;
-                    y += (ey / m) * 7;
-                    ctx.lineTo(x, y);
-                    if (x < -10 || x > W + 10 || y < -10 || y > H + 10) break;
-                }
-                ctx.stroke();
-            }
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.arc(lay.gx, lay.gy, lay.gaussR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 36 normal flux bristles around ∂Ω: outward warm gold (E·n̂ > 0), inward cool cyan (E·n̂ < 0)
+        const bristleStep = 5;
+        for (let k = 0; k < samples.length; k += bristleStep) {
+            const fVal = samples[k];
+            if (Math.abs(fVal) < 0.012) continue;
+            const phi = (k / samples.length) * Math.PI * 2;
+            const nx = Math.cos(phi);
+            const ny = Math.sin(phi);
+            const bx = lay.gx + nx * lay.gaussR;
+            const by = lay.gy + ny * lay.gaussR;
+            // Smooth logarithmic visual scaling so near-boundary spikes stay clean & readable
+            const visMag = Math.min(26, 7.5 * Math.log1p(Math.abs(fVal) * 4.2));
+            const sgn = fVal >= 0 ? 1 : -1;
+            const col = sgn > 0 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(56, 189, 248, 0.9)';
+            drawArrowVec(bx, by, nx * sgn * visMag, ny * sgn * visMag, col, 1.45);
         }
 
-        // Charge markers
+        // Gaussian surface badge
+        const fluxTag = (emSim.fluxNet >= 0 ? '+' : '−') + Math.abs(emSim.fluxNet).toFixed(2);
+        const labelY = lay.gy - lay.gaussR - 11 > 24 ? lay.gy - lay.gaussR - 10 : lay.gy + lay.gaussR + 17;
+        drawLabel(`∂Ω  ∮E·dA = ${Math.abs(emSim.fluxNet) < 0.005 ? '0.00' : fluxTag} q₁/ε₀`, lay.gx, labelY, ringColor, 'center', 10);
+
+        // 4. Draggable Charge Handles (+q₁ and q₂)
+        if (emSim.hoverTarget === 'p1' || emSim.dragTarget === 'p1') {
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(lay.p1x, lay.p1y, 16.5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
         ctx.fillStyle = '#f87171';
         ctx.beginPath();
-        ctx.arc(p1.x, p1.y, 11, 0, Math.PI * 2);
+        ctx.arc(lay.p1x, lay.p1y, 11.5, 0, Math.PI * 2);
         ctx.fill();
-        drawLabel('+q₁', p1.x, p1.y + 4, '#020617', 'center', 10);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        drawLabel('+q₁', lay.p1x, lay.p1y + 3.5, '#020617', 'center', 9.8);
 
-        if (Math.abs(qRatio) > 0.03) {
+        const q2Abs = Math.abs(qRatio);
+        const r2Vis = q2Abs > 0.02 ? 7.5 + q2Abs * 4.0 : 7.0;
+        if (emSim.hoverTarget === 'p2' || emSim.dragTarget === 'p2') {
+            ctx.strokeStyle = qRatio < 0 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(248, 113, 113, 0.7)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(lay.p2x, lay.p2y, r2Vis + 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        if (q2Abs > 0.02) {
             ctx.fillStyle = qRatio < 0 ? '#38bdf8' : '#f87171';
             ctx.beginPath();
-            ctx.arc(p2.x, p2.y, 7 + Math.abs(qRatio) * 4, 0, Math.PI * 2);
+            ctx.arc(lay.p2x, lay.p2y, r2Vis, 0, Math.PI * 2);
             ctx.fill();
-            drawLabel(qRatio < 0 ? '−q₂' : '+q₂', p2.x, p2.y + 3.5, '#020617', 'center', 9.5);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            drawLabel(qRatio < 0 ? '−q₂' : '+q₂', lay.p2x, lay.p2y + 3.3, '#020617', 'center', 9.2);
+        } else {
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(lay.p2x, lay.p2y, 7.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            drawLabel('q₂=0', lay.p2x, lay.p2y - 11, 'rgba(148, 163, 184, 0.65)', 'center', 8.8);
         }
+
+        ctx.restore();
+
+        drawLabel('SUPERPOSITION FIELD  E(r)  &  GAUSSIAN SURFACE  ∂Ω', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        // =====================================================================
+        // RIGHT LENS: UNWRAPPED BOUNDARY FLUX INTEGRAND (E · n̂)(φ) & CANCELLATION
+        // =====================================================================
+        drawLabel('UNWRAPPED BOUNDARY FLUX  (E·n̂)(φ)', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        const pW = Math.max(90, lay.plotRight - lay.plotLeft);
+        const halfH = (lay.plotBottom - lay.plotTop) * 0.5;
+
+        // Soft dynamic vertical scale with smooth saturation so spikes never clip ugly
+        let peakAbs = 0.45;
+        for (let k = 0; k < samples.length; k++) {
+            if (Math.abs(samples[k]) > peakAbs) peakAbs = Math.abs(samples[k]);
+        }
+        const scaleCap = Math.min(2.6, Math.max(0.55, peakAbs * 1.12));
+        const yOfFlux = (f) => {
+            const compressed = scaleCap * Math.tanh(f / scaleCap);
+            return lay.plotMidY - (compressed / scaleCap) * (halfH - 6);
+        };
+
+        // Zero-flux baseline
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.plotLeft, lay.plotMidY);
+        ctx.lineTo(lay.plotRight, lay.plotMidY);
+        ctx.stroke();
+
+        // Outward positive flux area (Gold)
+        ctx.beginPath();
+        ctx.moveTo(lay.plotLeft, lay.plotMidY);
+        for (let k = 0; k < samples.length; k++) {
+            const x = lay.plotLeft + (k / (samples.length - 1)) * pW;
+            const y = yOfFlux(Math.max(0, samples[k]));
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(lay.plotRight, lay.plotMidY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+        ctx.fill();
+
+        // Inward negative flux area (Cyan)
+        ctx.beginPath();
+        ctx.moveTo(lay.plotLeft, lay.plotMidY);
+        for (let k = 0; k < samples.length; k++) {
+            const x = lay.plotLeft + (k / (samples.length - 1)) * pW;
+            const y = yOfFlux(Math.min(0, samples[k]));
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(lay.plotRight, lay.plotMidY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.fill();
+
+        // Integrand curve stroke
+        ctx.beginPath();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.75;
+        for (let k = 0; k < samples.length; k++) {
+            const x = lay.plotLeft + (k / (samples.length - 1)) * pW;
+            const y = yOfFlux(samples[k]);
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        drawLabel('0', lay.plotLeft, lay.plotBottom + 12, '#64748b', 'left', 9.0);
+        drawLabel('π', lay.plotLeft + pW * 0.5, lay.plotBottom + 12, '#64748b', 'center', 9.0);
+        drawLabel('2π (Loop Angle φ)', lay.plotRight, lay.plotBottom + 12, '#64748b', 'right', 9.0);
+
+        // Bottom Cancellation Summary Strip inside Right Lens
+        const sumY = H - 15;
+        const outTxt = `Φ_out +${emSim.fluxOut.toFixed(2)}`;
+        const inTxt = `Φ_in −${Math.abs(emSim.fluxIn).toFixed(2)}`;
+        const netDisp = Math.abs(emSim.fluxNet) < 0.005
+            ? '0.00'
+            : ((emSim.fluxNet >= 0 ? '+' : '−') + Math.abs(emSim.fluxNet).toFixed(2));
+        drawLabel(outTxt, lay.plotLeft, sumY, '#fbbf24', 'left', 9.6);
+        drawLabel(inTxt, lay.plotLeft + pW * 0.42, sumY, '#38bdf8', 'center', 9.6);
+        drawLabel(`Net = ${netDisp} q₁/ε₀`, lay.plotRight, sumY, ringColor, 'right', 10.0);
     }
 
     // --- 6. THERMODYNAMICS: Kinetic Chamber + Maxwell-Boltzmann Distribution ---
@@ -1513,11 +1939,22 @@
                 break;
             }
             case 'electromagnetism': {
-                const cfg = v < -0.25 ? 'Attractive Dipole' : (Math.abs(v) <= 0.25 ? 'Near-Monopole Field' : 'Repulsive Saddle');
+                const lay = getEmLayout();
+                computeEmGaussProfile(lay, v);
+                const cfg = v < -0.82
+                    ? 'Symmetric Dipole'
+                    : (v < -0.04 ? 'Asymmetric Dipole' : (v <= 0.04 ? 'Coulomb Monopole' : 'Repulsive Saddle'));
+                const netVal = Math.abs(emSim.fluxNet) < 0.005
+                    ? '0.00 (Cancelled)'
+                    : ((emSim.fluxNet >= 0 ? '+' : '−') + Math.abs(emSim.fluxNet).toFixed(2) + ' q₁/ε₀');
+                const encList = [];
+                if (emSim.enc1) encList.push('+q₁');
+                if (emSim.enc2) encList.push(v < 0 ? '−q₂' : '+q₂');
+                const encSummary = encList.length ? encList.join(' , ') : 'None (Vacuum)';
                 setTelemetry([
                     { label: 'Field Topology', value: cfg, accent: true },
-                    { label: 'Net Enclosed Flux ∮E·dA', value: ((1 + v)).toFixed(2) + ' q₁/ε₀' },
-                    { label: 'Midpoint |E(0)|', value: Math.abs(1 - v).toFixed(2) + ' E₀' },
+                    { label: 'Gauss Flux ∮E·dA', value: netVal, accent: Math.abs(emSim.fluxNet) >= 0.005 },
+                    { label: 'Enclosed in ∂Ω', value: encSummary },
                 ]);
                 break;
             }
@@ -1620,7 +2057,7 @@
             case 'fluids-nonlinear': renderFluids(smoothVal, t); break;
             case 'quantum-physics': renderQuantum(smoothVal, t); break;
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
-            case 'electromagnetism': renderElectromagnetism(smoothVal); break;
+            case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(smoothVal, prefersReduced ? 0 : dt); break;
             case 'astrophysics': renderAstrophysics(smoothVal); break;
             case 'condensed-matter': renderCondensedMatter(smoothVal); break;
@@ -1835,6 +2272,119 @@
         });
         canvas.addEventListener('pointerup', finishClassicalDrag);
         canvas.addEventListener('pointercancel', finishClassicalDrag);
+    } else if (domain === 'electromagnetism') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitTestEmTarget = (x, y, lay) => {
+            if (x > lay.splitX) return null;
+            if (Math.hypot(x - lay.p1x, y - lay.p1y) <= 21) return 'p1';
+            if (Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) return 'p2';
+            const dGauss = Math.hypot(x - lay.gx, y - lay.gy);
+            if (dGauss <= lay.gaussR + 16) return 'gauss';
+            return 'gauss';
+        };
+
+        const applyEmDrag = (clientX, clientY) => {
+            if (!emSim.dragTarget) return;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left - emSim.dragOffsetX;
+            const y = clientY - rect.top - emSim.dragOffsetY;
+            const lay = getEmLayout();
+
+            if (emSim.dragTarget === 'p1') {
+                const u = Math.max(0.06, Math.min(0.94, (x - lay.fieldLeft) / lay.fieldW));
+                const v = Math.max(0.12, Math.min(0.88, y / H));
+                // Prevent exact singularity overlap with p2
+                if (Math.hypot((u - emSim.p2.u) * lay.fieldW, (v - emSim.p2.v) * H) > 26) {
+                    emSim.p1.u = u;
+                    emSim.p1.v = v;
+                }
+            } else if (emSim.dragTarget === 'p2') {
+                const u = Math.max(0.06, Math.min(0.94, (x - lay.fieldLeft) / lay.fieldW));
+                const v = Math.max(0.12, Math.min(0.88, y / H));
+                if (Math.hypot((u - emSim.p1.u) * lay.fieldW, (v - emSim.p1.v) * H) > 26) {
+                    emSim.p2.u = u;
+                    emSim.p2.v = v;
+                }
+            } else if (emSim.dragTarget === 'gauss') {
+                const padU = Math.min(0.32, (lay.gaussR * 0.55) / lay.fieldW);
+                const padV = Math.min(0.35, (lay.gaussR * 0.55) / H);
+                emSim.gauss.u = Math.max(padU, Math.min(1 - padU, (x - lay.fieldLeft) / lay.fieldW));
+                emSim.gauss.v = Math.max(padV, Math.min(1 - padV, y / H));
+            }
+            updateTelemetryForDomain(targetVal);
+            ensureLoop();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getEmLayout();
+            const hit = hitTestEmTarget(x, y, lay);
+            if (!hit) return;
+
+            isDraggingCanvas = true;
+            emSim.dragTarget = hit;
+            if (hit === 'p1') {
+                emSim.dragOffsetX = x - lay.p1x;
+                emSim.dragOffsetY = y - lay.p1y;
+            } else if (hit === 'p2') {
+                emSim.dragOffsetX = x - lay.p2x;
+                emSim.dragOffsetY = y - lay.p2y;
+            } else {
+                const dGauss = Math.hypot(x - lay.gx, y - lay.gy);
+                if (dGauss <= lay.gaussR + 16) {
+                    emSim.dragOffsetX = x - lay.gx;
+                    emSim.dragOffsetY = y - lay.gy;
+                } else {
+                    // Clicking empty field jumps the Gaussian loop smoothly under the pointer
+                    emSim.dragOffsetX = 0;
+                    emSim.dragOffsetY = 0;
+                }
+            }
+            canvas.classList.add('is-grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            applyEmDrag(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas) {
+                applyEmDrag(e.clientX, e.clientY);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getEmLayout();
+            let hover = null;
+            if (x <= lay.splitX) {
+                if (Math.hypot(x - lay.p1x, y - lay.p1y) <= 21) hover = 'p1';
+                else if (Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) hover = 'p2';
+                else if (Math.hypot(x - lay.gx, y - lay.gy) <= lay.gaussR + 14) hover = 'gauss';
+            }
+            if (hover !== emSim.hoverTarget) {
+                emSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endEmDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            emSim.dragTarget = null;
+            canvas.classList.remove('is-grabbing');
+        };
+        canvas.addEventListener('pointerup', endEmDrag);
+        canvas.addEventListener('pointercancel', endEmDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (emSim.hoverTarget !== null) {
+                emSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
     } else {
         canvas.addEventListener('pointerdown', (e) => {
             isDraggingCanvas = true;

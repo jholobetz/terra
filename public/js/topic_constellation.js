@@ -134,6 +134,7 @@
         'electromagnetism',
         'thermodynamics-statistical-mechanics',
         'condensed-matter',
+        'standard-model',
         'theoretical-physics',
     ]);
 
@@ -164,6 +165,11 @@
         }
         if (domain === 'condensed-matter') {
             return `${v.toFixed(2)} (E_g = ${(2 * v).toFixed(2)} t)`;
+        }
+        if (domain === 'standard-model') {
+            const sign = v > 0.004 ? '+' : (v < -0.004 ? '−' : '');
+            const vevGev = v < 0 ? Math.round(246.22 * Math.sqrt(-v / 0.90)) : 0;
+            return `${sign}${Math.abs(v).toFixed(2)} (v = ${vevGev} GeV)`;
         }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
@@ -3977,58 +3983,601 @@
         ctx.restore();
     }
 
-    // --- 9. STANDARD MODEL: Higgs Potential V(phi) ---
-    function renderStandardModel(mu2) {
-        const cx = W * 0.5;
-        const baseY = H * 0.64;
-        const lambda = 0.55;
-        const scaleX = Math.max(135, Math.min(205, W * 0.165));
-        const scaleY = 72;
+    // --- 9. STANDARD MODEL: 3D Mexican-Hat Higgs Vacuum & Electroweak Mass Generation ---
+    const SM_LAMBDA = 0.55;
+    const SM_V0_DIM = Math.sqrt(0.90 / SM_LAMBDA); // ≈ 1.2792 at μ² = -0.90 (v = 246.22 GeV)
+    const SM_V_TOP = 0.48; // Equipotential upper brim height
+    const SM_CAM_AZ = 0.36;
+    const SM_SPECIES = [
+        { key: 'gamma', sym: 'γ', name: 'Photon', mRef: 0.0, color: '#7dd3fc', pRef: 95 },
+        { key: 'tau', sym: 'τ⁻', name: 'Tau Lepton', mRef: 1.78, color: '#34d399', pRef: 18 },
+        { key: 'wz', sym: 'W/Z', name: 'Weak Bosons', mRef: 91.19, color: '#a78bfa', pRef: 95 },
+        { key: 'top', sym: 't', name: 'Top Quark', mRef: 172.69, color: '#fbbf24', pRef: 95 },
+    ];
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    const smSim = {
+        initialized: false,
+        phi1: SM_V0_DIM * 1.14,
+        phi2: 0.12,
+        v1: -0.18,
+        v2: 0.62,
+        trail: [],
+        lanePos: [0.12, 0.12, 0.12, 0.12],
+        raceFlash: 0,
+        perchFlash: 0,
+        dragMode: null, // 'field' | null
+        lastDragTime: 0,
+        hoverTarget: null, // 'field' | 'perch' | 'race' | null
+    };
+
+    function smPotential(r, mu2) {
+        const r2 = r * r;
+        return 0.5 * mu2 * r2 + 0.25 * SM_LAMBDA * r2 * r2;
+    }
+
+    function smRimRadius(mu2) {
+        // Exact outer radius where V(r_rim) = SM_V_TOP so the 3D brim never clips vertically
+        const disc = Math.sqrt(Math.max(0, mu2 * mu2 + 4 * SM_LAMBDA * SM_V_TOP));
+        const r2 = Math.max(0.35, (-mu2 + disc) / SM_LAMBDA);
+        return Math.sqrt(r2);
+    }
+
+    function smVevDim(mu2) {
+        return mu2 < 0 ? Math.sqrt(-mu2 / SM_LAMBDA) : 0;
+    }
+
+    function smVevGev(mu2) {
+        return 246.22 * (smVevDim(mu2) / SM_V0_DIM);
+    }
+
+    function getStandardModelLayout() {
+        const splitX = Math.max(295, Math.min(685, W * 0.50));
+        const leftX0 = 18;
+        const leftX1 = splitX - 18;
+        const leftW = Math.max(180, leftX1 - leftX0);
+
+        const hatCx = (leftX0 + leftX1) * 0.5;
+        const hatCy = Math.round(H * 0.545);
+        // Max possible r_rim at μ² = -1.40 is ~2.38
+        const scaleR = Math.min((leftW * 0.44) / 2.38, Math.max(58, H * 0.315));
+        const tiltY = 0.37;
+        const scaleV = Math.min(66, H * 0.218);
+
+        const perchW = 104;
+        const perchH = 20;
+        const perchX = leftX1 - perchW;
+        const perchY = 8;
+
+        const rightX0 = splitX + 22;
+        const rightX1 = W - 18;
+        const rightW = Math.max(180, rightX1 - rightX0);
+
+        const raceBtnW = 92;
+        const raceBtnH = 20;
+        const raceBtnX = rightX1 - raceBtnW;
+        const raceBtnY = 8;
+
+        const chLeft = rightX0;
+        const chRight = rightX1;
+        const chTop = 34;
+        const chBot = Math.round(H * 0.655);
+
+        const barTop = chBot + 18;
+        const barBot = H - 14;
+
+        return {
+            splitX,
+            leftX0, leftX1, leftW,
+            hatCx, hatCy, scaleR, tiltY, scaleV,
+            perchX, perchY, perchW, perchH,
+            rightX0, rightX1, rightW,
+            raceBtnX, raceBtnY, raceBtnW, raceBtnH,
+            chLeft, chRight, chTop, chBot,
+            barTop, barBot,
+        };
+    }
+
+    function projectHiggsPoint(p1, p2, mu2, lay) {
+        const c = Math.cos(SM_CAM_AZ);
+        const s = Math.sin(SM_CAM_AZ);
+        const uX = p1 * c - p2 * s;
+        const uZ = p1 * s + p2 * c;
+        const r = Math.hypot(p1, p2);
+        const V = Math.min(SM_V_TOP + 0.08, smPotential(r, mu2));
+        return {
+            x: lay.hatCx + uX * lay.scaleR,
+            y: lay.hatCy + uZ * lay.scaleR * lay.tiltY - V * lay.scaleV,
+            z: uZ,
+            V,
+        };
+    }
+
+    function unprojectHiggsPointer(sx, sy, mu2, lay) {
+        const rMax = smRimRadius(mu2) * 0.98;
+        let vEst = smPotential(Math.hypot(smSim.phi1, smSim.phi2), mu2);
+        let uX = (sx - lay.hatCx) / Math.max(1e-3, lay.scaleR);
+        let uZ = 0;
+        for (let iter = 0; iter < 3; iter++) {
+            uZ = (sy - lay.hatCy + vEst * lay.scaleV) / Math.max(1e-3, lay.scaleR * lay.tiltY);
+            const r = Math.hypot(uX, uZ);
+            const rClamped = Math.min(rMax, r);
+            vEst = smPotential(rClamped, mu2);
+        }
+        const rRaw = Math.hypot(uX, uZ);
+        if (rRaw > rMax && rRaw > 1e-5) {
+            uX *= rMax / rRaw;
+            uZ *= rMax / rRaw;
+        }
+        const c = Math.cos(SM_CAM_AZ);
+        const s = Math.sin(SM_CAM_AZ);
+        return {
+            phi1: uX * c + uZ * s,
+            phi2: -uX * s + uZ * c,
+        };
+    }
+
+    function perchHiggsAtFalseVacuum() {
+        const randAng = Math.random() * Math.PI * 2;
+        smSim.phi1 = Math.cos(randAng) * 0.028;
+        smSim.phi2 = Math.sin(randAng) * 0.028;
+        // Tiny quantum zero-point tangential + radial kick so spontaneous symmetry breaking rolls off φ = 0
+        smSim.v1 = Math.cos(randAng + 0.55) * 0.16;
+        smSim.v2 = Math.sin(randAng + 0.55) * 0.16;
+        smSim.trail = [];
+        smSim.perchFlash = 0.95;
+    }
+
+    function triggerStandardModelRace() {
+        smSim.lanePos = [0.0, 0.0, 0.0, 0.0];
+        smSim.raceFlash = 0.95;
+    }
+
+    function initStandardModelSim(mu2) {
+        if (smSim.initialized) return;
+        smSim.initialized = true;
+        const v0 = smVevDim(mu2);
+        if (v0 > 0.05) {
+            smSim.phi1 = v0 * 1.16;
+            smSim.phi2 = 0.0;
+            smSim.v1 = 0.0;
+            smSim.v2 = 0.56;
+        } else {
+            smSim.phi1 = 0.52;
+            smSim.phi2 = 0.0;
+            smSim.v1 = 0.0;
+            smSim.v2 = 0.45;
+        }
+        smSim.trail = [];
+        smSim.lanePos = [0.08, 0.08, 0.08, 0.08];
+    }
+
+    function stepStandardModelSim(mu2, dt) {
+        if (dt <= 0) return;
+        if (smSim.raceFlash > 0) smSim.raceFlash = Math.max(0, smSim.raceFlash - dt);
+        if (smSim.perchFlash > 0) smSim.perchFlash = Math.max(0, smSim.perchFlash - dt);
+
+        const rMax = smRimRadius(mu2) * 0.99;
+
+        if (smSim.dragMode !== 'field') {
+            // If μ² just went negative while the ball sat motionless at the symmetric origin φ ≈ 0, give a quantum zero-point nudge
+            const rNow = Math.hypot(smSim.phi1, smSim.phi2);
+            const vMag = Math.hypot(smSim.v1, smSim.v2);
+            if (mu2 < -0.025 && rNow < 0.02 && vMag < 0.04) {
+                perchHiggsAtFalseVacuum();
+            }
+
+            // 4-substep symplectic Velocity-Verlet with gentle radiative damping + sustained Goldstone angular drift
+            const subSteps = 4;
+            const h = (dt * 2.25) / subSteps;
+            const damp = 0.13;
+            const vev = smVevDim(mu2);
+
+            for (let s = 0; s < subSteps; s++) {
+                const r2 = smSim.phi1 * smSim.phi1 + smSim.phi2 * smSim.phi2;
+                const dVdrOverR = mu2 + SM_LAMBDA * r2;
+                // Gentle azimuthal sustain torque in trough so the Goldstone + Higgs breathing remains alive
+                const r = Math.sqrt(r2);
+                let tang1 = 0;
+                let tang2 = 0;
+                if (vev > 0.12 && r > 0.18) {
+                    const angMom = smSim.phi1 * smSim.v2 - smSim.phi2 * smSim.v1;
+                    const targetL = 0.36 * vev;
+                    const torque = (targetL - angMom) * 0.32;
+                    tang1 = (-smSim.phi2 / r) * torque;
+                    tang2 = (smSim.phi1 / r) * torque;
+                }
+
+                const a1 = -dVdrOverR * smSim.phi1 - damp * smSim.v1 + tang1;
+                const a2 = -dVdrOverR * smSim.phi2 - damp * smSim.v2 + tang2;
+
+                smSim.v1 += 0.5 * h * a1;
+                smSim.v2 += 0.5 * h * a2;
+                smSim.phi1 += h * smSim.v1;
+                smSim.phi2 += h * smSim.v2;
+
+                const rNext = Math.hypot(smSim.phi1, smSim.phi2);
+                if (rNext > rMax) {
+                    const nx = smSim.phi1 / rNext;
+                    const ny = smSim.phi2 / rNext;
+                    smSim.phi1 = nx * rMax;
+                    smSim.phi2 = ny * rMax;
+                    const vn = smSim.v1 * nx + smSim.v2 * ny;
+                    if (vn > 0) {
+                        smSim.v1 -= 1.6 * vn * nx;
+                        smSim.v2 -= 1.6 * vn * ny;
+                    }
+                }
+
+                const r2New = smSim.phi1 * smSim.phi1 + smSim.phi2 * smSim.phi2;
+                const dVNew = mu2 + SM_LAMBDA * r2New;
+                const a1New = -dVNew * smSim.phi1 - damp * smSim.v1 + tang1;
+                const a2New = -dVNew * smSim.phi2 - damp * smSim.v2 + tang2;
+                smSim.v1 += 0.5 * h * a1New;
+                smSim.v2 += 0.5 * h * a2New;
+            }
+        }
+
+        smSim.trail.push({ p1: smSim.phi1, p2: smSim.phi2 });
+        if (smSim.trail.length > 44) smSim.trail.shift();
+
+        // Advance relativistic Standard Model particle packets across Higgs condensate chamber
+        const vevRatio = smVevDim(mu2) / SM_V0_DIM; // 1.0 at v = 246.2 GeV, 0.0 when μ² ≥ 0
+        for (let i = 0; i < SM_SPECIES.length; i++) {
+            const sp = SM_SPECIES[i];
+            const massGev = sp.mRef * vevRatio;
+            // Relativistic group velocity β = v_g / c = p / sqrt(p² + m²c²)
+            const beta = sp.pRef / Math.sqrt(sp.pRef * sp.pRef + massGev * massGev);
+            smSim.lanePos[i] = (smSim.lanePos[i] + dt * 0.44 * beta) % 1;
+        }
+    }
+
+    function renderStandardModel(mu2, dt, t) {
+        initStandardModelSim(mu2);
+        stepStandardModelSim(mu2, dt);
+        const lay = getStandardModelLayout();
+
+        const vevDim = smVevDim(mu2);
+        const vevGev = smVevGev(mu2);
+        const vevRatio = vevDim / SM_V0_DIM;
+        const rRim = smRimRadius(mu2);
+
+        // Divider between Left Lens (3D Mexican Hat) and Right Lens (Higgs Condensate & Mass Chamber)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(30, baseY);
-        ctx.lineTo(W - 30, baseY);
-        ctx.moveTo(cx, 16);
-        ctx.lineTo(cx, H - 16);
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
         ctx.stroke();
+        ctx.restore();
 
+        // =====================================================================
+        // LEFT LENS: 3D ISOMETRIC MEXICAN-HAT POTENTIAL V(φ₁, φ₂)
+        // =====================================================================
+        drawLabel('3D HIGGS POTENTIAL V(φ₁, φ₂)', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [⚡ Perch on φ = 0] button in top-right of Left Lens
+        const perchHot = smSim.hoverTarget === 'perch' || smSim.perchFlash > 0.2;
+        ctx.save();
+        ctx.fillStyle = perchHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = perchHot ? 'rgba(251, 191, 36, 0.92)' : 'rgba(251, 191, 36, 0.40)';
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.4;
-        for (let i = 0; i <= 200; i++) {
-            const phi = ((i / 200) * 2 - 1) * 2.15;
-            const V = 0.5 * mu2 * phi * phi + 0.25 * lambda * Math.pow(phi, 4);
-            const x = cx + phi * scaleX;
-            const y = baseY - V * scaleY;
-            if (y > 8 && y < H - 6) {
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+        if (ctx.roundRect) ctx.roundRect(lay.perchX, lay.perchY, lay.perchW, lay.perchH, 5);
+        else ctx.rect(lay.perchX, lay.perchY, lay.perchW, lay.perchH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel('⚡ Perch at φ = 0', lay.perchX + lay.perchW * 0.5, lay.perchY + 13.5, '#fde68a', 'center', 9.1);
+        ctx.restore();
+
+        // 1. Concentric 3D Radial Equipotential Rings on V(φ₁, φ₂)
+        const nRings = 11;
+        const nSegs = 64;
+        for (let j = 1; j <= nRings; j++) {
+            const r = (j / nRings) * rRim;
+            const isRim = j === nRings;
+            ctx.beginPath();
+            for (let k = 0; k <= nSegs; k++) {
+                const th = (k / nSegs) * Math.PI * 2;
+                const pt = projectHiggsPoint(r * Math.cos(th), r * Math.sin(th), mu2, lay);
+                if (k === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = isRim ? 'rgba(148, 163, 184, 0.34)' : 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = isRim ? 1.25 : 0.9;
+            ctx.stroke();
+        }
+
+        // 2. Azimuthal Meridian Spokes across the 3D Sombrero
+        const nSpokes = 16;
+        for (let k = 0; k < nSpokes; k++) {
+            const th = (k / nSpokes) * Math.PI * 2;
+            const cTh = Math.cos(th);
+            const sTh = Math.sin(th);
+            ctx.beginPath();
+            for (let j = 0; j <= 26; j++) {
+                const r = (j / 26) * rRim;
+                const pt = projectHiggsPoint(r * cTh, r * sTh, mu2, lay);
+                if (j === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+        }
+
+        // 3. Highlighted Degenerate Vacuum Goldstone Circle |φ| = v (when μ² < 0)
+        if (vevDim > 0.04) {
+            ctx.save();
+            ctx.beginPath();
+            for (let k = 0; k <= 72; k++) {
+                const th = (k / 72) * Math.PI * 2;
+                const pt = projectHiggsPoint(vevDim * Math.cos(th), vevDim * Math.sin(th), mu2, lay);
+                if (k === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.75;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+
+        // 4. Bold Principal Cross-Section Profile V(φ₁, 0) across front plane
+        ctx.save();
+        ctx.beginPath();
+        const cAz = Math.cos(SM_CAM_AZ);
+        const sAz = Math.sin(SM_CAM_AZ);
+        for (let i = 0; i <= 120; i++) {
+            const u = ((i / 120) * 2 - 1) * rRim;
+            // Slice along camera-aligned horizontal diameter (uZ = 0 => p1 = u*cos, p2 = -u*sin)
+            const pt = projectHiggsPoint(u * cAz, -u * sAz, mu2, lay);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = accent(0.92);
+        ctx.lineWidth = 2.25;
+        ctx.stroke();
+        ctx.restore();
+
+        // 5. Central False-Vacuum Apex (μ² < 0) or True Symmetric Minimum (μ² ≥ 0) at φ = 0
+        const originPt = projectHiggsPoint(0, 0, mu2, lay);
+        if (mu2 < -0.02) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.78)';
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(originPt.x, originPt.y, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawLabel('φ = 0 (Unstable)', originPt.x, originPt.y - 8, '#fca5a5', 'center', 8.8);
+            ctx.restore();
+
+            // Mark ±v trough minima along principal slice
+            const leftMin = projectHiggsPoint(-vevDim * cAz, vevDim * sAz, mu2, lay);
+            const rightMin = projectHiggsPoint(vevDim * cAz, -vevDim * sAz, mu2, lay);
+            drawLabel('−v', leftMin.x - 4, leftMin.y + 13, '#fde68a', 'center', 9.4);
+            drawLabel('+v', rightMin.x + 4, rightMin.y + 13, '#fde68a', 'center', 9.4);
+        } else {
+            drawLabel('Symmetric Vacuum ⟨φ⟩ = 0', originPt.x, originPt.y + 16, '#7dd3fc', 'center', 9.3);
+        }
+
+        // 6. Live 3D Trajectory Ribbon & Symplectic Field State Ball (φ₁(t), φ₂(t))
+        if (smSim.trail.length > 1) {
+            for (let i = 1; i < smSim.trail.length; i++) {
+                const a0 = smSim.trail[i - 1];
+                const a1 = smSim.trail[i];
+                const p0 = projectHiggsPoint(a0.p1, a0.p2, mu2, lay);
+                const p1 = projectHiggsPoint(a1.p1, a1.p2, mu2, lay);
+                const alpha = (i / smSim.trail.length) * 0.68;
+                ctx.strokeStyle = `rgba(253, 224, 71, ${alpha.toFixed(3)})`;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
             }
         }
+
+        const ballPt = projectHiggsPoint(smSim.phi1, smSim.phi2, mu2, lay);
+        const ballHot = smSim.hoverTarget === 'field' || smSim.dragMode === 'field';
+        ctx.save();
+        const bGlow = ctx.createRadialGradient(ballPt.x, ballPt.y, 1, ballPt.x, ballPt.y, ballHot ? 15 : 11);
+        bGlow.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+        bGlow.addColorStop(0.5, accent(0.42));
+        bGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(ballPt.x, ballPt.y, ballHot ? 15 : 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(ballPt.x, ballPt.y, ballHot ? 5.2 : 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Bottom caption explaining radial Higgs vs angular Goldstone modes
+        const leftCaption = mu2 < -0.02
+            ? 'Radial oscillation = Higgs H⁰  ·  Circular trough |φ| = v = Goldstone mode'
+            : (Math.abs(mu2) <= 0.02
+                ? 'Critical Electroweak Phase Transition (T_EW ≈ 159.5 GeV, Quartic Basin)'
+                : 'Unbroken SU(2)_L × U(1)_Y Symmetric Bowl — Zero Higgs Condensate');
+        drawLabel(leftCaption, lay.hatCx, H - 10, '#64748b', 'center', 8.9);
+
+        // =====================================================================
+        // RIGHT LENS: HIGGS CONDENSATE PROPAGATION CHAMBER & GeV MASS SPECTRUM
+        // =====================================================================
+        drawLabel('HIGGS CONDENSATE DRAG & PARTICLE MASSES', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [▶ Sync c-Race] button in top-right of Right Lens
+        const raceHot = smSim.hoverTarget === 'race' || smSim.raceFlash > 0.2;
+        ctx.save();
+        ctx.fillStyle = raceHot ? 'rgba(125, 211, 252, 0.18)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = raceHot ? 'rgba(125, 211, 252, 0.90)' : 'rgba(148, 163, 184, 0.36)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.raceBtnX, lay.raceBtnY, lay.raceBtnW, lay.raceBtnH, 5);
+        else ctx.rect(lay.raceBtnX, lay.raceBtnY, lay.raceBtnW, lay.raceBtnH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel('▶ Sync c-Race', lay.raceBtnX + lay.raceBtnW * 0.5, lay.raceBtnY + 13.5, '#e0f2fe', 'center', 9.1);
+        ctx.restore();
+
+        // 1. Subatomic Condensate Chamber Box (golden background glow proportional to VEV v)
+        const chW = lay.chRight - lay.chLeft;
+        const chH = lay.chBot - lay.chTop;
+        const condDensity = Math.min(1, vevRatio * 0.85);
+
+        ctx.save();
+        const chGrad = ctx.createLinearGradient(lay.chLeft, lay.chTop, lay.chRight, lay.chBot);
+        chGrad.addColorStop(0, `rgba(251, 191, 36, ${(0.015 + 0.13 * condDensity).toFixed(3)})`);
+        chGrad.addColorStop(0.5, `rgba(245, 158, 11, ${(0.02 + 0.18 * condDensity).toFixed(3)})`);
+        chGrad.addColorStop(1, `rgba(251, 191, 36, ${(0.015 + 0.11 * condDensity).toFixed(3)})`);
+        ctx.fillStyle = chGrad;
+        ctx.strokeStyle = condDensity > 0.03 ? 'rgba(251, 191, 36, 0.30)' : 'rgba(148, 163, 184, 0.20)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.chLeft, lay.chTop, chW, chH, 6);
+        else ctx.rect(lay.chLeft, lay.chTop, chW, chH);
+        ctx.fill();
         ctx.stroke();
 
-        if (mu2 < -0.02) {
-            const vev = Math.sqrt(-mu2 / lambda);
-            const vMin = 0.5 * mu2 * vev * vev + 0.25 * lambda * Math.pow(vev, 4);
-            for (const sgn of [-1, 1]) {
-                const vx = cx + sgn * vev * scaleX;
-                const vy = baseY - vMin * scaleY;
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(vx, vy, 4.8, 0, Math.PI * 2);
-                ctx.fill();
-                drawLabel(sgn > 0 ? '+v' : '−v', vx, vy + 17, accent(1), 'center', 11);
+        // Subtle golden Higgs condensate background field lattice nodes when v > 0
+        if (condDensity > 0.02) {
+            ctx.fillStyle = `rgba(253, 224, 71, ${(0.06 + 0.18 * condDensity).toFixed(3)})`;
+            const cols = 13;
+            const rows = 4;
+            for (let r = 0; r < rows; r++) {
+                const gy = lay.chTop + ((r + 0.5) / rows) * chH;
+                for (let c = 0; c < cols; c++) {
+                    const gx = lay.chLeft + ((c + 0.5) / cols) * chW;
+                    const pulse = prefersReduced ? 1 : (0.85 + 0.25 * Math.sin(t * 2.6 + c * 0.7 + r));
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, 1.3 * pulse, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
-        } else {
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(cx, baseY, 4.8, 0, Math.PI * 2);
-            ctx.fill();
-            drawLabel('⟨φ⟩ = 0', cx + 10, baseY - 8, '#e2e8f0', 'left', 10.5);
         }
-        drawLabel('Higgs Field φ →', W - 34, baseY - 8, '#64748b', 'right', 10.5);
+
+        // 4 Relativistic Time-of-Flight Particle Lanes (γ, τ⁻, W/Z, t)
+        const trackX0 = lay.chLeft + 46;
+        const trackX1 = lay.chRight - 64;
+        const trackSpan = Math.max(80, trackX1 - trackX0);
+
+        for (let i = 0; i < SM_SPECIES.length; i++) {
+            const sp = SM_SPECIES[i];
+            const laneY = lay.chTop + ((i + 0.5) / SM_SPECIES.length) * chH;
+            const massGev = sp.mRef * vevRatio;
+            const beta = sp.pRef / Math.sqrt(sp.pRef * sp.pRef + massGev * massGev);
+            const px = trackX0 + smSim.lanePos[i] * trackSpan;
+
+            // Species label on left
+            drawLabel(sp.sym, lay.chLeft + 8, laneY + 3.5, sp.color, 'left', 10.2);
+
+            // Faint lane guide
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(trackX0, laneY);
+            ctx.lineTo(trackX1, laneY);
+            ctx.stroke();
+
+            // Yukawa / Gauge Higgs-condensate interaction wake (proportional to generated mass!)
+            const couplingStrength = Math.min(1, massGev / 172.69);
+            if (couplingStrength > 0.01) {
+                const wakeLen = 14 + 28 * couplingStrength;
+                const wGrad = ctx.createLinearGradient(Math.max(trackX0, px - wakeLen), laneY, px, laneY);
+                wGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+                wGrad.addColorStop(1, `rgba(251, 191, 36, ${(0.25 + 0.55 * couplingStrength).toFixed(3)})`);
+                ctx.strokeStyle = wGrad;
+                ctx.lineWidth = 2.5 + 4.5 * couplingStrength;
+                ctx.beginPath();
+                ctx.moveTo(Math.max(trackX0, px - wakeLen), laneY);
+                ctx.lineTo(px, laneY);
+                ctx.stroke();
+
+                // Concentric Higgs-condensate drag bow-ripples around heavy W/Z and Top quark
+                for (let ring = 1; ring <= 2; ring++) {
+                    const rr = (4.5 + ring * 3.8) * (0.55 + 0.55 * couplingStrength);
+                    ctx.strokeStyle = `rgba(253, 224, 71, ${((0.35 - ring * 0.12) * couplingStrength).toFixed(3)})`;
+                    ctx.lineWidth = 1.1;
+                    ctx.beginPath();
+                    ctx.arc(px - ring * 2.2, laneY, rr, -1.15, 1.15);
+                    ctx.stroke();
+                }
+            }
+
+            // Particle quantum glyph
+            if (sp.key === 'gamma') {
+                // Massless photon electromagnetic wavelet racing unimpeded at 1.00 c
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 1.65;
+                ctx.beginPath();
+                for (let s = 0; s <= 18; s++) {
+                    const u = s / 18;
+                    const wx = px - 16 * (1 - u);
+                    const wy = laneY + Math.sin(u * Math.PI * 4 - t * 20) * 3.6;
+                    if (s === 0) ctx.moveTo(wx, wy);
+                    else ctx.lineTo(wx, wy);
+                }
+                ctx.stroke();
+            } else {
+                const rQ = 3.2 + 2.1 * couplingStrength;
+                ctx.fillStyle = sp.color;
+                ctx.beginPath();
+                ctx.arc(px, laneY, rQ, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Right-hand speed readout (β = v/c)
+            const speedTxt = beta >= 0.9995 ? '1.00 c' : `${beta.toFixed(2)} c`;
+            drawLabel(speedTxt, lay.chRight - 8, laneY + 3.4, beta >= 0.9995 ? '#7dd3fc' : '#cbd5e1', 'right', 9.2);
+        }
+        ctx.restore();
+
+        // 2. Lower Strip: Live GeV Mass Spectrum Bars (m_i ∝ v)
+        const mW = 80.38 * vevRatio;
+        const mZ = 91.19 * vevRatio;
+        const mH = mu2 < 0 ? 125.10 * vevRatio : 0;
+        const mT = 172.69 * vevRatio;
+        const spectrum = [
+            { lbl: 'γ', m: 0, col: '#7dd3fc' },
+            { lbl: 'W±', m: mW, col: '#818cf8' },
+            { lbl: 'Z⁰', m: mZ, col: '#a78bfa' },
+            { lbl: 'H⁰', m: mH, col: '#f472b6' },
+            { lbl: 't', m: mT, col: '#fbbf24' },
+        ];
+
+        const colW = (lay.rightW - 16) / spectrum.length;
+        const maxBarGev = 220;
+        const barAreaTop = lay.barTop + 2;
+        const barAreaBot = lay.barBot - 14;
+        const maxBarH = Math.max(18, barAreaBot - barAreaTop);
+
+        for (let i = 0; i < spectrum.length; i++) {
+            const it = spectrum[i];
+            const cx = lay.rightX0 + 8 + (i + 0.5) * colW;
+            const bw = Math.min(34, colW * 0.56);
+            const bh = it.m <= 0.05 ? 2 : Math.max(3, Math.min(maxBarH, (it.m / maxBarGev) * maxBarH));
+
+            // Baseline slot
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.fillRect(cx - bw * 0.5, barAreaBot - maxBarH, bw, maxBarH);
+
+            // Active mass bar
+            ctx.fillStyle = it.m <= 0.05 ? 'rgba(125, 211, 252, 0.45)' : it.col;
+            ctx.fillRect(cx - bw * 0.5, barAreaBot - bh, bw, bh);
+
+            const mTxt = it.m < 0.05 ? '0 GeV' : `${it.m.toFixed(0)} GeV`;
+            drawLabel(mTxt, cx, barAreaBot - bh - 4, '#e2e8f0', 'center', 8.7);
+            drawLabel(it.lbl, cx, H - 10, it.col, 'center', 9.3);
+        }
     }
 
     // --- 10. THEORETICAL PHYSICS: Feynman Sum-Over-Histories ---
@@ -4298,12 +4847,19 @@
                 break;
             }
             case 'standard-model': {
-                const broken = v < -0.02;
-                const vev = broken ? Math.sqrt(-v / 0.55).toFixed(2) : '0.00';
+                const broken = v < -0.015;
+                const vevGev = broken ? smVevGev(v) : 0;
+                const ratio = vevGev / 246.22;
+                const mW = (80.4 * ratio).toFixed(1);
+                const mZ = (91.2 * ratio).toFixed(1);
+                const mH = broken ? (125.1 * ratio).toFixed(1) : '0.0';
+                const phase = broken
+                    ? 'Broken Electroweak Vacuum'
+                    : (Math.abs(v) <= 0.015 ? 'Critical Transition (T_EW ≈ 160 GeV)' : 'Symmetric SU(2)_L × U(1)_Y (All m = 0)');
                 setTelemetry([
-                    { label: 'Electroweak Vacuum', value: broken ? 'Spontaneously Broken' : 'Symmetric (Unbroken)', accent: broken },
-                    { label: 'Higgs VEV ⟨φ⟩ = ±v', value: '±' + vev },
-                    { label: 'Boson Mass Scale m_W ∝ g v', value: broken ? 'Massive Gauge Bosons' : 'Massless (m_W = 0)' },
+                    { label: 'Electroweak Vacuum', value: phase, accent: broken },
+                    { label: 'Higgs VEV v & Boson m_H', value: broken ? `v = ${vevGev.toFixed(1)} GeV  ·  m_H = ${mH} GeV` : 'v = 0 GeV (Uncondensed)', accent: broken },
+                    { label: 'Generated W± / Z⁰ Mass', value: broken ? `${mW} / ${mZ} GeV (γ = 0)` : '0.0 / 0.0 GeV (All Race at c)' },
                 ]);
                 break;
             }
@@ -4371,7 +4927,7 @@
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(thermoKelvinFromSlider(smoothVal), prefersReduced ? 0 : dt, t); break;
             case 'astrophysics': renderAstrophysics(smoothVal); break;
             case 'condensed-matter': renderCondensedMatter(smoothVal, prefersReduced ? 0 : dt, t); break;
-            case 'standard-model': renderStandardModel(smoothVal); break;
+            case 'standard-model': renderStandardModel(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'theoretical-physics': renderTheoretical(smoothVal, t); break;
             case 'mathematical-methods': renderMathMethods(smoothVal); break;
             case 'philosophy-of-physics': renderPhilosophy(smoothVal); break;
@@ -5033,6 +5589,117 @@
         canvas.addEventListener('pointerleave', () => {
             if (cmSim.hoverTarget !== null) {
                 cmSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'standard-model') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitStandardModelTarget = (x, y, lay) => {
+            if (
+                x >= lay.perchX - 4 && x <= lay.perchX + lay.perchW + 4 &&
+                y >= lay.perchY - 4 && y <= lay.perchY + lay.perchH + 4
+            ) {
+                return 'perch';
+            }
+            if (
+                x >= lay.raceBtnX - 4 && x <= lay.raceBtnX + lay.raceBtnW + 4 &&
+                y >= lay.raceBtnY - 4 && y <= lay.raceBtnY + lay.raceBtnH + 4
+            ) {
+                return 'race';
+            }
+            if (x < lay.splitX) return 'field';
+            return 'race';
+        };
+
+        const applyHiggsFieldDrag = (clientX, clientY, isStart) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getStandardModelLayout();
+            const unproj = unprojectHiggsPointer(x, y, targetVal, lay);
+            const now = performance.now();
+            const dtMs = now - smSim.lastDragTime;
+
+            if (!isStart && dtMs > 4 && dtMs < 120) {
+                const iv1 = (unproj.phi1 - smSim.phi1) / (dtMs * 0.001) * 0.35;
+                const iv2 = (unproj.phi2 - smSim.phi2) / (dtMs * 0.001) * 0.35;
+                smSim.v1 = Math.max(-2.2, Math.min(2.2, smSim.v1 * 0.5 + iv1 * 0.5));
+                smSim.v2 = Math.max(-2.2, Math.min(2.2, smSim.v2 * 0.5 + iv2 * 0.5));
+            } else if (isStart) {
+                smSim.v1 = 0;
+                smSim.v2 = 0;
+                smSim.trail = [];
+            }
+
+            smSim.phi1 = unproj.phi1;
+            smSim.phi2 = unproj.phi2;
+            smSim.lastDragTime = now;
+            ensureLoop();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getStandardModelLayout();
+            const hit = hitStandardModelTarget(x, y, lay);
+
+            if (hit === 'perch') {
+                perchHiggsAtFalseVacuum();
+                ensureLoop();
+                return;
+            }
+            if (hit === 'race') {
+                triggerStandardModelRace();
+                ensureLoop();
+                return;
+            }
+            if (hit === 'field') {
+                isDraggingCanvas = true;
+                smSim.dragMode = 'field';
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applyHiggsFieldDrag(e.clientX, e.clientY, true);
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && smSim.dragMode === 'field') {
+                applyHiggsFieldDrag(e.clientX, e.clientY, false);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getStandardModelLayout();
+            const hover = hitStandardModelTarget(x, y, lay);
+            if (hover !== smSim.hoverTarget) {
+                smSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endStandardModelDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            smSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            // If user dropped the field ball right atop the φ = 0 peak when μ² < 0, ensure quantum nudge breaks symmetry
+            if (targetVal < -0.02 && Math.hypot(smSim.phi1, smSim.phi2) < 0.04 && Math.hypot(smSim.v1, smSim.v2) < 0.08) {
+                perchHiggsAtFalseVacuum();
+            }
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endStandardModelDrag);
+        canvas.addEventListener('pointercancel', endStandardModelDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (smSim.hoverTarget !== null) {
+                smSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

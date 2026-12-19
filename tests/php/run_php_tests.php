@@ -959,8 +959,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $thermoHtml = '';
     $quantumHtml = '';
     $condensedHtml = '';
+    $smHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -984,6 +985,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('condensed-matter');
             $condensedHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('standard-model');
+            $smHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1053,6 +1058,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>0.42 (E_g = 0.84 t)</output>', $condensedHtml, 'Condensed Matter stage must render 0.42 (E_g = 0.84 t) arrival readout');
     $t->assertContains('photon pulse', $condensedHtml, 'Condensed Matter stage must render optical photon-pulse direct-manipulation hint');
     $t->assertFalse(str_contains($condensedHtml, 'onclick='), 'Condensed Matter topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $smHtml),
+        'Standard Model Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('Our Universe (v = 246 GeV)', $smHtml, 'Standard Model stops must include Our Universe (v = 246 GeV) preset');
+    $t->assertContains('Massless Symmetric Era', $smHtml, 'Standard Model stops must include Massless Symmetric Era preset');
+    $t->assertContains('>−0.90 (v = 246 GeV)</output>', $smHtml, 'Standard Model stage must render −0.90 (v = 246 GeV) arrival readout');
+    $t->assertContains('3D Mexican Hat', $smHtml, 'Standard Model stage must render 3D Mexican Hat direct-manipulation hint');
+    $t->assertFalse(str_contains($smHtml, 'onclick='), 'Standard Model topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

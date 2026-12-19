@@ -9,6 +9,7 @@
     const slider = document.getElementById('playable-axiom-slider');
     const paramReadout = document.getElementById('playable-param-readout');
     const telemetryStrip = document.getElementById('playable-telemetry-strip');
+    const stopButtons = Array.from(document.querySelectorAll('.ps-scale-stop[data-stop-val]'));
 
     // =========================================================================
     // 1. INDEPENDENT CHAPTER ACCORDIONS, FILTER & EQUATION DRAWER
@@ -145,7 +146,28 @@
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
         if (step >= 0.1) return v.toFixed(1);
+        if (step < 0.01) return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
         return v.toFixed(2);
+    }
+
+    function syncStopButtons(v) {
+        if (!stopButtons.length) return;
+        const min = parseFloat(slider.min) || 0;
+        const max = parseFloat(slider.max) || 1;
+        const tol = Math.max(1e-4, (max - min) * 0.032);
+        let bestBtn = null;
+        let bestDist = Infinity;
+        stopButtons.forEach((btn) => {
+            const sv = parseFloat(btn.getAttribute('data-stop-val') || '0');
+            const d = Math.abs(sv - v);
+            if (d <= tol && d < bestDist) {
+                bestDist = d;
+                bestBtn = btn;
+            }
+        });
+        stopButtons.forEach((btn) => {
+            btn.classList.toggle('is-active', btn === bestBtn);
+        });
     }
 
     // Persistent thermal particles for thermodynamics chamber
@@ -412,99 +434,566 @@
         return Tprob;
     }
 
-    // --- 4. CLASSICAL MECHANICS: Pendulum + Symplectic Phase Space ---
-    function renderClassical(eNorm, t) {
-        // Left: physical pendulum; Right: (theta, p) phase space
-        const pivX = W * 0.16;
-        const pivY = H * 0.48;
-        const L = 74;
+    // --- 4. CLASSICAL MECHANICS: Symplectic Phase Manifold, RK4 Separatrix & Liouville Droplet ---
+    const LIOUVILLE_VERTS = 36;
+    const LIOUVILLE_RADIUS = 0.185;
+    const classicalSim = {
+        initialized: false,
+        theta: 0,
+        p: 0,
+        energy: parseFloat(slider.value) || 0.985,
+        trail: [],
+        droplet: [],
+        initialArea: Math.PI * LIOUVILLE_RADIUS * LIOUVILLE_RADIUS,
+        currentArea: Math.PI * LIOUVILLE_RADIUS * LIOUVILLE_RADIUS,
+        dropletAlpha: 1,
+        fadingOut: false,
+        dragMode: null, // 'bob' | 'phase' | null
+        hoverBob: false,
+        lastDragAngle: 0,
+        lastDragTime: 0,
+        dragAngVel: 0,
+    };
 
-        // Phase space background contours on right
-        const pcx = W * 0.62;
-        const pcy = H * 0.52;
-        const scaleX = Math.max(54, Math.min(86, W * 0.072));
-        const scaleY = 40;
+    function wrapAnglePi(a) {
+        let x = (a + Math.PI) % (Math.PI * 2);
+        if (x < 0) x += Math.PI * 2;
+        return x - Math.PI;
+    }
 
-        const levels = [-0.6, -0.1, 0.45, 1.0, 1.45];
-        levels.forEach(lv => {
-            const isSep = Math.abs(lv - 1.0) < 0.02;
-            ctx.strokeStyle = isSep ? 'rgba(250, 204, 21, 0.35)' : 'rgba(255,255,255,0.1)';
-            ctx.lineWidth = isSep ? 1.3 : 1;
+    function rk4PendulumStep(th, p, h) {
+        const k1t = p;
+        const k1p = -Math.sin(th);
+
+        const k2t = p + 0.5 * h * k1p;
+        const k2p = -Math.sin(th + 0.5 * h * k1t);
+
+        const k3t = p + 0.5 * h * k2p;
+        const k3p = -Math.sin(th + 0.5 * h * k2t);
+
+        const k4t = p + h * k3p;
+        const k4p = -Math.sin(th + h * k3t);
+
+        return [
+            th + (h / 6) * (k1t + 2 * k2t + 2 * k3t + k4t),
+            p + (h / 6) * (k1p + 2 * k2p + 2 * k3p + k4p),
+        ];
+    }
+
+    function computePolygonAreaAndPerim(pts) {
+        const n = pts.length;
+        if (n < 3) return { area: 0, perim: 0 };
+        let sum = 0;
+        let perim = 0;
+        for (let i = 0; i < n; i++) {
+            const a = pts[i];
+            const b = pts[(i + 1) % n];
+            sum += a[0] * b[1] - b[0] * a[1];
+            perim += Math.hypot(b[0] - a[0], b[1] - a[1]);
+        }
+        return { area: 0.5 * Math.abs(sum), perim };
+    }
+
+    function spawnLiouvilleDroplet(th0, p0) {
+        const pts = [];
+        for (let k = 0; k < LIOUVILLE_VERTS; k++) {
+            const ang = (k / LIOUVILLE_VERTS) * Math.PI * 2;
+            pts.push([
+                th0 + LIOUVILLE_RADIUS * Math.cos(ang),
+                p0 + LIOUVILLE_RADIUS * Math.sin(ang),
+            ]);
+        }
+        classicalSim.droplet = pts;
+        const stats = computePolygonAreaAndPerim(pts);
+        classicalSim.initialArea = Math.max(1e-6, stats.area);
+        classicalSim.currentArea = stats.area;
+        classicalSim.dropletAlpha = 1;
+        classicalSim.fadingOut = false;
+    }
+
+    function seedClassicalFromEnergy(eVal) {
+        classicalSim.energy = eVal;
+        classicalSim.trail = [];
+        let th0 = 0;
+        let p0 = 0;
+        if (eVal <= -0.998) {
+            th0 = 0;
+            p0 = 0;
+        } else if (eVal < 1.0) {
+            const thMax = Math.acos(Math.max(-1, Math.min(1, -eVal)));
+            // Launch climbing toward +π apex so the inverted slowdown and saddle shear appear immediately
+            th0 = 0.46 * thMax;
+            p0 = Math.sqrt(Math.max(0, 2 * (eVal + Math.cos(th0))));
+        } else {
+            th0 = 0.28 * Math.PI;
+            p0 = Math.sqrt(Math.max(0, 2 * (eVal + Math.cos(th0))));
+        }
+        classicalSim.theta = th0;
+        classicalSim.p = p0;
+        spawnLiouvilleDroplet(th0, p0);
+        classicalSim.initialized = true;
+    }
+
+    function getClassicalLayout() {
+        const splitX = Math.max(185, Math.min(340, W * 0.275));
+        const pivX = splitX * 0.5;
+        const pivY = H * 0.455;
+        const L = Math.max(46, Math.min(78, Math.min(splitX * 0.33, H * 0.265)));
+
+        const phaseLeft = splitX + 16;
+        const phaseRight = W - 14;
+        const phaseTop = 28;
+        const phaseBottom = H - 24;
+        const pcx = (phaseLeft + phaseRight) * 0.5;
+        const pcy = (phaseTop + phaseBottom) * 0.5 + 2;
+        const thetaSpan = Math.PI * 1.42;
+        const pSpan = 2.68;
+        const scaleX = ((phaseRight - phaseLeft) * 0.5) / thetaSpan;
+        const scaleY = ((phaseBottom - phaseTop) * 0.5) / pSpan;
+
+        return {
+            splitX, pivX, pivY, L,
+            phaseLeft, phaseRight, phaseTop, phaseBottom,
+            pcx, pcy, thetaSpan, pSpan, scaleX, scaleY,
+        };
+    }
+
+    function drawArrowVec(x0, y0, dx, dy, color, width = 1.8) {
+        const len = Math.hypot(dx, dy);
+        if (len < 3.5) return;
+        const x1 = x0 + dx;
+        const y1 = y0 + dy;
+        const ux = dx / len;
+        const uy = dy / len;
+        const head = Math.min(6.5, Math.max(4, len * 0.28));
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - ux * head - uy * head * 0.58, y1 - uy * head + ux * head * 0.58);
+        ctx.lineTo(x1 - ux * head + uy * head * 0.58, y1 - uy * head - ux * head * 0.58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function exactEllipticK(k) {
+        const kc2 = Math.max(1e-10, 1 - k * k);
+        let a = 1.0;
+        let b = Math.sqrt(kc2);
+        for (let i = 0; i < 6; i++) {
+            const nextA = 0.5 * (a + b);
+            b = Math.sqrt(a * b);
+            a = nextA;
+        }
+        return Math.PI / (2 * a);
+    }
+
+    function pendulumPeriodRatioText(eVal) {
+        if (Math.abs(eVal - 1.0) < 0.0012) return '∞ (Saddle)';
+        if (eVal < 1.0) {
+            const k = Math.sqrt(Math.max(0, Math.min(0.999999, 0.5 * (1 + eVal))));
+            const ratio = (2 / Math.PI) * exactEllipticK(k);
+            return ratio.toFixed(2) + '× T₀';
+        }
+        const k = Math.sqrt(Math.max(1e-6, Math.min(0.999999, 2 / (1 + eVal))));
+        const ratio = (k / Math.PI) * exactEllipticK(k);
+        return ratio.toFixed(2) + '× T₀ (2π)';
+    }
+
+    function stepClassicalPhysics(dt) {
+        if (!classicalSim.initialized) {
+            seedClassicalFromEnergy(targetVal);
+        }
+        if (dt <= 0 || classicalSim.dragMode !== null) return;
+
+        const omega0 = 2.32;
+        const subSteps = 4;
+        const h = (dt * omega0) / subSteps;
+
+        for (let s = 0; s < subSteps; s++) {
+            const [nt, np] = rk4PendulumStep(classicalSim.theta, classicalSim.p, h);
+            classicalSim.theta = nt;
+            classicalSim.p = np;
+
+            for (let k = 0; k < classicalSim.droplet.length; k++) {
+                const pt = classicalSim.droplet[k];
+                const [dtk, dpk] = rk4PendulumStep(pt[0], pt[1], h);
+                pt[0] = dtk;
+                pt[1] = dpk;
+            }
+        }
+
+        const wrappedTh = wrapAnglePi(classicalSim.theta);
+        classicalSim.trail.push([wrappedTh, classicalSim.p]);
+        if (classicalSim.trail.length > 26) {
+            classicalSim.trail.shift();
+        }
+
+        const stats = computePolygonAreaAndPerim(classicalSim.droplet);
+        classicalSim.currentArea = stats.area;
+
+        // Gracefully respawn droplet once filament stretches ultra-thin across multiple revolutions
+        if (!classicalSim.fadingOut && stats.perim > 9.4) {
+            classicalSim.fadingOut = true;
+        }
+        if (classicalSim.fadingOut) {
+            classicalSim.dropletAlpha -= dt * 2.1;
+            if (classicalSim.dropletAlpha <= 0.04) {
+                spawnLiouvilleDroplet(classicalSim.theta, classicalSim.p);
+                classicalSim.dropletAlpha = 0.12;
+            }
+        } else if (classicalSim.dropletAlpha < 1) {
+            classicalSim.dropletAlpha = Math.min(1, classicalSim.dropletAlpha + dt * 2.6);
+        }
+    }
+
+    function renderClassical(eNorm, dt) {
+        stepClassicalPhysics(dt);
+
+        const lay = getClassicalLayout();
+        const {
+            splitX, pivX, pivY, L,
+            phaseLeft, phaseRight, phaseTop, phaseBottom,
+            pcx, pcy, thetaSpan, scaleX, scaleY,
+        } = lay;
+
+        const activeE = classicalSim.dragMode ? classicalSim.energy : eNorm;
+        const thetaNow = wrapAnglePi(classicalSim.theta);
+        const pNow = classicalSim.p;
+
+        // Pane separator line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 14);
+        ctx.lineTo(splitX, H - 14);
+        ctx.stroke();
+
+        // =====================================================================
+        // LEFT LENS: PHYSICAL PENDULUM, VECTORS & KINETIC/POTENTIAL GAUGE
+        // =====================================================================
+        drawLabel('PHYSICAL CONFIGURATION  q = θ', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        // Circular swing dial + angle ticks
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(pivX, pivY, L, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Vertical gravity reference axis (dashed)
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(pivX, pivY - L - 8);
+        ctx.lineTo(pivX, pivY + L + 8);
+        ctx.stroke();
+        ctx.restore();
+
+        // Unstable inverted saddle marker at top (θ = ±π) & stable center at bottom (θ = 0)
+        const topY = pivY - L;
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pivX - 4, topY - 4);
+        ctx.lineTo(pivX + 4, topY + 4);
+        ctx.moveTo(pivX + 4, topY - 4);
+        ctx.lineTo(pivX - 4, topY + 4);
+        ctx.stroke();
+        drawLabel('±π (Unstable Apex)', pivX, topY - 9, 'rgba(250, 204, 21, 0.85)', 'center', 9.5);
+        drawLabel('0', pivX, pivY + L + 13, 'rgba(148, 163, 184, 0.65)', 'center', 9.5);
+
+        // Turning-point markers on dial when in bound libration (E < 1)
+        if (activeE < 0.9999 && activeE > -0.999) {
+            const thTurn = Math.acos(Math.max(-1, Math.min(1, -activeE)));
+            for (const sgn of [-1, 1]) {
+                const tx = pivX + Math.sin(sgn * thTurn) * L;
+                const ty = pivY + Math.cos(sgn * thTurn) * L;
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.6)';
+                ctx.beginPath();
+                ctx.arc(tx, ty, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Bob motion comet trail
+        if (classicalSim.trail.length > 2) {
+            for (let i = 1; i < classicalSim.trail.length; i++) {
+                const prev = classicalSim.trail[i - 1][0];
+                const curr = classicalSim.trail[i][0];
+                if (Math.abs(curr - prev) > 1.2) continue;
+                const alpha = (i / classicalSim.trail.length) * 0.42;
+                ctx.strokeStyle = accent(alpha);
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(pivX + Math.sin(prev) * L, pivY + Math.cos(prev) * L);
+                ctx.lineTo(pivX + Math.sin(curr) * L, pivY + Math.cos(curr) * L);
+                ctx.stroke();
+            }
+        }
+
+        const bobX = pivX + Math.sin(thetaNow) * L;
+        const bobY = pivY + Math.cos(thetaNow) * L;
+
+        // Tangential unit vector e_theta = (cos θ, -sin θ)
+        const txUnit = Math.cos(thetaNow);
+        const tyUnit = -Math.sin(thetaNow);
+
+        // Restoring gravity tangent vector (-mg sin θ) in warm amber & velocity vector (p) in cyan/accent
+        const gravTan = -Math.sin(thetaNow);
+        if (Math.abs(gravTan) > 0.06) {
+            drawArrowVec(bobX, bobY, txUnit * gravTan * 28, tyUnit * gravTan * 28, 'rgba(251, 191, 36, 0.85)', 1.6);
+        }
+        if (Math.abs(pNow) > 0.08 && !classicalSim.dragMode) {
+            const vClamp = Math.max(-2.4, Math.min(2.4, pNow));
+            drawArrowVec(bobX, bobY, txUnit * vClamp * 16, tyUnit * vClamp * 16, '#38bdf8', 1.8);
+        }
+
+        // Rigid pendulum rod + pivot pin
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(pivX, pivY);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(pivX, pivY, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bob interactive grab halo
+        if (classicalSim.hoverBob || classicalSim.dragMode === 'bob') {
+            ctx.strokeStyle = accent(0.55);
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(bobX, bobY, 13.5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = accent(1);
+        ctx.beginPath();
+        ctx.arc(bobX, bobY, 8.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Compact T <-> V Energy Conservation Split Bar at bottom of Left Lens
+        const kinE = 0.5 * pNow * pNow;                    // T / mgℓ >= 0
+        const potE = 1 - Math.cos(thetaNow);               // (V - V_min) / mgℓ in [0, 2]
+        const totAboveMin = Math.max(0.02, kinE + potE);   // (E + 1) <= 2.80
+        const maxBarCap = 2.80;                            // Matches slider max 1.80 + 1.00
+        const barX = 18;
+        const barMaxW = splitX - 36;
+        const barY = H - 30;
+        const barH = 7;
+        const totW = Math.min(barMaxW, (totAboveMin / maxBarCap) * barMaxW);
+        const kinW = totW * (kinE / totAboveMin);
+        const potW = Math.max(0, totW - kinW);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.fillRect(barX, barY, barMaxW, barH);
+        if (kinW > 0.4) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(barX, barY, kinW, barH);
+        }
+        if (potW > 0.4) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(barX + kinW, barY, potW, barH);
+        }
+        // Total conserved energy lock tick
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(barX + totW, barY - 2.5);
+        ctx.lineTo(barX + totW, barY + barH + 2.5);
+        ctx.stroke();
+
+        drawLabel(`T ${(kinE).toFixed(2)}`, barX, barY - 5, '#38bdf8', 'left', 9.2);
+        drawLabel(`V ${(potE - 1).toFixed(2)}`, barX + barMaxW * 0.48, barY - 5, '#fbbf24', 'center', 9.2);
+        drawLabel('T + V = E', barX + barMaxW, barY - 5, 'rgba(226, 232, 240, 0.78)', 'right', 9.2);
+
+        // =====================================================================
+        // RIGHT LENS: SYMPLECTIC PHASE MANIFOLD (θ, p_θ) & LIOUVILLE DROPLET
+        // =====================================================================
+        drawLabel('SYMPLECTIC PHASE SPACE  (θ, p_θ)', phaseLeft + 2, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const areaDriftPct = ((classicalSim.currentArea - classicalSim.initialArea) / classicalSim.initialArea) * 100;
+        drawLabel(
+            `Liouville Phase Area  ∬ dθ dp = ${classicalSim.currentArea.toFixed(3)}  (ΔA ${areaDriftPct >= 0 ? '+' : ''}${areaDriftPct.toFixed(1)}%)`,
+            phaseRight - 2,
+            19,
+            accent(0.9),
+            'right',
+            9.5
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(phaseLeft, phaseTop - 4, phaseRight - phaseLeft, phaseBottom - phaseTop + 10);
+        ctx.clip();
+
+        // Coordinate axes p = 0 and θ = 0, ±π
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(phaseLeft, pcy);
+        ctx.lineTo(phaseRight, pcy);
+        ctx.moveTo(pcx, phaseTop);
+        ctx.lineTo(pcx, phaseBottom);
+        ctx.stroke();
+
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.16)';
+        for (const sgn of [-1, 1]) {
+            const sx = pcx + sgn * Math.PI * scaleX;
+            ctx.beginPath();
+            ctx.moveTo(sx, phaseTop);
+            ctx.lineTo(sx, phaseBottom);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Subtle Hamiltonian vector field arrows (∂H/∂p, −∂H/∂θ) = (p, −sin θ)
+        const cols = 15;
+        const rows = 7;
+        for (let ci = 0; ci < cols; ci++) {
+            const thG = -thetaSpan * 0.94 + (ci / (cols - 1)) * (thetaSpan * 1.88);
+            for (let ri = 0; ri < rows; ri++) {
+                const pG = -2.25 + (ri / (rows - 1)) * 4.5;
+                if (Math.abs(pG) < 0.05 && Math.abs(Math.sin(thG)) < 0.08) continue;
+                const vx = pG * scaleX;
+                const vy = Math.sin(thG) * scaleY; // screen y inverted: -(-sin θ) = +sin θ
+                const mag = Math.hypot(vx, vy) || 1;
+                const len = Math.min(10, 4.5 + mag * 0.03);
+                const gx = pcx + thG * scaleX;
+                const gy = pcy - pG * scaleY;
+                drawArrowVec(gx - (vx / mag) * len * 0.4, gy - (vy / mag) * len * 0.4, (vx / mag) * len, (vy / mag) * len, 'rgba(148, 163, 184, 0.18)', 1.0);
+            }
+        }
+
+        // Background iso-energy contours + Glowing Gold Homoclinic Separatrix (E = 1.0)
+        const bgLevels = [-0.7, -0.25, 0.35, 1.0, 1.45];
+        bgLevels.forEach((lv) => {
+            const isSep = Math.abs(lv - 1.0) < 0.01;
+            ctx.strokeStyle = isSep ? 'rgba(250, 204, 21, 0.58)' : 'rgba(255, 255, 255, 0.09)';
+            ctx.lineWidth = isSep ? 1.55 : 1.0;
+            if (isSep) ctx.setLineDash([5, 4]);
             for (const sgn of [1, -1]) {
                 ctx.beginPath();
                 let started = false;
-                for (let th = -Math.PI * 1.35; th <= Math.PI * 1.35; th += 0.06) {
+                for (let th = -thetaSpan; th <= thetaSpan; th += 0.035) {
                     const p2 = 2 * (lv + Math.cos(th));
                     if (p2 >= 0) {
                         const x = pcx + th * scaleX;
                         const y = pcy - sgn * Math.sqrt(p2) * scaleY;
                         if (!started) { ctx.moveTo(x, y); started = true; }
                         else ctx.lineTo(x, y);
-                    } else started = false;
+                    } else {
+                        started = false;
+                    }
                 }
                 ctx.stroke();
             }
+            if (isSep) ctx.setLineDash([]);
         });
 
-        // Active energy contour
+        // Active energy contour H(θ, p) = activeE
         ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.25;
         for (const sgn of [1, -1]) {
             ctx.beginPath();
             let started = false;
-            for (let th = -Math.PI * 1.35; th <= Math.PI * 1.35; th += 0.04) {
-                const p2 = 2 * (eNorm + Math.cos(th));
+            for (let th = -thetaSpan; th <= thetaSpan; th += 0.025) {
+                const p2 = 2 * (activeE + Math.cos(th));
                 if (p2 >= 0) {
                     const x = pcx + th * scaleX;
                     const y = pcy - sgn * Math.sqrt(p2) * scaleY;
                     if (!started) { ctx.moveTo(x, y); started = true; }
                     else ctx.lineTo(x, y);
-                } else started = false;
+                } else {
+                    started = false;
+                }
             }
             ctx.stroke();
         }
 
-        // Instantaneous state (theta(t), p(t))
-        let thetaNow = 0;
-        let pNow = 0;
-        if (eNorm < 0.995) {
-            const thMax = Math.acos(Math.max(-1, Math.min(1, -eNorm)));
-            thetaNow = thMax * Math.sin(t * 1.8);
-            const pMag = Math.sqrt(Math.max(0, 2 * (eNorm + Math.cos(thetaNow))));
-            pNow = Math.cos(t * 1.8) >= 0 ? pMag : -pMag;
-        } else {
-            thetaNow = ((t * 2.2 + Math.PI) % (Math.PI * 2)) - Math.PI;
-            pNow = Math.sqrt(Math.max(0, 2 * (eNorm + Math.cos(thetaNow))));
+        // Render Co-Evolving Liouville Phase-Area Droplet across periodic 2π cylinder sheets
+        if (classicalSim.droplet.length >= 3) {
+            const meanTh = classicalSim.droplet.reduce((acc, pt) => acc + pt[0], 0) / classicalSim.droplet.length;
+            const baseShift = -Math.round(meanTh / (Math.PI * 2)) * (Math.PI * 2);
+            const dAlpha = Math.max(0, Math.min(1, classicalSim.dropletAlpha));
+
+            for (const sheet of [-1, 0, 1]) {
+                const offset = baseShift + sheet * Math.PI * 2;
+                ctx.beginPath();
+                for (let k = 0; k < classicalSim.droplet.length; k++) {
+                    const px = pcx + (classicalSim.droplet[k][0] + offset) * scaleX;
+                    const py = pcy - classicalSim.droplet[k][1] * scaleY;
+                    if (k === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = accent(0.22 * dAlpha);
+                ctx.fill();
+                ctx.strokeStyle = accent(0.88 * dAlpha);
+                ctx.lineWidth = 1.45;
+                ctx.stroke();
+            }
         }
 
-        // Phase point dot
+        // Fixed equilibrium markers: Elliptic Center (0,0) and Hyperbolic Saddles (±π, 0)
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (const sgn of [-1, 1]) {
+            const sx = pcx + sgn * Math.PI * scaleX;
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            ctx.moveTo(sx - 4.5, pcy - 4.5);
+            ctx.lineTo(sx + 4.5, pcy + 4.5);
+            ctx.moveTo(sx + 4.5, pcy - 4.5);
+            ctx.lineTo(sx - 4.5, pcy + 4.5);
+            ctx.stroke();
+        }
+
+        // Primary instantaneous state point (θ(t), p(t))
+        const stateX = pcx + thetaNow * scaleX;
+        const stateY = pcy - pNow * scaleY;
+        ctx.fillStyle = accent(0.28);
+        ctx.beginPath();
+        ctx.arc(stateX, stateY, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(pcx + thetaNow * scaleX, pcy - pNow * scaleY, 4.8, 0, Math.PI * 2);
+        ctx.arc(stateX, stateY, 4.8, 0, Math.PI * 2);
         ctx.fill();
-        drawLabel('θ', pcx + Math.PI * 1.35 * scaleX - 4, pcy + 14, '#64748b', 'right');
-        drawLabel('p_θ', pcx + 6, 20, '#64748b', 'left');
-
-        // Physical pendulum on left
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(pivX, pivY, L, 0, Math.PI * 2);
+        ctx.strokeStyle = accent(1);
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        const bobX = pivX + Math.sin(thetaNow) * L;
-        const bobY = pivY + Math.cos(thetaNow) * L;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(pivX, pivY);
-        ctx.lineTo(bobX, bobY);
-        ctx.stroke();
+        ctx.restore();
 
-        ctx.fillStyle = accent(1);
-        ctx.beginPath();
-        ctx.arc(bobX, bobY, 8.5, 0, Math.PI * 2);
-        ctx.fill();
+        // Phase-space axis & landmark labels
+        drawLabel('−π (Saddle)', pcx - Math.PI * scaleX, H - 8, 'rgba(250, 204, 21, 0.78)', 'center', 9.5);
+        drawLabel('0 (Center)', pcx, H - 8, 'rgba(148, 163, 184, 0.72)', 'center', 9.5);
+        drawLabel('+π (Saddle)', pcx + Math.PI * scaleX, H - 8, 'rgba(250, 204, 21, 0.78)', 'center', 9.5);
+        drawLabel('Separatrix E = mgℓ', pcx + Math.PI * 0.52 * scaleX, pcy - 1.48 * scaleY - 5, 'rgba(250, 204, 21, 0.82)', 'center', 9.5);
+        drawLabel('p_θ ↑', pcx + 6, phaseTop + 9, 'rgba(148, 163, 184, 0.72)', 'left', 9.5);
     }
 
     // --- 5. ELECTROMAGNETISM: Two-Charge Superposition Field ---
@@ -1012,11 +1501,14 @@
                 break;
             }
             case 'classical-mechanics': {
-                const reg = v < 0.98 ? 'Bound Libration' : (v <= 1.03 ? 'Homoclinic Separatrix' : 'Continuous Rotation');
+                const reg = v < 0.985 ? 'Bound Libration' : (v <= 1.015 ? 'Knife-Edge Separatrix' : 'Over-the-Top Rotation');
+                const apexStat = v < 1.0
+                    ? `θ_max = ${((Math.acos(Math.max(-1, Math.min(1, -v))) * 180) / Math.PI).toFixed(1)}°`
+                    : `p_apex = ${Math.sqrt(Math.max(0, 2 * (v - 1))).toFixed(2)}`;
                 setTelemetry([
-                    { label: 'Phase Regime', value: reg, accent: true },
-                    { label: 'Peak Momentum p_max', value: Math.sqrt(Math.max(0, 2 * (v + 1))).toFixed(2) },
-                    { label: 'Separatrix Threshold', value: 'E / mgℓ = 1.00' },
+                    { label: 'Topology', value: reg, accent: true },
+                    { label: 'Period Stretch T', value: pendulumPeriodRatioText(v) },
+                    { label: v < 1.0 ? 'Turning Angle' : 'Apex Momentum', value: apexStat },
                 ]);
                 break;
             }
@@ -1127,7 +1619,7 @@
             case 'relativity': renderRelativity(smoothVal); break;
             case 'fluids-nonlinear': renderFluids(smoothVal, t); break;
             case 'quantum-physics': renderQuantum(smoothVal, t); break;
-            case 'classical-mechanics': renderClassical(smoothVal, t); break;
+            case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
             case 'electromagnetism': renderElectromagnetism(smoothVal); break;
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(smoothVal, prefersReduced ? 0 : dt); break;
             case 'astrophysics': renderAstrophysics(smoothVal); break;
@@ -1136,7 +1628,7 @@
             case 'theoretical-physics': renderTheoretical(smoothVal, t); break;
             case 'mathematical-methods': renderMathMethods(smoothVal); break;
             case 'philosophy-of-physics': renderPhilosophy(smoothVal); break;
-            default: renderClassical(smoothVal, t); break;
+            default: renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
         }
 
         const settling = Math.abs(targetVal - smoothVal) > 1e-3;
@@ -1165,25 +1657,53 @@
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
         drawFrame(performance.now());
     }
 
-    function onParamInput(newVal) {
+    function syncSliderAndTelemetryOnly(newVal) {
+        const min = parseFloat(slider.min);
+        const max = parseFloat(slider.max);
+        const clamped = Math.max(min, Math.min(max, newVal));
+        slider.value = String(clamped);
+        targetVal = clamped;
+        smoothVal = clamped;
+        if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+        syncStopButtons(targetVal);
+        updateTelemetryForDomain(targetVal);
+        ensureLoop();
+    }
+
+    function onParamInput(newVal, source = 'slider') {
         const min = parseFloat(slider.min);
         const max = parseFloat(slider.max);
         const clamped = Math.max(min, Math.min(max, newVal));
         slider.value = String(clamped);
         targetVal = parseFloat(slider.value);
+        if (domain === 'classical-mechanics' && source !== 'canvas') {
+            seedClassicalFromEnergy(targetVal);
+        }
         if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+        syncStopButtons(targetVal);
         updateTelemetryForDomain(targetVal);
         ensureLoop();
     }
 
     slider.addEventListener('input', () => {
-        onParamInput(parseFloat(slider.value));
+        onParamInput(parseFloat(slider.value), 'slider');
     });
 
-    // Direct horizontal scrubbing on the canvas itself (Ciechanowski interaction)
+    stopButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const sv = parseFloat(btn.getAttribute('data-stop-val') || '0');
+            onParamInput(sv, 'preset');
+        });
+    });
+
+    // Direct canvas manipulation: object-native for upgraded Dual-Lens stages, 1D scrubbing fallback for legacy hubs
     let isDraggingCanvas = false;
     const scrubFromPointer = (clientX) => {
         const rect = canvas.getBoundingClientRect();
@@ -1194,19 +1714,139 @@
         const step = parseFloat(slider.step) || 0.01;
         const raw = min + frac * (max - min);
         const snapped = Math.round(raw / step) * step;
-        onParamInput(snapped);
+        onParamInput(snapped, 'canvas');
     };
 
-    canvas.addEventListener('pointerdown', (e) => {
-        isDraggingCanvas = true;
-        canvas.setPointerCapture(e.pointerId);
-        scrubFromPointer(e.clientX);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-        if (isDraggingCanvas) scrubFromPointer(e.clientX);
-    });
-    canvas.addEventListener('pointerup', () => { isDraggingCanvas = false; });
-    canvas.addEventListener('pointercancel', () => { isDraggingCanvas = false; });
+    if (domain === 'classical-mechanics') {
+        canvas.classList.add('is-direct-stage');
+
+        const applyClassicalPointer = (clientX, clientY, isStart) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getClassicalLayout();
+            const minE = parseFloat(slider.min);
+            const maxE = parseFloat(slider.max);
+
+            if (isStart) {
+                classicalSim.dragMode = x < lay.splitX ? 'bob' : 'phase';
+                classicalSim.dragAngVel = 0;
+                classicalSim.lastDragTime = performance.now();
+            }
+
+            if (classicalSim.dragMode === 'bob') {
+                const th = Math.atan2(x - lay.pivX, y - lay.pivY);
+                const now = performance.now();
+                const dtMs = now - classicalSim.lastDragTime;
+                if (!isStart && dtMs > 4 && dtMs < 120) {
+                    const dTh = wrapAnglePi(th - classicalSim.lastDragAngle);
+                    const instVel = dTh / (dtMs * 0.001) / 2.32;
+                    classicalSim.dragAngVel = classicalSim.dragAngVel * 0.55 + instVel * 0.45;
+                }
+                classicalSim.lastDragAngle = th;
+                classicalSim.lastDragTime = now;
+
+                classicalSim.theta = th;
+                classicalSim.p = 0;
+                classicalSim.trail = [];
+                const eRest = Math.max(minE, Math.min(maxE, -Math.cos(th)));
+                classicalSim.energy = eRest;
+                spawnLiouvilleDroplet(th, 0);
+                syncSliderAndTelemetryOnly(eRest);
+            } else if (classicalSim.dragMode === 'phase') {
+                const thRaw = (x - lay.pcx) / lay.scaleX;
+                const th = Math.max(-lay.thetaSpan * 0.96, Math.min(lay.thetaSpan * 0.96, thRaw));
+                let p = (lay.pcy - y) / lay.scaleY;
+
+                let eCand = 0.5 * p * p - Math.cos(th);
+                if (eCand > maxE) {
+                    const pCap = Math.sqrt(Math.max(0, 2 * (maxE + Math.cos(th))));
+                    p = (p >= 0 ? 1 : -1) * pCap;
+                    eCand = maxE;
+                } else if (eCand < minE) {
+                    const pFloor = Math.sqrt(Math.max(0, 2 * (minE + Math.cos(th))));
+                    p = (p >= 0 ? 1 : -1) * pFloor;
+                    eCand = 0.5 * p * p - Math.cos(th);
+                }
+
+                classicalSim.theta = th;
+                classicalSim.p = p;
+                classicalSim.energy = eCand;
+                classicalSim.trail = [];
+                spawnLiouvilleDroplet(th, p);
+                syncSliderAndTelemetryOnly(eCand);
+            }
+        };
+
+        const finishClassicalDrag = () => {
+            if (!isDraggingCanvas) return;
+            if (classicalSim.dragMode === 'bob' && Math.abs(classicalSim.dragAngVel) > 0.55) {
+                const minE = parseFloat(slider.min);
+                const maxE = parseFloat(slider.max);
+                let pThrow = Math.max(-2.4, Math.min(2.4, classicalSim.dragAngVel * 0.65));
+                let eThrow = 0.5 * pThrow * pThrow - Math.cos(classicalSim.theta);
+                if (eThrow > maxE) {
+                    const pCap = Math.sqrt(Math.max(0, 2 * (maxE + Math.cos(classicalSim.theta))));
+                    pThrow = (pThrow >= 0 ? 1 : -1) * pCap;
+                    eThrow = maxE;
+                }
+                classicalSim.p = pThrow;
+                classicalSim.energy = Math.max(minE, eThrow);
+                spawnLiouvilleDroplet(classicalSim.theta, classicalSim.p);
+                syncSliderAndTelemetryOnly(classicalSim.energy);
+            }
+            isDraggingCanvas = false;
+            classicalSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            ensureLoop();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            isDraggingCanvas = true;
+            canvas.classList.add('is-grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            applyClassicalPointer(e.clientX, e.clientY, true);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas) {
+                applyClassicalPointer(e.clientX, e.clientY, false);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getClassicalLayout();
+            const thNow = wrapAnglePi(classicalSim.theta);
+            const bx = lay.pivX + Math.sin(thNow) * lay.L;
+            const by = lay.pivY + Math.cos(thNow) * lay.L;
+            const nearBob = x < lay.splitX && Math.hypot(x - bx, y - by) <= 24;
+            if (nearBob !== classicalSim.hoverBob) {
+                classicalSim.hoverBob = nearBob;
+                canvas.classList.toggle('is-hover-handle', nearBob);
+                ensureLoop();
+            }
+        });
+        canvas.addEventListener('pointerleave', () => {
+            if (classicalSim.hoverBob) {
+                classicalSim.hoverBob = false;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+        canvas.addEventListener('pointerup', finishClassicalDrag);
+        canvas.addEventListener('pointercancel', finishClassicalDrag);
+    } else {
+        canvas.addEventListener('pointerdown', (e) => {
+            isDraggingCanvas = true;
+            canvas.setPointerCapture(e.pointerId);
+            scrubFromPointer(e.clientX);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas) scrubFromPointer(e.clientX);
+        });
+        canvas.addEventListener('pointerup', () => { isDraggingCanvas = false; });
+        canvas.addEventListener('pointercancel', () => { isDraggingCanvas = false; });
+    }
 
     window.addEventListener('resize', resizeCanvas);
     document.addEventListener('visibilitychange', () => {
@@ -1224,6 +1864,7 @@
     }
 
     if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+    syncStopButtons(targetVal);
     updateTelemetryForDomain(targetVal);
     resizeCanvas();
     ensureLoop();

@@ -968,6 +968,14 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
         str_contains($topicHtml, 'id=force-from-potential&amp;subtopic=potential-energy'),
         'potential-energy hero equation must never falsely link to force-from-potential (formula_ids[0])'
     );
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $topicHtml),
+        'Classical Mechanics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('Knife-Edge Separatrix', $topicHtml, 'Classical Mechanics stops must include Knife-Edge Separatrix preset');
+    $t->assertContains('id="playable-canvas-hint"', $topicHtml, 'Classical Mechanics stage must render direct-manipulation canvas hint');
+    $t->assertFalse(str_contains($topicHtml, 'onclick='), 'topic.php must contain zero CSP-violating inline onclick handlers');
 });
 
 // ============================================================================

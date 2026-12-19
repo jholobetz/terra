@@ -75,7 +75,7 @@
 .ps-playable-visual {
     position: relative;
     width: 100%;
-    height: 284px;
+    height: 304px;
     background: radial-gradient(80% 95% at 50% 46%, rgba(15, 23, 42, 0.62) 0%, rgba(2, 6, 23, 0.96) 100%);
     border-radius: 6px;
     overflow: hidden;
@@ -88,6 +88,35 @@
     display: block;
     cursor: ew-resize;
     touch-action: pan-y;
+}
+
+.playable-axiom-canvas.is-direct-stage {
+    cursor: crosshair;
+}
+
+.playable-axiom-canvas.is-grabbing {
+    cursor: grabbing;
+}
+
+.playable-axiom-canvas.is-hover-handle {
+    cursor: grab;
+}
+
+.ps-canvas-hint {
+    position: absolute;
+    right: 12px;
+    bottom: 9px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: rgba(148, 163, 184, 0.88);
+    pointer-events: none;
+    user-select: none;
 }
 
 .ps-playable-controls {
@@ -234,6 +263,51 @@
     border: 2.5px solid #020617;
     box-shadow: 0 0 0 2px var(--accent-color, #64ffda), 0 0 14px var(--accent-color, #64ffda);
     cursor: grab;
+}
+
+/* Proportional Landmark Stops aligned directly to the slider track (Homepage Powers-of-Ten parity) */
+.ps-scale-stops {
+    position: relative;
+    width: 100%;
+    height: 24px;
+    margin-top: 1px;
+}
+
+.ps-scale-stop {
+    position: absolute;
+    top: 0;
+    left: var(--stop-pct, 50%);
+    transform: translateX(-50%);
+    background: transparent;
+    border: none;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #64748b;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.ps-scale-stop:first-child {
+    transform: translateX(0);
+}
+
+.ps-scale-stop:last-child {
+    transform: translateX(-100%);
+}
+
+.ps-scale-stop:hover {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.ps-scale-stop.is-active {
+    color: var(--accent-color, #64ffda);
+    background: rgba(255, 255, 255, 0.07);
 }
 
 .ps-axiom-bar {
@@ -862,6 +936,27 @@
 
 @media (max-width: 900px) {
     .ps-accordion-peek {
+        display: none;
+    }
+
+    .ps-scale-stops {
+        position: static;
+        height: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+    }
+
+    .ps-scale-stop,
+    .ps-scale-stop:first-child,
+    .ps-scale-stop:last-child {
+        position: static;
+        transform: none;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .ps-canvas-hint {
         display: none;
     }
 }

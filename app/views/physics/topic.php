@@ -50,16 +50,23 @@ $playableConfigs = [
         'prompt' => 'Raise V₀/E above 1.0 to switch from classical over-barrier transmission into exponential quantum evanescent tunneling.',
     ],
     'classical-mechanics' => [
-        'axiom_title' => 'Nonlinear Pendulum Phase Portrait & Separatrix',
+        'axiom_title' => 'Symplectic Phase Manifold & Separatrix',
         'formula_id' => 'nonlinear-pendulum-hamiltonian',
         'latex' => 'H(\\theta, p) = \\frac{p^2}{2m\\ell^2} - mg\\ell\\cos\\theta',
         'param_label' => 'Normalized Energy',
         'param_symbol' => 'E / mgℓ',
-        'min' => '-0.85',
-        'max' => '1.75',
-        'step' => '0.02',
-        'default' => '0.45',
-        'prompt' => 'Sweep mechanical energy across the homoclinic separatrix (E/mgℓ = 1.0) separating closed libration orbits from continuous rotation.',
+        'min' => '-1.00',
+        'max' => '1.80',
+        'step' => '0.005',
+        'default' => '0.985',
+        'hint' => 'Drag pendulum bob or click anywhere in (θ, p) phase space',
+        'prompt' => 'Drag the pendulum bob or click any (θ, p) state to launch an orbit and watch a Liouville phase droplet shear across the E = mgℓ separatrix while conserving phase-space area.',
+        'stops' => [
+            ['val' => '-0.85', 'label' => '−0.85 Harmonic Limit'],
+            ['val' => '0.35', 'label' => '+0.35 Large Anharmonic'],
+            ['val' => '0.996', 'label' => '+1.00 Knife-Edge Separatrix'],
+            ['val' => '1.45', 'label' => '+1.45 Over-the-Top Rotation'],
+        ],
     ],
     'electromagnetism' => [
         'axiom_title' => 'Gauss & Coulomb Superposition Field',
@@ -414,7 +421,10 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
                     class="playable-axiom-canvas"
                     data-domain="<?= htmlspecialchars($slug) ?>"
                     width="1312"
-                    height="284"></canvas>
+                    height="304"></canvas>
+            <?php if (!empty($playCfg['hint'])): ?>
+                <span class="ps-canvas-hint" id="playable-canvas-hint"><?= htmlspecialchars((string)$playCfg['hint']) ?></span>
+            <?php endif; ?>
         </div>
 
         <div class="ps-playable-controls">
@@ -440,6 +450,28 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
                        max="<?= htmlspecialchars($playCfg['max']) ?>"
                        step="<?= htmlspecialchars($playCfg['step']) ?>"
                        value="<?= htmlspecialchars($playCfg['default']) ?>" />
+
+                <?php if (!empty($playCfg['stops']) && is_array($playCfg['stops'])):
+                    $sMin = (float)$playCfg['min'];
+                    $sMax = (float)$playCfg['max'];
+                    $sSpan = max(1e-6, $sMax - $sMin);
+                    $sDef = (float)$playCfg['default'];
+                ?>
+                    <div class="ps-scale-stops" role="group" aria-label="Physical Regime Landmarks">
+                        <?php foreach ($playCfg['stops'] as $st):
+                            $stVal = (float)($st['val'] ?? 0);
+                            $pct = max(0.0, min(100.0, (($stVal - $sMin) / $sSpan) * 100.0));
+                            $isStopActive = abs($stVal - $sDef) <= ($sSpan * 0.035);
+                        ?>
+                            <button type="button"
+                                    class="ps-scale-stop<?= $isStopActive ? ' is-active' : '' ?>"
+                                    style="--stop-pct: <?= number_format($pct, 2, '.', '') ?>%;"
+                                    data-stop-val="<?= htmlspecialchars((string)$st['val']) ?>">
+                                <?= htmlspecialchars((string)$st['label']) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="ps-axiom-bar">

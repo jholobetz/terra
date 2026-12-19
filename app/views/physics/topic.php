@@ -231,7 +231,7 @@ $playableConfigs = [
         ],
     ],
     'philosophy-of-physics' => [
-        'axiom_title' => 'Bell–CHSH Nonlocality & Local-Realism Bound',
+        'axiom_title' => 'EPR–Bell Nonlocality Bench & Local-Realism Bound',
         'formula_id' => 'ontology-identity-1-8fc2010b',
         'latex' => '|S(\\theta)| = |3\\cos(2\\theta) - \\cos(6\\theta)| \\le 2\\sqrt{2}',
         'param_label' => 'Analyzer Angle Separation',
@@ -240,7 +240,15 @@ $playableConfigs = [
         'max' => '90',
         'step' => '0.5',
         'default' => '22.5',
-        'prompt' => 'Sweep detector angle θ across 22.5° where entangled singlet correlations reach Tsirelson\'s bound 2√2 ≈ 2.828, violating local realism (|S| ≤ 2).',
+        'default_display' => '22.5° (|S| = 2.83)',
+        'hint' => 'Rotate Bob’s polarizer dial θ, toggle Quantum Singlet ↔ Local Hidden Variables λ, or click EPR source',
+        'prompt' => 'Rotate Bob’s spacelike-separated polarizer θ or toggle between Quantum Entanglement and Einstein’s pre-stamped Local Hidden Variables (λ): classical instruction cards press flat against Bell’s |S| ≤ 2 ceiling while quantum correlations breach Tsirelson’s 2√2 ≈ 2.828 bound.',
+        'stops' => [
+            ['val' => '0', 'label' => '0.0° Classical Limit (|S| = 2.00)'],
+            ['val' => '22.5', 'label' => '22.5° Tsirelson Peak (2√2 ≈ 2.83)'],
+            ['val' => '45', 'label' => '45.0° Orthogonal Cancel (|S| = 0.00)'],
+            ['val' => '67.5', 'label' => '67.5° Mirror Violation (2√2 ≈ 2.83)'],
+        ],
     ],
 ];
 

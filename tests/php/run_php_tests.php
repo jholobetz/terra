@@ -964,8 +964,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $relHtml = '';
     $astroHtml = '';
     $mathHtml = '';
+    $philHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml, &$astroHtml, &$mathHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml, &$relHtml, &$astroHtml, &$mathHtml, &$philHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -1009,6 +1010,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('mathematical-methods');
             $mathHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('philosophy-of-physics');
+            $philHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1133,6 +1138,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>N = 5 (up to 9ω₀)</output>', $mathHtml, 'Mathematical Methods stage must render N = 5 (up to 9ω₀) arrival readout');
     $t->assertContains('Sketch any custom wave', $mathHtml, 'Mathematical Methods stage must render freehand wave sketch hint');
     $t->assertFalse(str_contains($mathHtml, 'onclick='), 'Mathematical Methods topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $philHtml),
+        'Philosophy of Physics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('22.5° Tsirelson Peak (2√2 ≈ 2.83)', $philHtml, 'Philosophy stops must include 22.5° Tsirelson Peak preset');
+    $t->assertContains('45.0° Orthogonal Cancel (|S| = 0.00)', $philHtml, 'Philosophy stops must include 45.0° Orthogonal Cancel preset');
+    $t->assertContains('>22.5° (|S| = 2.83)</output>', $philHtml, 'Philosophy stage must render 22.5° (|S| = 2.83) arrival readout');
+    $t->assertContains('Local Hidden Variables', $philHtml, 'Philosophy stage must render Local Hidden Variables toggle hint');
+    $t->assertFalse(str_contains($philHtml, 'onclick='), 'Philosophy of Physics topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

@@ -139,6 +139,7 @@
         'standard-model',
         'theoretical-physics',
         'mathematical-methods',
+        'philosophy-of-physics',
     ]);
 
     function setTelemetry(items) {
@@ -192,6 +193,12 @@
             const n = Math.max(1, Math.round(v));
             const isSq = typeof mmSim === 'undefined' || mmSim.mode === 'square';
             return isSq ? `N = ${n} (up to ${2 * n - 1}ω₀)` : `N = ${n} (1..${n}ω₀)`;
+        }
+        if (domain === 'philosophy-of-physics') {
+            const rad = (v * Math.PI) / 180;
+            const isLhv = typeof philSim !== 'undefined' && philSim.ontology === 'lhv';
+            const sVal = isLhv ? evalLhvChsh(rad) : Math.abs(3 * Math.cos(2 * rad) - Math.cos(6 * rad));
+            return isLhv ? `${v.toFixed(1)}° (|S_λ| = ${sVal.toFixed(2)})` : `${v.toFixed(1)}° (|S| = ${sVal.toFixed(2)})`;
         }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
@@ -6660,61 +6667,491 @@
         ctx.restore();
     }
 
-    // --- 12. PHILOSOPHY OF PHYSICS: Bell-CHSH Nonlocality Curve ---
-    function renderPhilosophy(thetaDeg) {
-        const gx0 = 44, gx1 = W - 26, gy0 = H - 28, gyTop = 22;
-        const maxS = 3.1;
-        const yOf = (s) => gy0 - (s / maxS) * (gy0 - gyTop);
+    // --- 12. PHILOSOPHY OF PHYSICS: EPR-Bell Nonlocality Bench vs. Local Hidden Variables ---
+    const philSim = {
+        ontology: 'quantum', // 'quantum' (Entangled |Φ⁺⟩) | 'lhv' (Einstein Local Hidden Variables λ)
+        pairs: [],           // In-flight photon pairs { uProg, lambda, outA, outB, subSetting }
+        emitTimer: 0,
+        burstLeft: 0,
+        aliceFlash: { val: 0, life: 0 },
+        bobFlash: { val: 0, life: 0 },
+        // Running 4-setting CHSH empirical coincidence estimator: (a,b), (a',b), (a',b'), (a,b')
+        corrSum: [0, 0, 0, 0],
+        corrCnt: [0, 0, 0, 0],
+        totalPairs: 0,
+        nextSub: 0,
+        dragMode: null,      // 'dial' | 'curve' | null
+        hoverTarget: null,   // 'dial' | 'toggle' | 'source' | 'curve' | null
+    };
 
-        // Classical ceiling |S| = 2 & Tsirelson bound 2*sqrt(2)
-        const yClass = yOf(2.0);
-        const yQuant = yOf(2 * Math.SQRT2);
+    function evalLhvCorrelation(deltaRad) {
+        // Optimal local hidden-variable instruction rule A(α, λ) = sgn(cos(2(α - λ))) for uniform λ ∈ [0, π):
+        // Exact integral E_LHV(Δθ) = 1 - 4 * min(Δθ mod π, π - (Δθ mod π)) / π
+        const modPi = ((deltaRad % Math.PI) + Math.PI) % Math.PI;
+        const folded = Math.min(modPi, Math.PI - modPi);
+        return 1 - (4 * folded) / Math.PI;
+    }
 
-        ctx.fillStyle = accent(0.08);
-        ctx.fillRect(gx0, yQuant, gx1 - gx0, yClass - yQuant);
+    function evalLhvChsh(thetaRad) {
+        return Math.abs(3 * evalLhvCorrelation(thetaRad) - evalLhvCorrelation(3 * thetaRad));
+    }
 
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = '#f87171';
+    function evalQuantumChsh(thetaRad) {
+        return Math.abs(3 * Math.cos(2 * thetaRad) - Math.cos(6 * thetaRad));
+    }
+
+    function resetPhilEmpiricalStats(soft = false) {
+        if (soft) {
+            for (let k = 0; k < 4; k++) {
+                philSim.corrSum[k] *= 0.18;
+                philSim.corrCnt[k] *= 0.18;
+            }
+        } else {
+            philSim.corrSum = [0, 0, 0, 0];
+            philSim.corrCnt = [0, 0, 0, 0];
+            philSim.totalPairs = 0;
+        }
+    }
+
+    function currentEmpiricalChsh(thetaRad) {
+        // Smooth blend from minimal prior into live measured 4-setting CHSH estimator |E₀ + E₁ + E₂ - E₃|
+        const priorCorr = (dRad) => (philSim.ontology === 'quantum' ? Math.cos(2 * dRad) : evalLhvCorrelation(dRad));
+        const e0 = (philSim.corrSum[0] + priorCorr(thetaRad) * 1.5) / (philSim.corrCnt[0] + 1.5);
+        const e1 = (philSim.corrSum[1] + priorCorr(thetaRad) * 1.5) / (philSim.corrCnt[1] + 1.5);
+        const e2 = (philSim.corrSum[2] + priorCorr(thetaRad) * 1.5) / (philSim.corrCnt[2] + 1.5);
+        const e3 = (philSim.corrSum[3] + priorCorr(3 * thetaRad) * 1.5) / (philSim.corrCnt[3] + 1.5);
+        return Math.abs(e0 + e1 + e2 - e3);
+    }
+
+    function spawnPhilPhotonPair(thetaDeg) {
+        const thetaRad = (thetaDeg * Math.PI) / 180;
+        // Cycle through the 4 CHSH analyzer pairs:
+        // 0: (a=0, b=θ) => Δ=θ; 1: (a'=2θ, b=θ) => Δ=θ; 2: (a'=2θ, b'=3θ) => Δ=θ; 3: (a=0, b'=3θ) => Δ=3θ
+        const sub = philSim.nextSub;
+        philSim.nextSub = (philSim.nextSub + 1) % 4;
+        const alphaA = (sub === 1 || sub === 2) ? 2 * thetaRad : 0;
+        const alphaB = (sub === 2 || sub === 3) ? 3 * thetaRad : thetaRad;
+        const delta = alphaB - alphaA;
+
+        const lambda = Math.random() * Math.PI;
+        let outA;
+        let outB;
+        if (philSim.ontology === 'quantum') {
+            // Exact quantum Bell-state statistics: P(A=±1) = 1/2, P(B=A) = cos²(Δθ) => ⟨AB⟩ = cos(2Δθ)
+            outA = Math.random() < 0.5 ? 1 : -1;
+            const pSame = Math.pow(Math.cos(delta), 2);
+            outB = Math.random() < pSame ? outA : -outA;
+        } else {
+            // Einstein's local deterministic instruction cards stamped at the source!
+            outA = Math.cos(2 * (alphaA - lambda)) >= 0 ? 1 : -1;
+            outB = Math.cos(2 * (alphaB - lambda)) >= 0 ? 1 : -1;
+        }
+
+        philSim.pairs.push({
+            uProg: 0.0,
+            lambda,
+            outA,
+            outB,
+            sub,
+        });
+        if (philSim.pairs.length > 18) philSim.pairs.shift();
+    }
+
+    function getPhilosophyLayout() {
+        const splitX = Math.max(305, Math.min(705, W * 0.51));
+        const leftX0 = 18;
+        const leftX1 = splitX - 18;
+        const benchMidY = Math.round(H * 0.545);
+        const dialR = Math.max(24, Math.min(34, (leftX1 - leftX0) * 0.105));
+        const aliceX = leftX0 + dialR + 18;
+        const bobX = leftX1 - dialR - 18;
+        const srcX = (aliceX + bobX) * 0.5;
+
+        const togW = 136;
+        const togH = 20;
+        const togX = leftX1 - togW;
+        const togY = 8;
+
+        const rightX0 = splitX + 24;
+        const rightX1 = W - 18;
+        const gx0 = rightX0 + 18;
+        const gx1 = rightX1 - 8;
+        const gyTop = 32;
+        const gy0 = H - 34;
+
+        return {
+            splitX,
+            leftX0, leftX1,
+            benchMidY, dialR,
+            aliceX, bobX, srcX,
+            togX, togY, togW, togH,
+            rightX0, rightX1,
+            gx0, gx1, gyTop, gy0,
+        };
+    }
+
+    function renderPhilosophy(thetaDeg, dt, t) {
+        const lay = getPhilosophyLayout();
+        const radNow = (thetaDeg * Math.PI) / 180;
+        const isQuantum = philSim.ontology === 'quantum';
+
+        if (dt > 0) {
+            const interval = philSim.burstLeft > 0 ? 0.055 : 0.20;
+            philSim.emitTimer += dt;
+            if (philSim.emitTimer >= interval) {
+                philSim.emitTimer = 0;
+                spawnPhilPhotonPair(thetaDeg);
+                if (philSim.burstLeft > 0) philSim.burstLeft--;
+            }
+
+            for (let i = philSim.pairs.length - 1; i >= 0; i--) {
+                const p = philSim.pairs[i];
+                p.uProg += dt * 1.35;
+                if (p.uProg >= 1.0) {
+                    philSim.aliceFlash = { val: p.outA, life: 0.36 };
+                    philSim.bobFlash = { val: p.outB, life: 0.36 };
+                    philSim.corrSum[p.sub] += p.outA * p.outB;
+                    philSim.corrCnt[p.sub] += 1;
+                    philSim.totalPairs += 1;
+                    philSim.pairs.splice(i, 1);
+                }
+            }
+
+            philSim.aliceFlash.life = Math.max(0, philSim.aliceFlash.life - dt);
+            philSim.bobFlash.life = Math.max(0, philSim.bobFlash.life - dt);
+        }
+
+        const sQuantumNow = evalQuantumChsh(radNow);
+        const sLhvNow = evalLhvChsh(radNow);
+        const sTheoryActive = isQuantum ? sQuantumNow : sLhvNow;
+        const sEmpNow = currentEmpiricalChsh(radNow);
+
+        // Divider between Left Lens (EPR-Bell Optical Bench) and Right Lens (CHSH Nonlocality Graph)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: SPACELIKE-SEPARATED EPR SOURCE & ALICE/BOB POLARIZERS
+        // =====================================================================
+        drawLabel('SPACELIKE EPR BENCH (ds² > 0)', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Top-right Interactive Ontology Switch: [⚛ Quantum Singlet] <-> [📜 Hidden Variables λ]
+        const togHot = philSim.hoverTarget === 'toggle';
+        ctx.save();
+        ctx.fillStyle = isQuantum
+            ? (togHot ? 'rgba(192, 132, 252, 0.25)' : 'rgba(30, 27, 75, 0.78)')
+            : (togHot ? 'rgba(248, 113, 113, 0.22)' : 'rgba(30, 41, 59, 0.82)');
+        ctx.strokeStyle = isQuantum
+            ? (togHot ? '#f5d0fe' : 'rgba(192, 132, 252, 0.78)')
+            : (togHot ? '#fecaca' : 'rgba(248, 113, 113, 0.72)');
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(gx0, yClass);
-        ctx.lineTo(gx1, yClass);
+        if (ctx.roundRect) ctx.roundRect(lay.togX, lay.togY, lay.togW, lay.togH, 5);
+        else ctx.rect(lay.togX, lay.togY, lay.togW, lay.togH);
+        ctx.fill();
         ctx.stroke();
-        drawLabel('Classical Local-Realism Limit (|S| = 2)', gx1 - 4, yClass - 6, '#f87171', 'right', 10.5);
+        drawLabel(
+            isQuantum ? '⚛ Quantum Singlet ⇄' : '📜 Hidden Vars (λ) ⇄',
+            lay.togX + lay.togW * 0.5,
+            lay.togY + 13.5,
+            isQuantum ? '#f3e8ff' : '#fecaca',
+            'center',
+            9.0
+        );
+        ctx.restore();
 
-        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        // Optical flight axis & subtle spacelike light-cone isolation arcs around Alice & Bob
+        const armSpan = Math.max(40, lay.srcX - (lay.aliceX + lay.dialR));
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(gx0, yQuant);
-        ctx.lineTo(gx1, yQuant);
+        ctx.moveTo(lay.aliceX + lay.dialR, lay.benchMidY);
+        ctx.lineTo(lay.bobX - lay.dialR, lay.benchMidY);
+        // Spacelike causal separation cones around Alice and Bob
+        ctx.arc(lay.aliceX, lay.benchMidY, lay.dialR + 10, -0.7, 0.7);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(lay.bobX, lay.benchMidY, lay.dialR + 10, Math.PI - 0.7, Math.PI + 0.7);
         ctx.stroke();
         ctx.setLineDash([]);
-        drawLabel('Tsirelson Quantum Bound (2√2 ≈ 2.828)', gx1 - 4, yQuant - 5, '#94a3b8', 'right', 10);
 
-        // Quantum CHSH curve |3 cos(2θ) - cos(6θ)|
-        ctx.beginPath();
-        ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.3;
-        for (let d = 0; d <= 90; d += 0.5) {
-            const rad = (d * Math.PI) / 180;
-            const sVal = Math.abs(3 * Math.cos(2 * rad) - Math.cos(6 * rad));
-            const x = gx0 + (d / 90) * (gx1 - gx0);
-            const y = yOf(sVal);
-            if (d === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+        // Central EPR BBO Down-Conversion Source Crystal
+        const srcHot = philSim.hoverTarget === 'source';
+        ctx.save();
+        ctx.translate(lay.srcX, lay.benchMidY);
+        ctx.rotate(Math.PI * 0.25);
+        ctx.fillStyle = isQuantum ? 'rgba(168, 85, 247, 0.26)' : 'rgba(248, 113, 113, 0.20)';
+        ctx.strokeStyle = srcHot ? '#fde68a' : (isQuantum ? '#c084fc' : '#f87171');
+        ctx.lineWidth = srcHot ? 1.8 : 1.4;
+        ctx.fillRect(-10, -10, 20, 20);
+        ctx.strokeRect(-10, -10, 20, 20);
+        ctx.restore();
+        drawLabel('EPR Source', lay.srcX, lay.benchMidY + 25, '#94a3b8', 'center', 8.7);
+
+        // In-Flight Counter-Propagating Photon Pairs: Nonlocal Quantum Bridge vs. Classical λ Instruction Cards
+        const leftStart = lay.srcX - 13;
+        const leftEnd = lay.aliceX + lay.dialR + 2;
+        const rightStart = lay.srcX + 13;
+        const rightEnd = lay.bobX - lay.dialR - 2;
+
+        for (let i = 0; i < philSim.pairs.length; i++) {
+            const p = philSim.pairs[i];
+            const ax = leftStart + (leftEnd - leftStart) * p.uProg;
+            const bx = rightStart + (rightEnd - rightStart) * p.uProg;
+            const py = lay.benchMidY;
+
+            if (isQuantum) {
+                // Nonlocal singlet entanglement phase arc linking the uncollapsed pair across space
+                const archH = (12 + 16 * p.uProg) * Math.sin(t * 7 + i * 1.4);
+                ctx.strokeStyle = `rgba(192, 132, 252, ${(0.42 * (1 - p.uProg * 0.35)).toFixed(3)})`;
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.moveTo(ax, py);
+                ctx.quadraticCurveTo(lay.srcX, py - archH, bx, py);
+                ctx.stroke();
+
+                for (const px of [ax, bx]) {
+                    const g = ctx.createRadialGradient(px, py, 0.5, px, py, 7.5);
+                    g.addColorStop(0, 'rgba(243, 232, 255, 0.95)');
+                    g.addColorStop(1, 'rgba(192, 132, 252, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Einstein's Local Hidden-Variable (λ) pre-stamped classical instruction packets!
+                for (const px of [ax, bx]) {
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                    ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+                    ctx.lineWidth = 1.15;
+                    ctx.fillRect(px - 6, py - 6, 12, 12);
+                    ctx.strokeRect(px - 6, py - 6, 12, 12);
+                    // Pre-existing hidden polarization axis λ stamped inside each card
+                    const lx = Math.cos(p.lambda) * 4.2;
+                    const ly = -Math.sin(p.lambda) * 4.2;
+                    ctx.strokeStyle = '#fde68a';
+                    ctx.beginPath();
+                    ctx.moveTo(px - lx, py - ly);
+                    ctx.lineTo(px + lx, py + ly);
+                    ctx.stroke();
+                }
+            }
         }
+
+        // Helper to render Alice (0°) and Bob (rotatable θ) Polarizer Analyzer Dials & ±1 Coincidence LEDs
+        const drawPolarizerStation = (cx, cy, angRad, title, subLbl, flash, interactive) => {
+            const hot = interactive && (philSim.hoverTarget === 'dial' || philSim.dragMode === 'dial');
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+            ctx.strokeStyle = hot ? '#fde68a' : (interactive ? accent(0.88) : 'rgba(148, 163, 184, 0.55)');
+            ctx.lineWidth = hot ? 2.1 : 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, lay.dialR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle polarizer grating lines parallel to analyzer axis
+            const cA = Math.cos(angRad);
+            const sA = Math.sin(angRad);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = 0.9;
+            for (const off of [-0.52, 0.52]) {
+                const chord = Math.sqrt(Math.max(0, 1 - off * off)) * (lay.dialR - 4);
+                const ox = cx - sA * off * lay.dialR;
+                const oy = cy - cA * off * lay.dialR;
+                ctx.beginPath();
+                ctx.moveTo(ox - cA * chord, oy + sA * chord);
+                ctx.lineTo(ox + cA * chord, oy - sA * chord);
+                ctx.stroke();
+            }
+
+            // Primary transmission axis diameter + draggable rim knob on Bob's dial
+            const rIn = lay.dialR - 3;
+            ctx.strokeStyle = hot ? '#fde68a' : (interactive ? '#e9d5ff' : '#cbd5e1');
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(cx - cA * rIn, cy + sA * rIn);
+            ctx.lineTo(cx + cA * rIn, cy - sA * rIn);
+            ctx.stroke();
+
+            if (interactive) {
+                const kx = cx + cA * lay.dialR;
+                const ky = cy - sA * lay.dialR;
+                ctx.fillStyle = hot ? '#fde047' : accent(1);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(kx, ky, 4.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Coincidence outcome badge (+1 cyan / -1 coral)
+            if (flash.life > 0.02) {
+                const col = flash.val > 0 ? '#34d399' : '#fb7185';
+                drawLabel(
+                    flash.val > 0 ? '+1' : '−1',
+                    cx,
+                    cy - lay.dialR - 18,
+                    col,
+                    'center',
+                    10.2
+                );
+            }
+
+            drawLabel(title, cx, cy - lay.dialR - 6, interactive ? '#fde68a' : '#cbd5e1', 'center', 9.1);
+            drawLabel(subLbl, cx, cy + lay.dialR + 15, interactive ? accent(0.98) : '#94a3b8', 'center', 9.0);
+            ctx.restore();
+        };
+
+        drawPolarizerStation(lay.aliceX, lay.benchMidY, 0, 'Alice (a)', '0.0° Ref', philSim.aliceFlash, false);
+        drawPolarizerStation(
+            lay.bobX,
+            lay.benchMidY,
+            radNow,
+            '↻ Bob (b)',
+            `θ = ${thetaDeg.toFixed(1)}°`,
+            philSim.bobFlash,
+            true
+        );
+        ctx.restore();
+
+        const leftFooter = isQuantum
+            ? 'Entangled state |Φ⁺⟩ has no pre-existing values before measurement'
+            : 'Pre-stamped hidden cards λ obey locality — trapped at |S_λ| ≤ 2.00';
+        drawLabel(leftFooter, (lay.leftX0 + lay.leftX1) * 0.5, H - 10, isQuantum ? '#c4b5fd' : '#fca5a5', 'center', 8.8);
+
+        // =====================================================================
+        // RIGHT LENS: CHSH NONLOCALITY CURVE vs. BELL LOCAL-REALISM CEILING
+        // =====================================================================
+        drawLabel('BELL–CHSH CORRELATION  |S(θ)|  vs.  LOCAL REALISM', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        const maxS = 3.12;
+        const plotW = Math.max(120, lay.gx1 - lay.gx0);
+        const plotH = Math.max(90, lay.gy0 - lay.gyTop);
+        const xOfDeg = (deg) => lay.gx0 + (deg / 90) * plotW;
+        const yOfS = (s) => lay.gy0 - (Math.min(maxS, Math.max(0, s)) / maxS) * plotH;
+
+        const yClass = yOfS(2.0);
+        const yQuant = yOfS(2 * Math.SQRT2);
+
+        ctx.save();
+        // Axes
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.gx0, lay.gyTop);
+        ctx.lineTo(lay.gx0, lay.gy0);
+        ctx.lineTo(lay.gx1, lay.gy0);
         ctx.stroke();
 
-        const radNow = (thetaDeg * Math.PI) / 180;
-        const sNow = Math.abs(3 * Math.cos(2 * radNow) - Math.cos(6 * radNow));
-        const mx = gx0 + (thetaDeg / 90) * (gx1 - gx0);
-        const my = yOf(sNow);
+        // Shaded Quantum Nonlocal Zone (2.00 < |S| ≤ 2√2 ≈ 2.828)
+        ctx.fillStyle = isQuantum ? accent(0.11) : 'rgba(148, 163, 184, 0.05)';
+        ctx.fillRect(lay.gx0, yQuant, plotW, yClass - yQuant);
 
-        ctx.fillStyle = sNow > 2.0001 ? accent(1) : '#ffffff';
+        // Red Bell Local-Realism Ceiling |S| = 2.00
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
-        ctx.arc(mx, my, 5.2, 0, Math.PI * 2);
+        ctx.moveTo(lay.gx0, yClass);
+        ctx.lineTo(lay.gx1, yClass);
+        ctx.stroke();
+        drawLabel('Bell Local-Realism Ceiling (|S| = 2.00)', lay.gx1 - 4, yClass - 5, '#f87171', 'right', 8.9);
+
+        // Tsirelson Quantum Ceiling 2√2 ≈ 2.828
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(lay.gx0, yQuant);
+        ctx.lineTo(lay.gx1, yQuant);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawLabel('Tsirelson Quantum Bound (2√2 ≈ 2.83)', lay.gx1 - 4, yQuant - 5, '#cbd5e1', 'right', 8.8);
+
+        // 1. Einstein's Optimal Local Hidden-Variable Curve |S_LHV(θ)| ≤ 2.00 (flat-topped trapezoid!)
+        ctx.beginPath();
+        for (let d = 0; d <= 90; d += 0.5) {
+            const sL = evalLhvChsh((d * Math.PI) / 180);
+            const px = xOfDeg(d);
+            const py = yOfS(sL);
+            if (d === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = isQuantum ? 'rgba(248, 113, 113, 0.42)' : '#f87171';
+        ctx.setLineDash(isQuantum ? [3, 3] : []);
+        ctx.lineWidth = isQuantum ? 1.35 : 2.3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 2. Quantum Entangled Singlet CHSH Curve |S_QM(θ)| = |3 cos(2θ) - cos(6θ)|
+        ctx.beginPath();
+        for (let d = 0; d <= 90; d += 0.5) {
+            const sQ = evalQuantumChsh((d * Math.PI) / 180);
+            const px = xOfDeg(d);
+            const py = yOfS(sQ);
+            if (d === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = isQuantum ? accent(0.96) : 'rgba(192, 132, 252, 0.30)';
+        ctx.lineWidth = isQuantum ? 2.35 : 1.3;
+        ctx.stroke();
+
+        // Vertical guide at active analyzer separation θ
+        const mx = xOfDeg(thetaDeg);
+        const myTheory = yOfS(sTheoryActive);
+        const myEmp = yOfS(sEmpNow);
+
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(mx, lay.gy0);
+        ctx.lineTo(mx, Math.min(myTheory, myEmp));
+        ctx.stroke();
+
+        // Live Empirical Coincidence Marker (hollow golden diamond converging onto active ontology curve)
+        ctx.save();
+        ctx.translate(mx, myEmp);
+        ctx.rotate(Math.PI * 0.25);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-4.5, -4.5, 9, 9);
+        ctx.strokeRect(-4.5, -4.5, 9, 9);
+        ctx.restore();
+
+        // Theoretical Point Marker on Active Curve
+        const violatesNow = sTheoryActive > 2.0001;
+        ctx.fillStyle = violatesNow ? accent(1) : (isQuantum ? '#ffffff' : '#f87171');
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(mx, myTheory, 4.8, 0, Math.PI * 2);
         ctx.fill();
-        drawLabel('Detector angle θ (0° → 90°)', gx1, gy0 + 18, '#64748b', 'right', 10.5);
-        return sNow;
+        ctx.stroke();
+
+        // Degree ticks along bottom axis
+        for (const degTick of [0, 22.5, 45, 67.5, 90]) {
+            drawLabel(`${degTick}°`, xOfDeg(degTick), lay.gy0 + 13, '#64748b', 'center', 8.4);
+        }
+
+        drawLabel(
+            `Live Coincidence Tally (${philSim.totalPairs} pairs): |S_exp| = ${sEmpNow.toFixed(2)}`,
+            (lay.gx0 + lay.gx1) * 0.5,
+            H - 8,
+            violatesNow ? '#fde68a' : '#94a3b8',
+            'center',
+            8.8
+        );
+        ctx.restore();
+        return sTheoryActive;
     }
 
     function updateTelemetryForDomain(v) {
@@ -6897,12 +7334,17 @@
             }
             case 'philosophy-of-physics': {
                 const rad = (v * Math.PI) / 180;
-                const s = Math.abs(3 * Math.cos(2 * rad) - Math.cos(6 * rad));
+                const isQ = philSim.ontology === 'quantum';
+                const s = isQ ? evalQuantumChsh(rad) : evalLhvChsh(rad);
                 const violates = s > 2.0001;
+                const modelName = isQ ? 'Quantum Singlet |Φ⁺⟩' : 'Local Hidden Variables (λ)';
+                const verdict = isQ
+                    ? (violates ? 'Violates Local Realism (|S| > 2)' : 'No Bell Violation at This Angle')
+                    : 'Obeys Bell Ceiling (|S_λ| ≤ 2.000)';
                 setTelemetry([
-                    { label: 'CHSH Correlation |S(θ)|', value: s.toFixed(3), accent: violates },
-                    { label: 'Ontological Verdict', value: violates ? 'Violates Local Realism (|S| > 2)' : 'Compatible with Local Hidden Variables', accent: violates },
-                    { label: 'Tsirelson Maximum', value: '2√2 ≈ 2.828 at 22.5°' },
+                    { label: 'Active Ontology', value: modelName, accent: isQ },
+                    { label: 'CHSH Correlation |S(θ)|', value: `${s.toFixed(3)}  (Bell ≤ 2.000)`, accent: violates },
+                    { label: 'Ontological Verdict', value: verdict, accent: violates },
                 ]);
                 break;
             }
@@ -6944,7 +7386,7 @@
             case 'standard-model': renderStandardModel(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'theoretical-physics': renderTheoretical(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'mathematical-methods': renderMathMethods(smoothVal, prefersReduced ? 0 : dt); break;
-            case 'philosophy-of-physics': renderPhilosophy(smoothVal); break;
+            case 'philosophy-of-physics': renderPhilosophy(smoothVal, prefersReduced ? 0 : dt, t); break;
             default: renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
         }
 
@@ -7004,6 +7446,8 @@
             seedClassicalFromEnergy(targetVal);
         } else if (domain === 'thermodynamics-statistical-mechanics' && source !== 'canvas') {
             rescaleThermoTemperature(thermoKelvinFromSlider(targetVal));
+        } else if (domain === 'philosophy-of-physics') {
+            resetPhilEmpiricalStats(true);
         }
         if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
         syncStopButtons(targetVal);
@@ -8279,6 +8723,117 @@
             if (mmSim.hoverTarget !== null || mmSim.hoverBarIdx !== -1) {
                 mmSim.hoverTarget = null;
                 mmSim.hoverBarIdx = -1;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'philosophy-of-physics') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitPhilosophyTarget = (x, y, lay) => {
+            if (
+                x >= lay.togX - 4 && x <= lay.togX + lay.togW + 4 &&
+                y >= lay.togY - 4 && y <= lay.togY + lay.togH + 4
+            ) {
+                return 'toggle';
+            }
+            if (Math.hypot(x - lay.bobX, y - lay.benchMidY) <= lay.dialR + 16) {
+                return 'dial';
+            }
+            if (x < lay.splitX && Math.hypot(x - lay.srcX, y - lay.benchMidY) <= 24) {
+                return 'source';
+            }
+            if (x >= lay.gx0 - 10 && x <= lay.gx1 + 10) {
+                return 'curve';
+            }
+            return x < lay.splitX ? 'dial' : 'curve';
+        };
+
+        const applyPhilosophyDrag = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getPhilosophyLayout();
+
+            if (philSim.dragMode === 'dial') {
+                // Angle of pointer around Bob's polarizer center (folded cleanly into [0°, 90°] polarization quadrant)
+                let angDeg = (Math.atan2(lay.benchMidY - y, x - lay.bobX) * 180) / Math.PI;
+                angDeg = ((angDeg % 180) + 180) % 180;
+                if (angDeg > 90) angDeg = 180 - angDeg;
+                const snapped = Math.round(angDeg / 0.5) * 0.5;
+                onParamInput(snapped, 'canvas');
+                return;
+            }
+
+            if (philSim.dragMode === 'curve') {
+                const frac = Math.max(0, Math.min(1, (x - lay.gx0) / Math.max(60, lay.gx1 - lay.gx0)));
+                const snapped = Math.round((frac * 90) / 0.5) * 0.5;
+                onParamInput(snapped, 'canvas');
+            }
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getPhilosophyLayout();
+            const hit = hitPhilosophyTarget(x, y, lay);
+
+            if (hit === 'toggle') {
+                philSim.ontology = philSim.ontology === 'quantum' ? 'lhv' : 'quantum';
+                philSim.pairs = [];
+                philSim.burstLeft = 14;
+                resetPhilEmpiricalStats(false);
+                if (paramReadout) paramReadout.textContent = formatSliderDisplay(targetVal);
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+                return;
+            }
+
+            if (hit === 'source') {
+                philSim.burstLeft = 18;
+                ensureLoop();
+                return;
+            }
+
+            isDraggingCanvas = true;
+            philSim.dragMode = hit === 'dial' ? 'dial' : 'curve';
+            canvas.classList.add('is-grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            applyPhilosophyDrag(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && philSim.dragMode) {
+                applyPhilosophyDrag(e.clientX, e.clientY);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getPhilosophyLayout();
+            const hover = hitPhilosophyTarget(x, y, lay);
+            if (hover !== philSim.hoverTarget) {
+                philSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endPhilosophyDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            philSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endPhilosophyDrag);
+        canvas.addEventListener('pointercancel', endPhilosophyDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (philSim.hoverTarget !== null) {
+                philSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

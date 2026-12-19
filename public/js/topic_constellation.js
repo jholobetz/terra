@@ -171,6 +171,10 @@
             const vevGev = v < 0 ? Math.round(246.22 * Math.sqrt(-v / 0.90)) : 0;
             return `${sign}${Math.abs(v).toFixed(2)} (v = ${vevGev} GeV)`;
         }
+        if (domain === 'theoretical-physics') {
+            const tag = v < 0.14 ? 'Classical' : (v < 0.40 ? 'WKB' : (v < 0.92 ? 'Crossover' : 'Quantum'));
+            return `${v.toFixed(2)} S₀ (${tag})`;
+        }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
         if (step >= 0.1) return v.toFixed(1);
@@ -4580,40 +4584,548 @@
         }
     }
 
-    // --- 10. THEORETICAL PHYSICS: Feynman Sum-Over-Histories ---
-    function renderTheoretical(hbar, t) {
-        const ax = 54, ay = H * 0.68;
-        const bx = W - 54, by = H * 0.3;
+    // --- 10. THEORETICAL PHYSICS: Feynman Sum-Over-Histories, Variational Trial Path & Cornu Spiral ---
+    const TP_KAPPA = 3.10;   // Quadratic action curvature: ΔS(η, η₂) = TP_KAPPA * (η² + 4 η₂²)
+    const TP_ETA_LIM = 1.12; // Sheaf & Cornu domain η ∈ [-1.12, +1.12]
+    const tpSim = {
+        yAFrac: 0.72,        // Start event A vertical fraction
+        yBFrac: 0.36,        // Draggable end event B vertical fraction
+        trialEta: 0.48,      // Primary variational bend mode sin(πu) in [-1.05, +1.05]
+        trialEta2: 0.0,      // Secondary variational skew mode sin(2πu) in [-0.36, +0.36]
+        snappingToClassical: false,
+        packetU: 0.15,
+        dragMode: null,      // 'trial' | 'endB' | 'bowl' | null
+        hoverTarget: null,   // 'trial' | 'endB' | 'snap' | 'bowl' | null
+    };
 
-        for (let k = -6; k <= 6; k++) {
-            const isClassical = k === 0;
-            const dS = k * k * 0.22;
-            const coherence = Math.exp(-dS / Math.max(0.04, hbar * 1.4));
+    function tpDeltaAction(eta1, eta2 = 0) {
+        return TP_KAPPA * (eta1 * eta1 + 4 * eta2 * eta2);
+    }
+
+    function tpFresnelEta(hbar) {
+        // First Fresnel coherence zone |ΔS| ≤ (π/2) ℏ  =>  |η| ≤ sqrt(π ℏ / (2 κ))
+        return Math.min(TP_ETA_LIM, Math.sqrt((Math.PI * 0.5 * Math.max(0.04, hbar)) / TP_KAPPA));
+    }
+
+    function getTheoreticalLayout() {
+        const splitX = Math.max(305, Math.min(705, W * 0.52));
+        const leftX0 = 20;
+        const leftX1 = splitX - 20;
+        const ax = leftX0 + 24;
+        const bx = leftX1 - 24;
+        const ay = Math.round(H * tpSim.yAFrac);
+        const by = Math.round(H * tpSim.yBFrac);
+        const gravArchPx = Math.max(32, H * 0.165); // Upward Newtonian parabolic arch ½ g T² / 4
+        const etaScalePx = Math.max(54, H * 0.255); // Screen pixel excursion for η = ±1
+
+        const snapW = 98;
+        const snapH = 20;
+        const snapX = leftX1 - snapW;
+        const snapY = 8;
+
+        const rightX0 = splitX + 22;
+        const rightX1 = W - 18;
+        const rightW = Math.max(180, rightX1 - rightX0);
+
+        const cornuTop = 30;
+        const cornuBot = Math.round(H * 0.655);
+        const cornuCx = (rightX0 + rightX1) * 0.5;
+        const cornuCy = (cornuTop + cornuBot) * 0.5;
+
+        const bowlLeft = rightX0 + 18;
+        const bowlRight = rightX1 - 14;
+        const bowlTop = cornuBot + 16;
+        const bowlBot = H - 22;
+
+        return {
+            splitX,
+            leftX0, leftX1,
+            ax, ay, bx, by,
+            gravArchPx, etaScalePx,
+            snapX, snapY, snapW, snapH,
+            rightX0, rightX1, rightW,
+            cornuTop, cornuBot, cornuCx, cornuCy,
+            bowlLeft, bowlRight, bowlTop, bowlBot,
+        };
+    }
+
+    function tpPathScreenY(u, eta1, eta2, lay) {
+        // Exact Newtonian parabolic arc under downward gravity + variational trial modes
+        const yLin = lay.ay + (lay.by - lay.ay) * u;
+        const yGrav = -4 * lay.gravArchPx * u * (1 - u); // Upward on screen (negative y)
+        const yVar = -(eta1 * Math.sin(Math.PI * u) + eta2 * Math.sin(2 * Math.PI * u)) * lay.etaScalePx;
+        return yLin + yGrav + yVar;
+    }
+
+    function renderTheoretical(hbar, dt, t) {
+        const lay = getTheoreticalLayout();
+
+        if (dt > 0) {
+            tpSim.packetU = (tpSim.packetU + dt * 0.42) % 1;
+            if (tpSim.snappingToClassical && tpSim.dragMode !== 'trial' && tpSim.dragMode !== 'bowl') {
+                // Smooth gradient-flow relaxation δx/dt = -δS/δx toward the extremal Euler–Lagrange parabola (η → 0)
+                const decay = Math.exp(-dt * 7.5);
+                tpSim.trialEta *= decay;
+                tpSim.trialEta2 *= decay;
+                if (Math.abs(tpSim.trialEta) < 0.003 && Math.abs(tpSim.trialEta2) < 0.003) {
+                    tpSim.trialEta = 0;
+                    tpSim.trialEta2 = 0;
+                    tpSim.snappingToClassical = false;
+                }
+                updateTelemetryForDomain(targetVal);
+            }
+        }
+
+        const etaF = tpFresnelEta(hbar);
+        const dSTrial = tpDeltaAction(tpSim.trialEta, tpSim.trialEta2);
+        const phaseTrial = dSTrial / Math.max(0.04, hbar);
+
+        // Divider between Left Lens (Variational Spacetime Sheaf) and Right Lens (Cornu Phasor Spiral & Action Bowl)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: VARIATIONAL SPACETIME ARENA & FRESNEL COHERENCE TUBE
+        // =====================================================================
+        drawLabel('VARIATIONAL SPACETIME SHEAF  ·  S[x] = ∫ (T − V) dt', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [↺ Snap δS = 0] button in top-right of Left Lens
+        const atClassical = dSTrial < 0.004;
+        const snapHot = tpSim.hoverTarget === 'snap' || tpSim.snappingToClassical;
+        ctx.save();
+        ctx.fillStyle = snapHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = atClassical
+            ? 'rgba(52, 211, 153, 0.65)'
+            : (snapHot ? 'rgba(251, 191, 36, 0.92)' : 'rgba(251, 191, 36, 0.42)');
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.snapX, lay.snapY, lay.snapW, lay.snapH, 5);
+        else ctx.rect(lay.snapX, lay.snapY, lay.snapW, lay.snapH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel(
+            atClassical ? '✓ Locked δS = 0' : '↺ Relax to δS = 0',
+            lay.snapX + lay.snapW * 0.5,
+            lay.snapY + 13.5,
+            atClassical ? '#6ee7b7' : '#fde68a',
+            'center',
+            9.0
+        );
+        ctx.restore();
+
+        // Subtle uniform downward gravity field indicator (V(x) = m g x)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1.1;
+        const gx = lay.leftX0 + 6;
+        ctx.beginPath();
+        ctx.moveTo(gx, 42);
+        ctx.lineTo(gx, 72);
+        ctx.lineTo(gx - 3, 67);
+        ctx.moveTo(gx, 72);
+        ctx.lineTo(gx + 3, 67);
+        ctx.stroke();
+        drawLabel('g', gx + 5, 59, '#64748b', 'left', 8.8);
+        ctx.restore();
+
+        // 1. Shaded First Fresnel Quantum Coherence Envelope (|ΔS| ≤ πℏ/2)
+        ctx.save();
+        ctx.beginPath();
+        const segs = 72;
+        for (let i = 0; i <= segs; i++) {
+            const u = i / segs;
+            const x = lay.ax + (lay.bx - lay.ax) * u;
+            const yTop = tpPathScreenY(u, etaF, 0, lay);
+            if (i === 0) ctx.moveTo(x, yTop);
+            else ctx.lineTo(x, yTop);
+        }
+        for (let i = segs; i >= 0; i--) {
+            const u = i / segs;
+            const x = lay.ax + (lay.bx - lay.ax) * u;
+            const yBot = tpPathScreenY(u, -etaF, 0, lay);
+            ctx.lineTo(x, yBot);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.085)';
+        ctx.fill();
+
+        // Dashed Fresnel boundary envelopes ±η_F(ℏ)
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.26)';
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.0;
+        for (const sgn of [1, -1]) {
             ctx.beginPath();
-            ctx.lineWidth = isClassical ? 2.5 : 1.15;
-            ctx.strokeStyle = isClassical ? accent(0.98) : `rgba(148, 163, 184, ${(0.07 + coherence * 0.45).toFixed(3)})`;
-
-            for (let i = 0; i <= 80; i++) {
-                const u = i / 80;
-                const x = ax + (bx - ax) * u;
-                const classicalSag = Math.sin(u * Math.PI) * 24;
-                const fluct = isClassical
-                    ? 0
-                    : Math.sin(u * Math.PI) * k * 18 + Math.sin(u * Math.PI * 2 + t * 1.6 + k) * 7 * Math.min(1, hbar);
-                const y = ay + (by - ay) * u + classicalSag + fluct;
+            for (let i = 0; i <= segs; i++) {
+                const u = i / segs;
+                const x = lay.ax + (lay.bx - lay.ax) * u;
+                const y = tpPathScreenY(u, sgn * etaF, 0, lay);
                 if (i === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             }
             ctx.stroke();
         }
+        ctx.setLineDash([]);
+        ctx.restore();
 
-        for (const [px, py, lbl] of [[ax, ay, '(x_A, t_A)'], [bx, by, '(x_B, t_B)']]) {
-            ctx.fillStyle = '#ffffff';
+        // 2. Ordered Sheaf of 21 Equal-Magnitude Quantum Histories Colored by Real Phase cos(ΔS/ℏ)
+        const nPaths = 21;
+        for (let k = 0; k < nPaths; k++) {
+            const eta = -1.0 + (2.0 * k) / (nPaths - 1);
+            if (Math.abs(eta) < 0.02) continue; // Classical path drawn prominently next
+            const dS = tpDeltaAction(eta, 0);
+            const ph = dS / Math.max(0.04, hbar) - t * 1.35;
+            const cosPh = Math.cos(ph);
+            const inFresnel = Math.abs(eta) <= etaF;
+
             ctx.beginPath();
-            ctx.arc(px, py, 4.8, 0, Math.PI * 2);
-            ctx.fill();
-            drawLabel(lbl, px, py + 18, '#cbd5e1', 'center', 10.5);
+            for (let i = 0; i <= 64; i++) {
+                const u = i / 64;
+                const x = lay.ax + (lay.bx - lay.ax) * u;
+                const y = tpPathScreenY(u, eta, 0, lay);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+
+            if (inFresnel) {
+                const a = 0.26 + 0.24 * (0.5 + 0.5 * cosPh);
+                ctx.strokeStyle = `rgba(253, 224, 71, ${a.toFixed(3)})`;
+                ctx.lineWidth = 1.25;
+            } else {
+                // Alternating +phase (cyan) and -phase (coral-violet) outside Fresnel zone shows destructive cancellation
+                ctx.strokeStyle = cosPh >= 0
+                    ? `rgba(56, 189, 248, ${(0.11 + 0.16 * cosPh).toFixed(3)})`
+                    : `rgba(244, 114, 182, ${(0.11 + 0.16 * (-cosPh)).toFixed(3)})`;
+                ctx.lineWidth = 1.0;
+            }
+            ctx.stroke();
         }
+
+        // 3. Extremal Euler–Lagrange Classical Trajectory (δS = 0, η = 0)
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+            const u = i / 72;
+            const x = lay.ax + (lay.bx - lay.ax) * u;
+            const y = tpPathScreenY(u, 0, 0, lay);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Propagating stationary-phase quantum wavepacket along x_cl(t)
+        const pkX = lay.ax + (lay.bx - lay.ax) * tpSim.packetU;
+        const pkY = tpPathScreenY(tpSim.packetU, 0, 0, lay);
+        const pkR = 5 + 11 * Math.min(1, etaF / 0.85);
+        const pkGlow = ctx.createRadialGradient(pkX, pkY, 1, pkX, pkY, pkR * 1.6);
+        pkGlow.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+        pkGlow.addColorStop(0.55, 'rgba(251, 191, 36, 0.32)');
+        pkGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = pkGlow;
+        ctx.beginPath();
+        ctx.arc(pkX, pkY, pkR * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Interactive Deformable Variational Trial Path x_trial(t)
+        const trialHot = tpSim.hoverTarget === 'trial' || tpSim.dragMode === 'trial';
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+            const u = i / 72;
+            const x = lay.ax + (lay.bx - lay.ax) * u;
+            const y = tpPathScreenY(u, tpSim.trialEta, tpSim.trialEta2, lay);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = atClassical ? '#34d399' : '#e879f9';
+        ctx.setLineDash(atClassical ? [] : [5, 3]);
+        ctx.lineWidth = trialHot ? 2.5 : 2.05;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draggable Trial Path midpoint handle & ΔS tag
+        const hU = 0.5;
+        const hx = lay.ax + (lay.bx - lay.ax) * hU;
+        const hy = tpPathScreenY(hU, tpSim.trialEta, tpSim.trialEta2, lay);
+
+        ctx.fillStyle = atClassical ? '#064e3b' : '#2e1065';
+        ctx.strokeStyle = trialHot ? '#ffffff' : (atClassical ? '#34d399' : '#f0abfc');
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(hx, hy, trialHot ? 6.0 : 5.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const lblY = tpSim.trialEta >= 0 ? Math.max(32, hy - 11) : Math.min(H - 22, hy + 17);
+        const trialTxt = atClassical
+            ? 'Trial Path = Euler–Lagrange (δS = 0)'
+            : `Drag Trial Path: ΔS = +${dSTrial.toFixed(2)} S₀`;
+        drawLabel(trialTxt, hx, lblY, atClassical ? '#6ee7b7' : '#f5d0fe', 'center', 9.1);
+        ctx.restore();
+
+        // 5. Spacetime Endpoints A(t_A, x_A) & Draggable B(t_B, x_B)
+        const bHot = tpSim.hoverTarget === 'endB' || tpSim.dragMode === 'endB';
+        for (const [px, py, lbl, isB] of [
+            [lay.ax, lay.ay, 'A (t_A, x_A)', false],
+            [lay.bx, lay.by, '↕ B (t_B, x_B)', true],
+        ]) {
+            ctx.save();
+            if (isB) {
+                ctx.strokeStyle = bHot ? '#fde68a' : 'rgba(125, 211, 252, 0.55)';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.arc(px, py, bHot ? 9.5 : 8.0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.fillStyle = isB && bHot ? '#fde68a' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, py, 4.4, 0, Math.PI * 2);
+            ctx.fill();
+            drawLabel(lbl, px, Math.min(H - 12, py + 17), isB && bHot ? '#fde68a' : '#cbd5e1', 'center', 9.3);
+            ctx.restore();
+        }
+
+        drawLabel(
+            `Coherent Fresnel Tube |ΔS| ≤ πℏ/2 (width ∝ √ℏ = ${(etaF * 100).toFixed(0)}%)`,
+            (lay.leftX0 + lay.leftX1) * 0.5,
+            H - 10,
+            '#64748b',
+            'center',
+            8.9
+        );
+
+        // =====================================================================
+        // RIGHT LENS: TIP-TO-TAIL CORNU PHASOR SPIRAL & ACTION BOWL S(η)
+        // =====================================================================
+        drawLabel('COMPLEX PHASOR SUM  ∑ exp(i S[x] / ℏ)', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+
+        // 1. Integrate high-resolution Cornu (Fresnel) Spiral C(η) + i S(η) across η ∈ [-TP_ETA_LIM, +TP_ETA_LIM]
+        const N_CORNU = 420;
+        const ptsRe = new Float32Array(N_CORNU + 1);
+        const ptsIm = new Float32Array(N_CORNU + 1);
+        let curRe = 0;
+        let curIm = 0;
+        const dEta = (2 * TP_ETA_LIM) / N_CORNU;
+        // Rotate baseline by -π/4 so the resultant stationary-phase vector K(b,a) points cleanly horizontally to the right!
+        const baseRot = -Math.PI * 0.25;
+
+        for (let i = 0; i <= N_CORNU; i++) {
+            ptsRe[i] = curRe;
+            ptsIm[i] = curIm;
+            if (i < N_CORNU) {
+                const etaMid = -TP_ETA_LIM + (i + 0.5) * dEta;
+                const ang = tpDeltaAction(etaMid, 0) / Math.max(0.04, hbar) + baseRot;
+                curRe += Math.cos(ang) * dEta;
+                curIm += Math.sin(ang) * dEta;
+            }
+        }
+
+        // Center and auto-scale the Cornu spiral cleanly inside [rightX0..rightX1, cornuTop..cornuBot]
+        let minRe = Infinity, maxRe = -Infinity, minIm = Infinity, maxIm = -Infinity;
+        for (let i = 0; i <= N_CORNU; i++) {
+            if (ptsRe[i] < minRe) minRe = ptsRe[i];
+            if (ptsRe[i] > maxRe) maxRe = ptsRe[i];
+            if (ptsIm[i] < minIm) minIm = ptsIm[i];
+            if (ptsIm[i] > maxIm) maxIm = ptsIm[i];
+        }
+        const midRe = (minRe + maxRe) * 0.5;
+        const midIm = (minIm + maxIm) * 0.5;
+        const spanRe = Math.max(0.42, maxRe - minRe);
+        const spanIm = Math.max(0.32, maxIm - minIm);
+        const availW = Math.max(120, lay.rightW - 28);
+        const availH = Math.max(75, lay.cornuBot - lay.cornuTop - 16);
+        const cScale = Math.min(availW / spanRe, availH / spanIm) * 0.88;
+
+        const toCornuX = (re) => lay.cornuCx + (re - midRe) * cScale;
+        const toCornuY = (im) => lay.cornuCy - (im - midIm) * cScale;
+
+        // Complex-plane subtle crosshairs
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.rightX0 + 8, lay.cornuCy);
+        ctx.lineTo(lay.rightX1 - 8, lay.cornuCy);
+        ctx.moveTo(lay.cornuCx, lay.cornuTop + 4);
+        ctx.lineTo(lay.cornuCx, lay.cornuBot - 4);
+        ctx.stroke();
+
+        // Draw outer self-canceling Cornu spiral wings (slate-blue) + central stationary Fresnel core (gold)
+        const idxFresnelLo = Math.max(0, Math.round(((TP_ETA_LIM - etaF) / (2 * TP_ETA_LIM)) * N_CORNU));
+        const idxFresnelHi = Math.min(N_CORNU, Math.round(((TP_ETA_LIM + etaF) / (2 * TP_ETA_LIM)) * N_CORNU));
+
+        // Lower self-canceling spiral whorl [-η_lim, -η_F]
+        ctx.beginPath();
+        for (let i = 0; i <= idxFresnelLo; i++) {
+            const sx = toCornuX(ptsRe[i]);
+            const sy = toCornuY(ptsIm[i]);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.56)';
+        ctx.lineWidth = 1.45;
+        ctx.stroke();
+
+        // Upper self-canceling spiral whorl [+η_F, +η_lim]
+        ctx.beginPath();
+        for (let i = idxFresnelHi; i <= N_CORNU; i++) {
+            const sx = toCornuX(ptsRe[i]);
+            const sy = toCornuY(ptsIm[i]);
+            if (i === idxFresnelHi) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.56)';
+        ctx.lineWidth = 1.45;
+        ctx.stroke();
+
+        // Central Constructive Stationary-Phase Backbone [-η_F, +η_F]
+        ctx.beginPath();
+        for (let i = idxFresnelLo; i <= idxFresnelHi; i++) {
+            const sx = toCornuX(ptsRe[i]);
+            const sy = toCornuY(ptsIm[i]);
+            if (i === idxFresnelLo) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Discrete tip-to-tail unit phasor ticks along the spiral to emphasize equal |exp(iS/ℏ)| = 1 steps
+        const nTicks = 24;
+        for (let m = 1; m < nTicks; m++) {
+            const idx = Math.round((m / nTicks) * N_CORNU);
+            const idxPrev = Math.max(0, idx - 3);
+            const sx = toCornuX(ptsRe[idx]);
+            const sy = toCornuY(ptsIm[idx]);
+            const ang = Math.atan2(sy - toCornuY(ptsIm[idxPrev]), sx - toCornuX(ptsRe[idxPrev]));
+            const inCore = idx >= idxFresnelLo && idx <= idxFresnelHi;
+            ctx.strokeStyle = inCore ? '#fde68a' : 'rgba(148, 163, 184, 0.58)';
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            ctx.moveTo(sx - Math.cos(ang - 0.55) * 4.2, sy - Math.sin(ang - 0.55) * 4.2);
+            ctx.lineTo(sx, sy);
+            ctx.lineTo(sx - Math.cos(ang + 0.55) * 4.2, sy - Math.sin(ang + 0.55) * 4.2);
+            ctx.stroke();
+        }
+
+        // Resultant Propagator Vector K(b, a) from Spiral Tail to Spiral Head
+        const tailX = toCornuX(ptsRe[0]);
+        const tailY = toCornuY(ptsIm[0]);
+        const headX = toCornuX(ptsRe[N_CORNU]);
+        const headY = toCornuY(ptsIm[N_CORNU]);
+        const kAng = Math.atan2(headY - tailY, headX - tailX);
+
+        ctx.strokeStyle = accent(0.95);
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.85;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(headX, headY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Arrowhead on K(b, a)
+        ctx.fillStyle = accent(1);
+        ctx.beginPath();
+        ctx.moveTo(headX, headY);
+        ctx.lineTo(headX - Math.cos(kAng - 0.45) * 8, headY - Math.sin(kAng - 0.45) * 8);
+        ctx.lineTo(headX - Math.cos(kAng + 0.45) * 8, headY - Math.sin(kAng + 0.45) * 8);
+        ctx.closePath();
+        ctx.fill();
+        drawLabel('K(b, a)', (tailX + headX) * 0.5, Math.min(headY, tailY) - 8, accent(1), 'center', 9.4);
+
+        // Highlighted Trial Path Phasor Position & Tangent Vector on the Cornu Spiral
+        const signedEqEta = (tpSim.trialEta >= 0 ? 1 : -1) * Math.min(
+            TP_ETA_LIM,
+            Math.sqrt(tpSim.trialEta * tpSim.trialEta + 4 * tpSim.trialEta2 * tpSim.trialEta2)
+        );
+        const idxTrial = Math.max(0, Math.min(N_CORNU, Math.round(((signedEqEta + TP_ETA_LIM) / (2 * TP_ETA_LIM)) * N_CORNU)));
+        const tx = toCornuX(ptsRe[idxTrial]);
+        const ty = toCornuY(ptsIm[idxTrial]);
+        const tAng = -(phaseTrial + baseRot); // Screen y is inverted relative to Im
+        const vecLen = 15;
+
+        ctx.strokeStyle = atClassical ? '#34d399' : '#f0abfc';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(tx - Math.cos(tAng) * vecLen * 0.5, ty - Math.sin(tAng) * vecLen * 0.5);
+        ctx.lineTo(tx + Math.cos(tAng) * vecLen * 0.5, ty + Math.sin(tAng) * vecLen * 0.5);
+        ctx.stroke();
+
+        ctx.fillStyle = atClassical ? '#34d399' : '#e879f9';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Lower Strip: Variational Action Functional Parabola S(η) = S_cl + ½ δ²S
+        const bW = Math.max(110, lay.bowlRight - lay.bowlLeft);
+        const bH = Math.max(28, lay.bowlBot - lay.bowlTop);
+        const bMidX = (lay.bowlLeft + lay.bowlRight) * 0.5;
+        const maxBowlS = tpDeltaAction(TP_ETA_LIM, 0);
+        const xOfEta = (e) => bMidX + (e / TP_ETA_LIM) * (bW * 0.5);
+        const yOfS = (dS) => lay.bowlBot - Math.min(1.06, dS / maxBowlS) * bH;
+
+        ctx.save();
+        // Shaded Fresnel window |η| ≤ η_F inside the Action Bowl
+        const fx0 = xOfEta(-etaF);
+        const fx1 = xOfEta(etaF);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+        ctx.fillRect(fx0, lay.bowlTop, fx1 - fx0, bH);
+
+        // Baseline S = S_cl horizontal tangent (δS = 0)
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.bowlLeft, lay.bowlBot);
+        ctx.lineTo(lay.bowlRight, lay.bowlBot);
+        ctx.stroke();
+
+        // Quadratic Action Parabola S(η)
+        ctx.beginPath();
+        for (let i = 0; i <= 90; i++) {
+            const e = -TP_ETA_LIM + (2 * TP_ETA_LIM * i) / 90;
+            const px = xOfEta(e);
+            const py = yOfS(tpDeltaAction(e, 0));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.65;
+        ctx.stroke();
+
+        // Classical minimum marker at η = 0 (δS = 0)
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(bMidX, lay.bowlBot, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Live Trial Path dot rolling on the Action Bowl S(η)
+        const bowlDotX = xOfEta(signedEqEta);
+        const bowlDotY = yOfS(dSTrial);
+        ctx.fillStyle = atClassical ? '#34d399' : '#e879f9';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(bowlDotX, bowlDotY, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawLabel('Action Bowl S[η]', lay.bowlLeft, lay.bowlTop + 9, '#94a3b8', 'left', 8.8);
+        drawLabel(`Phase ΔS/ℏ = ${(phaseTrial / Math.PI).toFixed(2)}π rad`, lay.bowlRight, lay.bowlTop + 9, atClassical ? '#6ee7b7' : '#f5d0fe', 'right', 8.8);
+        drawLabel('δS = 0 (Euler–Lagrange Minimum)', bMidX, H - 7, '#64748b', 'center', 8.8);
+        ctx.restore();
     }
 
     // --- 11. MATHEMATICAL METHODS: Fourier Partial Sum Synthesis ---
@@ -4864,11 +5376,18 @@
                 break;
             }
             case 'theoretical-physics': {
-                const reg = v < 0.2 ? 'Classical Extremal Limit (δS = 0)' : (v < 0.7 ? 'Semiclassical WKB Regime' : 'Deep Quantum Fluctuations');
+                const reg = v < 0.14
+                    ? 'Classical Limit (δS = 0)'
+                    : (v < 0.40 ? 'Semiclassical WKB / Fresnel' : (v < 0.92 ? 'Stationary-Phase Crossover' : 'Deep Quantum Fluctuations'));
+                const etaF = tpFresnelEta(v);
+                const dSTrial = tpDeltaAction(tpSim.trialEta, tpSim.trialEta2);
+                const trialSummary = dSTrial < 0.004
+                    ? 'Extremal Parabola (δS = 0)'
+                    : `+${dSTrial.toFixed(2)} S₀ (${(dSTrial / Math.max(0.04, v) / Math.PI).toFixed(2)}π rad)`;
                 setTelemetry([
-                    { label: 'Path Regime', value: reg, accent: true },
-                    { label: 'Phase Weight', value: 'exp(i S[x] / ℏ)' },
-                    { label: 'Stationary Trajectory', value: 'Euler–Lagrange Path' },
+                    { label: 'Correspondence Regime', value: reg, accent: true },
+                    { label: 'Fresnel Coherence Tube', value: `±${(etaF * 100).toFixed(0)}% around x_cl(t)` },
+                    { label: 'Trial Path Excess ΔS', value: trialSummary, accent: dSTrial < 0.004 },
                 ]);
                 break;
             }
@@ -4928,7 +5447,7 @@
             case 'astrophysics': renderAstrophysics(smoothVal); break;
             case 'condensed-matter': renderCondensedMatter(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'standard-model': renderStandardModel(smoothVal, prefersReduced ? 0 : dt, t); break;
-            case 'theoretical-physics': renderTheoretical(smoothVal, t); break;
+            case 'theoretical-physics': renderTheoretical(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'mathematical-methods': renderMathMethods(smoothVal); break;
             case 'philosophy-of-physics': renderPhilosophy(smoothVal); break;
             default: renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
@@ -5700,6 +6219,121 @@
         canvas.addEventListener('pointerleave', () => {
             if (smSim.hoverTarget !== null) {
                 smSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'theoretical-physics') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitTheoreticalTarget = (x, y, lay) => {
+            if (
+                x >= lay.snapX - 4 && x <= lay.snapX + lay.snapW + 4 &&
+                y >= lay.snapY - 4 && y <= lay.snapY + lay.snapH + 4
+            ) {
+                return 'snap';
+            }
+            if (Math.hypot(x - lay.bx, y - lay.by) <= 18) {
+                return 'endB';
+            }
+            if (x < lay.splitX) {
+                return 'trial';
+            }
+            if (x >= lay.bowlLeft - 8 && x <= lay.bowlRight + 8 && y >= lay.bowlTop - 8) {
+                return 'bowl';
+            }
+            return null;
+        };
+
+        const applyTheoreticalDrag = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getTheoreticalLayout();
+
+            if (tpSim.dragMode === 'endB') {
+                tpSim.yBFrac = Math.max(0.20, Math.min(0.80, y / H));
+                ensureLoop();
+                return;
+            }
+
+            if (tpSim.dragMode === 'bowl') {
+                const bMidX = (lay.bowlLeft + lay.bowlRight) * 0.5;
+                const halfW = Math.max(40, (lay.bowlRight - lay.bowlLeft) * 0.5);
+                tpSim.snappingToClassical = false;
+                tpSim.trialEta = Math.max(-1.05, Math.min(1.05, ((x - bMidX) / halfW) * TP_ETA_LIM));
+                tpSim.trialEta2 = 0;
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+                return;
+            }
+
+            if (tpSim.dragMode === 'trial') {
+                tpSim.snappingToClassical = false;
+                const u = Math.max(0.14, Math.min(0.86, (x - lay.ax) / Math.max(40, lay.bx - lay.ax)));
+                const yCl = tpPathScreenY(u, 0, 0, lay);
+                const dyNorm = (yCl - y) / lay.etaScalePx;
+                const s1 = Math.max(0.38, Math.sin(Math.PI * u));
+                tpSim.trialEta = Math.max(-1.05, Math.min(1.05, dyNorm / s1));
+                // Gentle asymmetric second harmonic sin(2πu) when dragging left or right of midpoint
+                tpSim.trialEta2 = Math.max(-0.32, Math.min(0.32, (0.5 - u) * dyNorm * 0.55));
+                updateTelemetryForDomain(targetVal);
+                ensureLoop();
+            }
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getTheoreticalLayout();
+            const hit = hitTheoreticalTarget(x, y, lay);
+
+            if (hit === 'snap') {
+                tpSim.snappingToClassical = true;
+                ensureLoop();
+                return;
+            }
+            if (hit === 'endB' || hit === 'trial' || hit === 'bowl') {
+                isDraggingCanvas = true;
+                tpSim.dragMode = hit;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applyTheoreticalDrag(e.clientX, e.clientY);
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && tpSim.dragMode) {
+                applyTheoreticalDrag(e.clientX, e.clientY);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getTheoreticalLayout();
+            const hover = hitTheoreticalTarget(x, y, lay);
+            if (hover !== tpSim.hoverTarget) {
+                tpSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endTheoreticalDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            tpSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            ensureLoop();
+        };
+        canvas.addEventListener('pointerup', endTheoreticalDrag);
+        canvas.addEventListener('pointercancel', endTheoreticalDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (tpSim.hoverTarget !== null) {
+                tpSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

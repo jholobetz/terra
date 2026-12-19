@@ -960,8 +960,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $quantumHtml = '';
     $condensedHtml = '';
     $smHtml = '';
+    $theoHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml, &$smHtml, &$theoHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -989,6 +990,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('standard-model');
             $smHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('theoretical-physics');
+            $theoHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1069,6 +1074,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>−0.90 (v = 246 GeV)</output>', $smHtml, 'Standard Model stage must render −0.90 (v = 246 GeV) arrival readout');
     $t->assertContains('3D Mexican Hat', $smHtml, 'Standard Model stage must render 3D Mexican Hat direct-manipulation hint');
     $t->assertFalse(str_contains($smHtml, 'onclick='), 'Standard Model topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $theoHtml),
+        'Theoretical Physics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('0.06 Classical Limit (δS = 0)', $theoHtml, 'Theoretical Physics stops must include 0.06 Classical Limit preset');
+    $t->assertContains('0.55 Stationary-Phase Crossover', $theoHtml, 'Theoretical Physics stops must include 0.55 Stationary-Phase Crossover preset');
+    $t->assertContains('>0.55 S₀ (Crossover)</output>', $theoHtml, 'Theoretical Physics stage must render 0.55 S₀ (Crossover) arrival readout');
+    $t->assertContains('Cornu spiral', $theoHtml, 'Theoretical Physics stage must render Cornu spiral direct-manipulation hint');
+    $t->assertFalse(str_contains($theoHtml, 'onclick='), 'Theoretical Physics topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

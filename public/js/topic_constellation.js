@@ -157,6 +157,10 @@
             const T = thermoKelvinFromSlider(v);
             return T < 10 ? T.toFixed(1) + ' K' : Math.round(T) + ' K';
         }
+        if (domain === 'quantum-physics') {
+            const pct = Math.round(v * 100);
+            return pct === 0 ? '0% (Unobserved)' : (pct === 100 ? '100% (Measured)' : `${pct}%`);
+        }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
         if (step >= 0.1) return v.toFixed(1);
@@ -859,88 +863,564 @@
         );
     }
 
-    // --- 3. QUANTUM: 1D Rectangular Barrier Scattering & Tunneling ---
-    function renderQuantum(ratio, t) {
-        const midY = H * 0.56;
-        const bLeft = W * 0.42;
-        const bRight = W * 0.56;
-        const bWidth = bRight - bLeft;
-        const eLineY = midY - 34;
-        const vTopY = midY - 34 * ratio;
+    // --- 3. QUANTUM PHYSICS: Single-Quantum Double-Slit, Wave-Particle Duality & Which-Way Collapse ---
+    const QUANTUM_HIST_BINS = 38;
+    const QUANTUM_MAX_HITS = 340;
+    const QUANTUM_LAMBDA = 18.5; // de Broglie wavelength in px
+    const quantumSim = {
+        initialized: false,
+        lastD: 0,
+        lastSep: 0.30,
+        slitSepFrac: 0.30, // d / benchH in [0.16, 0.52]
+        hits: [],          // { vNorm: [0..1], jitterX: [0..1], tag: 0 (coherent) | 1 (slit1) | 2 (slit2), flash: 0..1 }
+        quanta: [],        // In-flight single electrons
+        slitFlashes: [],   // { slit: 1 | 2, alpha: 0..1 }
+        histSmooth: new Float32Array(QUANTUM_HIST_BINS),
+        emitAccum: 0,
+        burstRemaining: 0,
+        fieldCanvas: null,
+        fieldCtx: null,
+        fieldImg: null,
+        dragMode: null,    // 'slits' | null
+        hoverTarget: null, // 'slits' | 'sensor' | 'source' | null
+    };
 
-        // Baseline & Energy level E
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    function getQuantumLayout() {
+        const splitX = Math.max(280, Math.min(935, W * 0.695));
+        const topY = 30;
+        const botY = H - 28;
+        const benchH = Math.max(120, botY - topY);
+        const midY = (topY + botY) * 0.5;
+
+        const sourceX = 30;
+        const slitX = Math.round(sourceX + (splitX - sourceX - 42) * 0.29);
+        const screenX = splitX - 34;
+        const screenW = 22;
+        const propL = Math.max(90, screenX - slitX);
+
+        const d = quantumSim.slitSepFrac * benchH;
+        const y1 = midY - 0.5 * d;
+        const y2 = midY + 0.5 * d;
+        const sensorX = slitX + 17;
+        const sensorY = midY;
+
+        const plotLeft = splitX + 18;
+        const plotRight = W - 18;
+        const plotW = Math.max(85, plotRight - plotLeft);
+
+        return {
+            splitX, topY, botY, benchH, midY,
+            sourceX, slitX, screenX, screenW, propL,
+            d, y1, y2, sensorX, sensorY,
+            plotLeft, plotRight, plotW,
+        };
+    }
+
+    // Exact Born probability profile P(y) = P₁(y) + P₂(y) + 2 V √(P₁ P₂) cos(k(r₁ - r₂))
+    // where Englert-Greenberger duality relates path distinguishability D to fringe visibility V = √(1 - D²)
+    function evalDoubleSlitComponents(y, lay, D) {
+        const visibility = Math.sqrt(Math.max(0, 1 - D * D));
+        // Broad diffractive illumination when unobserved; localized slit-channel collimation under path measurement
+        const sigmaWave = lay.benchH * 0.34;
+        const sigmaBallistic = Math.max(14, lay.d * 0.33);
+        const sigma = sigmaWave * visibility + sigmaBallistic * (1 - visibility);
+        const inv2Sig2 = 1 / (2 * sigma * sigma);
+
+        const dy1 = y - lay.y1;
+        const dy2 = y - lay.y2;
+        const p1 = Math.exp(-dy1 * dy1 * inv2Sig2);
+        const p2 = Math.exp(-dy2 * dy2 * inv2Sig2);
+
+        const r1 = Math.hypot(lay.propL, dy1);
+        const r2 = Math.hypot(lay.propL, dy2);
+        const k = (Math.PI * 2) / QUANTUM_LAMBDA;
+        const cross = 2 * visibility * Math.sqrt(p1 * p2) * Math.cos(k * (r1 - r2));
+        const total = Math.max(0, p1 + p2 + cross);
+        return { p1, p2, incoherent: p1 + p2, total, visibility };
+    }
+
+    function sampleDoubleSlitHit(lay, D) {
+        const measured = Math.random() < D * D;
+        if (measured && D > 0.96) {
+            // Pure path-collapsed ballistic hit through Slit 1 or Slit 2
+            const slit = Math.random() < 0.5 ? 1 : 2;
+            const center = slit === 1 ? lay.y1 : lay.y2;
+            const sigma = Math.max(14, lay.d * 0.33);
+            const [g] = gaussianPair();
+            const y = Math.max(lay.topY + 2, Math.min(lay.botY - 2, center + g * sigma * 0.72));
+            return { vNorm: (y - lay.topY) / lay.benchH, tag: slit };
+        }
+
+        // Rejection sampling from exact Born probability P(y; D, d)
+        for (let tries = 0; tries < 28; tries++) {
+            const vNorm = Math.random();
+            const y = lay.topY + vNorm * lay.benchH;
+            const c = evalDoubleSlitComponents(y, lay, D);
+            if (Math.random() * 4.0 <= c.total) {
+                let tag = 0;
+                if (measured) {
+                    const pSum = c.p1 + c.p2 + 1e-6;
+                    tag = Math.random() < (c.p1 / pSum) ? 1 : 2;
+                }
+                return { vNorm, tag };
+            }
+        }
+        return { vNorm: 0.5, tag: 0 };
+    }
+
+    function rebuildQuantumScreenHits(lay, D, count = 230) {
+        quantumSim.hits = [];
+        for (let i = 0; i < count; i++) {
+            const s = sampleDoubleSlitHit(lay, D);
+            quantumSim.hits.push({
+                vNorm: s.vNorm,
+                jitterX: Math.random(),
+                tag: s.tag,
+                flash: 0,
+            });
+        }
+        quantumSim.histSmooth.fill(0);
+        const binSize = 1 / QUANTUM_HIST_BINS;
+        for (let i = 0; i < quantumSim.hits.length; i++) {
+            const b = Math.min(QUANTUM_HIST_BINS - 1, Math.floor(quantumSim.hits[i].vNorm / binSize));
+            quantumSim.histSmooth[b] += 1 / (quantumSim.hits.length * binSize);
+        }
+        quantumSim.lastD = D;
+        quantumSim.lastSep = quantumSim.slitSepFrac;
+    }
+
+    function spawnSingleQuantumElectron(lay, D) {
+        const hit = sampleDoubleSlitHit(lay, D);
+        const targetY = lay.topY + hit.vNorm * lay.benchH;
+        quantumSim.quanta.push({
+            x: lay.sourceX + 8,
+            y: lay.midY + (Math.random() - 0.5) * 10,
+            targetY,
+            vNorm: hit.vNorm,
+            tag: hit.tag,
+            passedSlit: false,
+            chosenY: hit.tag === 1 ? lay.y1 : (hit.tag === 2 ? lay.y2 : lay.midY),
+        });
+    }
+
+    function renderQuantumWaveField(lay, D, tSec) {
+        const gw = 136;
+        const gh = 64;
+        if (!quantumSim.fieldCanvas) {
+            quantumSim.fieldCanvas = document.createElement('canvas');
+            quantumSim.fieldCanvas.width = gw;
+            quantumSim.fieldCanvas.height = gh;
+            quantumSim.fieldCtx = quantumSim.fieldCanvas.getContext('2d');
+            quantumSim.fieldImg = quantumSim.fieldCtx.createImageData(gw, gh);
+        }
+
+        const data = quantumSim.fieldImg.data;
+        const visibility = Math.sqrt(Math.max(0, 1 - D * D));
+        const k = (Math.PI * 2) / QUANTUM_LAMBDA;
+        const omegaT = tSec * 7.2;
+        const sigmaBeam = (lay.benchH * 0.36 * visibility) + (Math.max(15, lay.d * 0.36) * (1 - visibility));
+        const inv2Sig2 = 1 / (2 * sigmaBeam * sigmaBeam);
+
+        let ptr = 0;
+        for (let j = 0; j < gh; j++) {
+            const y = lay.topY + ((j + 0.5) / gh) * lay.benchH;
+            const dy1 = y - lay.y1;
+            const dy2 = y - lay.y2;
+
+            for (let i = 0; i < gw; i++) {
+                const dx = ((i + 0.5) / gw) * lay.propL;
+                const r1 = Math.hypot(dx + 8, dy1);
+                const r2 = Math.hypot(dx + 8, dy2);
+
+                // Cylindrical spread envelope from each slit
+                const spread = 1 + (dx / lay.propL) * 0.55;
+                const env1 = Math.exp(-(dy1 * dy1) * inv2Sig2 / (spread * spread)) / Math.sqrt(1 + dx * 0.012);
+                const env2 = Math.exp(-(dy2 * dy2) * inv2Sig2 / (spread * spread)) / Math.sqrt(1 + dx * 0.012);
+
+                const ph1 = k * r1 - omegaT;
+                const ph2 = k * r2 - omegaT;
+
+                // Coherent superposition ripple vs incoherent classical intensity beams
+                const reSum = env1 * Math.cos(ph1) + env2 * Math.cos(ph2);
+                const imSum = env1 * Math.sin(ph1) + env2 * Math.sin(ph2);
+                const cohWave = 0.52 * (reSum * reSum + imSum * imSum) + 0.22 * reSum;
+                const incohSum = env1 * env1 + env2 * env2;
+
+                if (visibility >= 0.98) {
+                    const val = Math.max(0, Math.min(1, cohWave * 0.36));
+                    data[ptr] = Math.round(ar * val);
+                    data[ptr + 1] = Math.round(ag * val);
+                    data[ptr + 2] = Math.round(ab * val);
+                    data[ptr + 3] = Math.round(val * 145);
+                } else {
+                    const cohPart = cohWave * visibility;
+                    const inc1 = env1 * env1 * (1 - visibility);
+                    const inc2 = env2 * env2 * (1 - visibility);
+                    const tot = Math.max(0, Math.min(1, (cohPart + incohSum * (1 - visibility)) * 0.34));
+                    // Blend quantum accent with amber (Slit 1) & sky-blue (Slit 2) path-tagged beams
+                    const wsum = cohPart + inc1 + inc2 + 1e-5;
+                    const cr = (ar * cohPart + 251 * inc1 + 56 * inc2) / wsum;
+                    const cg = (ag * cohPart + 191 * inc1 + 189 * inc2) / wsum;
+                    const cb = (ab * cohPart + 36 * inc1 + 248 * inc2) / wsum;
+                    data[ptr] = Math.round(cr);
+                    data[ptr + 1] = Math.round(cg);
+                    data[ptr + 2] = Math.round(cb);
+                    data[ptr + 3] = Math.round(tot * 148);
+                }
+                ptr += 4;
+            }
+        }
+
+        quantumSim.fieldCtx.putImageData(quantumSim.fieldImg, 0, 0);
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(quantumSim.fieldCanvas, lay.slitX + 3, lay.topY, lay.propL - 4, lay.benchH);
+        ctx.restore();
+    }
+
+    function stepQuantumPhysics(dt, D, lay) {
+        if (!quantumSim.initialized) {
+            rebuildQuantumScreenHits(lay, D, 225);
+            quantumSim.initialized = true;
+        }
+        if (dt <= 0) return;
+
+        // If user moved Which-Way Detector D or Slit Spacing d significantly, rapidly turnover older hits so screen morphs live
+        const paramDelta = Math.abs(D - quantumSim.lastD) + Math.abs(quantumSim.slitSepFrac - quantumSim.lastSep) * 2.2;
+        if (paramDelta > 0.035) {
+            const replaceCount = Math.min(quantumSim.hits.length, Math.max(10, Math.round(paramDelta * 95)));
+            for (let r = 0; r < replaceCount; r++) {
+                if (quantumSim.hits.length > 40) quantumSim.hits.shift();
+                const s = sampleDoubleSlitHit(lay, D);
+                quantumSim.hits.push({ vNorm: s.vNorm, jitterX: Math.random(), tag: s.tag, flash: 0.25 });
+            }
+            quantumSim.lastD += (D - quantumSim.lastD) * 0.45;
+            quantumSim.lastSep += (quantumSim.slitSepFrac - quantumSim.lastSep) * 0.45;
+        }
+
+        // Emit steady single-electron stream (~14/s) + optional user-triggered burst
+        const rate = quantumSim.burstRemaining > 0 ? 58 : 13.5;
+        quantumSim.emitAccum += dt * rate;
+        while (quantumSim.emitAccum >= 1.0) {
+            quantumSim.emitAccum -= 1.0;
+            if (quantumSim.quanta.length < 28) {
+                spawnSingleQuantumElectron(lay, D);
+            }
+            if (quantumSim.burstRemaining > 0) quantumSim.burstRemaining--;
+        }
+
+        // Advance flying single-electron packets from emitter -> slits -> phosphor screen
+        const speedPx = 235;
+        for (let i = quantumSim.quanta.length - 1; i >= 0; i--) {
+            const q = quantumSim.quanta[i];
+            const prevX = q.x;
+            q.x += speedPx * dt;
+
+            if (!q.passedSlit && prevX < lay.slitX && q.x >= lay.slitX) {
+                q.passedSlit = true;
+                if (q.tag !== 0) {
+                    quantumSim.slitFlashes.push({ slit: q.tag, alpha: 0.95 });
+                    q.y = q.tag === 1 ? lay.y1 : lay.y2;
+                }
+            }
+
+            if (q.passedSlit) {
+                const u = Math.max(0, Math.min(1, (q.x - lay.slitX) / Math.max(10, lay.propL)));
+                const startY = q.tag === 1 ? lay.y1 : (q.tag === 2 ? lay.y2 : lay.midY);
+                q.y = startY + (q.targetY - startY) * u;
+            }
+
+            if (q.x >= lay.screenX) {
+                quantumSim.hits.push({
+                    vNorm: q.vNorm,
+                    jitterX: Math.random(),
+                    tag: q.tag,
+                    flash: 1.0,
+                });
+                if (quantumSim.hits.length > QUANTUM_MAX_HITS) {
+                    quantumSim.hits.shift();
+                }
+                quantumSim.quanta.splice(i, 1);
+            }
+        }
+
+        for (let i = 0; i < quantumSim.hits.length; i++) {
+            if (quantumSim.hits[i].flash > 0) {
+                quantumSim.hits[i].flash = Math.max(0, quantumSim.hits[i].flash - dt * 2.4);
+            }
+        }
+
+        for (let i = quantumSim.slitFlashes.length - 1; i >= 0; i--) {
+            quantumSim.slitFlashes[i].alpha -= dt * 3.4;
+            if (quantumSim.slitFlashes[i].alpha <= 0.03) {
+                quantumSim.slitFlashes.splice(i, 1);
+            }
+        }
+
+        // Smooth 38-bin screen hit histogram
+        const rawBins = new Float32Array(QUANTUM_HIST_BINS);
+        const binSize = 1 / QUANTUM_HIST_BINS;
+        const nHits = Math.max(1, quantumSim.hits.length);
+        for (let i = 0; i < quantumSim.hits.length; i++) {
+            const b = Math.min(QUANTUM_HIST_BINS - 1, Math.floor(quantumSim.hits[i].vNorm / binSize));
+            rawBins[b] += 1 / (nHits * binSize);
+        }
+        const blend = Math.min(0.45, dt * 8.0);
+        for (let b = 0; b < QUANTUM_HIST_BINS; b++) {
+            quantumSim.histSmooth[b] += (rawBins[b] - quantumSim.histSmooth[b]) * blend;
+        }
+    }
+
+    function renderQuantum(D, dt, tSec = 0) {
+        const lay = getQuantumLayout();
+        stepQuantumPhysics(dt, D, lay);
+
+        const visibility = Math.sqrt(Math.max(0, 1 - D * D));
+
+        // Divider line between Optical Bench and Aligned Born Intensity Profile
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(12, midY);
-        ctx.lineTo(W - 12, midY);
+        ctx.moveTo(lay.splitX, 14);
+        ctx.lineTo(lay.splitX, H - 14);
         ctx.stroke();
 
-        ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = 'rgba(148,163,184,0.4)';
-        ctx.beginPath();
-        ctx.moveTo(12, eLineY);
-        ctx.lineTo(W - 12, eLineY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        drawLabel('Particle Energy E', 16, eLineY - 6, '#94a3b8', 'left', 10.5);
+        // =====================================================================
+        // LEFT / CENTER LENS: SINGLE-QUANTUM DOUBLE-SLIT OPTICAL BENCH
+        // =====================================================================
+        drawLabel('SINGLE-QUANTUM DOUBLE-SLIT BENCH  (ψ = ψ₁ + ψ₂)', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        drawLabel('PHOSPHOR', lay.screenX + lay.screenW * 0.5, 19, 'rgba(148, 163, 184, 0.78)', 'center', 8.8);
 
-        // Potential barrier box V_0
-        const barH = midY - vTopY;
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.13)';
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(bLeft, vTopY, bWidth, barH);
-        ctx.strokeRect(bLeft, vTopY, bWidth, barH);
-        drawLabel('Barrier V₀', (bLeft + bRight) / 2, Math.max(16, vTopY - 6), '#e2e8f0', 'center', 10.5);
-
-        // Exact 1D transmission amplitude magnitude
-        const k1 = 0.095;
-        const aScaled = 1.55;
-        let Tprob = 1;
-        if (Math.abs(ratio - 1) < 0.015) {
-            Tprob = 1 / (1 + (aScaled * aScaled) / 4);
-        } else if (ratio > 1) {
-            const sh = Math.sinh(aScaled * Math.sqrt(ratio - 1));
-            Tprob = 1 / (1 + (ratio * ratio * sh * sh) / (4 * ratio * (ratio - 1)));
-        } else {
-            const sn = Math.sin(aScaled * Math.sqrt(1 - ratio));
-            Tprob = 1 / (1 + (ratio * ratio * sn * sn) / (4 * (1 - ratio)));
+        // 1. Upstream incident coherent de Broglie plane wavefronts (sourceX -> slitX)
+        const k = (Math.PI * 2) / QUANTUM_LAMBDA;
+        const phaseShift = ((tSec * 7.2) / k) % QUANTUM_LAMBDA;
+        ctx.strokeStyle = accent(0.18);
+        ctx.lineWidth = 1.2;
+        for (let wx = lay.sourceX + 14 + phaseShift; wx < lay.slitX - 3; wx += QUANTUM_LAMBDA) {
+            const envH = Math.min(lay.benchH * 0.42, 22 + (wx - lay.sourceX) * 0.52);
+            ctx.beginPath();
+            ctx.moveTo(wx, lay.midY - envH);
+            ctx.lineTo(wx, lay.midY + envH);
+            ctx.stroke();
         }
-        const Tamp = Math.sqrt(Math.max(0.02, Tprob));
-        const Ramp = Math.sqrt(Math.max(0, 1 - Tprob));
-        const amp = 42;
 
-        // Wavefunction Re[psi(x, t)]
+        // 2. Downstream 2D Huygens-Fresnel Superposition / Decoherence Wavefield
+        renderQuantumWaveField(lay, D, tSec);
+
+        // 3. Double-Slit Aperture Wall (draggable slit spacing d!)
+        const slitHalfOpen = 6.5;
+        const wallActive = quantumSim.hoverTarget === 'slits' || quantumSim.dragMode === 'slits';
+        ctx.strokeStyle = wallActive ? accent(0.95) : '#cbd5e1';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'butt';
         ctx.beginPath();
-        ctx.strokeStyle = accent(0.95);
-        ctx.lineWidth = 2.2;
-        for (let x = 14; x <= W - 14; x += 3) {
-            let y = midY;
-            if (x < bLeft) {
-                const dx = x - bLeft;
-                const inc = Math.cos(k1 * dx - t * 3.2);
-                const ref = Ramp * Math.cos(-k1 * dx - t * 3.2 + 0.6);
-                y = midY - (inc + 0.55 * ref) * amp * 0.72;
-            } else if (x <= bRight) {
-                const frac = (x - bLeft) / bWidth;
-                if (ratio >= 1) {
-                    const kappa = Math.sqrt(ratio - 1) * 2.1;
-                    const env = ((1 - Tamp) * Math.exp(-kappa * frac) + Tamp);
-                    y = midY - env * Math.cos(-t * 3.2) * amp * 0.72;
-                } else {
-                    const k2 = k1 * Math.sqrt(1 - ratio);
-                    y = midY - Math.cos(k2 * (x - bLeft) - t * 3.2) * amp * 0.72;
-                }
+        // Top barrier segment
+        ctx.moveTo(lay.slitX, lay.topY);
+        ctx.lineTo(lay.slitX, Math.max(lay.topY, lay.y1 - slitHalfOpen));
+        // Middle septum between Slit 1 and Slit 2
+        ctx.moveTo(lay.slitX, lay.y1 + slitHalfOpen);
+        ctx.lineTo(lay.slitX, lay.y2 - slitHalfOpen);
+        // Bottom barrier segment
+        ctx.moveTo(lay.slitX, lay.y2 + slitHalfOpen);
+        ctx.lineTo(lay.slitX, lay.botY);
+        ctx.stroke();
+
+        // Subtle draggable grip ticks on slit jaws
+        ctx.fillStyle = wallActive ? accent(1) : 'rgba(226, 232, 240, 0.72)';
+        for (const sy of [lay.y1, lay.y2]) {
+            ctx.beginPath();
+            ctx.arc(lay.slitX, sy - slitHalfOpen, 2.5, 0, Math.PI * 2);
+            ctx.arc(lay.slitX, sy + slitHalfOpen, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        drawLabel('Slit 1', lay.slitX - 8, lay.y1 + 3, 'rgba(251, 191, 36, 0.85)', 'right', 8.8);
+        drawLabel('Slit 2', lay.slitX - 8, lay.y2 + 3, 'rgba(56, 189, 248, 0.85)', 'right', 8.8);
+
+        // 4. Clickable Which-Way Path Detector Sensor at Slits
+        const sensorLit = D > 0.03;
+        const sensorHover = quantumSim.hoverTarget === 'sensor';
+        ctx.save();
+        ctx.fillStyle = sensorLit ? 'rgba(244, 114, 182, 0.20)' : 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = sensorHover ? '#ffffff' : (sensorLit ? '#f472b6' : 'rgba(148, 163, 184, 0.55)');
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(lay.sensorX, lay.sensorY, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eye / photon probe pupil inside sensor
+        ctx.fillStyle = sensorLit ? '#f472b6' : 'rgba(148, 163, 184, 0.55)';
+        ctx.beginPath();
+        ctx.arc(lay.sensorX, lay.sensorY, sensorLit ? 3.2 : 2.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        drawLabel(
+            sensorLit ? `Detector ON (${Math.round(D * 100)}%)` : 'Detector OFF',
+            lay.sensorX + 12,
+            lay.sensorY + 3,
+            sensorLit ? '#f472b6' : 'rgba(148, 163, 184, 0.65)',
+            'left',
+            8.7
+        );
+
+        // Which-Way Path-Tag Flashes when an electron is observed traversing Slit 1 or Slit 2
+        for (let i = 0; i < quantumSim.slitFlashes.length; i++) {
+            const fl = quantumSim.slitFlashes[i];
+            const fy = fl.slit === 1 ? lay.y1 : lay.y2;
+            const col = fl.slit === 1
+                ? `rgba(251, 191, 36, ${fl.alpha.toFixed(3)})`
+                : `rgba(56, 189, 248, ${fl.alpha.toFixed(3)})`;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(lay.slitX + 3, fy, 12 * (1.2 - 0.5 * fl.alpha), 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // 5. Quantum Electron Source Emitter (click for burst!)
+        const srcHover = quantumSim.hoverTarget === 'source';
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = srcHover ? '#ffffff' : accent(0.85);
+        ctx.lineWidth = 1.7;
+        ctx.fillRect(lay.sourceX - 14, lay.midY - 11, 20, 22);
+        ctx.strokeRect(lay.sourceX - 14, lay.midY - 11, 20, 22);
+        ctx.fillStyle = accent(1);
+        ctx.beginPath();
+        ctx.arc(lay.sourceX + 6, lay.midY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        drawLabel('e⁻ Gun', lay.sourceX - 4, lay.midY + 23, 'rgba(148, 163, 184, 0.75)', 'center', 8.8);
+
+        // 6. In-Flight Single Quanta (unobserved twin-slit wave arc vs path-tagged localized electron!)
+        for (let i = 0; i < quantumSim.quanta.length; i++) {
+            const q = quantumSim.quanta[i];
+            if (!q.passedSlit || q.tag !== 0) {
+                const col = q.tag === 1 ? '#fbbf24' : (q.tag === 2 ? '#38bdf8' : '#e2e8f0');
+                ctx.fillStyle = col;
+                ctx.beginPath();
+                ctx.arc(q.x, q.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
             } else {
-                const dx = x - bRight;
-                y = midY - Tamp * Math.cos(k1 * dx - t * 3.2) * amp * 0.72;
+                // Unobserved electron propagates in coherent superposition across BOTH slits until Born screen collapse!
+                const rArc = Math.max(6, q.x - lay.slitX);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+                ctx.lineWidth = 1.3;
+                for (const sy of [lay.y1, lay.y2]) {
+                    ctx.beginPath();
+                    ctx.arc(lay.slitX, sy, rArc, -0.34, 0.34);
+                    ctx.stroke();
+                }
             }
-            if (x === 14) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+        }
+
+        // 7. Vertical Phosphor Detector Strip (Accumulating Discrete Pinpoint Electron Impacts •)
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(lay.screenX, lay.topY, lay.screenW, lay.benchH);
+        ctx.strokeRect(lay.screenX, lay.topY, lay.screenW, lay.benchH);
+
+        for (let i = 0; i < quantumSim.hits.length; i++) {
+            const h = quantumSim.hits[i];
+            const hx = lay.screenX + 3 + h.jitterX * (lay.screenW - 6);
+            const hy = lay.topY + h.vNorm * lay.benchH;
+            let dotCol = accent(0.88);
+            if (h.tag === 1) dotCol = 'rgba(251, 191, 36, 0.9)';
+            else if (h.tag === 2) dotCol = 'rgba(56, 189, 248, 0.9)';
+
+            ctx.fillStyle = h.flash > 0.2 ? '#ffffff' : dotCol;
+            ctx.beginPath();
+            ctx.arc(hx, hy, h.flash > 0.2 ? 2.1 : 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (h.flash > 0.15) {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(h.flash * 0.65).toFixed(3)})`;
+                ctx.lineWidth = 1.0;
+                ctx.beginPath();
+                ctx.arc(hx, hy, 4.5 * (1.2 - 0.5 * h.flash), 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        drawLabel(
+            `Slit Spacing d = ${(lay.d / QUANTUM_LAMBDA).toFixed(1)} λ_dB   ·   Single-Electron Impacts: ${quantumSim.hits.length}`,
+            16,
+            H - 10,
+            'rgba(148, 163, 184, 0.78)',
+            'left',
+            9.1
+        );
+
+        // =====================================================================
+        // RIGHT LENS: PIXEL-ALIGNED BORN DISTRIBUTION P(y) & COMPLEMENTARITY
+        // =====================================================================
+        drawLabel('BORN INTENSITY  P(y)  vs.  CLASSICAL  P₁ + P₂', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        // Normalize horizontal axis so max constructive peak = 1.0 * plotW
+        const pAxisMax = 4.15;
+        const histAxisMax = 3.2;
+        const xOfProb = (p) => lay.plotLeft + Math.min(1.0, Math.max(0, p / pAxisMax)) * lay.plotW;
+
+        // 1. Horizontal Empirical Screen-Hit Histogram Bars (aligned 1:1 with Phosphor Screen y!)
+        const binH = lay.benchH / QUANTUM_HIST_BINS;
+        for (let b = 0; b < QUANTUM_HIST_BINS; b++) {
+            const hVal = quantumSim.histSmooth[b];
+            if (hVal < 0.02) continue;
+            const by = lay.topY + b * binH + 0.6;
+            const bw = Math.min(lay.plotW, (hVal / histAxisMax) * lay.plotW);
+            const yMid = by + binH * 0.5;
+            const barCol = visibility > 0.55
+                ? accent(0.30)
+                : (yMid < lay.midY ? 'rgba(251, 191, 36, 0.28)' : 'rgba(56, 189, 248, 0.28)');
+            ctx.fillStyle = barCol;
+            ctx.fillRect(lay.plotLeft, by, bw, Math.max(1.5, binH - 1.2));
+        }
+
+        // 2. Dashed Classical Incoherent Sum P₁(y) + P₂(y) Reference Envelope
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let s = 0; s <= 120; s++) {
+            const y = lay.topY + (s / 120) * lay.benchH;
+            const c = evalDoubleSlitComponents(y, lay, D);
+            const px = xOfProb(c.incoherent);
+            if (s === 0) ctx.moveTo(px, y);
+            else ctx.lineTo(px, y);
         }
         ctx.stroke();
-        return Tprob;
+        ctx.restore();
+
+        // 3. Exact Quantum Born Distribution P(y) = P₁ + P₂ + 2 V √(P₁ P₂) cos Δφ
+        ctx.beginPath();
+        for (let s = 0; s <= 180; s++) {
+            const y = lay.topY + (s / 180) * lay.benchH;
+            const c = evalDoubleSlitComponents(y, lay, D);
+            const px = xOfProb(c.total);
+            if (s === 0) ctx.moveTo(px, y);
+            else ctx.lineTo(px, y);
+        }
+        ctx.strokeStyle = visibility > 0.15 ? accent(0.96) : '#f472b6';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Vertical baseline at plotLeft
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.plotLeft, lay.topY);
+        ctx.lineTo(lay.plotLeft, lay.botY);
+        ctx.stroke();
+
+        // Englert-Greenberger Complementarity Readout (V² + D² = 1) at foot of Right Lens
+        drawLabel(
+            `Visibility V = ${Math.round(visibility * 100)}%   ·   Path Info D = ${Math.round(D * 100)}%   (V² + D² = 1)`,
+            lay.plotLeft,
+            H - 10,
+            visibility > 0.5 ? accent(0.92) : '#f472b6',
+            'left',
+            9.1
+        );
     }
 
     // --- 4. CLASSICAL MECHANICS: Symplectic Phase Manifold, RK4 Separatrix & Liouville Droplet ---
@@ -3002,11 +3482,14 @@
                 break;
             }
             case 'quantum-physics': {
-                const Tprob = renderQuantumTelemetry(v);
+                const vis = Math.sqrt(Math.max(0, 1 - v * v));
+                const state = v < 0.04
+                    ? 'Coherent Wave Superposition'
+                    : (v < 0.96 ? 'Partial Decoherence (V² + D² = 1)' : 'Collapsed Classical Paths (P₁ + P₂)');
                 setTelemetry([
-                    { label: 'Transmission |T|²', value: (Tprob * 100).toFixed(1) + '%', accent: true },
-                    { label: 'Reflection |R|²', value: ((1 - Tprob) * 100).toFixed(1) + '%' },
-                    { label: 'Regime', value: v > 1 ? 'Quantum Tunneling (E < V₀)' : 'Over-Barrier Wave (E ≥ V₀)' },
+                    { label: 'Fringe Visibility V', value: Math.round(vis * 100) + '%', accent: vis > 0.2 },
+                    { label: 'Path Knowledge D', value: Math.round(v * 100) + '%', accent: v > 0.8 },
+                    { label: 'Quantum State', value: state },
                 ]);
                 break;
             }
@@ -3147,7 +3630,7 @@
         switch (domain) {
             case 'relativity': renderRelativity(smoothVal); break;
             case 'fluids-nonlinear': renderFluids(smoothVal, prefersReduced ? 0 : dt); break;
-            case 'quantum-physics': renderQuantum(smoothVal, t); break;
+            case 'quantum-physics': renderQuantum(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
             case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(thermoKelvinFromSlider(smoothVal), prefersReduced ? 0 : dt, t); break;
@@ -3648,6 +4131,82 @@
         canvas.addEventListener('pointerleave', () => {
             if (thermoSim.hoverPiston) {
                 thermoSim.hoverPiston = false;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'quantum-physics') {
+        canvas.classList.add('is-direct-stage');
+
+        const applySlitDrag = (clientY) => {
+            if (quantumSim.dragMode !== 'slits') return;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.height) return;
+            const y = clientY - rect.top;
+            const lay = getQuantumLayout();
+            const halfDist = Math.abs(y - lay.midY);
+            quantumSim.slitSepFrac = Math.max(0.16, Math.min(0.54, (halfDist * 2) / lay.benchH));
+            ensureLoop();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getQuantumLayout();
+
+            if (Math.hypot(x - lay.sensorX, y - lay.sensorY) <= 17) {
+                // Toggle Which-Way Detector ON (100%) <-> OFF (0% Quantum Eraser)
+                const nextD = targetVal > 0.5 ? 0.0 : 1.0;
+                onParamInput(nextD, 'preset');
+                return;
+            }
+            if (Math.abs(x - lay.slitX) <= 15 && y >= lay.topY && y <= lay.botY) {
+                isDraggingCanvas = true;
+                quantumSim.dragMode = 'slits';
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                applySlitDrag(e.clientY);
+                return;
+            }
+            if (x < lay.splitX) {
+                // Fire rapid burst of 22 individual single-quantum electrons
+                quantumSim.burstRemaining = 22;
+                ensureLoop();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas && quantumSim.dragMode === 'slits') {
+                applySlitDrag(e.clientY);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getQuantumLayout();
+            let hover = null;
+            if (Math.hypot(x - lay.sensorX, y - lay.sensorY) <= 16) hover = 'sensor';
+            else if (Math.abs(x - lay.slitX) <= 14 && y >= lay.topY && y <= lay.botY) hover = 'slits';
+            else if (Math.hypot(x - lay.sourceX, y - lay.midY) <= 22) hover = 'source';
+
+            if (hover !== quantumSim.hoverTarget) {
+                quantumSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endQuantumDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            quantumSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+        };
+        canvas.addEventListener('pointerup', endQuantumDrag);
+        canvas.addEventListener('pointercancel', endQuantumDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (quantumSim.hoverTarget !== null) {
+                quantumSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

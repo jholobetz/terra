@@ -833,7 +833,7 @@ $runner->run('PhysicsServiceTest', 'testTopicHubPlayableAxiomsAndDeltaCaseGuard'
     $topicAxioms = [
         'ds^2 = -c^2 dt^2 + dx^2, \\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}' => 'lorentz-factor-exact',
         '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}, \\quad \\mathrm{Re} = \\frac{\\rho U D}{\\mu}' => 'navier-stokes-momentum-viscous-form-7b93eee6',
-        '-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\psi = E\\psi' => 'time-independent-schrodinger-equation',
+        'P(x) = |\\psi_1 + \\psi_2|^2 = P_1 + P_2 + 2\\text{Re}(\\psi_1^* \\psi_2)' => 'quantum-interference-law-99264ac0',
         'H(\\theta, p) = \\frac{p^2}{2m\\ell^2} - mg\\ell\\cos\\theta' => 'nonlinear-pendulum-hamiltonian',
         '\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}, \\quad \\mathbf{E}(\\mathbf{r}) = \\sum_i \\frac{q_i}{4\\pi\\varepsilon_0 r_i^2}\\hat{\\mathbf{r}}_i' => 'gausss-law',
         'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2 / 2k_B T}' => 'maxwell-boltzmann-speed-distribution',
@@ -957,8 +957,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $emHtml = '';
     $fluidsHtml = '';
     $thermoHtml = '';
+    $quantumHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -974,6 +975,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('thermodynamics-statistical-mechanics');
             $thermoHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('quantum-physics');
+            $quantumHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1021,6 +1026,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>300 K</output>', $thermoHtml, 'Thermodynamics √T slider must render human-readable 300 K initial readout');
     $t->assertContains('adiabatic piston', $thermoHtml, 'Thermodynamics stage must render adiabatic piston direct-manipulation hint');
     $t->assertFalse(str_contains($thermoHtml, 'onclick='), 'Thermodynamics topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $quantumHtml),
+        'Quantum Physics Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('0% Pure Superposition', $quantumHtml, 'Quantum Physics stops must include 0% Pure Superposition preset');
+    $t->assertContains('100% Which-Way Collapse', $quantumHtml, 'Quantum Physics stops must include 100% Which-Way Collapse preset');
+    $t->assertContains('>0% (Unobserved)</output>', $quantumHtml, 'Quantum Physics stage must render human-readable 0% (Unobserved) initial readout');
+    $t->assertContains('which-way sensor', $quantumHtml, 'Quantum Physics stage must render which-way sensor direct-manipulation hint');
+    $t->assertFalse(str_contains($quantumHtml, 'onclick='), 'Quantum Physics topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

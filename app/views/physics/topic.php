@@ -26,7 +26,7 @@ $playableConfigs = [
         'prompt' => 'Drag velocity v/c to watch boosted spacetime axes (x\', ct\') scissor symmetrically toward the invariant 45° light cone.',
     ],
     'fluids-nonlinear' => [
-        'axiom_title' => 'Navier–Stokes Wake & Vortex Bifurcation',
+        'axiom_title' => 'Navier–Stokes Wake & Hopf Vortex Bifurcation',
         'formula_id' => 'navier-stokes-momentum-viscous-form-7b93eee6',
         'latex' => '\\rho \\frac{D\\mathbf{u}}{Dt} = -\\nabla p + \\mu \\nabla^2 \\mathbf{u}, \\quad \\mathrm{Re} = \\frac{\\rho U D}{\\mu}',
         'param_label' => 'Reynolds Number',
@@ -34,8 +34,15 @@ $playableConfigs = [
         'min' => '5',
         'max' => '280',
         'step' => '1',
-        'default' => '135',
-        'prompt' => 'Increase Re past the critical Hopf threshold (Re ≈ 47) to transition steady laminar flow into an alternating von Kármán vortex street.',
+        'default' => '155',
+        'hint' => 'Drag cylinder obstacle or click/drag in flow to inject tracer dye',
+        'prompt' => 'Sweep Re across the critical Hopf bifurcation (Re ≈ 47) to watch attached Föppl eddies destabilize into a von Kármán vortex street and birth a nonlinear lift limit cycle; drag the cylinder or inject dye anywhere in the stream.',
+        'stops' => [
+            ['val' => '8', 'label' => 'Re 8 Creeping Laminar'],
+            ['val' => '32', 'label' => 'Re 32 Twin Standing Eddies'],
+            ['val' => '55', 'label' => 'Re 55 Hopf Onset (Re_c ≈ 47)'],
+            ['val' => '185', 'label' => 'Re 185 Von Kármán Street'],
+        ],
     ],
     'quantum-physics' => [
         'axiom_title' => 'Schrödinger Barrier Scattering & Tunneling',

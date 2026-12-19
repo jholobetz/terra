@@ -955,8 +955,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     // 3. Topic Hub subtopic rows & upgraded Interactive Axiom landmark stages
     $topicHtml = '';
     $emHtml = '';
+    $fluidsHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -964,6 +965,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('electromagnetism');
             $emHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('fluids-nonlinear');
+            $fluidsHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -990,6 +995,15 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('Coulomb Monopole', $emHtml, 'Electromagnetism stops must include Coulomb Monopole preset');
     $t->assertContains('Gaussian surface', $emHtml, 'Electromagnetism stage must render Gaussian surface direct-manipulation hint');
     $t->assertFalse(str_contains($emHtml, 'onclick='), 'Electromagnetism topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $fluidsHtml),
+        'Fluids & Nonlinear Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('Twin Standing Eddies', $fluidsHtml, 'Fluids stops must include Twin Standing Eddies preset');
+    $t->assertContains('inject tracer dye', $fluidsHtml, 'Fluids stage must render dye-injection direct-manipulation hint');
+    $t->assertFalse(str_contains($fluidsHtml, 'onclick='), 'Fluids topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

@@ -286,69 +286,572 @@
         }
     }
 
-    // --- 2. FLUIDS: Cylinder Wake & Von Kármán Vortex Bifurcation ---
-    function renderFluids(Re, t) {
-        const cx = W * 0.22;
-        const cy = H * 0.5;
-        const cylR = 24;
-        const onset = Math.max(0, (Re - 47) / 233);
-        const freq = 1.2 + onset * 3.4;
+    // --- 2. FLUIDS & NONLINEAR: Incompressible Wake, Lagrangian Dye Tank & Hopf Limit Cycle ---
+    const FLUID_PARTICLE_CAP = 360;
+    const fluidsSim = {
+        initialized: false,
+        lastW: 0,
+        lastH: 0,
+        cylU: 0.21,
+        cylV: 0.50,
+        shedPhase: 0,
+        lastShedHalf: -1,
+        vortices: [],
+        particles: [],
+        hopfX: 0.82, // C_L
+        hopfY: 0.0,  // (1/ω) dC_L/dt
+        hopfTrail: [],
+        dragMode: null, // 'cylinder' | 'dye' | null
+        hoverCyl: false,
+        dragOffX: 0,
+        dragOffY: 0,
+        nozzleJitter: 0,
+    };
 
-        // Streamlines
-        const rows = 13;
-        for (let i = 0; i < rows; i++) {
-            const y0 = ((i + 0.5) / rows) * (H - 24) + 12;
-            const dy0 = y0 - cy;
-            ctx.beginPath();
-            ctx.lineWidth = Math.abs(dy0) < 48 ? 1.5 : 1.05;
-            ctx.strokeStyle = Math.abs(dy0) < 52 ? accent(0.75) : 'rgba(148, 163, 184, 0.24)';
+    function getFluidsLayout() {
+        const splitX = Math.max(260, Math.min(980, W * 0.715));
+        const tunLeft = 10;
+        const tunRight = splitX - 10;
+        const tunW = Math.max(180, tunRight - tunLeft);
+        const cylR = Math.max(17, Math.min(25, H * 0.082));
+        const cx = tunLeft + fluidsSim.cylU * tunW;
+        const cy = fluidsSim.cylV * H;
 
-            for (let x = 8; x <= W - 8; x += 8) {
-                const dx = x - cx;
-                const r2 = dx * dx + dy0 * dy0 + 180;
-                let y = y0 + dy0 * ((cylR * cylR * 1.25) / r2);
+        const plotLeft = splitX + 18;
+        const plotRight = W - 16;
+        const plotTop = 32;
+        const plotBottom = H - 56;
+        const pcx = (plotLeft + plotRight) * 0.5;
+        const pcy = (plotTop + plotBottom) * 0.5;
+        const pRadius = Math.max(38, Math.min((plotRight - plotLeft) * 0.42, (plotBottom - plotTop) * 0.44));
 
-                if (dx > cylR * 0.6) {
-                    const wakeEnv = Math.exp(-(dy0 * dy0) / 4800) * Math.min(1, (dx - cylR * 0.6) / 70);
-                    if (Re > 47) {
-                        const k = 0.042;
-                        y += wakeEnv * onset * 30 * Math.sin(k * dx - t * freq);
-                    } else if (Re > 15) {
-                        const recirc = ((Re - 15) / 32) * Math.exp(-dx / 65);
-                        y += dy0 * recirc * 0.35;
-                    }
+        return {
+            splitX, tunLeft, tunRight, tunW, cylR, cx, cy,
+            plotLeft, plotRight, plotTop, plotBottom, pcx, pcy, pRadius,
+        };
+    }
+
+    function strouhalForRe(Re) {
+        if (Re <= 47) return 0;
+        return Math.max(0.11, 0.198 * (1 - 19.7 / Re));
+    }
+
+    function evalFluidsStreamPsi(x, y, lay, Re) {
+        const U = 118; // free-stream px/s
+        const R = lay.cylR;
+        const dx = x - lay.cx;
+        const dy = y - lay.cy;
+        const r2 = dx * dx + dy * dy;
+        const r = Math.sqrt(r2);
+        if (r <= R) return 0;
+
+        // Viscous creeping blend at low Re vs potential doublet at higher Re
+        const expPow = Re < 15 ? (1.32 + 0.68 * (Re / 15)) : 2.0;
+        const ratio = Math.pow(R / r, expPow);
+        let psi = U * dy * (1 - ratio);
+
+        // Smooth second-order wall mask w(R)=0, w'(R)=0 guaranteeing zero wall penetration
+        const dr = r - R;
+        const wallDelta = R * 0.42;
+        const wallMask = (dr * dr) / (dr * dr + wallDelta * wallDelta);
+
+        let psiWake = 0;
+
+        // Attached Föppl twin recirculation eddies for 7 < Re <= 58 (fading smoothly into shed street above 47)
+        if (Re > 7 && Re < 64) {
+            const attachStrength = Re <= 47
+                ? Math.min(1, (Re - 7) / 34)
+                : Math.max(0, 1 - (Re - 47) / 17);
+            if (attachStrength > 0.01) {
+                const eddyX = lay.cx + R * (1.12 + 0.036 * Math.min(40, Re - 7));
+                const eddyOffY = R * 0.56;
+                const core2 = R * R * (0.48 + 0.012 * Math.min(40, Re - 7));
+                const amp = U * R * 1.48 * attachStrength;
+
+                // Top clockwise eddy (ψ < 0) & bottom counter-clockwise eddy (ψ > 0)
+                const dxE = x - eddyX;
+                const dyTop = y - (lay.cy - eddyOffY);
+                const dyBot = y - (lay.cy + eddyOffY);
+                psiWake -= amp * (core2 / (dxE * dxE + dyTop * dyTop + core2));
+                psiWake += amp * (core2 / (dxE * dxE + dyBot * dyBot + core2));
+            }
+        }
+
+        // Discrete advected Lamb-Oseen / Scully vortex street cores (Re > 47)
+        for (let k = 0; k < fluidsSim.vortices.length; k++) {
+            const v = fluidsSim.vortices[k];
+            const vdx = x - v.x;
+            const vdy = y - v.y;
+            const d2 = vdx * vdx + vdy * vdy;
+            if (d2 > 28000) continue;
+            psiWake += v.amp * (v.core2 / (d2 + v.core2));
+        }
+
+        return psi + wallMask * psiWake;
+    }
+
+    function evalFluidsVelocity(x, y, lay, Re) {
+        const eps = 1.4;
+        const dx = x - lay.cx;
+        const dy = y - lay.cy;
+        const r = Math.hypot(dx, dy);
+        if (r <= lay.cylR + 1.5) {
+            const nx = dx / (r || 1);
+            const ny = dy / (r || 1);
+            return [nx * 18, ny * 18];
+        }
+        const psiYp = evalFluidsStreamPsi(x, y + eps, lay, Re);
+        const psiYm = evalFluidsStreamPsi(x, y - eps, lay, Re);
+        const psiXp = evalFluidsStreamPsi(x + eps, y, lay, Re);
+        const psiXm = evalFluidsStreamPsi(x - eps, y, lay, Re);
+        return [
+            (psiYp - psiYm) / (2 * eps),
+            -(psiXp - psiXm) / (2 * eps),
+        ];
+    }
+
+    function spawnFluidNozzleParticle(lay, band, xOverride = null) {
+        const R = lay.cylR;
+        fluidsSim.nozzleJitter = (fluidsSim.nozzleJitter + 0.6180339887) % 1;
+        const jit = fluidsSim.nozzleJitter;
+        let y = lay.cy;
+        let kind = 'ambient';
+        if (band === 'upper') {
+            y = lay.cy - R * (0.10 + jit * 0.62);
+            kind = 'upper';
+        } else if (band === 'lower') {
+            y = lay.cy + R * (0.10 + jit * 0.62);
+            kind = 'lower';
+        } else {
+            y = 16 + jit * (H - 32);
+            kind = 'ambient';
+        }
+        y = Math.max(12, Math.min(H - 12, y));
+        const x = xOverride !== null ? xOverride : (lay.tunLeft + 4 + jit * 10);
+        return { x, y, px: x, py: y, kind, age: 0 };
+    }
+
+    function stepFluidsPhysics(dt, Re, lay) {
+        if (dt <= 0) return;
+        const U = 118;
+        const D = lay.cylR * 2;
+        const st = strouhalForRe(Re);
+        const shedFreq = st > 0 ? (st * U) / D : 0.72; // Hz
+        const omega = Math.PI * 2 * shedFreq;
+
+        // 1. Advance Stuart-Landau supercritical Hopf oscillator: dA/dt = (μ - |A|²)A + i ω A
+        const mu = (Re - 47) / 138; // μ = 0 at Re_c = 47, μ = 1.0 at Re = 185
+        const subHopf = 3;
+        const dtH = dt / subHopf;
+        const relaxRate = 2.6;
+        for (let s = 0; s < subHopf; s++) {
+            const x = fluidsSim.hopfX;
+            const y = fluidsSim.hopfY;
+            const r2 = x * x + y * y;
+            const growth = relaxRate * (mu - r2);
+            fluidsSim.hopfX += (growth * x - omega * y) * dtH;
+            fluidsSim.hopfY += (growth * y + omega * x) * dtH;
+        }
+        // Softly prevent absolute zero trap so crossing Re > 47 always nucleates Hopf oscillation cleanly
+        if (Re > 47.2 && Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY) < 0.015) {
+            fluidsSim.hopfX = 0.02;
+        }
+
+        fluidsSim.hopfTrail.push([fluidsSim.hopfX, fluidsSim.hopfY]);
+        if (fluidsSim.hopfTrail.length > 62) {
+            fluidsSim.hopfTrail.shift();
+        }
+
+        // 2. Shed discrete alternating Lamb-Oseen vortices synced to Hopf phase when Re > 47
+        if (Re > 47.2) {
+            const hopfAng = Math.atan2(fluidsSim.hopfY, fluidsSim.hopfX); // [-π, π]
+            const halfCycle = hopfAng >= 0 ? 0 : 1;
+            if (fluidsSim.lastShedHalf !== -1 && halfCycle !== fluidsSim.lastShedHalf) {
+                const isTop = halfCycle === 0; // Top clockwise vortex vs bottom counter-clockwise
+                const hopfAmp = Math.min(1.35, Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY));
+                const sign = isTop ? -1 : 1; // -1 clockwise (top), +1 counter-clockwise (bottom)
+                const coreR = lay.cylR * 0.72;
+                fluidsSim.vortices.push({
+                    x: lay.cx + lay.cylR * 1.05,
+                    y: lay.cy + (isTop ? -1 : 1) * lay.cylR * 0.64,
+                    sign,
+                    amp: sign * U * lay.cylR * (0.62 + 0.92 * hopfAmp),
+                    core2: coreR * coreR,
+                    age: 0,
+                });
+            }
+            fluidsSim.lastShedHalf = halfCycle;
+        } else {
+            fluidsSim.lastShedHalf = -1;
+        }
+
+        // Advect & viscously diffuse shed vortices downstream
+        const advectSpeed = U * 0.84;
+        const viscDiff = Math.max(18, (260 / Math.max(10, Re)) * 16);
+        for (let i = fluidsSim.vortices.length - 1; i >= 0; i--) {
+            const v = fluidsSim.vortices[i];
+            v.x += advectSpeed * dt;
+            v.age += dt;
+            v.core2 += viscDiff * dt;
+            v.amp *= Math.exp(-dt * (Re > 47 ? 0.16 : 2.8));
+            if (v.x > lay.tunRight + 65 || Math.abs(v.amp) < 12) {
+                fluidsSim.vortices.splice(i, 1);
+            }
+        }
+
+        // 3. Emit continuous upstream shear-layer & ambient tracer dye
+        const emitCount = 4;
+        for (let e = 0; e < emitCount; e++) {
+            const band = e === 0 ? 'upper' : (e === 1 ? 'lower' : (e === 2 ? (Math.random() < 0.5 ? 'upper' : 'lower') : 'ambient'));
+            if (fluidsSim.particles.length < FLUID_PARTICLE_CAP) {
+                fluidsSim.particles.push(spawnFluidNozzleParticle(lay, band));
+            }
+        }
+
+        // Seed subtle resident eddies inside attached Föppl recirculation zone when 10 < Re <= 48
+        if (Re > 10 && Re <= 48 && fluidsSim.particles.length < FLUID_PARTICLE_CAP - 4 && Math.random() < 0.35) {
+            const topHalf = Math.random() < 0.5;
+            const rx = lay.cx + lay.cylR * (1.12 + Math.random() * (0.04 * (Re - 7)));
+            const ry = lay.cy + (topHalf ? -1 : 1) * lay.cylR * (0.18 + Math.random() * 0.62);
+            fluidsSim.particles.push({
+                x: rx, y: ry, px: rx, py: ry,
+                kind: topHalf ? 'upper' : 'lower',
+                age: 0,
+            });
+        }
+
+        // 4. Advect all Lagrangian dye particles via incompressible RK2 midpoint step
+        for (let i = fluidsSim.particles.length - 1; i >= 0; i--) {
+            const p = fluidsSim.particles[i];
+            p.px = p.x;
+            p.py = p.y;
+
+            const [u1, v1] = evalFluidsVelocity(p.x, p.y, lay, Re);
+            const mx = p.x + 0.5 * dt * u1;
+            const my = p.y + 0.5 * dt * v1;
+            const [u2, v2] = evalFluidsVelocity(mx, my, lay, Re);
+
+            p.x += dt * u2;
+            p.y += dt * v2;
+            p.age += dt;
+
+            // Project gently outside cylinder boundary if dragged cylinder sweeps onto a particle
+            const cdx = p.x - lay.cx;
+            const cdy = p.y - lay.cy;
+            const cr = Math.hypot(cdx, cdy);
+            if (cr < lay.cylR + 1.8) {
+                const push = (lay.cylR + 2.2) / (cr || 1);
+                p.x = lay.cx + cdx * push;
+                p.y = lay.cy + cdy * push;
+            }
+
+            const maxAge = (Re <= 48 && p.x < lay.cx + lay.cylR * 3.2) ? 4.2 : 8.5;
+            if (p.x > lay.tunRight + 8 || p.x < lay.tunLeft - 12 || p.y < 4 || p.y > H - 4 || p.age > maxAge) {
+                if (p.kind === 'injected') {
+                    fluidsSim.particles.splice(i, 1);
+                } else {
+                    const respawn = spawnFluidNozzleParticle(lay, p.kind);
+                    p.x = respawn.x;
+                    p.y = respawn.y;
+                    p.px = respawn.x;
+                    p.py = respawn.y;
+                    p.age = 0;
                 }
-                if (x === 8) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+            }
+        }
+    }
+
+    function initFluidsSim(Re) {
+        const lay = getFluidsLayout();
+        fluidsSim.vortices = [];
+        fluidsSim.particles = [];
+        fluidsSim.hopfTrail = [];
+        const mu0 = Math.max(0, (Re - 47) / 138);
+        fluidsSim.hopfX = mu0 > 0 ? Math.sqrt(mu0) : 0.18;
+        fluidsSim.hopfY = 0;
+        fluidsSim.lastShedHalf = 0;
+
+        // Pre-populate particles across tunnel width and run 125 fast pre-warm steps so wake is full on arrival
+        for (let i = 0; i < 180; i++) {
+            const band = i % 3 === 0 ? 'upper' : (i % 3 === 1 ? 'lower' : 'ambient');
+            const xSeed = lay.tunLeft + (i / 180) * (lay.tunRight - lay.tunLeft) * 0.45;
+            fluidsSim.particles.push(spawnFluidNozzleParticle(lay, band, xSeed));
+        }
+        for (let s = 0; s < 130; s++) {
+            stepFluidsPhysics(0.036, Re, lay);
+        }
+        fluidsSim.initialized = true;
+        fluidsSim.lastW = W;
+        fluidsSim.lastH = H;
+    }
+
+    function renderFluids(Re, dt) {
+        if (!fluidsSim.initialized || Math.abs(W - fluidsSim.lastW) > 140) {
+            initFluidsSim(Re);
+        }
+        const lay = getFluidsLayout();
+        stepFluidsPhysics(dt, Re, lay);
+
+        // Divider line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.splitX, 14);
+        ctx.lineTo(lay.splitX, H - 14);
+        ctx.stroke();
+
+        // =====================================================================
+        // LEFT / CENTER LENS: INCOMPRESSIBLE WIND TUNNEL & LAGRANGIAN DYE TANK
+        // =====================================================================
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lay.tunLeft, 6, lay.tunRight - lay.tunLeft, H - 12);
+        ctx.clip();
+
+        // 1. Subtle background reference streamlines ψ(x, y)
+        const bgRows = 9;
+        for (let rIdx = 0; rIdx < bgRows; rIdx++) {
+            if (rIdx === 4) continue;
+            let sx = lay.tunLeft + 4;
+            let sy = 20 + (rIdx / (bgRows - 1)) * (H - 40);
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            ctx.lineWidth = 1.0;
+            ctx.moveTo(sx, sy);
+            for (let step = 0; step < 82; step++) {
+                const [ux, uy] = evalFluidsVelocity(sx, sy, lay, Re);
+                const mag = Math.hypot(ux, uy) || 1;
+                sx += (ux / mag) * 8.5;
+                sy += (uy / mag) * 8.5;
+                ctx.lineTo(sx, sy);
+                if (sx > lay.tunRight + 6 || sy < 4 || sy > H - 4) break;
             }
             ctx.stroke();
         }
 
-        // Shedding vortex cores downstream when Re > 47
-        if (onset > 0.02) {
-            const spacing = 74;
-            const phaseShift = ((t * freq) / 0.042) % (spacing * 2);
-            for (let k = 0; k < 16; k++) {
-                const vx = cx + 52 + k * spacing + (phaseShift % spacing);
-                if (vx > W - 16) continue;
-                const sign = (k + Math.floor(phaseShift / spacing)) % 2 === 0 ? 1 : -1;
-                const vy = cy + sign * (12 + onset * 14);
-                ctx.strokeStyle = sign > 0 ? accent(0.55 * onset) : 'rgba(244, 114, 182, ' + (0.5 * onset).toFixed(2) + ')';
-                ctx.lineWidth = 1.4;
+        // 2. Soft vorticity curl halos (ω_z < 0 coral clockwise, ω_z > 0 teal counter-clockwise)
+        if (Re > 7 && Re <= 52) {
+            const strength = Re <= 47 ? Math.min(1, (Re - 7) / 34) : Math.max(0, 1 - (Re - 47) / 8);
+            const eddyX = lay.cx + lay.cylR * (1.14 + 0.036 * Math.min(40, Re - 7));
+            const eddyOffY = lay.cylR * 0.54;
+            const rad = lay.cylR * (0.65 + 0.45 * strength);
+            for (const sgn of [-1, 1]) {
+                const ey = lay.cy + sgn * eddyOffY;
+                const grad = ctx.createRadialGradient(eddyX, ey, 1, eddyX, ey, rad);
+                grad.addColorStop(0, sgn < 0 ? `rgba(251, 146, 60, ${(0.24 * strength).toFixed(3)})` : `rgba(45, 212, 191, ${(0.24 * strength).toFixed(3)})`);
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = grad;
                 ctx.beginPath();
-                ctx.arc(vx, vy, 7 + onset * 8, 0, Math.PI * 1.65);
+                ctx.arc(eddyX, ey, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let k = 0; k < fluidsSim.vortices.length; k++) {
+            const v = fluidsSim.vortices[k];
+            const coreR = Math.min(44, Math.sqrt(v.core2) * 1.35);
+            const strength = Math.min(1, Math.abs(v.amp) / (118 * lay.cylR * 1.4));
+            const grad = ctx.createRadialGradient(v.x, v.y, 1, v.x, v.y, coreR);
+            if (v.sign < 0) {
+                grad.addColorStop(0, `rgba(251, 146, 60, ${(0.26 * strength).toFixed(3)})`);
+                grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            } else {
+                grad.addColorStop(0, `rgba(45, 212, 191, ${(0.26 * strength).toFixed(3)})`);
+                grad.addColorStop(1, 'rgba(45, 212, 191, 0)');
+            }
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(v.x, v.y, coreR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 3. Advected Lagrangian Dye Streaks & Droplets
+        for (let i = 0; i < fluidsSim.particles.length; i++) {
+            const p = fluidsSim.particles[i];
+            const segDx = p.x - p.px;
+            const segDy = p.y - p.py;
+            let strokeCol;
+            let fillCol;
+            let rDot = 1.65;
+            if (p.kind === 'upper') {
+                strokeCol = 'rgba(251, 146, 60, 0.62)';
+                fillCol = 'rgba(253, 186, 116, 0.92)';
+            } else if (p.kind === 'lower') {
+                strokeCol = 'rgba(45, 212, 191, 0.62)';
+                fillCol = 'rgba(94, 234, 212, 0.92)';
+            } else if (p.kind === 'injected') {
+                strokeCol = 'rgba(254, 240, 138, 0.85)';
+                fillCol = '#fef9c3';
+                rDot = 2.2;
+            } else {
+                strokeCol = 'rgba(148, 163, 184, 0.25)';
+                fillCol = 'rgba(203, 213, 225, 0.48)';
+                rDot = 1.25;
+            }
+
+            if (Math.hypot(segDx, segDy) < 28) {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = p.kind === 'ambient' ? 1.0 : 1.55;
+                ctx.beginPath();
+                ctx.moveTo(p.x - segDx * 2.1, p.y - segDy * 2.1);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            }
+            ctx.fillStyle = fillCol;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, rDot, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 4. Draggable Bluff Cylinder Obstacle + Oscillating Transverse Lift Vector F_L(t)
+        if (fluidsSim.hoverCyl || fluidsSim.dragMode === 'cylinder') {
+            ctx.strokeStyle = accent(0.6);
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(lay.cx, lay.cy, lay.cylR + 5.5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.arc(lay.cx, lay.cy, lay.cylR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Transverse Kutta-Joukowski Lift Vector F_L(t) proportional to Hopf C_L
+        const liftPx = -fluidsSim.hopfX * 32;
+        if (Math.abs(liftPx) > 2.5) {
+            drawArrowVec(lay.cx, lay.cy, 0, liftPx, '#facc15', 2.0);
+            drawLabel('F_L', lay.cx + 8, lay.cy + liftPx * 0.7, '#facc15', 'left', 9.2);
+        }
+
+        ctx.restore();
+
+        drawLabel('INCOMPRESSIBLE WIND TUNNEL  (∇·u = 0)  &  VORTICITY WAKE  ω_z', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        // =====================================================================
+        // RIGHT LENS: STUART–LANDAU HOPF BIFURCATION & LIFT LIMIT CYCLE
+        // =====================================================================
+        drawLabel('HOPF PHASE PORTRAIT  (C_L, Ċ_L / ω)', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+
+        const maxCoord = 1.28;
+        const toPX = (c) => lay.pcx + (c / maxCoord) * lay.pRadius;
+        const toPY = (dc) => lay.pcy - (dc / maxCoord) * lay.pRadius;
+
+        // Phase axes
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.pcx - lay.pRadius - 10, lay.pcy);
+        ctx.lineTo(lay.pcx + lay.pRadius + 10, lay.pcy);
+        ctx.moveTo(lay.pcx, lay.pcy - lay.pRadius - 8);
+        ctx.lineTo(lay.pcx, lay.pcy + lay.pRadius + 8);
+        ctx.stroke();
+
+        // Asymptotic limit-cycle attractor ring when Re > 47
+        const mu = (Re - 47) / 138;
+        if (mu > 0) {
+            const lcR = (Math.sqrt(mu) / maxCoord) * lay.pRadius;
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.42)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(lay.pcx, lay.pcy, lcR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Fading Stuart-Landau spiral / limit-cycle trajectory tail
+        if (fluidsSim.hopfTrail.length > 2) {
+            for (let i = 1; i < fluidsSim.hopfTrail.length; i++) {
+                const a = fluidsSim.hopfTrail[i - 1];
+                const b = fluidsSim.hopfTrail[i];
+                const alpha = (i / fluidsSim.hopfTrail.length) * 0.88;
+                ctx.strokeStyle = accent(alpha);
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.moveTo(toPX(a[0]), toPY(a[1]));
+                ctx.lineTo(toPX(b[0]), toPY(b[1]));
                 ctx.stroke();
             }
         }
 
-        // Solid cylinder obstacle
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
+        // Origin fixed point: filled stable attractor (Re <= 47) vs open unstable repeller (Re > 47)
+        if (Re <= 47) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(lay.pcx, lay.pcy, 4.0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = '#020617';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(lay.pcx, lay.pcy, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Live state dot (C_L(t), dC_L/dt)
+        const hx = toPX(fluidsSim.hopfX);
+        const hy = toPY(fluidsSim.hopfY);
+        ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(cx, cy, cylR, 0, Math.PI * 2);
+        ctx.arc(hx, hy, 4.4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = accent(1);
+        ctx.lineWidth = 1.7;
         ctx.stroke();
+
+        drawLabel('C_L →', lay.pcx + lay.pRadius + 8, lay.pcy + 13, '#64748b', 'right', 9.0);
+
+        // Mini Supercritical Pitchfork/Hopf Amplitude Gauge at foot of Right Lens
+        const pW = Math.max(90, lay.plotRight - lay.plotLeft);
+        const barY = H - 27;
+        const critFrac = (47 - 5) / (280 - 5);
+        const curFrac = Math.max(0, Math.min(1, (Re - 5) / (280 - 5)));
+        const critX = lay.plotLeft + critFrac * pW;
+        const curX = lay.plotLeft + curFrac * pW;
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lay.plotLeft, barY);
+        ctx.lineTo(critX, barY);
+        ctx.stroke();
+
+        // Parabolic Hopf amplitude envelope |C_L| ∝ √(Re - 47)
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let s = 0; s <= 32; s++) {
+            const f = critFrac + (s / 32) * (1 - critFrac);
+            const ampPx = Math.sqrt((s / 32)) * 9.5;
+            const bx = lay.plotLeft + f * pW;
+            if (s === 0) ctx.moveTo(bx, barY);
+            else ctx.lineTo(bx, barY - ampPx);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = Re > 47 ? '#facc15' : '#38bdf8';
+        ctx.beginPath();
+        const curAmpPx = Re > 47 ? Math.sqrt((Re - 47) / (280 - 47)) * 9.5 : 0;
+        ctx.arc(curX, barY - curAmpPx, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const clAmp = Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY);
+        drawLabel('Re_c = 47', critX, H - 10, 'rgba(250, 204, 21, 0.8)', 'center', 8.9);
+        drawLabel(
+            Re > 47 ? `Limit Cycle |C_L| ≈ ${(clAmp * 0.62).toFixed(2)}` : 'Fixed Point C_L = 0',
+            lay.plotRight,
+            H - 10,
+            Re > 47 ? accent(0.95) : '#94a3b8',
+            'right',
+            9.3
+        );
     }
 
     // --- 3. QUANTUM: 1D Rectangular Barrier Scattering & Tunneling ---
@@ -1908,12 +2411,17 @@
                 break;
             }
             case 'fluids-nonlinear': {
-                const regime = v < 15 ? 'Creeping Laminar' : (v <= 47 ? 'Steady Twin Wake' : 'Von Kármán Vortex Street');
-                const st = v > 47 ? (0.198 * (1 - 19.7 / v)).toFixed(3) : '0.000 (Steady)';
+                const regime = v < 9
+                    ? 'Creeping Stokes Flow'
+                    : (v <= 47 ? 'Attached Föppl Twin Eddies' : 'Von Kármán Vortex Street');
+                const st = v > 47 ? strouhalForRe(v).toFixed(3) : '0.000 (Steady)';
+                const attr = v <= 47
+                    ? 'Stable Fixed Point (C_L = 0)'
+                    : `Hopf Limit Cycle (|C_L| ≈ ${(Math.sqrt((v - 47) / 138) * 0.62).toFixed(2)})`;
                 setTelemetry([
-                    { label: 'Flow Regime', value: regime, accent: v > 47 },
+                    { label: 'Hydrodynamic Regime', value: regime, accent: v > 47 },
                     { label: 'Strouhal Number St', value: st },
-                    { label: 'Critical Threshold', value: 'Re_c ≈ 47' },
+                    { label: 'Nonlinear Attractor', value: attr, accent: v > 47 },
                 ]);
                 break;
             }
@@ -2054,7 +2562,7 @@
 
         switch (domain) {
             case 'relativity': renderRelativity(smoothVal); break;
-            case 'fluids-nonlinear': renderFluids(smoothVal, t); break;
+            case 'fluids-nonlinear': renderFluids(smoothVal, prefersReduced ? 0 : dt); break;
             case 'quantum-physics': renderQuantum(smoothVal, t); break;
             case 'classical-mechanics': renderClassical(smoothVal, prefersReduced ? 0 : dt); break;
             case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
@@ -2382,6 +2890,97 @@
         canvas.addEventListener('pointerleave', () => {
             if (emSim.hoverTarget !== null) {
                 emSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'fluids-nonlinear') {
+        canvas.classList.add('is-direct-stage');
+
+        const injectDyeBurst = (x, y, lay) => {
+            if (x < lay.tunLeft || x > lay.tunRight || y < 8 || y > H - 8) return;
+            for (let k = 0; k < 5; k++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = Math.random() * 6.5;
+                const px = x + Math.cos(ang) * rad;
+                const py = y + Math.sin(ang) * rad;
+                if (Math.hypot(px - lay.cx, py - lay.cy) <= lay.cylR + 2.5) continue;
+                if (fluidsSim.particles.length >= FLUID_PARTICLE_CAP + 60) {
+                    fluidsSim.particles.shift();
+                }
+                fluidsSim.particles.push({
+                    x: px, y: py, px, py,
+                    kind: 'injected',
+                    age: 0,
+                });
+            }
+        };
+
+        const applyFluidsPointer = (clientX, clientY, isStart) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const lay = getFluidsLayout();
+
+            if (isStart) {
+                if (x <= lay.splitX && Math.hypot(x - lay.cx, y - lay.cy) <= lay.cylR + 12) {
+                    fluidsSim.dragMode = 'cylinder';
+                    fluidsSim.dragOffX = x - lay.cx;
+                    fluidsSim.dragOffY = y - lay.cy;
+                } else if (x <= lay.splitX) {
+                    fluidsSim.dragMode = 'dye';
+                } else {
+                    fluidsSim.dragMode = null;
+                }
+            }
+
+            if (fluidsSim.dragMode === 'cylinder') {
+                const nx = x - fluidsSim.dragOffX;
+                const ny = y - fluidsSim.dragOffY;
+                fluidsSim.cylU = Math.max(0.11, Math.min(0.58, (nx - lay.tunLeft) / lay.tunW));
+                fluidsSim.cylV = Math.max(0.20, Math.min(0.80, ny / H));
+                ensureLoop();
+            } else if (fluidsSim.dragMode === 'dye') {
+                injectDyeBurst(x, y, lay);
+                ensureLoop();
+            }
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            isDraggingCanvas = true;
+            canvas.classList.add('is-grabbing');
+            canvas.setPointerCapture(e.pointerId);
+            applyFluidsPointer(e.clientX, e.clientY, true);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (isDraggingCanvas) {
+                applyFluidsPointer(e.clientX, e.clientY, false);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getFluidsLayout();
+            const nearCyl = x <= lay.splitX && Math.hypot(x - lay.cx, y - lay.cy) <= lay.cylR + 12;
+            if (nearCyl !== fluidsSim.hoverCyl) {
+                fluidsSim.hoverCyl = nearCyl;
+                canvas.classList.toggle('is-hover-handle', nearCyl);
+                ensureLoop();
+            }
+        });
+
+        const endFluidsDrag = () => {
+            if (!isDraggingCanvas) return;
+            isDraggingCanvas = false;
+            fluidsSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+        };
+        canvas.addEventListener('pointerup', endFluidsDrag);
+        canvas.addEventListener('pointercancel', endFluidsDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (fluidsSim.hoverCyl) {
+                fluidsSim.hoverCyl = false;
                 canvas.classList.remove('is-hover-handle');
             }
         });

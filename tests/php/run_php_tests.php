@@ -958,8 +958,9 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $fluidsHtml = '';
     $thermoHtml = '';
     $quantumHtml = '';
+    $condensedHtml = '';
     try {
-        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml) {
+        withIsolatedEnv(['APP_ENV' => 'development'], ['REMOTE_ADDR' => '127.0.0.1'], function () use ($ctrl, &$topicHtml, &$emHtml, &$fluidsHtml, &$thermoHtml, &$quantumHtml, &$condensedHtml) {
             ob_start();
             $ctrl->viewTopic('classical-mechanics');
             $topicHtml = (string)ob_get_clean();
@@ -979,6 +980,10 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
             ob_start();
             $ctrl->viewTopic('quantum-physics');
             $quantumHtml = (string)ob_get_clean();
+
+            ob_start();
+            $ctrl->viewTopic('condensed-matter');
+            $condensedHtml = (string)ob_get_clean();
         });
     } finally {
         $svc->clearCache();
@@ -1037,6 +1042,17 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
     $t->assertContains('>0% (Unobserved)</output>', $quantumHtml, 'Quantum Physics stage must render human-readable 0% (Unobserved) initial readout');
     $t->assertContains('which-way sensor', $quantumHtml, 'Quantum Physics stage must render which-way sensor direct-manipulation hint');
     $t->assertFalse(str_contains($quantumHtml, 'onclick='), 'Quantum Physics topic view must contain zero inline onclick handlers');
+
+    $t->assertSame(
+        4,
+        preg_match_all('/class="ps-scale-stop(?:\s+is-active)?"[^>]*data-stop-val="[^"]+"/', $condensedHtml),
+        'Condensed Matter Interactive Axiom stage must render 4 regime landmark stop buttons'
+    );
+    $t->assertContains('0.00 Gapless Metal', $condensedHtml, 'Condensed Matter stops must include 0.00 Gapless Metal preset');
+    $t->assertContains('0.42 Semiconductor', $condensedHtml, 'Condensed Matter stops must include 0.42 Semiconductor preset');
+    $t->assertContains('>0.42 (E_g = 0.84 t)</output>', $condensedHtml, 'Condensed Matter stage must render 0.42 (E_g = 0.84 t) arrival readout');
+    $t->assertContains('photon pulse', $condensedHtml, 'Condensed Matter stage must render optical photon-pulse direct-manipulation hint');
+    $t->assertFalse(str_contains($condensedHtml, 'onclick='), 'Condensed Matter topic view must contain zero inline onclick handlers');
 });
 
 // ============================================================================

@@ -133,6 +133,7 @@
         'classical-mechanics',
         'electromagnetism',
         'thermodynamics-statistical-mechanics',
+        'condensed-matter',
         'theoretical-physics',
     ]);
 
@@ -160,6 +161,9 @@
         if (domain === 'quantum-physics') {
             const pct = Math.round(v * 100);
             return pct === 0 ? '0% (Unobserved)' : (pct === 100 ? '100% (Measured)' : `${pct}%`);
+        }
+        if (domain === 'condensed-matter') {
+            return `${v.toFixed(2)} (E_g = ${(2 * v).toFixed(2)} t)`;
         }
         const step = parseFloat(slider.step) || 0.01;
         if (step >= 1) return String(Math.round(v));
@@ -3203,53 +3207,774 @@
         drawLabel('Cosmic time H₀t →', gx1, gy0 + 18, '#64748b', 'right', 10.5);
     }
 
-    // --- 8. CONDENSED MATTER: Brillouin Electronic Band Gap ---
-    function renderCondensedMatter(delta) {
-        const cx = W * 0.5;
-        const cy = H * 0.5;
-        const halfW = W * 0.4;
-        const scaleE = 46;
+    // --- 8. CONDENSED MATTER: Bloch Crystal Lattice, Bragg Standing Waves & Band Gap ---
+    const CM_CELLS = 6;
+    const CM_THERMAL_SLOTS = 12;
+    const CM_E_MAX = 2.46;
+    const cmSim = {
+        initialized: false,
+        driftPhase: 0,
+        thermalSlots: [],
+        photoPairs: [],
+        recombFlashes: [],
+        photonFlash: 0,
+        dragMode: null, // 'lattice' | null
+        dragStartX: 0,
+        dragStartVal: 0.42,
+        dragMoved: false,
+        hoverTarget: null, // 'lattice' | 'photon' | 'gap' | null
+    };
 
-        // Zone boundaries k = ±π/a
-        ctx.strokeStyle = 'rgba(255,255,255,0.13)';
-        ctx.setLineDash([3, 4]);
+    function initCondensedSim() {
+        if (cmSim.initialized) return;
+        cmSim.initialized = true;
+        cmSim.thermalSlots = [];
+        for (let i = 0; i < CM_THERMAL_SLOTS; i++) {
+            // Thresholds distributed in (0, 1) so Boltzmann factor smoothly freezes out carriers as E_g grows
+            cmSim.thermalSlots.push({
+                u0: (i + 0.37) / CM_THERMAL_SLOTS,
+                thresh: (i + 0.45) / (CM_THERMAL_SLOTS + 0.4),
+                kSign: i % 2 === 0 ? 1 : -1,
+                kOffset: ((i * 0.6180339) % 1) * 0.28,
+            });
+        }
+    }
+
+    function getCondensedLayout() {
+        const splitX = Math.max(295, Math.min(700, W * 0.525));
+        const crystLeft = 22;
+        const crystRight = splitX - 20;
+        const crystW = Math.max(160, crystRight - crystLeft);
+
+        const pumpW = 96;
+        const pumpH = 20;
+        const pumpX = crystRight - pumpW;
+        const pumpY = 8;
+
+        const waveMidY = 74;
+        const waveAmp = Math.max(15, Math.min(24, H * 0.076));
+        const condY = Math.round(H * 0.415);
+        const ionY = Math.round(H * 0.545);
+        const potBaseY = H - 40;
+        const potAmp = Math.max(11, Math.min(17, H * 0.052));
+
+        const bzLeft = splitX + 26;
+        const rightSpan = Math.max(180, W - 18 - bzLeft);
+        const dosW = Math.max(54, Math.min(92, rightSpan * 0.215));
+        const bzRight = W - 18 - dosW - 14;
+        const dosLeft = bzRight + 14;
+        const dosRight = W - 18;
+        const plotTop = 30;
+        const plotBot = H - 34;
+        const plotMidY = (plotTop + plotBot) * 0.5;
+
+        return {
+            splitX,
+            crystLeft, crystRight, crystW,
+            pumpX, pumpY, pumpW, pumpH,
+            waveMidY, waveAmp,
+            condY, ionY,
+            potBaseY, potAmp,
+            bzLeft, bzRight,
+            dosLeft, dosRight, dosW,
+            plotTop, plotBot, plotMidY,
+        };
+    }
+
+    function triggerCondensedPhotonPulse() {
+        initCondensedSim();
+        cmSim.photonFlash = 1.15;
+        const spawnCount = 7;
+        for (let i = 0; i < spawnCount; i++) {
+            const side = i % 2 === 0 ? 1 : -1;
+            const kJitter = 0.72 + ((i * 0.37) % 0.26); // Near zone-boundary direct gap k ≈ ±π/a
+            cmSim.photoPairs.push({
+                uE: ((i + 0.25) / spawnCount + Math.random() * 0.08) % 1,
+                uH: ((i + 0.25) / spawnCount + Math.random() * 0.08) % 1,
+                kU: side * kJitter, // k / (π/a) in [-1, 1]
+                life: 0,
+                maxLife: 4.4 + (i % 3) * 0.85,
+            });
+        }
+        if (cmSim.photoPairs.length > 22) {
+            cmSim.photoPairs.splice(0, cmSim.photoPairs.length - 22);
+        }
+        updateTelemetryForDomain(targetVal);
+    }
+
+    function evalCondensedDos(E, delta) {
+        // Broadened 1D Peierls-Bloch DOS for E_±(k) = ±sqrt(4 cos²(ka/2) + Δ²)
+        const NS = 56;
+        const gamma = 0.075;
+        let sum = 0;
+        for (let i = 0; i < NS; i++) {
+            const u = (i + 0.5) / NS; // ka/π in (0, 1)
+            const c = Math.cos(u * Math.PI * 0.5);
+            const ek = Math.sqrt(4 * c * c + delta * delta);
+            const dpos = E - ek;
+            const dneg = E + ek;
+            sum += (gamma / (dpos * dpos + gamma * gamma)) + (gamma / (dneg * dneg + gamma * gamma));
+        }
+        return sum / NS;
+    }
+
+    function renderCondensedMatter(delta, dt, t) {
+        initCondensedSim();
+        const lay = getCondensedLayout();
+
+        // Physical transport & excitation scales
+        // Band gap E_g = 2Δ; thermal Boltzmann factor exp(-E_g / 2k_BT_eff)
+        const eGap = 2 * delta;
+        const braggLock = delta / Math.sqrt(delta * delta + 0.28 * 0.28); // 0 = pure running wave, →1 = Bragg standing wave
+        const mobilityFactor = 1 / Math.sqrt(1 + Math.pow(delta / 0.34, 2)); // Group-velocity suppression as bands flatten
+        const boltzmann = Math.exp(-eGap / 0.52); // 1.0 at Δ=0, ~0.20 at Δ=0.42, ~0.014 at Δ=1.10
+
+        if (dt > 0) {
+            cmSim.driftPhase = (cmSim.driftPhase + dt * (0.24 + 0.58 * mobilityFactor)) % 1;
+            if (cmSim.photonFlash > 0) {
+                cmSim.photonFlash = Math.max(0, cmSim.photonFlash - dt);
+            }
+
+            // Advance photo-excited electron-hole pairs & trigger radiative recombination flashes
+            const driftSpeed = 0.13 + 0.22 * mobilityFactor;
+            for (let i = cmSim.photoPairs.length - 1; i >= 0; i--) {
+                const p = cmSim.photoPairs[i];
+                p.life += dt;
+                p.uE = (p.uE + dt * driftSpeed) % 1;
+                p.uH = (p.uH - dt * driftSpeed * 0.82 + 1) % 1;
+                // Gentle Bloch drift in k-space toward zone extremum
+                p.kU += dt * 0.14;
+                if (p.kU > 1) p.kU -= 2;
+
+                if (p.life >= p.maxLife) {
+                    const rx = lay.crystLeft + p.uE * lay.crystW;
+                    cmSim.recombFlashes.push({
+                        x: rx,
+                        yTop: lay.condY,
+                        yBot: lay.ionY,
+                        life: 0.55,
+                    });
+                    cmSim.photoPairs.splice(i, 1);
+                    updateTelemetryForDomain(targetVal);
+                }
+            }
+
+            for (let i = cmSim.recombFlashes.length - 1; i >= 0; i--) {
+                cmSim.recombFlashes[i].life -= dt;
+                if (cmSim.recombFlashes[i].life <= 0) cmSim.recombFlashes.splice(i, 1);
+            }
+        }
+
+        // Count active intrinsic thermal carriers
+        let activeThermal = 0;
+        for (let i = 0; i < cmSim.thermalSlots.length; i++) {
+            if (cmSim.thermalSlots[i].thresh < boltzmann) activeThermal++;
+        }
+
+        // Divider between Left Lens (Real-Space Crystal) and Right Lens (k-Space Brillouin Zone + DOS)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(cx - halfW, 18);
-        ctx.lineTo(cx - halfW, H - 22);
-        ctx.moveTo(cx + halfW, 18);
-        ctx.lineTo(cx + halfW, H - 22);
-        ctx.moveTo(cx - halfW - 20, cy);
-        ctx.lineTo(cx + halfW + 20, cy);
+        ctx.moveTo(lay.splitX, 12);
+        ctx.lineTo(lay.splitX, H - 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // =====================================================================
+        // LEFT LENS: REAL-SPACE BLOCH CRYSTAL, STANDING WAVE & e⁻/h⁺ TRANSPORT
+        // =====================================================================
+        drawLabel('REAL-SPACE BLOCH CRYSTAL  ·  ψ_k(x) = u_k(x)e^{ikx}', lay.crystLeft, 19, '#94a3b8', 'left', 9.8);
+
+        // Interactive [☀ Pump hν] optical excitation button in top-right of Left Lens
+        const pumpHot = cmSim.hoverTarget === 'photon' || cmSim.photonFlash > 0.25;
+        ctx.save();
+        ctx.fillStyle = pumpHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = pumpHot ? 'rgba(251, 191, 36, 0.92)' : 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lay.pumpX, lay.pumpY, lay.pumpW, lay.pumpH, 5);
+        else ctx.rect(lay.pumpX, lay.pumpY, lay.pumpW, lay.pumpH);
+        ctx.fill();
+        ctx.stroke();
+        drawLabel('☀ Pump hν ≥ E_g', lay.pumpX + lay.pumpW * 0.5, lay.pumpY + 13.5, '#fde68a', 'center', 9.2);
+        ctx.restore();
+
+        // 1. Upper Track: Bloch Wavefunction Re[ψ(x,t)] & Bragg Standing-Wave Probability |ψ|²
+        // Baseline for Bloch wave track
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.crystLeft, lay.waveMidY);
+        ctx.lineTo(lay.crystRight, lay.waveMidY);
+        ctx.stroke();
+
+        const cellW = lay.crystW / CM_CELLS;
+        const dimerShift = Math.min(0.135, (delta / 1.25) * 0.135); // Sublattice A-B Peierls dimerization
+
+        // Probability density envelope |ψ_-(x,t)|² (shaded above waveMidY)
+        // Running wave e^{i(πx/a - ωt)} smoothly locks into Bragg standing wave cos(πx/a - π/2) centered on A-dimers
+        const runWeight = 1 - braggLock;
+        const standWeight = braggLock;
+        const omegaT = t * 4.4;
+
+        ctx.save();
+        ctx.beginPath();
+        const waveSteps = 180;
+        for (let s = 0; s <= waveSteps; s++) {
+            const u = s / waveSteps; // [0, 1] across CM_CELLS unit cells
+            const cellPhase = u * CM_CELLS * Math.PI * 2; // 2π per unit cell a (so ka = π corresponds to half-frequency π per cell, wait: zone boundary k = π/a has wavelength 2a, or for diatomic cell period a, k = π/a modulates at cos(π x / a))
+            const kxZone = u * CM_CELLS * Math.PI; // k = π/a -> phase advances π per unit cell a
+            // Valence bonding wave peaks on A-B dimer bond centers (u_cell ≈ 0.5)
+            const reRun = Math.cos(kxZone - omegaT);
+            const imRun = Math.sin(kxZone - omegaT);
+            const standBond = Math.sin(kxZone); // Peaks at u_cell = 0.5 (covalent dimer center)
+            const rePsi = runWeight * reRun + standWeight * standBond * Math.cos(omegaT * 0.35);
+            const imPsi = runWeight * imRun + standWeight * standBond * Math.sin(omegaT * 0.35);
+            const prob = Math.min(1.25, rePsi * rePsi + imPsi * imPsi);
+
+            const px = lay.crystLeft + u * lay.crystW;
+            const py = lay.waveMidY - prob * lay.waveAmp * 0.88;
+            if (s === 0) ctx.moveTo(lay.crystLeft, lay.waveMidY);
+            ctx.lineTo(px, py);
+        }
+        ctx.lineTo(lay.crystRight, lay.waveMidY);
+        ctx.closePath();
+        ctx.fillStyle = delta < 0.05 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(56, 189, 248, 0.15)';
+        ctx.fill();
+
+        // Real part Re[ψ_-(x, t)] oscillating waveform
+        ctx.beginPath();
+        ctx.strokeStyle = delta < 0.05 ? 'rgba(125, 211, 252, 0.95)' : 'rgba(56, 189, 248, 0.88)';
+        ctx.lineWidth = 1.75;
+        for (let s = 0; s <= waveSteps; s++) {
+            const u = s / waveSteps;
+            const kxZone = u * CM_CELLS * Math.PI;
+            const rePsi = runWeight * Math.cos(kxZone - omegaT) + standWeight * Math.sin(kxZone) * Math.cos(omegaT * 0.75);
+            const px = lay.crystLeft + u * lay.crystW;
+            const py = lay.waveMidY - rePsi * lay.waveAmp * 0.82;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // If photo-excited or narrow-gap excited, overlay faint antibonding conduction standing wave |ψ_+(x)|² (nodes on bonds, peaks at cell edges)
+        const excAmp = Math.min(1, cmSim.photoPairs.length * 0.12 + (delta > 0.03 ? boltzmann * 0.45 : 0));
+        if (excAmp > 0.06 && delta > 0.03) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, ${(0.25 + 0.55 * excAmp).toFixed(3)})`;
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.3;
+            for (let s = 0; s <= waveSteps; s++) {
+                const u = s / waveSteps;
+                const kxZone = u * CM_CELLS * Math.PI;
+                const probAnti = Math.pow(Math.cos(kxZone), 2);
+                const px = lay.crystLeft + u * lay.crystW;
+                const py = lay.waveMidY - probAnti * lay.waveAmp * 0.78 * excAmp;
+                if (s === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        const waveCaption = delta < 0.04
+            ? 'Travelling Metallic Bloch Wave (v_g = ∂E/ℏ∂k ≠ 0)'
+            : (delta < 0.78
+                ? 'Partial Bragg Reflection + Excited Conduction States'
+                : 'Pinned Bragg Standing Wave ψ₋ (v_g → 0 at k = ±π/a)');
+        drawLabel(waveCaption, lay.crystLeft, lay.waveMidY - lay.waveAmp - 6, delta < 0.04 ? '#7dd3fc' : '#cbd5e1', 'left', 9.0);
+
+        // 2. Photon Optical Pump Wavelets (when clicked)
+        if (cmSim.photonFlash > 0) {
+            const prog = 1 - cmSim.photonFlash / 1.15;
+            const alphaP = Math.sin(Math.min(1, cmSim.photonFlash / 1.15) * Math.PI);
+            ctx.save();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(0.85 * alphaP).toFixed(3)})`;
+            ctx.lineWidth = 1.7;
+            for (let r = 0; r < 3; r++) {
+                const rx0 = lay.crystLeft + lay.crystW * (0.22 + r * 0.27);
+                const ry0 = lay.pumpY + 22 + prog * 26;
+                ctx.beginPath();
+                for (let s = 0; s <= 24; s++) {
+                    const u = s / 24;
+                    const wx = rx0 - 18 * (1 - u) + Math.sin(u * Math.PI * 5 - t * 18) * 3.5;
+                    const wy = ry0 + u * (lay.ionY - 22 - ry0);
+                    if (s === 0) ctx.moveTo(wx, wy);
+                    else ctx.lineTo(wx, wy);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 3. Electric Bias Indicator & Conduction / Valence Channel Guides
+        drawLabel('E_bias ← (e⁻ drift → , h⁺ drift ←)', lay.crystRight, lay.condY - 14, '#64748b', 'right', 8.8);
+        ctx.strokeStyle = 'rgba(100, 255, 218, 0.11)';
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lay.crystLeft, lay.condY);
+        ctx.lineTo(lay.crystRight, lay.condY);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Shaded forbidden band gap [-delta, +delta]
-        if (delta > 0.02) {
-            const gapHalfPx = delta * scaleE;
-            ctx.fillStyle = accent(0.11);
-            ctx.fillRect(cx - halfW, cy - gapHalfPx, halfW * 2, gapHalfPx * 2);
-            drawLabel(`Band Gap E_g = ${(2 * delta).toFixed(2)} t`, cx, cy + 4, accent(1), 'center', 11);
+        // 4. Periodic Crystal Ion Chain (Sublattice A & B Dimerizing Cores + Covalent Bonds)
+        const latticeHot = cmSim.hoverTarget === 'lattice' || cmSim.dragMode === 'lattice';
+        const ionPositions = [];
+        for (let c = 0; c < CM_CELLS; c++) {
+            // Acoustic phonon micro-jiggle
+            const phA = prefersReduced ? 0 : Math.sin(t * 5.2 + c * 1.15) * 1.25;
+            const phB = prefersReduced ? 0 : Math.sin(t * 5.2 + c * 1.15 + 0.9) * 1.25;
+            const xA = lay.crystLeft + (c + 0.25 + dimerShift) * cellW + phA;
+            const xB = lay.crystLeft + (c + 0.75 - dimerShift) * cellW + phB;
+            ionPositions.push({ xA, xB, c });
+
+            // Intra-cell A-B dimer covalent bond (strengthens as Δ/t opens gap)
+            ctx.save();
+            const intraAlpha = 0.20 + 0.58 * Math.min(1, delta / 0.95);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${intraAlpha.toFixed(3)})`;
+            ctx.lineWidth = 2.0 + 2.8 * Math.min(1, delta / 0.95);
+            ctx.beginPath();
+            ctx.moveTo(xA, lay.ionY);
+            ctx.lineTo(xB, lay.ionY);
+            ctx.stroke();
+
+            // Inter-cell bond to next cell's A ion (weakens as Peierls dimerization increases)
+            if (c < CM_CELLS - 1) {
+                const phNextA = prefersReduced ? 0 : Math.sin(t * 5.2 + (c + 1) * 1.15) * 1.25;
+                const xNextA = lay.crystLeft + (c + 1 + 0.25 + dimerShift) * cellW + phNextA;
+                const interAlpha = Math.max(0.06, 0.24 - 0.17 * Math.min(1, delta / 0.95));
+                ctx.strokeStyle = `rgba(148, 163, 184, ${interAlpha.toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.9, 2.0 - 1.0 * Math.min(1, delta / 0.95));
+                ctx.beginPath();
+                ctx.moveTo(xB, lay.ionY);
+                ctx.lineTo(xNextA, lay.ionY);
+                ctx.stroke();
+            }
+            ctx.restore();
         }
 
-        // Conduction (+) and Valence (-) bands: E(k) = ±sqrt((2 cos(ka/2))^2 + delta^2)
+        // Draw Ion Cores (Sublattice A & B)
+        for (let c = 0; c < ionPositions.length; c++) {
+            const { xA, xB } = ionPositions[c];
+            for (const [ix, sub] of [[xA, 'A'], [xB, 'B']]) {
+                const rIon = sub === 'A' ? 6.4 + Math.min(1.3, delta * 1.1) : 6.0;
+                // Halo
+                const grad = ctx.createRadialGradient(ix, lay.ionY, 1, ix, lay.ionY, rIon * 2.1);
+                if (sub === 'A') {
+                    grad.addColorStop(0, 'rgba(251, 191, 36, 0.36)');
+                    grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                } else {
+                    grad.addColorStop(0, 'rgba(148, 163, 184, 0.30)');
+                    grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                }
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(ix, lay.ionY, rIon * 2.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core sphere
+                ctx.fillStyle = sub === 'A' ? '#1e293b' : '#0f172a';
+                ctx.strokeStyle = latticeHot
+                    ? '#fde68a'
+                    : (sub === 'A' ? 'rgba(251, 191, 36, 0.88)' : 'rgba(148, 163, 184, 0.75)');
+                ctx.lineWidth = latticeHot ? 1.8 : 1.4;
+                ctx.beginPath();
+                ctx.arc(ix, lay.ionY, rIon, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                drawLabel('+', ix, lay.ionY + 3.3, sub === 'A' ? '#fde68a' : '#cbd5e1', 'center', 9.2);
+            }
+        }
+
+        // Sublattice Peierls Dimer Drag Caliper under central unit cell
+        const midCell = ionPositions[Math.floor(CM_CELLS / 2)];
+        if (midCell) {
+            const calY = lay.ionY + 18;
+            ctx.save();
+            ctx.strokeStyle = latticeHot ? '#fde68a' : 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = latticeHot ? 1.5 : 1.1;
+            ctx.beginPath();
+            ctx.moveTo(midCell.xA, calY - 4);
+            ctx.lineTo(midCell.xA, calY + 2);
+            ctx.moveTo(midCell.xB, calY - 4);
+            ctx.lineTo(midCell.xB, calY + 2);
+            ctx.moveTo(midCell.xA, calY - 1);
+            ctx.lineTo(midCell.xB, calY - 1);
+            ctx.stroke();
+            drawLabel(
+                latticeHot ? `⇄ Drag Dimer Δ/t = ${delta.toFixed(2)}` : `⇄ Dimer Δ/t`,
+                (midCell.xA + midCell.xB) * 0.5,
+                calY + 11,
+                latticeHot ? '#fde68a' : '#94a3b8',
+                'center',
+                8.8
+            );
+            ctx.restore();
+        }
+
+        // 5. Live Charge Carriers: Metallic Fermi Stream, Thermal e⁻/h⁺ Pairs, and Photo-Injected e⁻/h⁺ Pairs
+        const drawConductionElectron = (px, py, isPhoto) => {
+            ctx.save();
+            const glow = ctx.createRadialGradient(px, py, 0.5, px, py, isPhoto ? 9.5 : 7.5);
+            glow.addColorStop(0, isPhoto ? 'rgba(253, 224, 71, 0.85)' : accent(0.85));
+            glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(px, py, isPhoto ? 9.5 : 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = isPhoto ? '#fef08a' : '#a7f3d0';
+            ctx.beginPath();
+            ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        };
+
+        const drawValenceHole = (px, py, isPhoto) => {
+            ctx.save();
+            ctx.strokeStyle = isPhoto ? '#fb923c' : 'rgba(251, 146, 60, 0.88)';
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+            ctx.lineWidth = 1.65;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        };
+
+        if (delta < 0.045) {
+            // Gapless metallic regime: dense delocalized Fermi conduction stream gliding smoothly across lattice
+            const nMetal = 14;
+            for (let i = 0; i < nMetal; i++) {
+                const u = (i / nMetal + cmSim.driftPhase) % 1;
+                const px = lay.crystLeft + u * lay.crystW;
+                const py = lay.condY + Math.sin(u * CM_CELLS * Math.PI * 2) * 3.2;
+                drawConductionElectron(px, py, false);
+            }
+        } else {
+            // Intrinsic thermally activated electron-hole pairs (freeze out exponentially as E_g = 2Δ widens)
+            for (let i = 0; i < cmSim.thermalSlots.length; i++) {
+                const sl = cmSim.thermalSlots[i];
+                if (sl.thresh >= boltzmann) continue;
+                const uE = (sl.u0 + cmSim.driftPhase) % 1;
+                const uH = (sl.u0 - cmSim.driftPhase * 0.78 + 2) % 1;
+                const ex = lay.crystLeft + uE * lay.crystW;
+                const hx = lay.crystLeft + uH * lay.crystW;
+                drawConductionElectron(ex, lay.condY + Math.sin(uE * Math.PI * 12) * 2.4, false);
+                drawValenceHole(hx, lay.ionY - 9, false);
+            }
+
+            // Localized covalent valence electron clouds around A-B dimers when insulating
+            const locAlpha = Math.min(0.65, delta * 0.58);
+            if (locAlpha > 0.08) {
+                for (let c = 0; c < ionPositions.length; c++) {
+                    const midX = (ionPositions[c].xA + ionPositions[c].xB) * 0.5;
+                    const jitter = prefersReduced ? 0 : Math.sin(t * 6.5 + c * 1.7) * (1.8 * (1 - braggLock * 0.75));
+                    ctx.fillStyle = `rgba(56, 189, 248, ${locAlpha.toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(midX + jitter, lay.ionY, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Photo-excited photoconductive e⁻ / h⁺ pairs (work in every regime, including Wide-Gap Insulator!)
+        for (let i = 0; i < cmSim.photoPairs.length; i++) {
+            const p = cmSim.photoPairs[i];
+            const ex = lay.crystLeft + p.uE * lay.crystW;
+            const hx = lay.crystLeft + p.uH * lay.crystW;
+            drawConductionElectron(ex, lay.condY - 2 + Math.sin(p.uE * Math.PI * 10) * 2.2, true);
+            drawValenceHole(hx, lay.ionY - 9, true);
+        }
+
+        // Radiative electron-hole recombination flashes (e⁻ drops back to valence hole emitting hν)
+        for (let i = 0; i < cmSim.recombFlashes.length; i++) {
+            const fl = cmSim.recombFlashes[i];
+            const a = Math.max(0, fl.life / 0.55);
+            ctx.save();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(a * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(fl.x, fl.yTop + 3);
+            ctx.lineTo(fl.x, fl.yBot - 8);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(254, 240, 138, ${(a * 0.75).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(fl.x, (fl.yTop + fl.yBot) * 0.5, 4.5 * (1.2 - a * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 6. Lower Track: Periodic Crystal Potential Landscape V(x)
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.52)';
+        ctx.lineWidth = 1.4;
+        for (let s = 0; s <= 180; s++) {
+            const u = s / 180;
+            // Base monoatomic washboard + diatomic Peierls dimer potential modulation ∝ Δ/t
+            const thCell = u * CM_CELLS * Math.PI * 2;
+            const vPot = -0.52 * Math.cos(thCell * 2) - Math.min(1.15, delta) * 0.72 * Math.sin(thCell);
+            const px = lay.crystLeft + u * lay.crystW;
+            const py = lay.potBaseY + vPot * lay.potAmp;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        drawLabel('Periodic Lattice Potential V(x + a) = V(x)', lay.crystLeft, H - 10, '#64748b', 'left', 8.9);
+
+        const carrierCount = (delta < 0.045 ? 14 : activeThermal) + cmSim.photoPairs.length;
+        const jNorm = Math.min(1.0, (carrierCount / 14) * mobilityFactor);
+        drawLabel(
+            `Drift Current J ∝ n·v_g: ${(jNorm * 100).toFixed(0)}%`,
+            lay.crystRight,
+            H - 10,
+            jNorm > 0.15 ? accent(0.95) : '#94a3b8',
+            'right',
+            9.2
+        );
+        ctx.restore();
+
+        // =====================================================================
+        // RIGHT LENS: 1ST BRILLOUIN ZONE E_±(k) & VAN HOVE DENSITY OF STATES g(E)
+        // =====================================================================
+        const bzW = Math.max(110, lay.bzRight - lay.bzLeft);
+        const bzMidX = (lay.bzLeft + lay.bzRight) * 0.5;
+        const halfPlotH = (lay.plotBot - lay.plotTop) * 0.5;
+        const yOfE = (E) => lay.plotMidY - (E / CM_E_MAX) * halfPlotH;
+        const xOfK = (uK) => bzMidX + uK * (bzW * 0.5); // uK = ka/π in [-1, 1]
+
+        drawLabel('1ST BRILLOUIN ZONE E_±(k)', lay.bzLeft, 19, '#94a3b8', 'left', 9.8);
+        drawLabel('DOS g(E)', lay.dosLeft, 19, '#94a3b8', 'left', 9.5);
+
+        // Zone boundary lines k = -π/a, 0, +π/a & Fermi level E_F = 0
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(lay.bzLeft, lay.plotTop);
+        ctx.lineTo(lay.bzLeft, lay.plotBot);
+        ctx.moveTo(lay.bzRight, lay.plotTop);
+        ctx.lineTo(lay.bzRight, lay.plotBot);
+        ctx.moveTo(lay.bzLeft, lay.plotMidY);
+        ctx.lineTo(lay.dosRight, lay.plotMidY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Center k = 0 axis
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.beginPath();
+        ctx.moveTo(bzMidX, lay.plotTop);
+        ctx.lineTo(bzMidX, lay.plotBot);
+        ctx.moveTo(lay.dosLeft, lay.plotTop);
+        ctx.lineTo(lay.dosLeft, lay.plotBot);
+        ctx.stroke();
+
+        // Shaded Forbidden Band Gap [-Δ, +Δ] spanning BOTH E(k) and DOS g(E)
+        const yGapTop = yOfE(delta);
+        const yGapBot = yOfE(-delta);
+        if (delta > 0.015) {
+            const gapHot = cmSim.hoverTarget === 'gap' || cmSim.photonFlash > 0.2;
+            ctx.fillStyle = gapHot ? 'rgba(251, 191, 36, 0.16)' : accent(0.10);
+            ctx.fillRect(lay.bzLeft, yGapTop, lay.dosRight - lay.bzLeft, yGapBot - yGapTop);
+
+            // Dashed conduction & valence band-edge horizons
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.34)';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(lay.bzLeft, yGapTop);
+            ctx.lineTo(lay.dosRight, yGapTop);
+            ctx.moveTo(lay.bzLeft, yGapBot);
+            ctx.lineTo(lay.dosRight, yGapBot);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Double-headed Band Gap caliper at k = +π/a
+            const calX = lay.bzRight - 6;
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(calX, yGapTop + 2);
+            ctx.lineTo(calX, yGapBot - 2);
+            ctx.stroke();
+            drawLabel(`E_g = ${(2 * delta).toFixed(2)} t`, bzMidX, lay.plotMidY + 3.5, '#fde68a', 'center', 10.0);
+        } else {
+            drawLabel('Gapless Metallic Crossing (E_g = 0)', bzMidX, lay.plotMidY - 7, '#7dd3fc', 'center', 9.5);
+        }
+
+        // Faint dashed gapless metallic reference ±2 cos(ka/2) when gap is open
+        if (delta > 0.05) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+            ctx.setLineDash([2, 3]);
+            ctx.lineWidth = 1.1;
+            for (const sgn of [1, -1]) {
+                ctx.beginPath();
+                for (let i = 0; i <= 100; i++) {
+                    const uK = (i / 100) * 2 - 1;
+                    const e0 = sgn * 2 * Math.cos(uK * Math.PI * 0.5);
+                    const px = xOfK(uK);
+                    const py = yOfE(e0);
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+        }
+
+        // Filled Valence Band Fermi Sea shading under E_-(k)
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+            const uK = (i / 140) * 2 - 1;
+            const c = Math.cos(uK * Math.PI * 0.5);
+            const eVal = -Math.sqrt(4 * c * c + delta * delta);
+            const px = xOfK(uK);
+            const py = yOfE(eVal);
+            if (i === 0) ctx.moveTo(px, lay.plotBot);
+            ctx.lineTo(px, py);
+        }
+        ctx.lineTo(lay.bzRight, lay.plotBot);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+        ctx.fill();
+
+        // Exact Conduction E_+(k) and Valence E_-(k) Dispersion Curves
         for (const band of [1, -1]) {
             ctx.beginPath();
-            ctx.strokeStyle = band > 0 ? accent(0.95) : 'rgba(56, 189, 248, 0.85)';
-            ctx.lineWidth = 2.3;
-            for (let i = 0; i <= 160; i++) {
-                const u = (i / 160) * 2 - 1; // ka / pi in [-1, 1]
-                const ek = Math.sqrt(Math.pow(1.65 * Math.cos(u * Math.PI * 0.5), 2) + delta * delta);
-                const x = cx + u * halfW;
-                const y = cy - band * ek * scaleE;
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+            ctx.strokeStyle = band > 0 ? accent(0.96) : 'rgba(56, 189, 248, 0.92)';
+            ctx.lineWidth = 2.25;
+            for (let i = 0; i <= 150; i++) {
+                const uK = (i / 150) * 2 - 1;
+                const c = Math.cos(uK * Math.PI * 0.5);
+                const ek = band * Math.sqrt(4 * c * c + delta * delta);
+                const px = xOfK(uK);
+                const py = yOfE(ek);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
             }
             ctx.stroke();
         }
 
-        drawLabel('−π/a', cx - halfW, H - 7, '#64748b', 'center', 10.5);
-        drawLabel('0', cx, H - 7, '#64748b', 'center', 10.5);
-        drawLabel('+π/a', cx + halfW, H - 7, '#64748b', 'center', 10.5);
+        // Optical hν vertical k-space transition arrows across direct zone-boundary gap
+        if (cmSim.photonFlash > 0) {
+            const aP = Math.min(1, cmSim.photonFlash / 0.8);
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(0.9 * aP).toFixed(3)})`;
+            ctx.lineWidth = 1.6;
+            for (const uK of [-0.88, 0.88]) {
+                const c = Math.cos(uK * Math.PI * 0.5);
+                const ek = Math.sqrt(4 * c * c + delta * delta);
+                const px = xOfK(uK);
+                const y1 = yOfE(-ek) - 3;
+                const y2 = yOfE(ek) + 4;
+                ctx.beginPath();
+                ctx.moveTo(px, y1);
+                ctx.lineTo(px, y2);
+                ctx.lineTo(px - 3.5, y2 + 5);
+                ctx.moveTo(px, y2);
+                ctx.lineTo(px + 3.5, y2 + 5);
+                ctx.stroke();
+            }
+        }
+
+        // Live k-space carrier markers on E_-(k) and E_+(k)
+        // Full valence sea states (subtle filled blue dots)
+        const nKVal = 13;
+        for (let i = 0; i < nKVal; i++) {
+            let uK = -0.94 + (i / (nKVal - 1)) * 1.88 + (cmSim.driftPhase - 0.5) * 0.14;
+            if (uK > 1) uK -= 2;
+            if (uK < -1) uK += 2;
+            const c = Math.cos(uK * Math.PI * 0.5);
+            const eVal = -Math.sqrt(4 * c * c + delta * delta);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+            ctx.beginPath();
+            ctx.arc(xOfK(uK), yOfE(eVal), 2.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Active conduction electrons & valence holes near k = ±π/a in k-space
+        if (delta < 0.045) {
+            // Gapless crossing states sweeping smoothly across E_F = 0 at k = ±π/a
+            for (let i = 0; i < 6; i++) {
+                const sgn = i % 2 === 0 ? 1 : -1;
+                const uK = sgn * (0.72 + ((i * 0.11 + cmSim.driftPhase * 0.28) % 0.27));
+                const c = Math.cos(uK * Math.PI * 0.5);
+                const ek = (i < 3 ? 1 : -1) * Math.sqrt(4 * c * c + delta * delta);
+                drawConductionElectron(xOfK(uK), yOfE(ek), false);
+            }
+        } else {
+            // Thermally activated e⁻/h⁺ near zone-edge pockets k ≈ ±π/a
+            let shownTh = 0;
+            for (let i = 0; i < cmSim.thermalSlots.length && shownTh < 6; i++) {
+                const sl = cmSim.thermalSlots[i];
+                if (sl.thresh >= boltzmann) continue;
+                shownTh++;
+                const uK = sl.kSign * (0.98 - sl.kOffset);
+                const c = Math.cos(uK * Math.PI * 0.5);
+                const ek = Math.sqrt(4 * c * c + delta * delta);
+                drawConductionElectron(xOfK(uK), yOfE(ek), false);
+                drawValenceHole(xOfK(uK), yOfE(-ek), false);
+            }
+        }
+
+        // Photo-excited e⁻/h⁺ pairs in k-space
+        for (let i = 0; i < Math.min(8, cmSim.photoPairs.length); i++) {
+            const p = cmSim.photoPairs[i];
+            const c = Math.cos(p.kU * Math.PI * 0.5);
+            const ek = Math.sqrt(4 * c * c + delta * delta);
+            drawConductionElectron(xOfK(p.kU), yOfE(ek), true);
+            drawValenceHole(xOfK(p.kU), yOfE(-ek), true);
+        }
+
+        // Pixel-Aligned 1D Van Hove Density of States g(E) sub-panel on far right
+        const dosSamples = 110;
+        const dosVals = new Float32Array(dosSamples + 1);
+        let maxDos = 0.8;
+        for (let s = 0; s <= dosSamples; s++) {
+            const E = CM_E_MAX - (s / dosSamples) * (2 * CM_E_MAX);
+            const gVal = evalCondensedDos(E, delta);
+            dosVals[s] = gVal;
+            if (gVal > maxDos) maxDos = gVal;
+        }
+
+        // Filled DOS curve
+        ctx.beginPath();
+        ctx.moveTo(lay.dosLeft, lay.plotTop);
+        for (let s = 0; s <= dosSamples; s++) {
+            const E = CM_E_MAX - (s / dosSamples) * (2 * CM_E_MAX);
+            const py = yOfE(E);
+            const px = lay.dosLeft + (dosVals[s] / maxDos) * (lay.dosW - 4);
+            ctx.lineTo(px, py);
+        }
+        ctx.lineTo(lay.dosLeft, lay.plotBot);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.45;
+        for (let s = 0; s <= dosSamples; s++) {
+            const E = CM_E_MAX - (s / dosSamples) * (2 * CM_E_MAX);
+            const py = yOfE(E);
+            const px = lay.dosLeft + (dosVals[s] / maxDos) * (lay.dosW - 4);
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Brillouin Zone & DOS axis labels
+        drawLabel('E_+(k)', lay.bzLeft + 5, yOfE(Math.sqrt(1 + delta * delta)) - 7, accent(0.95), 'left', 9.2);
+        drawLabel('E_−(k)', lay.bzLeft + 5, yOfE(-Math.sqrt(1 + delta * delta)) + 14, '#38bdf8', 'left', 9.2);
+        drawLabel('E_F', lay.dosRight, lay.plotMidY - 4, '#64748b', 'right', 8.6);
+        drawLabel('−π/a', lay.bzLeft, H - 10, '#64748b', 'center', 9.4);
+        drawLabel('0', bzMidX, H - 10, '#64748b', 'center', 9.4);
+        drawLabel('+π/a', lay.bzRight, H - 10, '#64748b', 'center', 9.4);
+        drawLabel('Van Hove', (lay.dosLeft + lay.dosRight) * 0.5, H - 10, '#64748b', 'center', 8.8);
+        ctx.restore();
     }
 
     // --- 9. STANDARD MODEL: Higgs Potential V(phi) ---
@@ -3554,11 +4279,21 @@
                 break;
             }
             case 'condensed-matter': {
-                const state = v < 0.04 ? 'Gapless Metal / Semimetal' : (v < 0.6 ? 'Direct-Gap Semiconductor' : 'Wide-Gap Insulator');
+                const state = v < 0.045
+                    ? 'Gapless Metal (E_g = 0)'
+                    : (v < 0.25 ? 'Narrow-Gap Semimetal' : (v < 0.78 ? 'Direct-Gap Semiconductor' : 'Wide-Gap Bragg Insulator'));
+                const eGap = (2 * v).toFixed(2) + ' t';
+                const mEff = v < 0.025 ? 'm* → 0 (Linear Crossing)' : `m* ∝ ${(v / 0.42).toFixed(2)} m_sc`;
+                const nPhoto = cmSim.photoPairs ? cmSim.photoPairs.length : 0;
+                const transport = v < 0.045
+                    ? 'Delocalized Bloch Drift'
+                    : (nPhoto > 0
+                        ? `${nPhoto} Photo e⁻/h⁺ Pairs Active`
+                        : (v < 0.78 ? 'Thermal e⁻/h⁺ Conduction' : 'Pinned Covalent Bonds (σ → 0)'));
                 setTelemetry([
                     { label: 'Electronic Phase', value: state, accent: true },
-                    { label: 'Band Gap E_g', value: (2 * v).toFixed(2) + ' t' },
-                    { label: 'Zone Boundary', value: 'k = ±π/a' },
+                    { label: 'Band Gap & Mass', value: `${eGap}  ·  ${mEff}` },
+                    { label: 'Carrier Transport', value: transport, accent: nPhoto > 0 || v < 0.045 },
                 ]);
                 break;
             }
@@ -3635,7 +4370,7 @@
             case 'electromagnetism': renderElectromagnetism(smoothVal, t); break;
             case 'thermodynamics-statistical-mechanics': renderThermodynamics(thermoKelvinFromSlider(smoothVal), prefersReduced ? 0 : dt, t); break;
             case 'astrophysics': renderAstrophysics(smoothVal); break;
-            case 'condensed-matter': renderCondensedMatter(smoothVal); break;
+            case 'condensed-matter': renderCondensedMatter(smoothVal, prefersReduced ? 0 : dt, t); break;
             case 'standard-model': renderStandardModel(smoothVal); break;
             case 'theoretical-physics': renderTheoretical(smoothVal, t); break;
             case 'mathematical-methods': renderMathMethods(smoothVal); break;
@@ -4207,6 +4942,97 @@
         canvas.addEventListener('pointerleave', () => {
             if (quantumSim.hoverTarget !== null) {
                 quantumSim.hoverTarget = null;
+                canvas.classList.remove('is-hover-handle');
+            }
+        });
+    } else if (domain === 'condensed-matter') {
+        canvas.classList.add('is-direct-stage');
+
+        const hitCondensedTarget = (x, y, lay) => {
+            if (
+                x >= lay.pumpX - 4 && x <= lay.pumpX + lay.pumpW + 4 &&
+                y >= lay.pumpY - 4 && y <= lay.pumpY + lay.pumpH + 4
+            ) {
+                return 'photon';
+            }
+            if (x >= lay.crystLeft - 6 && x <= lay.crystRight + 6 && Math.abs(y - lay.ionY) <= 28) {
+                return 'lattice';
+            }
+            if (x >= lay.bzLeft && x <= lay.dosRight && y >= lay.plotTop && y <= lay.plotBot) {
+                return 'gap';
+            }
+            return null;
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getCondensedLayout();
+            const hit = hitCondensedTarget(x, y, lay);
+
+            if (hit === 'photon') {
+                triggerCondensedPhotonPulse();
+                ensureLoop();
+                return;
+            }
+            if (hit === 'lattice') {
+                isDraggingCanvas = true;
+                cmSim.dragMode = 'lattice';
+                cmSim.dragStartX = x;
+                cmSim.dragStartVal = targetVal;
+                cmSim.dragMoved = false;
+                canvas.classList.add('is-grabbing');
+                canvas.setPointerCapture(e.pointerId);
+                return;
+            }
+            // Clicking anywhere else in the crystal or Brillouin band gap fires an optical hν photon burst
+            triggerCondensedPhotonPulse();
+            ensureLoop();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const lay = getCondensedLayout();
+
+            if (isDraggingCanvas && cmSim.dragMode === 'lattice') {
+                const dx = x - cmSim.dragStartX;
+                if (Math.abs(dx) > 4) cmSim.dragMoved = true;
+                const span = Math.max(120, lay.crystW * 0.55);
+                const nextDelta = Math.max(0, Math.min(1.25, cmSim.dragStartVal + (dx / span) * 1.25));
+                const snapped = Math.round(nextDelta / 0.01) * 0.01;
+                onParamInput(snapped, 'canvas');
+                return;
+            }
+
+            const hover = hitCondensedTarget(x, y, lay);
+            if (hover !== cmSim.hoverTarget) {
+                cmSim.hoverTarget = hover;
+                canvas.classList.toggle('is-hover-handle', hover !== null);
+                ensureLoop();
+            }
+        });
+
+        const endCondensedDrag = () => {
+            if (!isDraggingCanvas) return;
+            const wasClick = cmSim.dragMode === 'lattice' && !cmSim.dragMoved;
+            isDraggingCanvas = false;
+            cmSim.dragMode = null;
+            canvas.classList.remove('is-grabbing');
+            if (wasClick) {
+                triggerCondensedPhotonPulse();
+                ensureLoop();
+            }
+        };
+        canvas.addEventListener('pointerup', endCondensedDrag);
+        canvas.addEventListener('pointercancel', endCondensedDrag);
+        canvas.addEventListener('pointerleave', () => {
+            if (cmSim.hoverTarget !== null) {
+                cmSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
             }
         });

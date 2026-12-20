@@ -877,9 +877,9 @@
         initialized: false,
         lastW: 0,
         lastH: 0,
+        lastRe: 155,
         cylU: 0.21,
         cylV: 0.50,
-        shedPhase: 0,
         lastShedHalf: -1,
         vortices: [],
         particles: [],
@@ -894,21 +894,23 @@
     };
 
     function getFluidsLayout() {
-        const splitX = Math.max(260, Math.min(980, W * 0.715));
-        const tunLeft = 10;
-        const tunRight = splitX - 10;
-        const tunW = Math.max(180, tunRight - tunLeft);
-        const cylR = Math.max(17, Math.min(25, H * 0.082));
+        const splitFrac = W < 620 ? 0.56 : (W < 920 ? 0.63 : 0.705);
+        const splitX = Math.round(Math.max(W * 0.52, Math.min(980, W * splitFrac)));
+        const pad = W < 540 ? 8 : 10;
+        const tunLeft = pad;
+        const tunRight = splitX - pad;
+        const tunW = Math.max(140, tunRight - tunLeft);
+        const cylR = Math.max(15, Math.min(25, H * 0.082));
         const cx = tunLeft + fluidsSim.cylU * tunW;
         const cy = fluidsSim.cylV * H;
 
-        const plotLeft = splitX + 18;
-        const plotRight = W - 16;
+        const plotLeft = splitX + (W < 540 ? 12 : 18);
+        const plotRight = W - (W < 540 ? 10 : 16);
         const plotTop = 32;
         const plotBottom = H - 56;
         const pcx = (plotLeft + plotRight) * 0.5;
         const pcy = (plotTop + plotBottom) * 0.5;
-        const pRadius = Math.max(38, Math.min((plotRight - plotLeft) * 0.42, (plotBottom - plotTop) * 0.44));
+        const pRadius = Math.max(32, Math.min((plotRight - plotLeft) * 0.42, (plotBottom - plotTop) * 0.44));
 
         return {
             splitX, tunLeft, tunRight, tunW, cylR, cx, cy,
@@ -953,12 +955,14 @@
                 const core2 = R * R * (0.48 + 0.012 * Math.min(40, Re - 7));
                 const amp = U * R * 1.48 * attachStrength;
 
-                // Top clockwise eddy (ψ < 0) & bottom counter-clockwise eddy (ψ > 0)
+                // Screen coords (+y downward) with u = +∂ψ/∂y, v = -∂ψ/∂x:
+                // ψ > 0 rotates clockwise (top shear-layer eddy), ψ < 0 rotates counter-clockwise (bottom eddy),
+                // driving physical upstream reverse recirculation (u < 0) along the wake centerline behind the cylinder.
                 const dxE = x - eddyX;
                 const dyTop = y - (lay.cy - eddyOffY);
                 const dyBot = y - (lay.cy + eddyOffY);
-                psiWake -= amp * (core2 / (dxE * dxE + dyTop * dyTop + core2));
-                psiWake += amp * (core2 / (dxE * dxE + dyBot * dyBot + core2));
+                psiWake += amp * (core2 / (dxE * dxE + dyTop * dyTop + core2));
+                psiWake -= amp * (core2 / (dxE * dxE + dyBot * dyBot + core2));
             }
         }
 
@@ -1024,7 +1028,8 @@
         const shedFreq = st > 0 ? (st * U) / D : 0.72; // Hz
         const omega = Math.PI * 2 * shedFreq;
 
-        // 1. Advance Stuart-Landau supercritical Hopf oscillator: dA/dt = (μ - |A|²)A + i ω A
+        // 1. Advance Stuart-Landau supercritical Hopf oscillator with exact phase coordinate y = Ċ_L / ω:
+        // dx/dt = growth·x + ω·y,  dy/dt = growth·y - ω·x
         const mu = (Re - 47) / 138; // μ = 0 at Re_c = 47, μ = 1.0 at Re = 185
         const subHopf = 3;
         const dtH = dt / subHopf;
@@ -1034,8 +1039,8 @@
             const y = fluidsSim.hopfY;
             const r2 = x * x + y * y;
             const growth = relaxRate * (mu - r2);
-            fluidsSim.hopfX += (growth * x - omega * y) * dtH;
-            fluidsSim.hopfY += (growth * y + omega * x) * dtH;
+            fluidsSim.hopfX += (growth * x + omega * y) * dtH;
+            fluidsSim.hopfY += (growth * y - omega * x) * dtH;
         }
         // Softly prevent absolute zero trap so crossing Re > 47 always nucleates Hopf oscillation cleanly
         if (Re > 47.2 && Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY) < 0.015) {
@@ -1052,13 +1057,14 @@
             const hopfAng = Math.atan2(fluidsSim.hopfY, fluidsSim.hopfX); // [-π, π]
             const halfCycle = hopfAng >= 0 ? 0 : 1;
             if (fluidsSim.lastShedHalf !== -1 && halfCycle !== fluidsSim.lastShedHalf) {
-                const isTop = halfCycle === 0; // Top clockwise vortex vs bottom counter-clockwise
+                const isTop = halfCycle === 1; // Top clockwise vortex detaches at C_L peak (+x), bottom CCW at -x
                 const hopfAmp = Math.min(1.35, Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY));
-                const sign = isTop ? -1 : 1; // -1 clockwise (top), +1 counter-clockwise (bottom)
+                const sign = isTop ? 1 : -1; // +1 clockwise (top, ψ > 0), -1 counter-clockwise (bottom, ψ < 0)
                 const coreR = lay.cylR * 0.72;
                 fluidsSim.vortices.push({
                     x: lay.cx + lay.cylR * 1.05,
                     y: lay.cy + (isTop ? -1 : 1) * lay.cylR * 0.64,
+                    isTop,
                     sign,
                     amp: sign * U * lay.cylR * (0.62 + 0.92 * hopfAmp),
                     core2: coreR * coreR,
@@ -1168,12 +1174,18 @@
         fluidsSim.initialized = true;
         fluidsSim.lastW = W;
         fluidsSim.lastH = H;
+        fluidsSim.lastRe = Re;
     }
 
     function renderFluids(Re, dt) {
-        if (!fluidsSim.initialized || Math.abs(W - fluidsSim.lastW) > 140) {
+        if (
+            !fluidsSim.initialized ||
+            Math.abs(W - fluidsSim.lastW) > 140 ||
+            (dt === 0 && Math.abs(Re - fluidsSim.lastRe) > 1.5)
+        ) {
             initFluidsSim(Re);
         }
+        fluidsSim.lastRe = Re;
         const lay = getFluidsLayout();
         stepFluidsPhysics(dt, Re, lay);
 
@@ -1193,7 +1205,7 @@
         ctx.rect(lay.tunLeft, 6, lay.tunRight - lay.tunLeft, H - 12);
         ctx.clip();
 
-        // 1. Subtle background reference streamlines ψ(x, y)
+        // 1. Subtle background reference streamlines ψ(x, y) with stagnation & recirculation guards
         const bgRows = 9;
         for (let rIdx = 0; rIdx < bgRows; rIdx++) {
             if (rIdx === 4) continue;
@@ -1203,11 +1215,17 @@
             ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
             ctx.lineWidth = 1.0;
             ctx.moveTo(sx, sy);
-            for (let step = 0; step < 82; step++) {
+            for (let step = 0; step < 96; step++) {
                 const [ux, uy] = evalFluidsVelocity(sx, sy, lay, Re);
-                const mag = Math.hypot(ux, uy) || 1;
-                sx += (ux / mag) * 8.5;
-                sy += (uy / mag) * 8.5;
+                const mag = Math.hypot(ux, uy);
+                if (mag < 4.0) break;
+                const ds = Math.min(7.5, mag * 0.14);
+                const nx = sx + (ux / mag) * ds;
+                const ny = sy + (uy / mag) * ds;
+                if (Math.hypot(nx - lay.cx, ny - lay.cy) <= lay.cylR + 2.0) break;
+                if (nx < sx - 1.5 && sx > lay.cx) break; // Stop open upstream streamlines at closed eddy separatrix
+                sx = nx;
+                sy = ny;
                 ctx.lineTo(sx, sy);
                 if (sx > lay.tunRight + 6 || sy < 4 || sy > H - 4) break;
             }
@@ -1237,7 +1255,7 @@
             const coreR = Math.min(44, Math.sqrt(v.core2) * 1.35);
             const strength = Math.min(1, Math.abs(v.amp) / (118 * lay.cylR * 1.4));
             const grad = ctx.createRadialGradient(v.x, v.y, 1, v.x, v.y, coreR);
-            if (v.sign < 0) {
+            if (v.isTop || v.sign > 0) {
                 grad.addColorStop(0, `rgba(251, 146, 60, ${(0.26 * strength).toFixed(3)})`);
                 grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
             } else {
@@ -1314,12 +1332,18 @@
 
         ctx.restore();
 
-        drawLabel('INCOMPRESSIBLE WIND TUNNEL  (∇·u = 0)  &  VORTICITY WAKE  ω_z', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const leftHdr = (lay.tunRight - lay.tunLeft) < 290
+            ? 'WIND TUNNEL (∇·u = 0) & WAKE ω_z'
+            : 'INCOMPRESSIBLE WIND TUNNEL  (∇·u = 0)  &  VORTICITY WAKE  ω_z';
+        drawLabel(leftHdr, lay.tunLeft + 6, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
         // =====================================================================
         // RIGHT LENS: STUART–LANDAU HOPF BIFURCATION & LIFT LIMIT CYCLE
         // =====================================================================
-        drawLabel('HOPF PHASE PORTRAIT  (C_L, Ċ_L / ω)', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const rightHdr = (lay.plotRight - lay.plotLeft) < 200
+            ? 'HOPF PORTRAIT (C_L, Ċ_L/ω)'
+            : 'HOPF PHASE PORTRAIT  (C_L, Ċ_L / ω)';
+        drawLabel(rightHdr, lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
         const maxCoord = 1.28;
         const toPX = (c) => lay.pcx + (c / maxCoord) * lay.pRadius;
@@ -1428,7 +1452,9 @@
         ctx.fill();
 
         const clAmp = Math.hypot(fluidsSim.hopfX, fluidsSim.hopfY);
-        drawLabel('Re_c = 47', critX, H - 10, 'rgba(250, 204, 21, 0.8)', 'center', 8.9);
+        if (pW >= 165) {
+            drawLabel('Re_c = 47', Math.max(lay.plotLeft + 24, critX), H - 10, 'rgba(250, 204, 21, 0.8)', 'center', 8.9);
+        }
         drawLabel(
             Re > 47 ? `Limit Cycle |C_L| ≈ ${(clAmp * 0.62).toFixed(2)}` : 'Fixed Point C_L = 0',
             lay.plotRight,
@@ -7858,6 +7884,11 @@
         };
 
         canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = e.clientX - rect.left;
+            const lay = getFluidsLayout();
+            if (x > lay.splitX) return;
             isDraggingCanvas = true;
             canvas.classList.add('is-grabbing');
             canvas.setPointerCapture(e.pointerId);

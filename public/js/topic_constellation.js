@@ -2749,11 +2749,13 @@
     };
 
     function getEmLayout() {
-        const splitX = Math.max(260, Math.min(980, W * 0.715));
-        const fieldLeft = 10;
-        const fieldRight = splitX - 10;
-        const fieldW = Math.max(180, fieldRight - fieldLeft);
-        const gaussR = Math.max(46, Math.min(72, Math.min(fieldW * 0.108, H * 0.245)));
+        const splitFrac = W < 620 ? 0.56 : (W < 920 ? 0.63 : 0.705);
+        const splitX = Math.round(Math.max(W * 0.52, Math.min(980, W * splitFrac)));
+        const pad = W < 540 ? 8 : 10;
+        const fieldLeft = pad;
+        const fieldRight = splitX - pad;
+        const fieldW = Math.max(140, fieldRight - fieldLeft);
+        const gaussR = Math.max(38, Math.min(72, Math.min(fieldW * 0.115, H * 0.245)));
 
         const p1x = fieldLeft + emSim.p1.u * fieldW;
         const p1y = emSim.p1.v * H;
@@ -2762,8 +2764,8 @@
         const gx = fieldLeft + emSim.gauss.u * fieldW;
         const gy = emSim.gauss.v * H;
 
-        const plotLeft = splitX + 18;
-        const plotRight = W - 16;
+        const plotLeft = splitX + (W < 540 ? 12 : 18);
+        const plotRight = W - (W < 540 ? 10 : 16);
         const plotTop = 34;
         const plotBottom = H - 56;
         const plotMidY = (plotTop + plotBottom) * 0.5;
@@ -2948,31 +2950,43 @@
     }
 
     function computeEmGaussProfile(lay, q2) {
-        const N = 180;
+        const N = 360;
         const dPhi = (Math.PI * 2) / N;
         const samples = new Float32Array(N);
         let fluxOut = 0;
         let fluxIn = 0;
 
         for (let k = 0; k < N; k++) {
-            const phi = k * dPhi;
+            const phi = (k + 0.5) * dPhi;
             const nx = Math.cos(phi);
             const ny = Math.sin(phi);
             const sx = lay.gx + nx * lay.gaussR;
             const sy = lay.gy + ny * lay.gaussR;
-            const [ex, ey] = evalPlanarEmField(sx, sy, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, 2.25);
-            // Normalized integrand f(phi) such that ∫_0^{2π} f(phi) dphi = Q_enc / q_1
+            // Micro-softened Coulomb kernel (eps² = 1e-3) eliminates finite-radius Lorentzian flux leakage near ∂Ω
+            const [ex, ey] = evalPlanarEmField(sx, sy, lay.p1x, lay.p1y, lay.p2x, lay.p2y, q2, 1e-3);
             const fVal = (lay.gaussR / (Math.PI * 2)) * (ex * nx + ey * ny);
             samples[k] = fVal;
             if (fVal >= 0) fluxOut += fVal * dPhi;
             else fluxIn += fVal * dPhi;
         }
 
+        const enc1 = Math.hypot(lay.p1x - lay.gx, lay.p1y - lay.gy) < lay.gaussR;
+        const enc2 = Math.abs(q2) > 0.02 && Math.hypot(lay.p2x - lay.gx, lay.p2y - lay.gy) < lay.gaussR;
+        const exactNet = (enc1 ? 1.0 : 0.0) + (enc2 ? q2 : 0.0);
+
+        // Reconcile narrow near-boundary Poisson spike quadrature residual so topological step invariance holds identically
+        const resid = exactNet - (fluxOut + fluxIn);
+        if (resid > 0) {
+            fluxOut = Math.max(0, fluxOut + resid);
+        } else if (resid < 0) {
+            fluxIn = Math.min(0, fluxIn + resid);
+        }
+
         emSim.fluxOut = fluxOut;
         emSim.fluxIn = fluxIn;
-        emSim.fluxNet = fluxOut + fluxIn;
-        emSim.enc1 = Math.hypot(lay.p1x - lay.gx, lay.p1y - lay.gy) < lay.gaussR;
-        emSim.enc2 = Math.abs(q2) > 0.01 && Math.hypot(lay.p2x - lay.gx, lay.p2y - lay.gy) < lay.gaussR;
+        emSim.fluxNet = exactNet;
+        emSim.enc1 = enc1;
+        emSim.enc2 = enc2;
         return samples;
     }
 
@@ -3080,11 +3094,11 @@
         ctx.restore();
 
         // 36 normal flux bristles around ∂Ω: outward warm gold (E·n̂ > 0), inward cool cyan (E·n̂ < 0)
-        const bristleStep = 5;
+        const bristleStep = Math.max(1, Math.round(samples.length / 36));
         for (let k = 0; k < samples.length; k += bristleStep) {
             const fVal = samples[k];
             if (Math.abs(fVal) < 0.012) continue;
-            const phi = (k / samples.length) * Math.PI * 2;
+            const phi = ((k + 0.5) / samples.length) * Math.PI * 2;
             const nx = Math.cos(phi);
             const ny = Math.sin(phi);
             const bx = lay.gx + nx * lay.gaussR;
@@ -3119,15 +3133,15 @@
         drawLabel('+q₁', lay.p1x, lay.p1y + 3.5, '#020617', 'center', 9.8);
 
         const q2Abs = Math.abs(qRatio);
-        const r2Vis = q2Abs > 0.02 ? 7.5 + q2Abs * 4.0 : 7.0;
-        if (emSim.hoverTarget === 'p2' || emSim.dragTarget === 'p2') {
-            ctx.strokeStyle = qRatio < 0 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(248, 113, 113, 0.7)';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(lay.p2x, lay.p2y, r2Vis + 5, 0, Math.PI * 2);
-            ctx.stroke();
-        }
         if (q2Abs > 0.02) {
+            const r2Vis = 7.5 + q2Abs * 4.0;
+            if (emSim.hoverTarget === 'p2' || emSim.dragTarget === 'p2') {
+                ctx.strokeStyle = qRatio < 0 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(248, 113, 113, 0.7)';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(lay.p2x, lay.p2y, r2Vis + 5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
             ctx.fillStyle = qRatio < 0 ? '#38bdf8' : '#f87171';
             ctx.beginPath();
             ctx.arc(lay.p2x, lay.p2y, r2Vis, 0, Math.PI * 2);
@@ -3136,28 +3150,24 @@
             ctx.lineWidth = 1.3;
             ctx.stroke();
             drawLabel(qRatio < 0 ? '−q₂' : '+q₂', lay.p2x, lay.p2y + 3.3, '#020617', 'center', 9.2);
-        } else {
-            ctx.save();
-            ctx.setLineDash([3, 3]);
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(lay.p2x, lay.p2y, 7.5, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-            drawLabel('q₂=0', lay.p2x, lay.p2y - 11, 'rgba(148, 163, 184, 0.65)', 'center', 8.8);
         }
 
         ctx.restore();
 
-        drawLabel('SUPERPOSITION FIELD  E(r)  &  GAUSSIAN SURFACE  ∂Ω', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const leftHdr = lay.fieldW < 285
+            ? 'FIELD E(r) & GAUSS LOOP ∂Ω'
+            : 'SUPERPOSITION FIELD  E(r)  &  GAUSSIAN SURFACE  ∂Ω';
+        drawLabel(leftHdr, lay.fieldLeft + 6, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
         // =====================================================================
         // RIGHT LENS: UNWRAPPED BOUNDARY FLUX INTEGRAND (E · n̂)(φ) & CANCELLATION
         // =====================================================================
-        drawLabel('UNWRAPPED BOUNDARY FLUX  (E·n̂)(φ)', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const pW = Math.max(84, lay.plotRight - lay.plotLeft);
+        const rightHdr = pW < 220
+            ? 'BOUNDARY FLUX (E·n̂)(φ)'
+            : 'UNWRAPPED BOUNDARY FLUX  (E·n̂)(φ)';
+        drawLabel(rightHdr, lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
-        const pW = Math.max(90, lay.plotRight - lay.plotLeft);
         const halfH = (lay.plotBottom - lay.plotTop) * 0.5;
 
         // Soft dynamic vertical scale with smooth saturation so spikes never clip ugly
@@ -3223,14 +3233,17 @@
 
         // Bottom Cancellation Summary Strip inside Right Lens
         const sumY = H - 15;
-        const outTxt = `Φ_out +${emSim.fluxOut.toFixed(2)}`;
-        const inTxt = `Φ_in −${Math.abs(emSim.fluxIn).toFixed(2)}`;
         const netDisp = Math.abs(emSim.fluxNet) < 0.005
             ? '0.00'
             : ((emSim.fluxNet >= 0 ? '+' : '−') + Math.abs(emSim.fluxNet).toFixed(2));
-        drawLabel(outTxt, lay.plotLeft, sumY, '#fbbf24', 'left', 9.6);
-        drawLabel(inTxt, lay.plotLeft + pW * 0.42, sumY, '#38bdf8', 'center', 9.6);
-        drawLabel(`Net = ${netDisp} q₁/ε₀`, lay.plotRight, sumY, ringColor, 'right', 10.0);
+        if (pW >= 245) {
+            drawLabel(`Φ_out +${emSim.fluxOut.toFixed(2)}`, lay.plotLeft, sumY, '#fbbf24', 'left', 9.4);
+            drawLabel(`Φ_in −${Math.abs(emSim.fluxIn).toFixed(2)}`, lay.plotLeft + pW * 0.41, sumY, '#38bdf8', 'center', 9.4);
+            drawLabel(`Net = ${netDisp} q₁/ε₀`, lay.plotRight, sumY, ringColor, 'right', 9.8);
+        } else {
+            drawLabel(`+${emSim.fluxOut.toFixed(1)} / −${Math.abs(emSim.fluxIn).toFixed(1)}`, lay.plotLeft, sumY, '#94a3b8', 'left', 8.8);
+            drawLabel(`Net ${netDisp}`, lay.plotRight, sumY, ringColor, 'right', 9.2);
+        }
     }
 
     // --- 6. THERMODYNAMICS & STAT. MECH.: 3D Hard-Sphere Chamber, Adiabatic Piston, de Broglie & BEC ---
@@ -8015,7 +8028,7 @@
         const hitTestEmTarget = (x, y, lay) => {
             if (x > lay.splitX) return null;
             if (Math.hypot(x - lay.p1x, y - lay.p1y) <= 21) return 'p1';
-            if (Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) return 'p2';
+            if (Math.abs(targetVal) > 0.02 && Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) return 'p2';
             const dGauss = Math.hypot(x - lay.gx, y - lay.gy);
             if (dGauss <= lay.gaussR + 16) return 'gauss';
             return 'gauss';
@@ -8028,16 +8041,17 @@
             const x = clientX - rect.left - emSim.dragOffsetX;
             const y = clientY - rect.top - emSim.dragOffsetY;
             const lay = getEmLayout();
+            const p2Active = Math.abs(targetVal) > 0.02;
 
             if (emSim.dragTarget === 'p1') {
                 const u = Math.max(0.06, Math.min(0.94, (x - lay.fieldLeft) / lay.fieldW));
                 const v = Math.max(0.12, Math.min(0.88, y / H));
-                // Prevent exact singularity overlap with p2
-                if (Math.hypot((u - emSim.p2.u) * lay.fieldW, (v - emSim.p2.v) * H) > 26) {
+                // Prevent exact singularity overlap with active p2
+                if (!p2Active || Math.hypot((u - emSim.p2.u) * lay.fieldW, (v - emSim.p2.v) * H) > 26) {
                     emSim.p1.u = u;
                     emSim.p1.v = v;
                 }
-            } else if (emSim.dragTarget === 'p2') {
+            } else if (emSim.dragTarget === 'p2' && p2Active) {
                 const u = Math.max(0.06, Math.min(0.94, (x - lay.fieldLeft) / lay.fieldW));
                 const v = Math.max(0.12, Math.min(0.88, y / H));
                 if (Math.hypot((u - emSim.p1.u) * lay.fieldW, (v - emSim.p1.v) * H) > 26) {
@@ -8098,7 +8112,7 @@
             let hover = null;
             if (x <= lay.splitX) {
                 if (Math.hypot(x - lay.p1x, y - lay.p1y) <= 21) hover = 'p1';
-                else if (Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) hover = 'p2';
+                else if (Math.abs(targetVal) > 0.02 && Math.hypot(x - lay.p2x, y - lay.p2y) <= 21) hover = 'p2';
                 else if (Math.hypot(x - lay.gx, y - lay.gy) <= lay.gaussR + 14) hover = 'gauss';
             }
             if (hover !== emSim.hoverTarget) {

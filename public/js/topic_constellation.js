@@ -270,32 +270,33 @@
     }
 
     function getRelativityLayout() {
-        const splitX = Math.max(305, Math.min(705, W * 0.515));
-        const leftX0 = 18;
-        const leftX1 = splitX - 18;
+        const splitX = Math.round(Math.max(W * 0.48, Math.min(705, W * 0.515)));
+        const pad = W < 540 ? 12 : 18;
+        const leftX0 = pad;
+        const leftX1 = splitX - pad;
 
         // Stationary Lab Reference Light-Clock on left margin
-        const labClockX = leftX0 + 34;
+        const labClockX = leftX0 + (W < 540 ? 24 : 34);
         const clockTop = 64;
         const clockBot = H - 64;
         const clockH = Math.max(96, clockBot - clockTop);
         const clockMidY = (clockTop + clockBot) * 0.5;
 
         // Moving Relativistic Vessel Arena
-        const trackLeft = leftX0 + 82;
+        const trackLeft = leftX0 + (W < 540 ? 60 : 82);
         const trackRight = leftX1 - 8;
-        const trackW = Math.max(140, trackRight - trackLeft);
+        const trackW = Math.max(96, trackRight - trackLeft);
         const restHullW = Math.min(126, trackW * 0.44);
 
-        const flashBtnW = 112;
+        const flashBtnW = W < 520 ? 98 : 112;
         const flashBtnH = 20;
         const flashBtnX = leftX1 - flashBtnW;
         const flashBtnY = 8;
 
         // Right Lens: Isotropic 1:1 Minkowski Spacetime Diagram (strictly 45° light cones!)
-        const rightX0 = splitX + 22;
-        const rightX1 = W - 18;
-        const rightW = Math.max(180, rightX1 - rightX0);
+        const rightX0 = splitX + (W < 540 ? 14 : 22);
+        const rightX1 = W - pad;
+        const rightW = Math.max(120, rightX1 - rightX0);
         const minkTop = 30;
         const minkBot = H - 28;
         const minkH = Math.max(140, minkBot - minkTop);
@@ -318,14 +319,32 @@
 
     function triggerRelativitySimultaneityPulse(beta, lay) {
         const g = relGamma(beta);
-        const hullW = Math.max(18, lay.restHullW / g);
-        const margin = hullW * 0.5 + 8;
-        const span = Math.max(30, lay.trackW - 2 * margin);
-        const shipCx = lay.trackLeft + margin + relSim.shipU * span;
+        const hullW = Math.max(16, lay.restHullW / g);
+        const margin = Math.min(lay.trackW * 0.35, hullW * 0.5 + 8);
+        const flightSpan = Math.max(24, lay.trackW - 2 * margin);
+        const oneMinusB = Math.max(0.008, 1 - beta);
 
+        // Effective photon-chase half-cabin scale (exact 1:1 pixel hullW/2 up to ~0.965 c, capped smoothly above so
+        // 0.985 c completes its full Stern-first -> Bow-late chase cleanly across 74% of the flight track)
+        const maxChaseShipDx = flightSpan * 0.74;
+        const rawChaseShipDx = beta > 1e-4 ? (beta * hullW * 0.5) / oneMinusB : 0;
+        const effHalfCabin = rawChaseShipDx > maxChaseShipDx && beta > 1e-4
+            ? (maxChaseShipDx * oneMinusB) / beta
+            : hullW * 0.5;
+        const neededU = Math.min(0.76, (beta * effHalfCabin / oneMinusB) / flightSpan);
+
+        // If vessel is too close to right wraparound gate to finish the bow chase + post-hit readout, launch from left gate
+        if (relSim.shipU + neededU + 0.16 > 0.98) {
+            relSim.shipU = 0.04;
+            relSim.sawtooth = [];
+        }
+
+        const shipCx = lay.trackLeft + margin + relSim.shipU * flightSpan;
         relSim.simPulse = {
             emitX: shipCx,
-            dist: 0, // Distance traveled by both ±c pulses in pixels
+            emitShipCx: shipCx,
+            effHalfCabin,
+            dist: 0, // Distance traveled by both ±c pulses
             sternHit: null,
             bowHit: null,
             age: 0,
@@ -379,23 +398,27 @@
             relSim.sawtooth.push({ x: shipCxNow, y: shipPhotY });
             if (relSim.sawtooth.length > 165) relSim.sawtooth.shift();
 
-            // Advance Bow/Stern Relativity-of-Simultaneity photons at exact pixel speed c!
+            // Advance Bow/Stern Relativity-of-Simultaneity photons at exact light speed c relative to vessel motion βc!
             if (relSim.simPulse) {
                 const p = relSim.simPulse;
                 p.age += dt;
                 p.dist += dLab * lay.clockH;
-                const xLeftPhot = p.emitX - p.dist;
-                const xRightPhot = p.emitX + p.dist;
-                const sternXNow = shipCxNow - hullW * 0.5;
-                const bowXNow = shipCxNow + hullW * 0.5;
+                const effHalf = p.effHalfCabin || (hullW * 0.5);
+                const shipDisp = shipCxNow - p.emitShipCx;
+                // Leftward photon moves -p.dist while stern moves +shipDisp from -effHalf => stern fraction uL ∈ [-1, 0]
+                const uLeft = (-p.dist - shipDisp) / Math.max(1, effHalf);
+                // Rightward photon moves +p.dist while bow moves +shipDisp from +effHalf => bow fraction uR ∈ [0, +1]
+                const uRight = (p.dist - shipDisp) / Math.max(1, effHalf);
+                p.uLeft = Math.max(-1, uLeft);
+                p.uRight = Math.min(1, uRight);
 
-                if (!p.sternHit && xLeftPhot <= sternXNow) {
-                    p.sternHit = { x: sternXNow, tLab: p.age };
+                if (!p.sternHit && uLeft <= -1.0) {
+                    p.sternHit = { tLab: p.age };
                 }
-                if (!p.bowHit && xRightPhot >= bowXNow) {
-                    p.bowHit = { x: bowXNow, tLab: p.age };
+                if (!p.bowHit && uRight >= 1.0) {
+                    p.bowHit = { tLab: p.age };
                 }
-                if (p.age > 3.6 || (p.sternHit && p.bowHit && p.age > p.bowHit.tLab + 1.45)) {
+                if (p.age > 6.5 || (p.sternHit && p.bowHit && p.age > p.bowHit.tLab + 1.35)) {
                     relSim.simPulse = null;
                 }
             }
@@ -420,7 +443,11 @@
         // =====================================================================
         // LEFT LENS: EINSTEIN PHOTON LIGHT-CLOCK & LORENTZ-CONTRACTED VESSEL
         // =====================================================================
-        drawLabel('EINSTEIN LIGHT-CLOCK & LENGTH CONTRACTION', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+        const leftHdrRoom = lay.flashBtnX - lay.leftX0;
+        const leftHdr = leftHdrRoom < 145
+            ? 'LIGHT-CLOCK'
+            : (leftHdrRoom < 250 ? 'LIGHT-CLOCK & CONTRACTION' : 'EINSTEIN LIGHT-CLOCK & LENGTH CONTRACTION');
+        drawLabel(leftHdr, lay.leftX0, 19, '#94a3b8', 'left', 9.8);
 
         // Interactive [⚡ Bow/Stern Flash] button in top-right of Left Lens
         const flashHot = relSim.hoverTarget === 'flashBtn' || relSim.simPulse !== null;
@@ -564,8 +591,8 @@
             const p = relSim.simPulse;
             const sternX = shipCx - halfHull;
             const bowX = shipCx + halfHull;
-            const xL = p.emitX - p.dist;
-            const xR = p.emitX + p.dist;
+            const xL = shipCx + (typeof p.uLeft === 'number' ? p.uLeft : -0.1) * halfHull;
+            const xR = shipCx + (typeof p.uRight === 'number' ? p.uRight : 0.1) * halfHull;
 
             if (!p.sternHit) {
                 ctx.fillStyle = '#38bdf8';
@@ -625,8 +652,11 @@
         );
         ctx.restore();
 
+        const leftFooter = (lay.leftX1 - lay.leftX0) < 290
+            ? 'cΔt = √((cΔτ)² + (vΔt)²) ⇒ Δt = γΔτ'
+            : 'Diagonal photon path cΔt = √((cΔτ)² + (vΔt)²)  ⇒  Δt = γ Δτ';
         drawLabel(
-            'Diagonal photon path cΔt = √((cΔτ)² + (vΔt)²)  ⇒  Δt = γ Δτ',
+            leftFooter,
             (lay.leftX0 + lay.leftX1) * 0.5,
             H - 10,
             '#64748b',
@@ -637,7 +667,10 @@
         // =====================================================================
         // RIGHT LENS: ISOTROPIC MINKOWSKI MANIFOLD & EAST-COAST INTERVAL ds²
         // =====================================================================
-        drawLabel('MINKOWSKI CAUSAL CONE  ·  ds² = −c²t² + x²', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+        const rightHdr = lay.rightW < 235
+            ? 'MINKOWSKI CONE · ds²'
+            : 'MINKOWSKI CAUSAL CONE  ·  ds² = −c²t² + x²';
+        drawLabel(rightHdr, lay.rightX0, 19, '#94a3b8', 'left', 9.8);
 
         const toMX = (xVal) => lay.ox + xVal * lay.unitPx;
         const toMY = (ctVal) => lay.oy - ctVal * lay.unitPx;
@@ -773,30 +806,55 @@
         }
 
         // Coupled Bow/Stern Simultaneity 45° Rays on Minkowski Diagram when active
+        // Unclamped exact Lorentz geometry: emission E₀ on ct', ±45° null rays to stern/bow worldlines,
+        // and reflection chord (xStern, ctStern) → (xBow, ctBow) with exact slope β parallel to x' for all β ∈ [0, 0.99]!
         if (relSim.simPulse) {
-            // Emit event at origin O; stern/bow worldlines at x' = ±0.45 => simultaneous hits lie on tilted x' slice!
-            const halfRest = 0.42;
-            const ctEmit = 0.35 * gamma;
-            const xEmit = 0.35 * gamma * beta;
-            // Left ray x - xEmit = -(ct - ctEmit) meets stern worldline x = -halfRest/γ + β ct
-            const ctStern = ctEmit + (halfRest / gamma) / (1 + beta);
-            const xStern = xEmit - (ctStern - ctEmit);
-            const ctBow = Math.min(ctTop, ctEmit + (halfRest / gamma) / Math.max(0.12, 1 - beta));
-            const xBow = xEmit + (ctBow - ctEmit);
+            const ctEmit = 0.22;
+            const xEmit = beta * ctEmit;
+            const hLab = Math.min(0.44 / gamma, 1.02 * Math.max(0.008, 1 - beta));
+            const dStern = hLab / (1 + beta);
+            const dBow = hLab / Math.max(0.008, 1 - beta);
+            const ctStern = ctEmit + dStern;
+            const xStern = xEmit - dStern;
+            const ctBow = ctEmit + dBow;
+            const xBow = xEmit + dBow;
 
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            // Faint parallel stern & bow worldlines x = xEmit ± hLab + β(ct - ctEmit)
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+            ctx.setLineDash([2, 3]);
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            for (const sgn of [-1, 1]) {
+                const x0 = xEmit + sgn * hLab - beta * ctEmit;
+                const xTop = x0 + beta * ctTop;
+                ctx.moveTo(toMX(x0), toMY(0));
+                ctx.lineTo(toMX(xTop), toMY(ctTop));
+            }
+            ctx.stroke();
+
+            // Exact ±45° null rays & boosted simultaneity reflection chord (slope ≡ β!)
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.90)';
             ctx.setLineDash([2, 2]);
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 1.45;
             ctx.beginPath();
             ctx.moveTo(toMX(xEmit), toMY(ctEmit));
             ctx.lineTo(toMX(xStern), toMY(ctStern));
             ctx.moveTo(toMX(xEmit), toMY(ctEmit));
             ctx.lineTo(toMX(xBow), toMY(ctBow));
-            // Boosted simultaneity chord connecting both reflections (parallel to x'!)
             ctx.moveTo(toMX(xStern), toMY(ctStern));
             ctx.lineTo(toMX(xBow), toMY(ctBow));
             ctx.stroke();
             ctx.setLineDash([]);
+
+            // Reflection event markers on stern (sky-blue) & bow (gold)
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(toMX(xStern), toMY(ctStern), 3.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(toMX(xBow), toMY(ctBow), 3.1, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         // 8. Interactive Draggable Test Event E(x, ct) & Skewed Lorentz Projections
@@ -861,8 +919,11 @@
         const tagY = Math.max(34, Math.min(H - 24, evSy - 8));
         drawLabel(regimeTag, tagX, tagY, evCol, tagAlign, 8.9);
 
+        const rightFooter = lay.rightW < 340
+            ? 'Drag Event E(x, ct): Timelike vs Spacelike'
+            : 'Drag Event E(x, ct): Timelike (ds² < 0) vs Spacelike (ds² > 0, order ct\' can flip)';
         drawLabel(
-            'Drag Event E(x, ct): Timelike (ds² < 0) vs Spacelike (ds² > 0, order ct\' can flip)',
+            rightFooter,
             (lay.rightX0 + lay.rightX1) * 0.5,
             H - 10,
             '#64748b',
@@ -8582,7 +8643,7 @@
     } else if (domain === 'relativity') {
         canvas.classList.add('is-direct-stage');
 
-        const hitRelativityTarget = (x, y, lay) => {
+        const hitRelativityTarget = (x, y, lay, isHover = false) => {
             if (
                 x >= lay.flashBtnX - 4 && x <= lay.flashBtnX + lay.flashBtnW + 4 &&
                 y >= lay.flashBtnY - 4 && y <= lay.flashBtnY + lay.flashBtnH + 4
@@ -8590,7 +8651,16 @@
                 return 'flashBtn';
             }
             if (x < lay.splitX) {
-                return 'ship';
+                if (!isHover) return 'ship';
+                const g = relGamma(smoothVal);
+                const hullW = Math.max(16, lay.restHullW / g);
+                const margin = Math.min(lay.trackW * 0.35, hullW * 0.5 + 8);
+                const flightSpan = Math.max(24, lay.trackW - 2 * margin);
+                const shipCx = lay.trackLeft + margin + relSim.shipU * flightSpan;
+                if (Math.abs(x - shipCx) <= Math.max(24, hullW * 0.65) && y >= lay.clockTop - 12 && y <= lay.clockBot + 12) {
+                    return 'ship';
+                }
+                return null;
             }
             // Right Lens: check proximity to draggable Test Event E(x, ct) first
             const evSx = lay.ox + relSim.evX * lay.unitPx;
@@ -8605,7 +8675,7 @@
                 const distWl = Math.abs(dxM - targetVal * dctM) / Math.hypot(1, targetVal);
                 if (distWl <= 0.18) return 'worldline';
             }
-            return 'event';
+            return isHover ? null : 'event';
         };
 
         const applyRelativityDrag = (clientX, clientY) => {
@@ -8684,7 +8754,7 @@
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             const lay = getRelativityLayout();
-            const hover = hitRelativityTarget(x, y, lay);
+            const hover = hitRelativityTarget(x, y, lay, true);
             if (hover !== relSim.hoverTarget) {
                 relSim.hoverTarget = hover;
                 canvas.classList.toggle('is-hover-handle', hover !== null);

@@ -34,6 +34,7 @@ These files are retained strictly for historical context, Git lineage, and techn
 * `merge_auto_draft_lineage.md`: Retrospective notes on automated derivation inference.
 
 ### 3. Historical Explorations & Retrospectives
+* `12_Dual-Lens_Interactive_Axiom_stages_cleanup.md`: Post-rollout line-by-line physics, quadrature, layout, and pointer-interaction audit & remediation ledger across all 12 Topic Hub Dual-Lens Interactive Axiom stages (`100%` resolved in `commits d90215329..cb423e36f`; Full-View `≥ 768px` charter codified in `docs/mandate.md` and `CLAUDE.md`).
 * `high_carbon_qa_eval.md`: Forensic audit of all 36 quality-check scripts, CLI wrappers, web admin views/controllers, `/healthz` probes, and Git hooks (`100%` remediated across Stages A–D in `commits 926bf0e61`, `4d436e702`, and `7f8baf5a8`).
 * `carbon_eval-2026-12-03.md`: Outside-in platform evaluation ledger across Projects A–D (`42/42` findings resolved across curriculum expansion, CAS & lineage topology, WebGL geodesic simulations, and UI/UX polish).
 * `new_expansion_phase_5.md` & `new_ideas_phase_5-2026-11-25.md`: Phase 5 curriculum expansion planning and batch execution ledger (`Batches 1–24`, `+120` Platinum subtopics, `1,584 → 1,704` total).

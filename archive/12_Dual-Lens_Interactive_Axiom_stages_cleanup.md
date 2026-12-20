@@ -4,7 +4,7 @@
 > **Audit & Completion Date**: 2026-12-20  
 > **Scope**: All 12 Topic Hub Dual-Lens Interactive Axiom Stages (`/physics/topic/<slug>`)  
 > **Target Files**: [`app/views/physics/topic.php`](../app/views/physics/topic.php), [`public/js/topic_constellation.js`](../public/js/topic_constellation.js), [`public/css/topic_constellation.css`](../public/css/topic_constellation.css), [`tests/php/run_php_tests.php`](../tests/php/run_php_tests.php)  
-> **Governing References**: [`docs/conventions.md`](conventions.md), [`docs/universal_ui_theme.md`](universal_ui_theme.md), [`docs/mandate.md`](mandate.md)
+> **Governing References**: [`docs/conventions.md`](../docs/conventions.md), [`docs/universal_ui_theme.md`](../docs/universal_ui_theme.md), [`docs/mandate.md`](../docs/mandate.md)
 
 ---
 
@@ -231,4 +231,4 @@ All shared stage-frame enhancements and all 12 Hub physics, numerical, and point
 2. **All 12 Domain Stages Verified (`100%` Physics, Quadrature & Interaction Fidelity)**:
    - Every item across Hubs `#01` – `#12` (conformal-time RK4 Friedmann integration + null-lightcone redshift lookback, physical Föppl/Kármán streamfunction handedness, unit-area Born $P(y)$ inverse-CDF parity, BEC evaporation re-thermalization & exact $\Delta S = 0$ adiabatic piston work, phase-locked SSH dimer potential $V(x)$ & closed-form van Hove DOS, unclamped Minkowski simultaneity up to `0.985 c`, analytical $x_{\text{peak}} = \pi/(2N)$ `+8.95%` Gibbs overshoot, harmonized `Entangled Bell State |Φ⁺⟩` Bell/CHSH telemetry, 360-node topological Gauss flux step with overshot-spike trimming, branch-continuous 1D Higgs surface unprojection, radially bounded $(\eta_1, \eta_2)$ Feynman path drag with full endpoint label clearance, and `108`-vertex Liouville phase-area conservation) is live and verified.
 3. **Full-View (`≥ 768px`) Mandate Resolution (`C3` / `C4` Mobile Items Superseded by Charter)**:
-   - Per [`docs/mandate.md`](mandate.md) (*Section 3: Form-Factor & Target Viewport Charter*), Project Terra targets **Full-View scientific workstations, laptops, and tablets (`≥ 768px`)**. Small-screen `< 768px` smartphone layout reflows and `360px` phone label truncations are codified as explicit platform non-goals, while `touch-action: none` (`C5`) and collision-free 4-column `.ps-scale-stops` (`C2`) are retained for tablet and desktop precision.
+   - Per [`docs/mandate.md`](../docs/mandate.md) (*Section 3: Form-Factor & Target Viewport Charter*), Project Terra targets **Full-View scientific workstations, laptops, and tablets (`≥ 768px`)**. Small-screen `< 768px` smartphone layout reflows and `360px` phone label truncations are codified as explicit platform non-goals, while `touch-action: none` (`C5`) and collision-free 4-column `.ps-scale-stops` (`C2`) are retained for tablet and desktop precision.

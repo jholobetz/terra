@@ -241,7 +241,7 @@ $playableConfigs = [
         'step' => '0.5',
         'default' => '22.5',
         'default_display' => '22.5° (|S| = 2.83)',
-        'hint' => 'Rotate Bob’s polarizer dial θ, toggle Quantum Singlet ↔ Local Hidden Variables λ, or click EPR source',
+        'hint' => 'Rotate Bob’s polarizer dial θ, toggle Entangled Bell |Φ⁺⟩ ↔ Local Hidden Variables λ, or click EPR source',
         'prompt' => 'Rotate Bob’s spacelike-separated polarizer θ or toggle between Quantum Entanglement and Einstein’s pre-stamped Local Hidden Variables (λ): classical instruction cards press flat against Bell’s |S| ≤ 2 ceiling while quantum correlations breach Tsirelson’s 2√2 ≈ 2.828 bound.',
         'stops' => [
             ['val' => '0', 'label' => '0.0° Classical Limit (|S| = 2.00)'],

@@ -10,6 +10,7 @@
     const paramReadout = document.getElementById('playable-param-readout');
     const telemetryStrip = document.getElementById('playable-telemetry-strip');
     const stopButtons = Array.from(document.querySelectorAll('.ps-scale-stop[data-stop-val]'));
+    const sliderTicks = Array.from(document.querySelectorAll('.ps-slider-tick[data-stop-val]'));
 
     // =========================================================================
     // 1. INDEPENDENT CHAPTER ACCORDIONS, FILTER & EQUATION DRAWER
@@ -225,6 +226,12 @@
         stopButtons.forEach((btn) => {
             btn.classList.toggle('is-active', btn === bestBtn);
         });
+        if (sliderTicks.length) {
+            const activeVal = bestBtn ? bestBtn.getAttribute('data-stop-val') : null;
+            sliderTicks.forEach((tk) => {
+                tk.classList.toggle('is-active', activeVal !== null && tk.getAttribute('data-stop-val') === activeVal);
+            });
+        }
     }
 
     function drawLabel(text, x, y, color = '#94a3b8', align = 'left', size = 11) {

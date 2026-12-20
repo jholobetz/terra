@@ -508,10 +508,12 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
                     data-domain="<?= htmlspecialchars($slug) ?>"
                     width="1312"
                     height="304"></canvas>
-            <?php if (!empty($playCfg['hint'])): ?>
-                <span class="ps-canvas-hint" id="playable-canvas-hint"><?= htmlspecialchars((string)$playCfg['hint']) ?></span>
-            <?php endif; ?>
         </div>
+        <?php if (!empty($playCfg['hint'])): ?>
+            <div class="ps-canvas-hint-bar">
+                <span class="ps-canvas-hint" id="playable-canvas-hint"><?= htmlspecialchars((string)$playCfg['hint']) ?></span>
+            </div>
+        <?php endif; ?>
 
         <div class="ps-playable-controls">
             <div class="ps-slider-block">
@@ -529,20 +531,37 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
                     </div>
                 </div>
 
-                <input type="range"
-                       id="playable-axiom-slider"
-                       class="ps-range-input"
-                       min="<?= htmlspecialchars($playCfg['min']) ?>"
-                       max="<?= htmlspecialchars($playCfg['max']) ?>"
-                       step="<?= htmlspecialchars($playCfg['step']) ?>"
-                       value="<?= htmlspecialchars($playCfg['default']) ?>" />
-
-                <?php if (!empty($playCfg['stops']) && is_array($playCfg['stops'])):
-                    $sMin = (float)$playCfg['min'];
-                    $sMax = (float)$playCfg['max'];
-                    $sSpan = max(1e-6, $sMax - $sMin);
-                    $sDef = (float)$playCfg['default'];
+                <?php
+                $hasStops = !empty($playCfg['stops']) && is_array($playCfg['stops']);
+                $sMin = (float)$playCfg['min'];
+                $sMax = (float)$playCfg['max'];
+                $sSpan = max(1e-6, $sMax - $sMin);
+                $sDef = (float)$playCfg['default'];
                 ?>
+                <div class="ps-slider-track-wrap">
+                    <input type="range"
+                           id="playable-axiom-slider"
+                           class="ps-range-input"
+                           min="<?= htmlspecialchars($playCfg['min']) ?>"
+                           max="<?= htmlspecialchars($playCfg['max']) ?>"
+                           step="<?= htmlspecialchars($playCfg['step']) ?>"
+                           value="<?= htmlspecialchars($playCfg['default']) ?>" />
+                    <?php if ($hasStops): ?>
+                        <div class="ps-slider-ticks" aria-hidden="true">
+                            <?php foreach ($playCfg['stops'] as $st):
+                                $stVal = (float)($st['val'] ?? 0);
+                                $pct = max(0.0, min(100.0, (($stVal - $sMin) / $sSpan) * 100.0));
+                                $isStopActive = abs($stVal - $sDef) <= ($sSpan * 0.035);
+                            ?>
+                                <span class="ps-slider-tick<?= $isStopActive ? ' is-active' : '' ?>"
+                                      style="--stop-num: <?= number_format($pct, 2, '.', '') ?>;"
+                                      data-stop-val="<?= htmlspecialchars((string)$st['val']) ?>"></span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($hasStops): ?>
                     <div class="ps-scale-stops" role="group" aria-label="Physical Regime Landmarks">
                         <?php foreach ($playCfg['stops'] as $st):
                             $stVal = (float)($st['val'] ?? 0);

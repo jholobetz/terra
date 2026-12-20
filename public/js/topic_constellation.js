@@ -1483,22 +1483,25 @@
         fieldCanvas: null,
         fieldCtx: null,
         fieldImg: null,
+        pdfCache: null,
         dragMode: null,    // 'slits' | null
         hoverTarget: null, // 'slits' | 'sensor' | 'source' | null
     };
 
     function getQuantumLayout() {
-        const splitX = Math.max(280, Math.min(935, W * 0.695));
+        const splitFrac = W < 620 ? 0.57 : (W < 920 ? 0.64 : 0.695);
+        const splitX = Math.round(Math.max(W * 0.53, Math.min(935, W * splitFrac)));
+        const pad = W < 540 ? 12 : 18;
         const topY = 30;
         const botY = H - 28;
         const benchH = Math.max(120, botY - topY);
         const midY = (topY + botY) * 0.5;
 
-        const sourceX = 30;
-        const slitX = Math.round(sourceX + (splitX - sourceX - 42) * 0.29);
-        const screenX = splitX - 34;
-        const screenW = 22;
-        const propL = Math.max(90, screenX - slitX);
+        const sourceX = W < 540 ? 22 : 30;
+        const slitX = Math.round(sourceX + (splitX - sourceX - 38) * 0.29);
+        const screenW = W < 540 ? 18 : 22;
+        const screenX = splitX - screenW - (W < 540 ? 8 : 12);
+        const propL = Math.max(64, screenX - slitX);
 
         const d = quantumSim.slitSepFrac * benchH;
         const y1 = midY - 0.5 * d;
@@ -1506,9 +1509,9 @@
         const sensorX = slitX + 17;
         const sensorY = midY;
 
-        const plotLeft = splitX + 18;
-        const plotRight = W - 18;
-        const plotW = Math.max(85, plotRight - plotLeft);
+        const plotLeft = splitX + pad;
+        const plotRight = W - pad;
+        const plotW = Math.max(80, plotRight - plotLeft);
 
         return {
             splitX, topY, botY, benchH, midY,
@@ -1518,11 +1521,10 @@
         };
     }
 
-    // Exact Born probability profile P(y) = P₁(y) + P₂(y) + 2 V √(P₁ P₂) cos(k(r₁ - r₂))
-    // where Englert-Greenberger duality relates path distinguishability D to fringe visibility V = √(1 - D²)
-    function evalDoubleSlitComponents(y, lay, D) {
+    // Raw unnormalized Born intensity components at screen height y:
+    // I(y) = I₁(y) + I₂(y) + 2 V √(I₁ I₂) cos(k(r₁ - r₂)),  V = √(1 - D²)
+    function evalRawDoubleSlitAtY(y, lay, D) {
         const visibility = Math.sqrt(Math.max(0, 1 - D * D));
-        // Broad diffractive illumination when unobserved; localized slit-channel collimation under path measurement
         const sigmaWave = lay.benchH * 0.34;
         const sigmaBallistic = Math.max(14, lay.d * 0.33);
         const sigma = sigmaWave * visibility + sigmaBallistic * (1 - visibility);
@@ -1541,33 +1543,100 @@
         return { p1, p2, incoherent: p1 + p2, total, visibility };
     }
 
-    function sampleDoubleSlitHit(lay, D) {
-        const measured = Math.random() < D * D;
-        if (measured && D > 0.96) {
-            // Pure path-collapsed ballistic hit through Slit 1 or Slit 2
-            const slit = Math.random() < 0.5 ? 1 : 2;
-            const center = slit === 1 ? lay.y1 : lay.y2;
-            const sigma = Math.max(14, lay.d * 0.33);
-            const [g] = gaussianPair();
-            const y = Math.max(lay.topY + 2, Math.min(lay.botY - 2, center + g * sigma * 0.72));
-            return { vNorm: (y - lay.topY) / lay.benchH, tag: slit };
+    // Unit-integral normalized PDF & CDF over vNorm ∈ [0, 1] so P(y), P₁+P₂, and histSmooth share 1:1 area & scale
+    function getQuantumPdfProfile(lay, D) {
+        const c = quantumSim.pdfCache;
+        if (
+            c &&
+            Math.abs(c.D - D) < 1e-4 &&
+            Math.abs(c.d - lay.d) < 0.05 &&
+            Math.abs(c.benchH - lay.benchH) < 0.5 &&
+            Math.abs(c.propL - lay.propL) < 0.5
+        ) {
+            return c;
         }
 
-        // Rejection sampling from exact Born probability P(y; D, d)
-        for (let tries = 0; tries < 28; tries++) {
-            const vNorm = Math.random();
-            const y = lay.topY + vNorm * lay.benchH;
-            const c = evalDoubleSlitComponents(y, lay, D);
-            if (Math.random() * 4.0 <= c.total) {
-                let tag = 0;
-                if (measured) {
-                    const pSum = c.p1 + c.p2 + 1e-6;
-                    tag = Math.random() < (c.p1 / pSum) ? 1 : 2;
-                }
-                return { vNorm, tag };
-            }
+        const N = 180;
+        const dv = 1 / N;
+        const rawTot = new Float32Array(N + 1);
+        const rawInc = new Float32Array(N + 1);
+        const p1Arr = new Float32Array(N + 1);
+        const p2Arr = new Float32Array(N + 1);
+
+        for (let i = 0; i <= N; i++) {
+            const y = lay.topY + (i * dv) * lay.benchH;
+            const r = evalRawDoubleSlitAtY(y, lay, D);
+            rawTot[i] = r.total;
+            rawInc[i] = r.incoherent;
+            p1Arr[i] = r.p1;
+            p2Arr[i] = r.p2;
         }
-        return { vNorm: 0.5, tag: 0 };
+
+        let areaTot = 0;
+        let areaInc = 0;
+        const cdf = new Float32Array(N + 1);
+        cdf[0] = 0;
+        for (let i = 0; i < N; i++) {
+            const dTot = 0.5 * (rawTot[i] + rawTot[i + 1]) * dv;
+            const dInc = 0.5 * (rawInc[i] + rawInc[i + 1]) * dv;
+            areaTot += dTot;
+            areaInc += dInc;
+            cdf[i + 1] = areaTot;
+        }
+        const normTot = Math.max(1e-6, areaTot);
+        const normInc = Math.max(1e-6, areaInc);
+
+        const pdfTot = new Float32Array(N + 1);
+        const pdfInc = new Float32Array(N + 1);
+        let maxVal = 0;
+        for (let i = 0; i <= N; i++) {
+            pdfTot[i] = rawTot[i] / normTot;
+            pdfInc[i] = rawInc[i] / normInc;
+            cdf[i] = cdf[i] / normTot;
+            if (pdfTot[i] > maxVal) maxVal = pdfTot[i];
+            if (pdfInc[i] > maxVal) maxVal = pdfInc[i];
+        }
+        cdf[N] = 1.0;
+
+        const profile = {
+            D,
+            d: lay.d,
+            benchH: lay.benchH,
+            propL: lay.propL,
+            N,
+            pdfTot,
+            pdfInc,
+            p1Arr,
+            p2Arr,
+            cdf,
+            maxVal,
+        };
+        quantumSim.pdfCache = profile;
+        return profile;
+    }
+
+    function sampleDoubleSlitHit(lay, D) {
+        const prof = getQuantumPdfProfile(lay, D);
+        const u = Math.random();
+        let lo = 0;
+        let hi = prof.N;
+        while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if (prof.cdf[mid] <= u) lo = mid;
+            else hi = mid;
+        }
+        const c0 = prof.cdf[lo];
+        const c1 = prof.cdf[hi];
+        const frac = c1 > c0 + 1e-8 ? (u - c0) / (c1 - c0) : 0.5;
+        const vNorm = Math.max(0.004, Math.min(0.996, (lo + frac) / prof.N));
+
+        let tag = 0;
+        if (Math.random() < D * D) {
+            const p1 = prof.p1Arr[lo] + frac * (prof.p1Arr[hi] - prof.p1Arr[lo]);
+            const p2 = prof.p2Arr[lo] + frac * (prof.p2Arr[hi] - prof.p2Arr[lo]);
+            tag = Math.random() < (p1 / (p1 + p2 + 1e-8)) ? 1 : 2;
+        }
+        return { vNorm, tag };
     }
 
     function rebuildQuantumScreenHits(lay, D, count = 230) {
@@ -1631,8 +1700,8 @@
 
             for (let i = 0; i < gw; i++) {
                 const dx = ((i + 0.5) / gw) * lay.propL;
-                const r1 = Math.hypot(dx + 8, dy1);
-                const r2 = Math.hypot(dx + 8, dy2);
+                const r1 = Math.hypot(dx, dy1);
+                const r2 = Math.hypot(dx, dy2);
 
                 // Cylindrical spread envelope from each slit
                 const spread = 1 + (dx / lay.propL) * 0.55;
@@ -1685,10 +1754,15 @@
             rebuildQuantumScreenHits(lay, D, 225);
             quantumSim.initialized = true;
         }
-        if (dt <= 0) return;
+        const paramDelta = Math.abs(D - quantumSim.lastD) + Math.abs(quantumSim.slitSepFrac - quantumSim.lastSep) * 2.2;
+        if (dt <= 0) {
+            if (paramDelta > 0.01) {
+                rebuildQuantumScreenHits(lay, D, 225);
+            }
+            return;
+        }
 
         // If user moved Which-Way Detector D or Slit Spacing d significantly, rapidly turnover older hits so screen morphs live
-        const paramDelta = Math.abs(D - quantumSim.lastD) + Math.abs(quantumSim.slitSepFrac - quantumSim.lastSep) * 2.2;
         if (paramDelta > 0.035) {
             const replaceCount = Math.min(quantumSim.hits.length, Math.max(10, Math.round(paramDelta * 95)));
             for (let r = 0; r < replaceCount; r++) {
@@ -1790,8 +1864,14 @@
         // =====================================================================
         // LEFT / CENTER LENS: SINGLE-QUANTUM DOUBLE-SLIT OPTICAL BENCH
         // =====================================================================
-        drawLabel('SINGLE-QUANTUM DOUBLE-SLIT BENCH  (ψ = ψ₁ + ψ₂)', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
-        drawLabel('PHOSPHOR', lay.screenX + lay.screenW * 0.5, 19, 'rgba(148, 163, 184, 0.78)', 'center', 8.8);
+        const leftSpan = lay.screenX - 16;
+        const leftHdr = leftSpan < 245
+            ? 'DOUBLE-SLIT BENCH (ψ₁ + ψ₂)'
+            : 'SINGLE-QUANTUM DOUBLE-SLIT BENCH  (ψ = ψ₁ + ψ₂)';
+        drawLabel(leftHdr, 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        if (leftSpan >= 195) {
+            drawLabel('PHOSPHOR', lay.screenX + lay.screenW * 0.5, 19, 'rgba(148, 163, 184, 0.78)', 'center', 8.8);
+        }
 
         // 1. Upstream incident coherent de Broglie plane wavefronts (sourceX -> slitX)
         const k = (Math.PI * 2) / QUANTUM_LAMBDA;
@@ -1955,20 +2035,23 @@
         // =====================================================================
         // RIGHT LENS: PIXEL-ALIGNED BORN DISTRIBUTION P(y) & COMPLEMENTARITY
         // =====================================================================
-        drawLabel('BORN INTENSITY  P(y)  vs.  CLASSICAL  P₁ + P₂', lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        const rightHdr = lay.plotW < 230
+            ? 'BORN P(y) vs. P₁ + P₂'
+            : 'BORN INTENSITY  P(y)  vs.  CLASSICAL  P₁ + P₂';
+        drawLabel(rightHdr, lay.plotLeft, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
-        // Normalize horizontal axis so max constructive peak = 1.0 * plotW
-        const pAxisMax = 4.15;
-        const histAxisMax = 3.2;
-        const xOfProb = (p) => lay.plotLeft + Math.min(1.0, Math.max(0, p / pAxisMax)) * lay.plotW;
+        // Shared unit-area probability density scale for P(y), P₁+P₂, and empirical histSmooth
+        const prof = getQuantumPdfProfile(lay, D);
+        const axisMax = Math.max(2.65, prof.maxVal * 1.10);
+        const xOfProb = (p) => lay.plotLeft + Math.min(1.0, Math.max(0, p / axisMax)) * lay.plotW;
 
-        // 1. Horizontal Empirical Screen-Hit Histogram Bars (aligned 1:1 with Phosphor Screen y!)
+        // 1. Horizontal Empirical Screen-Hit Histogram Bars (aligned 1:1 with Phosphor Screen y & Born density!)
         const binH = lay.benchH / QUANTUM_HIST_BINS;
         for (let b = 0; b < QUANTUM_HIST_BINS; b++) {
             const hVal = quantumSim.histSmooth[b];
             if (hVal < 0.02) continue;
             const by = lay.topY + b * binH + 0.6;
-            const bw = Math.min(lay.plotW, (hVal / histAxisMax) * lay.plotW);
+            const bw = Math.min(lay.plotW, (hVal / axisMax) * lay.plotW);
             const yMid = by + binH * 0.5;
             const barCol = visibility > 0.55
                 ? accent(0.30)
@@ -1977,29 +2060,27 @@
             ctx.fillRect(lay.plotLeft, by, bw, Math.max(1.5, binH - 1.2));
         }
 
-        // 2. Dashed Classical Incoherent Sum P₁(y) + P₂(y) Reference Envelope
+        // 2. Dashed Classical Incoherent Sum P₁(y) + P₂(y) Reference Envelope (unit-area normalized)
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
         ctx.lineWidth = 1.25;
         ctx.beginPath();
-        for (let s = 0; s <= 120; s++) {
-            const y = lay.topY + (s / 120) * lay.benchH;
-            const c = evalDoubleSlitComponents(y, lay, D);
-            const px = xOfProb(c.incoherent);
-            if (s === 0) ctx.moveTo(px, y);
+        for (let i = 0; i <= prof.N; i++) {
+            const y = lay.topY + (i / prof.N) * lay.benchH;
+            const px = xOfProb(prof.pdfInc[i]);
+            if (i === 0) ctx.moveTo(px, y);
             else ctx.lineTo(px, y);
         }
         ctx.stroke();
         ctx.restore();
 
-        // 3. Exact Quantum Born Distribution P(y) = P₁ + P₂ + 2 V √(P₁ P₂) cos Δφ
+        // 3. Exact Quantum Born Distribution P(y) = P₁ + P₂ + 2 V √(P₁ P₂) cos Δφ (unit-area normalized)
         ctx.beginPath();
-        for (let s = 0; s <= 180; s++) {
-            const y = lay.topY + (s / 180) * lay.benchH;
-            const c = evalDoubleSlitComponents(y, lay, D);
-            const px = xOfProb(c.total);
-            if (s === 0) ctx.moveTo(px, y);
+        for (let i = 0; i <= prof.N; i++) {
+            const y = lay.topY + (i / prof.N) * lay.benchH;
+            const px = xOfProb(prof.pdfTot[i]);
+            if (i === 0) ctx.moveTo(px, y);
             else ctx.lineTo(px, y);
         }
         ctx.strokeStyle = visibility > 0.15 ? accent(0.96) : '#f472b6';
@@ -2015,8 +2096,11 @@
         ctx.stroke();
 
         // Englert-Greenberger Complementarity Readout (V² + D² = 1) at foot of Right Lens
+        const compFooter = lay.plotW < 235
+            ? `V = ${Math.round(visibility * 100)}% · D = ${Math.round(D * 100)}% (V²+D²=1)`
+            : `Visibility V = ${Math.round(visibility * 100)}%   ·   Path Info D = ${Math.round(D * 100)}%   (V² + D² = 1)`;
         drawLabel(
-            `Visibility V = ${Math.round(visibility * 100)}%   ·   Path Info D = ${Math.round(D * 100)}%   (V² + D² = 1)`,
+            compFooter,
             lay.plotLeft,
             H - 10,
             visibility > 0.5 ? accent(0.92) : '#f472b6',
@@ -7468,17 +7552,6 @@
                 break;
             }
         }
-    }
-
-    function renderQuantumTelemetry(ratio) {
-        const aScaled = 1.55;
-        if (Math.abs(ratio - 1) < 0.015) return 1 / (1 + (aScaled * aScaled) / 4);
-        if (ratio > 1) {
-            const sh = Math.sinh(aScaled * Math.sqrt(ratio - 1));
-            return 1 / (1 + (ratio * ratio * sh * sh) / (4 * ratio * (ratio - 1)));
-        }
-        const sn = Math.sin(aScaled * Math.sqrt(1 - ratio));
-        return 1 / (1 + (ratio * ratio * sn * sn) / (4 * (1 - ratio)));
     }
 
     let lastTime = performance.now();

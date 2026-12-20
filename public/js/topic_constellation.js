@@ -4596,12 +4596,13 @@
     }
 
     function getCondensedLayout() {
-        const splitX = Math.max(295, Math.min(700, W * 0.525));
-        const crystLeft = 22;
-        const crystRight = splitX - 20;
-        const crystW = Math.max(160, crystRight - crystLeft);
+        const splitX = Math.round(Math.max(W * 0.48, Math.min(700, W * 0.52)));
+        const pad = W < 540 ? 12 : 20;
+        const crystLeft = pad;
+        const crystRight = splitX - pad;
+        const crystW = Math.max(120, crystRight - crystLeft);
 
-        const pumpW = 96;
+        const pumpW = W < 520 ? 86 : 98;
         const pumpH = 20;
         const pumpX = crystRight - pumpW;
         const pumpY = 8;
@@ -4610,15 +4611,17 @@
         const waveAmp = Math.max(15, Math.min(24, H * 0.076));
         const condY = Math.round(H * 0.415);
         const ionY = Math.round(H * 0.545);
-        const potBaseY = H - 40;
-        const potAmp = Math.max(11, Math.min(17, H * 0.052));
+        const potBaseY = H - 38;
+        const potAmp = Math.max(11, Math.min(16, H * 0.050));
 
-        const bzLeft = splitX + 26;
-        const rightSpan = Math.max(180, W - 18 - bzLeft);
-        const dosW = Math.max(54, Math.min(92, rightSpan * 0.215));
-        const bzRight = W - 18 - dosW - 14;
-        const dosLeft = bzRight + 14;
-        const dosRight = W - 18;
+        const bzLeft = splitX + (W < 540 ? 14 : 26);
+        const rightPad = W < 540 ? 12 : 18;
+        const rightSpan = Math.max(130, W - rightPad - bzLeft);
+        const dosW = Math.max(40, Math.min(92, Math.round(rightSpan * 0.22)));
+        const gapCol = W < 540 ? 10 : 14;
+        const bzRight = W - rightPad - dosW - gapCol;
+        const dosLeft = bzRight + gapCol;
+        const dosRight = W - rightPad;
         const plotTop = 30;
         const plotBot = H - 34;
         const plotMidY = (plotTop + plotBot) * 0.5;
@@ -4658,19 +4661,20 @@
     }
 
     function evalCondensedDos(E, delta) {
-        // Broadened 1D Peierls-Bloch DOS for E_±(k) = ±sqrt(4 cos²(ka/2) + Δ²)
-        const NS = 56;
-        const gamma = 0.075;
-        let sum = 0;
-        for (let i = 0; i < NS; i++) {
-            const u = (i + 0.5) / NS; // ka/π in (0, 1)
-            const c = Math.cos(u * Math.PI * 0.5);
-            const ek = Math.sqrt(4 * c * c + delta * delta);
-            const dpos = E - ek;
-            const dneg = E + ek;
-            sum += (gamma / (dpos * dpos + gamma * gamma)) + (gamma / (dneg * dneg + gamma * gamma));
-        }
-        return sum / NS;
+        // Exact 1D Peierls-Bloch density of states g(E) ∝ |E| / √((E² - Δ²)(4t² + Δ² - E²)):
+        // Strictly zero inside the forbidden Bragg band gap |E| < Δ, with van Hove singularities at band edges!
+        const absE = Math.abs(E);
+        if (delta > 0.015 && absE < delta) return 0;
+        const eTop = Math.sqrt(4 + delta * delta);
+        if (absE > eTop + 0.06) return 0;
+        const e2 = absE * absE;
+        const d2 = delta * delta;
+        const top2 = 4 + d2;
+        const eta2 = 0.018;
+        const lower = Math.max(0, e2 - d2) + eta2;
+        const upper = Math.max(0, top2 - e2) + eta2 * 2.2;
+        const edgeFade = absE > eTop ? Math.exp(-Math.pow((absE - eTop) / 0.035, 2)) : 1.0;
+        return ((absE + 0.06) / Math.sqrt(lower * upper)) * edgeFade;
     }
 
     function renderCondensedMatter(delta, dt, t) {
@@ -4690,25 +4694,26 @@
                 cmSim.photonFlash = Math.max(0, cmSim.photonFlash - dt);
             }
 
-            // Advance photo-excited electron-hole pairs & trigger radiative recombination flashes
+            // Advance photo-excited electron-hole pairs & relax intraband toward direct zone-edge valleys k → ±π/a
             const driftSpeed = 0.13 + 0.22 * mobilityFactor;
             for (let i = cmSim.photoPairs.length - 1; i >= 0; i--) {
                 const p = cmSim.photoPairs[i];
                 p.life += dt;
                 p.uE = (p.uE + dt * driftSpeed) % 1;
                 p.uH = (p.uH - dt * driftSpeed * 0.82 + 1) % 1;
-                // Gentle Bloch drift in k-space toward zone extremum
-                p.kU += dt * 0.14;
-                if (p.kU > 1) p.kU -= 2;
+                const valley = (p.kU >= 0 ? 1 : -1) * 0.95;
+                p.kU += (valley - p.kU) * Math.min(1, dt * 1.45);
 
                 if (p.life >= p.maxLife) {
-                    const rx = lay.crystLeft + p.uE * lay.crystW;
-                    cmSim.recombFlashes.push({
-                        x: rx,
-                        yTop: lay.condY,
-                        yBot: lay.ionY,
-                        life: 0.55,
-                    });
+                    if (delta >= 0.035) {
+                        const rx = lay.crystLeft + p.uE * lay.crystW;
+                        cmSim.recombFlashes.push({
+                            x: rx,
+                            yTop: lay.condY,
+                            yBot: lay.ionY,
+                            life: 0.55,
+                        });
+                    }
                     cmSim.photoPairs.splice(i, 1);
                     updateTelemetryForDomain(targetVal);
                 }
@@ -4739,7 +4744,11 @@
         // =====================================================================
         // LEFT LENS: REAL-SPACE BLOCH CRYSTAL, STANDING WAVE & e⁻/h⁺ TRANSPORT
         // =====================================================================
-        drawLabel('REAL-SPACE BLOCH CRYSTAL  ·  ψ_k(x) = u_k(x)e^{ikx}', lay.crystLeft, 19, '#94a3b8', 'left', 9.8);
+        const leftHdrRoom = lay.pumpX - lay.crystLeft;
+        const leftHdr = leftHdrRoom < 145
+            ? 'BLOCH CRYSTAL'
+            : (leftHdrRoom < 250 ? 'BLOCH CRYSTAL · ψ_k(x)' : 'REAL-SPACE BLOCH CRYSTAL  ·  ψ_k(x) = u_k(x)e^{ikx}');
+        drawLabel(leftHdr, lay.crystLeft, 19, '#94a3b8', 'left', 9.8);
 
         // Interactive [☀ Pump hν] optical excitation button in top-right of Left Lens
         const pumpHot = cmSim.hoverTarget === 'photon' || cmSim.photonFlash > 0.25;
@@ -5063,28 +5072,43 @@
             ctx.restore();
         }
 
-        // 6. Lower Track: Periodic Crystal Potential Landscape V(x)
+        // 6. Lower Track: Periodic Crystal Potential Landscape V(x) phase-locked to Sublattice A & B Dimers
+        // Attractive ionic wells at u_A = 0.25 + dimerShift and u_B = 0.75 - dimerShift merge into a deep covalent
+        // bonding valley at u_cell = 0.50 directly beneath |ψ_-(x)|² = sin²(πx/a), while raising barriers at u_cell = 0, 1!
         ctx.save();
         ctx.beginPath();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.52)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.56)';
+        ctx.lineWidth = 1.45;
+        const uA = 0.25 + dimerShift;
+        const uB = 0.75 - dimerShift;
         for (let s = 0; s <= 180; s++) {
             const u = s / 180;
-            // Base monoatomic washboard + diatomic Peierls dimer potential modulation ∝ Δ/t
-            const thCell = u * CM_CELLS * Math.PI * 2;
-            const vPot = -0.52 * Math.cos(thCell * 2) - Math.min(1.15, delta) * 0.72 * Math.sin(thCell);
+            const uCell = (u * CM_CELLS) % 1;
+            const sA = Math.sin(Math.PI * (uCell - uA));
+            const sB = Math.sin(Math.PI * (uCell - uB));
+            const vRaw = -1 / (1 + 5.5 * sA * sA) - 1 / (1 + 5.5 * sB * sB); // Negative at attractive ionic troughs
+            const vEnergy = (vRaw + 0.78) * 1.35; // V(x) < 0 at attractive wells => py = potBaseY - V·amp dips downward
             const px = lay.crystLeft + u * lay.crystW;
-            const py = lay.potBaseY + vPot * lay.potAmp;
+            const py = lay.potBaseY - vEnergy * lay.potAmp;
             if (s === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
         }
         ctx.stroke();
-        drawLabel('Periodic Lattice Potential V(x + a) = V(x)', lay.crystLeft, H - 10, '#64748b', 'left', 8.9);
+        if (lay.crystW >= 265) {
+            drawLabel(
+                lay.crystW < 340 ? 'Potential V(x + a) = V(x)' : 'Periodic Lattice Potential V(x + a) = V(x)',
+                lay.crystLeft,
+                H - 10,
+                '#64748b',
+                'left',
+                8.9
+            );
+        }
 
         const carrierCount = (delta < 0.045 ? 14 : activeThermal) + cmSim.photoPairs.length;
         const jNorm = Math.min(1.0, (carrierCount / 14) * mobilityFactor);
         drawLabel(
-            `Drift Current J ∝ n·v_g: ${(jNorm * 100).toFixed(0)}%`,
+            lay.crystW < 230 ? `J: ${(jNorm * 100).toFixed(0)}%` : `Drift Current J ∝ n·v_g: ${(jNorm * 100).toFixed(0)}%`,
             lay.crystRight,
             H - 10,
             jNorm > 0.15 ? accent(0.95) : '#94a3b8',
@@ -5096,14 +5120,14 @@
         // =====================================================================
         // RIGHT LENS: 1ST BRILLOUIN ZONE E_±(k) & VAN HOVE DENSITY OF STATES g(E)
         // =====================================================================
-        const bzW = Math.max(110, lay.bzRight - lay.bzLeft);
+        const bzW = Math.max(76, lay.bzRight - lay.bzLeft);
         const bzMidX = (lay.bzLeft + lay.bzRight) * 0.5;
         const halfPlotH = (lay.plotBot - lay.plotTop) * 0.5;
         const yOfE = (E) => lay.plotMidY - (E / CM_E_MAX) * halfPlotH;
         const xOfK = (uK) => bzMidX + uK * (bzW * 0.5); // uK = ka/π in [-1, 1]
 
-        drawLabel('1ST BRILLOUIN ZONE E_±(k)', lay.bzLeft, 19, '#94a3b8', 'left', 9.8);
-        drawLabel('DOS g(E)', lay.dosLeft, 19, '#94a3b8', 'left', 9.5);
+        drawLabel(bzW < 185 ? 'BRILLOUIN E_±(k)' : '1ST BRILLOUIN ZONE E_±(k)', lay.bzLeft, 19, '#94a3b8', 'left', 9.8);
+        drawLabel(lay.dosW < 58 ? 'g(E)' : 'DOS g(E)', lay.dosLeft, 19, '#94a3b8', 'left', 9.5);
 
         // Zone boundary lines k = -π/a, 0, +π/a & Fermi level E_F = 0
         ctx.save();
@@ -5285,7 +5309,7 @@
         }
 
         // Pixel-Aligned 1D Van Hove Density of States g(E) sub-panel on far right
-        const dosSamples = 110;
+        const dosSamples = 160;
         const dosVals = new Float32Array(dosSamples + 1);
         let maxDos = 0.8;
         for (let s = 0; s <= dosSamples; s++) {

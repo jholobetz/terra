@@ -324,17 +324,17 @@
         const flightSpan = Math.max(24, lay.trackW - 2 * margin);
         const oneMinusB = Math.max(0.008, 1 - beta);
 
-        // Effective photon-chase half-cabin scale (exact 1:1 pixel hullW/2 up to ~0.965 c, capped smoothly above so
-        // 0.985 c completes its full Stern-first -> Bow-late chase cleanly across 74% of the flight track)
-        const maxChaseShipDx = flightSpan * 0.74;
+        // Effective photon-chase half-cabin scale (exact 1:1 pixel hullW/2 up to ~0.95 c, capped smoothly above so
+        // 0.985 c completes its full Stern-first -> Bow-late chase across 56% of the track with a full ~1.25 s post-hit hold)
+        const maxChaseShipDx = flightSpan * 0.56;
         const rawChaseShipDx = beta > 1e-4 ? (beta * hullW * 0.5) / oneMinusB : 0;
         const effHalfCabin = rawChaseShipDx > maxChaseShipDx && beta > 1e-4
             ? (maxChaseShipDx * oneMinusB) / beta
             : hullW * 0.5;
-        const neededU = Math.min(0.76, (beta * effHalfCabin / oneMinusB) / flightSpan);
+        const neededU = Math.min(0.60, (beta * effHalfCabin / oneMinusB) / flightSpan);
 
-        // If vessel is too close to right wraparound gate to finish the bow chase + post-hit readout, launch from left gate
-        if (relSim.shipU + neededU + 0.16 > 0.98) {
+        // If vessel is too close to right wraparound gate to finish the bow chase + full post-hit readout, launch from left gate
+        if (relSim.shipU + neededU + 0.30 > 0.98) {
             relSim.shipU = 0.04;
             relSim.sawtooth = [];
         }
@@ -1242,6 +1242,7 @@
         if (
             !fluidsSim.initialized ||
             Math.abs(W - fluidsSim.lastW) > 140 ||
+            Math.abs(H - fluidsSim.lastH) > 40 ||
             (dt === 0 && Math.abs(Re - fluidsSim.lastRe) > 1.5)
         ) {
             initFluidsSim(Re);
@@ -2171,7 +2172,7 @@
     }
 
     // --- 4. CLASSICAL MECHANICS: Symplectic Phase Manifold, RK4 Separatrix & Liouville Droplet ---
-    const LIOUVILLE_VERTS = 36;
+    const LIOUVILLE_VERTS = 108;
     const LIOUVILLE_RADIUS = 0.185;
     const classicalSim = {
         initialized: false,
@@ -2249,17 +2250,22 @@
 
     function seedClassicalFromEnergy(eVal) {
         classicalSim.energy = eVal;
+        smoothVal = eVal;
         classicalSim.trail = [];
         let th0 = 0;
         let p0 = 0;
         if (eVal <= -0.998) {
             th0 = 0;
             p0 = 0;
-        } else if (eVal < 1.0) {
+        } else if (eVal < 0.999) {
             const thMax = Math.acos(Math.max(-1, Math.min(1, -eVal)));
             // Launch climbing toward +π apex so the inverted slowdown and saddle shear appear immediately
             th0 = 0.46 * thMax;
             p0 = Math.sqrt(Math.max(0, 2 * (eVal + Math.cos(th0))));
+        } else if (eVal <= 1.001) {
+            // Exact homoclinic separatrix E = mgℓ climbing asymptotically toward unstable saddle (+π, 0)
+            th0 = 0.35 * Math.PI;
+            p0 = Math.sqrt(Math.max(0, 2 * (1.0 + Math.cos(th0))));
         } else {
             th0 = 0.28 * Math.PI;
             p0 = Math.sqrt(Math.max(0, 2 * (eVal + Math.cos(th0))));
@@ -2271,13 +2277,13 @@
     }
 
     function getClassicalLayout() {
-        const splitX = Math.max(185, Math.min(340, W * 0.275));
+        const splitX = Math.round(Math.max(Math.min(185, W * 0.38), Math.min(340, W * 0.28)));
         const pivX = splitX * 0.5;
         const pivY = H * 0.455;
-        const L = Math.max(46, Math.min(78, Math.min(splitX * 0.33, H * 0.265)));
+        const L = Math.max(38, Math.min(78, Math.min(splitX * 0.33, H * 0.265)));
 
-        const phaseLeft = splitX + 16;
-        const phaseRight = W - 14;
+        const phaseLeft = splitX + (W < 540 ? 12 : 16);
+        const phaseRight = W - (W < 540 ? 10 : 14);
         const phaseTop = 28;
         const phaseBottom = H - 24;
         const pcx = (phaseLeft + phaseRight) * 0.5;
@@ -2417,7 +2423,14 @@
         // =====================================================================
         // LEFT LENS: PHYSICAL PENDULUM, VECTORS & KINETIC/POTENTIAL GAUGE
         // =====================================================================
-        drawLabel('PHYSICAL CONFIGURATION  q = θ', 16, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+        drawLabel(
+            splitX < 210 ? 'PENDULUM q = θ' : 'PHYSICAL CONFIGURATION  q = θ',
+            14,
+            19,
+            'rgba(148, 163, 184, 0.78)',
+            'left',
+            9.5
+        );
 
         // Circular swing dial + angle ticks
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
@@ -2563,16 +2576,23 @@
         // =====================================================================
         // RIGHT LENS: SYMPLECTIC PHASE MANIFOLD (θ, p_θ) & LIOUVILLE DROPLET
         // =====================================================================
-        drawLabel('SYMPLECTIC PHASE SPACE  (θ, p_θ)', phaseLeft + 2, 19, 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
-        const areaDriftPct = ((classicalSim.currentArea - classicalSim.initialArea) / classicalSim.initialArea) * 100;
+        const phaseW = phaseRight - phaseLeft;
         drawLabel(
-            `Liouville Phase Area  ∬ dθ dp = ${classicalSim.currentArea.toFixed(3)}  (ΔA ${areaDriftPct >= 0 ? '+' : ''}${areaDriftPct.toFixed(1)}%)`,
-            phaseRight - 2,
+            phaseW < 420 ? 'PHASE SPACE (θ, p_θ)' : 'SYMPLECTIC PHASE SPACE  (θ, p_θ)',
+            phaseLeft + 2,
             19,
-            accent(0.9),
-            'right',
+            'rgba(148, 163, 184, 0.78)',
+            'left',
             9.5
         );
+        const areaDriftPct = ((classicalSim.currentArea - classicalSim.initialArea) / classicalSim.initialArea) * 100;
+        const cleanDrift = Math.abs(areaDriftPct) < 0.05 ? 0 : areaDriftPct;
+        if (phaseW >= 255) {
+            const areaTxt = phaseW < 480
+                ? `∬dθdp = ${classicalSim.currentArea.toFixed(3)} (ΔA ${cleanDrift >= 0 ? '+' : ''}${cleanDrift.toFixed(1)}%)`
+                : `Liouville Phase Area  ∬ dθ dp = ${classicalSim.currentArea.toFixed(3)}  (ΔA ${cleanDrift >= 0 ? '+' : ''}${cleanDrift.toFixed(1)}%)`;
+            drawLabel(areaTxt, phaseRight - 2, 19, accent(0.9), 'right', 9.5);
+        }
 
         ctx.save();
         ctx.beginPath();
@@ -2975,11 +2995,18 @@
         const exactNet = (enc1 ? 1.0 : 0.0) + (enc2 ? q2 : 0.0);
 
         // Reconcile narrow near-boundary Poisson spike quadrature residual so topological step invariance holds identically
-        const resid = exactNet - (fluxOut + fluxIn);
-        if (resid > 0) {
-            fluxOut = Math.max(0, fluxOut + resid);
-        } else if (resid < 0) {
-            fluxIn = Math.min(0, fluxIn + resid);
+        // without injecting spurious inward flux when discrete midpoint sampling overshoots an enclosed positive charge (or vice versa)
+        let resid = exactNet - (fluxOut + fluxIn);
+        if (resid < 0) {
+            const cutOut = Math.min(Math.max(0, fluxOut - Math.max(0, exactNet)), -resid);
+            fluxOut -= cutOut;
+            resid += cutOut;
+            if (resid < 0) fluxIn = Math.min(0, fluxIn + resid);
+        } else if (resid > 0) {
+            const cutIn = Math.min(Math.max(0, Math.min(0, exactNet) - fluxIn), resid);
+            fluxIn += cutIn;
+            resid -= cutIn;
+            if (resid > 0) fluxOut = Math.max(0, fluxOut + resid);
         }
 
         emSim.fluxOut = fluxOut;
@@ -6229,9 +6256,10 @@
         ctx.restore();
 
         // Clip Left-Lens trajectory arena cleanly between header (y = 27) and footer caption (y = H - 20)
+        // while preserving full horizontal clearance across [2, splitX - 2] for endpoint labels A and B
         ctx.save();
         ctx.beginPath();
-        ctx.rect(lay.leftX0 - 4, 27, (lay.leftX1 - lay.leftX0) + 8, H - 46);
+        ctx.rect(2, 27, lay.splitX - 4, H - 46);
         ctx.clip();
 
         // Subtle uniform downward gravity field indicator (V(x) = m g x)
@@ -7723,14 +7751,18 @@
                 break;
             }
             case 'classical-mechanics': {
+                const isSepExact = Math.abs(v - 1.0) <= 0.002;
                 const reg = v < 0.985 ? 'Bound Libration' : (v <= 1.015 ? 'Knife-Edge Separatrix' : 'Over-the-Top Rotation');
-                const apexStat = v < 1.0
-                    ? `θ_max = ${((Math.acos(Math.max(-1, Math.min(1, -v))) * 180) / Math.PI).toFixed(1)}°`
-                    : `p_apex = ${Math.sqrt(Math.max(0, 2 * (v - 1))).toFixed(2)}`;
+                const apexLbl = isSepExact ? 'Saddle Asymptote' : (v < 1.0 ? 'Turning Angle' : 'Apex Momentum');
+                const apexStat = isSepExact
+                    ? 'θ → ±180.0° (p → 0)'
+                    : (v < 1.0
+                        ? `θ_max = ${((Math.acos(Math.max(-1, Math.min(1, -v))) * 180) / Math.PI).toFixed(1)}°`
+                        : `p_apex = ${Math.sqrt(Math.max(0, 2 * (v - 1))).toFixed(2)}`);
                 setTelemetry([
                     { label: 'Topology', value: reg, accent: true },
                     { label: 'Period Stretch T', value: pendulumPeriodRatioText(v) },
-                    { label: v < 1.0 ? 'Turning Angle' : 'Apex Momentum', value: apexStat },
+                    { label: apexLbl, value: apexStat },
                 ]);
                 break;
             }
@@ -8018,13 +8050,18 @@
             }
 
             if (classicalSim.dragMode === 'bob') {
-                const th = Math.atan2(x - lay.pivX, y - lay.pivY);
+                const dxPiv = x - lay.pivX;
+                const dyPiv = y - lay.pivY;
+                if (!isStart && Math.hypot(dxPiv, dyPiv) < 8) return;
+                const th = Math.hypot(dxPiv, dyPiv) < 8 ? classicalSim.theta : Math.atan2(dxPiv, dyPiv);
                 const now = performance.now();
                 const dtMs = now - classicalSim.lastDragTime;
                 if (!isStart && dtMs > 4 && dtMs < 120) {
                     const dTh = wrapAnglePi(th - classicalSim.lastDragAngle);
                     const instVel = dTh / (dtMs * 0.001) / 2.32;
                     classicalSim.dragAngVel = classicalSim.dragAngVel * 0.55 + instVel * 0.45;
+                } else if (!isStart && dtMs >= 120) {
+                    classicalSim.dragAngVel = 0;
                 }
                 classicalSim.lastDragAngle = th;
                 classicalSim.lastDragTime = now;
@@ -8063,6 +8100,10 @@
 
         const finishClassicalDrag = () => {
             if (!isDraggingCanvas) return;
+            // Clear stale flick velocity if user held the bob stationary (> 120 ms) before releasing
+            if (performance.now() - classicalSim.lastDragTime > 120) {
+                classicalSim.dragAngVel = 0;
+            }
             if (classicalSim.dragMode === 'bob' && Math.abs(classicalSim.dragAngVel) > 0.55) {
                 const minE = parseFloat(slider.min);
                 const maxE = parseFloat(slider.max);
@@ -8113,6 +8154,7 @@
             if (classicalSim.hoverBob) {
                 classicalSim.hoverBob = false;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
         canvas.addEventListener('pointerup', finishClassicalDrag);
@@ -8229,6 +8271,7 @@
             if (emSim.hoverTarget !== null) {
                 emSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'fluids-nonlinear') {
@@ -8325,6 +8368,7 @@
             if (fluidsSim.hoverCyl) {
                 fluidsSim.hoverCyl = false;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'thermodynamics-statistical-mechanics') {
@@ -8406,6 +8450,7 @@
             if (thermoSim.hoverPiston) {
                 thermoSim.hoverPiston = false;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'quantum-physics') {
@@ -8482,6 +8527,7 @@
             if (quantumSim.hoverTarget !== null) {
                 quantumSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'condensed-matter') {
@@ -8556,9 +8602,9 @@
             }
         });
 
-        const endCondensedDrag = () => {
+        const endCondensedDrag = (e) => {
             if (!isDraggingCanvas) return;
-            const wasClick = cmSim.dragMode === 'lattice' && !cmSim.dragMoved;
+            const wasClick = (!e || e.type !== 'pointercancel') && cmSim.dragMode === 'lattice' && !cmSim.dragMoved;
             isDraggingCanvas = false;
             cmSim.dragMode = null;
             canvas.classList.remove('is-grabbing');
@@ -8573,6 +8619,7 @@
             if (cmSim.hoverTarget !== null) {
                 cmSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'standard-model') {
@@ -8696,6 +8743,7 @@
             if (smSim.hoverTarget !== null) {
                 smSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'theoretical-physics') {
@@ -8827,6 +8875,7 @@
             if (tpSim.hoverTarget !== null) {
                 tpSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'relativity') {
@@ -8951,9 +9000,9 @@
             }
         });
 
-        const endRelativityDrag = () => {
+        const endRelativityDrag = (e) => {
             if (!isDraggingCanvas) return;
-            const wasClickOnShip = relSim.dragMode === 'ship' && !relSim.dragMoved;
+            const wasClickOnShip = (!e || e.type !== 'pointercancel') && relSim.dragMode === 'ship' && !relSim.dragMoved;
             isDraggingCanvas = false;
             relSim.dragMode = null;
             canvas.classList.remove('is-grabbing');
@@ -8968,6 +9017,7 @@
             if (relSim.hoverTarget !== null) {
                 relSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'astrophysics') {
@@ -9099,6 +9149,7 @@
                 astroSim.hoverTarget = null;
                 astroSim.hoverGalIdx = -1;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'mathematical-methods') {
@@ -9308,6 +9359,7 @@
                 mmSim.hoverTarget = null;
                 mmSim.hoverBarIdx = -1;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else if (domain === 'philosophy-of-physics') {
@@ -9420,6 +9472,7 @@
             if (philSim.hoverTarget !== null) {
                 philSim.hoverTarget = null;
                 canvas.classList.remove('is-hover-handle');
+                ensureLoop();
             }
         });
     } else {

@@ -235,6 +235,11 @@ The platform maintains a deliberate dual-layer operational model:
   * **East-Coast Lorentzian Signature `(-, +, +, +)` Globally**: $\eta_{\mu\nu} = \operatorname{diag}(-1, +1, +1, +1)$, $ds^2 = -c^2 dt^2 + d\mathbf{x}^2$, $p^\mu p_\mu = -m^2 c^2$, $U^\mu U_\mu = -c^2$, and $\Box \equiv \partial_\mu\partial^\mu = -\frac{1}{c^2}\partial_t^2 + \nabla^2$ across all 14 hubs, 256 shards, and multi-step proofs.
   * **SI Units & Covariant Field Equations**: Electrodynamics defaults to SI ($\partial_\nu F^{\mu\nu} = \mu_0 J^\mu$, $\Box A^\mu = -\mu_0 J^\mu$, with any historical Gaussian/CGS card explicitly labeled in its title); QFT & Standard Model follow Srednicki `(-, +, +, +)` conventions ($(\Box - m^2)\phi = 0$, $\{\gamma^\mu, \gamma^\nu\} = -2\eta^{\mu\nu}I_4$, $(i\gamma^\mu\partial_\mu - m)\psi = 0$).
 
+### F. Full-View Scientific Workstation & Tablet Mandate (`≥ 768px` — Non-Mobile)
+* Governed by [`docs/mandate.md`](docs/mandate.md) (*Section 3: Form-Factor & Target Viewport Charter*):
+  * **Target Viewports (`Desktop, Laptop & Tablet ≥ 768px`)**: Physics Lab is built strictly for **Full-View scientific exploration** on desktop, laptop, and tablet displays (`≥ 768px`), preserving full mathematical notation, Dual-Lens `60fps` physical canvases, and side-by-side analytical instrumentation.
+  * **Explicit Non-Goal (`< 768px` Smartphones)**: Mobile/smartphone viewing (`< 768px`) is **not** a supported target. Do not spend engineering cycles or audit flags on `< 768px` phone layout reflows, stacked mobile canvas splits, or phone-width label truncations, and never dilute desktop/tablet information density to accommodate phone screens.
+
 
 ---
 

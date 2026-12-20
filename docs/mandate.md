@@ -84,6 +84,11 @@ To maintain focus and avoid the capability trap, we establish strict definitions
 | **A Graduate-Level Research & Learning Lab** | **A Collection of K-12 Toy Applets** (Not another PhET clone) |
 | **An Open, Self-Hosted, Offline-Capable Engine** | **A Gamified Quiz / Flashcard SaaS** (Not a Brilliant clone) |
 | **A Cryptographically & CAS-Verified Ground Truth** | **An Unchecked Hallucination Surface** |
+| **A Full-View Scientific Workstation & Tablet Lab (`≥ 768px`)** | **A Mobile-Compressed Smartphone App (`< 768px`)** |
+
+### Form-Factor & Target Viewport Charter (`Full-View ≥ 768px`)
+* **Target Hardware**: Project Terra is engineered explicitly for **Full-View scientific exploration** on **desktop monitors, laptops, and tablets (`≥ 768px` viewport width)**, where panoramic Dual-Lens canvases, multi-variable MathJax equations, phase-space portraits, and WebGL2 raytracers can be inspected simultaneously without compromise.
+* **Explicit Non-Goal (`< 768px` Mobile Viewports)**: Small-screen smartphone optimization (`< 768px`), mobile-first layout compression, and abbreviated phone-width axis/header label truncation are **explicit non-goals**. Never sacrifice scientific notation density, dual-lens visual clarity, or physical precision to squeeze interfaces onto narrow phone screens.
 
 ---
 

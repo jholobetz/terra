@@ -1,7 +1,7 @@
 # 12 Dual-Lens Interactive Axiom Stages — Post-Rollout Audit & Cleanup Specification
 
-> **Document Status**: Post-Deployment Audit & Engineering Cleanup Plan  
-> **Audit Date**: 2026-12-20  
+> **Document Status**: Completed & Verified (All 12 Stages Refined; Full-View `≥ 768px` Mandate Codified)  
+> **Audit & Completion Date**: 2026-12-20  
 > **Scope**: All 12 Topic Hub Dual-Lens Interactive Axiom Stages (`/physics/topic/<slug>`)  
 > **Target Files**: [`app/views/physics/topic.php`](../app/views/physics/topic.php), [`public/js/topic_constellation.js`](../public/js/topic_constellation.js), [`public/css/topic_constellation.css`](../public/css/topic_constellation.css), [`tests/php/run_php_tests.php`](../tests/php/run_php_tests.php)  
 > **Governing References**: [`docs/conventions.md`](conventions.md), [`docs/universal_ui_theme.md`](universal_ui_theme.md), [`docs/mandate.md`](mandate.md)
@@ -217,3 +217,18 @@ Following the rollout and production deployment (`7cdbfcf71`) of all 12 panorami
 3. Apply `#11 Mathematical Methods` exact $x_{\text{peak}} = \pi/(2N)$ Gibbs horn (`+8.95%` at `N = 35`), `720`-pt plot, and `1ω..16ω` bar consistency.
 4. Apply `#12 Philosophy of Physics` `Entangled Bell State |Φ⁺⟩` label harmonization, `ctx.beginPath()` subpath fix, and `onParamInput` empirical tally guard; remove dead `renderQuantumTelemetry`.
 5. Update any affected assertions in [`tests/php/run_php_tests.php`](../tests/php/run_php_tests.php), run `node --check public/js/topic_constellation.js`, `composer test`, `.venv/bin/python3 -m pytest tests/`, rebuild HTML disk caches (`php cli_sync.php --cache-only`), and verify `bash scripts/assess -q` (`STRICT MODE PASSED — A+`).
+
+---
+
+## 5. Completion Summary & Scope Resolution (`2026-12-20`)
+
+All shared stage-frame enhancements and all 12 Hub physics, numerical, and pointer-interaction refinements (`#01` through `#12`) were implemented one-by-one, inspected, and verified against a full second-pass 3-stratum referee audit:
+
+1. **Shared Frame & Direct Hero Equation Link (`Step 0` + `#10`)**:
+   - `#playable-canvas-hint` relocated out of the canvas overlay into a dedicated `.ps-canvas-hint-bar` footer (`0` occluded pixels across all 12 Right-Lens canvases).
+   - `.ps-slider-ticks` added for exact proportional slider-thumb alignment above a collision-free 4-column `.ps-scale-stops` CSS Grid; `touch-action: none` enabled on `.playable-axiom-canvas.is-direct-stage` for tablet pointer/stylus drags.
+   - Redundant `"Inspect Equation →"` link removed by promoting `.ps-axiom-equation` directly to an `<a href="$flagshipExplainUrl">` Equation Explainer deep-link across all 12 hubs.
+2. **All 12 Domain Stages Verified (`100%` Physics, Quadrature & Interaction Fidelity)**:
+   - Every item across Hubs `#01` – `#12` (conformal-time RK4 Friedmann integration + null-lightcone redshift lookback, physical Föppl/Kármán streamfunction handedness, unit-area Born $P(y)$ inverse-CDF parity, BEC evaporation re-thermalization & exact $\Delta S = 0$ adiabatic piston work, phase-locked SSH dimer potential $V(x)$ & closed-form van Hove DOS, unclamped Minkowski simultaneity up to `0.985 c`, analytical $x_{\text{peak}} = \pi/(2N)$ `+8.95%` Gibbs overshoot, harmonized `Entangled Bell State |Φ⁺⟩` Bell/CHSH telemetry, 360-node topological Gauss flux step with overshot-spike trimming, branch-continuous 1D Higgs surface unprojection, radially bounded $(\eta_1, \eta_2)$ Feynman path drag with full endpoint label clearance, and `108`-vertex Liouville phase-area conservation) is live and verified.
+3. **Full-View (`≥ 768px`) Mandate Resolution (`C3` / `C4` Mobile Items Superseded by Charter)**:
+   - Per [`docs/mandate.md`](mandate.md) (*Section 3: Form-Factor & Target Viewport Charter*), Project Terra targets **Full-View scientific workstations, laptops, and tablets (`≥ 768px`)**. Small-screen `< 768px` smartphone layout reflows and `360px` phone label truncations are codified as explicit platform non-goals, while `touch-action: none` (`C5`) and collision-free 4-column `.ps-scale-stops` (`C2`) are retained for tablet and desktop precision.

@@ -582,11 +582,11 @@ $totalFormulas = !empty($formulas) && is_array($formulas) ? count($formulas) : 0
             <div class="ps-axiom-bar">
                 <p class="ps-axiom-prompt"><?= htmlspecialchars($playCfg['prompt']) ?></p>
 
-                <div class="ps-axiom-equation"<?= $playFormulaId !== '' ? ' data-formula-id="' . htmlspecialchars($playFormulaId) . '"' : '' ?>>
+                <a href="<?= htmlspecialchars($flagshipExplainUrl) ?>"
+                   class="ps-axiom-equation"<?= $playFormulaId !== '' ? ' data-formula-id="' . htmlspecialchars($playFormulaId) . '"' : '' ?>
+                   title="Dissect governing equation in Equation Explainer">
                     \( <?= $playCfg['latex'] ?> \)
-                </div>
-
-                <a href="<?= htmlspecialchars($flagshipExplainUrl) ?>" class="ps-dissect-link">Inspect Equation &rarr;</a>
+                </a>
             </div>
         </div>
     </section>

@@ -6107,32 +6107,33 @@
     }
 
     function getTheoreticalLayout() {
-        const splitX = Math.max(305, Math.min(705, W * 0.52));
-        const leftX0 = 20;
-        const leftX1 = splitX - 20;
-        const ax = leftX0 + 24;
-        const bx = leftX1 - 24;
+        const splitX = Math.round(Math.max(W * 0.48, Math.min(705, W * 0.52)));
+        const pad = W < 540 ? 12 : 20;
+        const leftX0 = pad;
+        const leftX1 = splitX - pad;
+        const ax = leftX0 + (W < 540 ? 16 : 24);
+        const bx = leftX1 - (W < 540 ? 16 : 24);
         const ay = Math.round(H * tpSim.yAFrac);
         const by = Math.round(H * tpSim.yBFrac);
-        const gravArchPx = Math.max(32, H * 0.165); // Upward Newtonian parabolic arch ½ g T² / 4
-        const etaScalePx = Math.max(54, H * 0.255); // Screen pixel excursion for η = ±1
+        const gravArchPx = Math.max(30, H * 0.16); // Upward Newtonian parabolic arch ½ g T² / 4
+        const etaScalePx = Math.max(48, H * 0.245); // Screen pixel excursion for η = ±1
 
-        const snapW = 98;
+        const snapW = W < 520 ? 90 : 102;
         const snapH = 20;
         const snapX = leftX1 - snapW;
         const snapY = 8;
 
-        const rightX0 = splitX + 22;
-        const rightX1 = W - 18;
-        const rightW = Math.max(180, rightX1 - rightX0);
+        const rightX0 = splitX + (W < 540 ? 14 : 22);
+        const rightX1 = W - (W < 540 ? 12 : 18);
+        const rightW = Math.max(125, rightX1 - rightX0);
 
         const cornuTop = 30;
         const cornuBot = Math.round(H * 0.655);
         const cornuCx = (rightX0 + rightX1) * 0.5;
         const cornuCy = (cornuTop + cornuBot) * 0.5;
 
-        const bowlLeft = rightX0 + 18;
-        const bowlRight = rightX1 - 14;
+        const bowlLeft = rightX0 + (W < 540 ? 10 : 18);
+        const bowlRight = rightX1 - (W < 540 ? 8 : 14);
         const bowlTop = cornuBot + 16;
         const bowlBot = H - 22;
 
@@ -6173,6 +6174,11 @@
                 }
                 updateTelemetryForDomain(targetVal);
             }
+        } else if (tpSim.snappingToClassical) {
+            tpSim.trialEta = 0;
+            tpSim.trialEta2 = 0;
+            tpSim.snappingToClassical = false;
+            updateTelemetryForDomain(targetVal);
         }
 
         const etaF = tpFresnelEta(hbar);
@@ -6192,7 +6198,11 @@
         // =====================================================================
         // LEFT LENS: VARIATIONAL SPACETIME ARENA & FRESNEL COHERENCE TUBE
         // =====================================================================
-        drawLabel('VARIATIONAL SPACETIME SHEAF  ·  S[x] = ∫ (T − V) dt', lay.leftX0, 19, '#94a3b8', 'left', 9.8);
+        const leftHdrRoom = lay.snapX - lay.leftX0;
+        const leftHdr = leftHdrRoom < 140
+            ? 'ACTION S[x]'
+            : (leftHdrRoom < 255 ? 'VARIATIONAL SHEAF · S[x]' : 'VARIATIONAL SPACETIME SHEAF  ·  S[x] = ∫ (T − V) dt');
+        drawLabel(leftHdr, lay.leftX0, 19, '#94a3b8', 'left', 9.8);
 
         // Interactive [↺ Snap δS = 0] button in top-right of Left Lens
         const atClassical = dSTrial < 0.004;
@@ -6217,6 +6227,12 @@
             9.0
         );
         ctx.restore();
+
+        // Clip Left-Lens trajectory arena cleanly between header (y = 27) and footer caption (y = H - 20)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lay.leftX0 - 4, 27, (lay.leftX1 - lay.leftX0) + 8, H - 46);
+        ctx.clip();
 
         // Subtle uniform downward gravity field indicator (V(x) = m g x)
         ctx.save();
@@ -6388,12 +6404,16 @@
             ctx.beginPath();
             ctx.arc(px, py, 4.4, 0, Math.PI * 2);
             ctx.fill();
-            drawLabel(lbl, px, Math.min(H - 12, py + 17), isB && bHot ? '#fde68a' : '#cbd5e1', 'center', 9.3);
+            drawLabel(lbl, px, Math.min(H - 24, py + 17), isB && bHot ? '#fde68a' : '#cbd5e1', 'center', 9.3);
             ctx.restore();
         }
+        ctx.restore(); // End Left-Lens trajectory clip
 
+        const leftSpan = lay.leftX1 - lay.leftX0;
         drawLabel(
-            `Coherent Fresnel Tube |ΔS| ≤ πℏ/2 (width ∝ √ℏ = ${(etaF * 100).toFixed(0)}%)`,
+            leftSpan < 300
+                ? `Fresnel Tube |ΔS| ≤ πℏ/2 (${(etaF * 100).toFixed(0)}%)`
+                : `Coherent Fresnel Tube |ΔS| ≤ πℏ/2 (width ∝ √ℏ = ${(etaF * 100).toFixed(0)}%)`,
             (lay.leftX0 + lay.leftX1) * 0.5,
             H - 10,
             '#64748b',
@@ -6404,7 +6424,14 @@
         // =====================================================================
         // RIGHT LENS: TIP-TO-TAIL CORNU PHASOR SPIRAL & ACTION BOWL S(η)
         // =====================================================================
-        drawLabel('COMPLEX PHASOR SUM  ∑ exp(i S[x] / ℏ)', lay.rightX0, 19, '#94a3b8', 'left', 9.8);
+        drawLabel(
+            lay.rightW < 235 ? 'PHASOR SUM ∑ exp(iS/ℏ)' : 'COMPLEX PHASOR SUM  ∑ exp(i S[x] / ℏ)',
+            lay.rightX0,
+            19,
+            '#94a3b8',
+            'left',
+            9.8
+        );
 
         // 1. Integrate high-resolution Cornu (Fresnel) Spiral C(η) + i S(η) across η ∈ [-TP_ETA_LIM, +TP_ETA_LIM]
         const N_CORNU = 420;
@@ -6497,14 +6524,17 @@
         ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        // Discrete tip-to-tail unit phasor ticks along the spiral to emphasize equal |exp(iS/ℏ)| = 1 steps
+        // Discrete tip-to-tail unit phasor ticks using exact analytical tangents (skipping tightly curled < 5.5 px outer whorls)
         const nTicks = 24;
+        const effHbar = Math.max(0.04, hbar);
         for (let m = 1; m < nTicks; m++) {
             const idx = Math.round((m / nTicks) * N_CORNU);
-            const idxPrev = Math.max(0, idx - 3);
+            const etaTick = -TP_ETA_LIM + idx * dEta;
+            const rCurvPx = (cScale * effHbar) / Math.max(0.08, 2 * TP_KAPPA * Math.abs(etaTick));
+            if (rCurvPx < 5.5) continue;
             const sx = toCornuX(ptsRe[idx]);
             const sy = toCornuY(ptsIm[idx]);
-            const ang = Math.atan2(sy - toCornuY(ptsIm[idxPrev]), sx - toCornuX(ptsRe[idxPrev]));
+            const ang = -(tpDeltaAction(etaTick, 0) / effHbar + baseRot);
             const inCore = idx >= idxFresnelLo && idx <= idxFresnelHi;
             ctx.strokeStyle = inCore ? '#fde68a' : 'rgba(148, 163, 184, 0.58)';
             ctx.lineWidth = 1.15;
@@ -6531,7 +6561,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Arrowhead on K(b, a)
+        // Arrowhead on K(b, a) + label anchored near arrowhead clear of the central η = 0 Fresnel crossover
         ctx.fillStyle = accent(1);
         ctx.beginPath();
         ctx.moveTo(headX, headY);
@@ -6539,7 +6569,7 @@
         ctx.lineTo(headX - Math.cos(kAng + 0.45) * 8, headY - Math.sin(kAng + 0.45) * 8);
         ctx.closePath();
         ctx.fill();
-        drawLabel('K(b, a)', (tailX + headX) * 0.5, Math.min(headY, tailY) - 8, accent(1), 'center', 9.4);
+        drawLabel('K(b, a)', Math.min(lay.rightX1 - 4, headX + 2), Math.max(lay.cornuTop + 11, headY - 10), accent(1), 'right', 9.3);
 
         // Highlighted Trial Path Phasor Position & Tangent Vector on the Cornu Spiral
         const signedEqEta = (tpSim.trialEta >= 0 ? 1 : -1) * Math.min(
@@ -6621,8 +6651,17 @@
         ctx.fill();
         ctx.stroke();
 
-        drawLabel('Action Bowl S[η]', lay.bowlLeft, lay.bowlTop + 9, '#94a3b8', 'left', 8.8);
-        drawLabel(`Phase ΔS/ℏ = ${(phaseTrial / Math.PI).toFixed(2)}π rad`, lay.bowlRight, lay.bowlTop + 9, atClassical ? '#6ee7b7' : '#f5d0fe', 'right', 8.8);
+        if (bW >= 215) {
+            drawLabel('Action Bowl S[η]', lay.bowlLeft, lay.bowlTop + 9, '#94a3b8', 'left', 8.8);
+        }
+        drawLabel(
+            bW < 215 ? `ΔS/ℏ = ${(phaseTrial / Math.PI).toFixed(2)}π` : `Phase ΔS/ℏ = ${(phaseTrial / Math.PI).toFixed(2)}π rad`,
+            lay.bowlRight,
+            lay.bowlTop + 9,
+            atClassical ? '#6ee7b7' : '#f5d0fe',
+            'right',
+            8.8
+        );
         drawLabel('δS = 0 (Euler–Lagrange Minimum)', bMidX, H - 7, '#64748b', 'center', 8.8);
         ctx.restore();
     }
@@ -8662,7 +8701,7 @@
     } else if (domain === 'theoretical-physics') {
         canvas.classList.add('is-direct-stage');
 
-        const hitTheoreticalTarget = (x, y, lay) => {
+        const hitTheoreticalTarget = (x, y, lay, isHover = false) => {
             if (
                 x >= lay.snapX - 4 && x <= lay.snapX + lay.snapW + 4 &&
                 y >= lay.snapY - 4 && y <= lay.snapY + lay.snapH + 4
@@ -8673,7 +8712,13 @@
                 return 'endB';
             }
             if (x < lay.splitX) {
-                return 'trial';
+                if (!isHover) return 'trial';
+                const u = Math.max(0.05, Math.min(0.95, (x - lay.ax) / Math.max(40, lay.bx - lay.ax)));
+                const yPath = tpPathScreenY(u, tpSim.trialEta, tpSim.trialEta2, lay);
+                if (x >= lay.ax - 10 && x <= lay.bx + 10 && Math.abs(y - yPath) <= 24) {
+                    return 'trial';
+                }
+                return null;
             }
             if (x >= lay.bowlLeft - 8 && x <= lay.bowlRight + 8 && y >= lay.bowlTop - 8) {
                 return 'bowl';
@@ -8698,7 +8743,7 @@
                 const bMidX = (lay.bowlLeft + lay.bowlRight) * 0.5;
                 const halfW = Math.max(40, (lay.bowlRight - lay.bowlLeft) * 0.5);
                 tpSim.snappingToClassical = false;
-                tpSim.trialEta = Math.max(-1.05, Math.min(1.05, ((x - bMidX) / halfW) * TP_ETA_LIM));
+                tpSim.trialEta = Math.max(-1.08, Math.min(1.08, ((x - bMidX) / halfW) * TP_ETA_LIM));
                 tpSim.trialEta2 = 0;
                 updateTelemetryForDomain(targetVal);
                 ensureLoop();
@@ -8711,9 +8756,19 @@
                 const yCl = tpPathScreenY(u, 0, 0, lay);
                 const dyNorm = (yCl - y) / lay.etaScalePx;
                 const s1 = Math.max(0.38, Math.sin(Math.PI * u));
-                tpSim.trialEta = Math.max(-1.05, Math.min(1.05, dyNorm / s1));
-                // Gentle asymmetric second harmonic sin(2πu) when dragging left or right of midpoint
-                tpSim.trialEta2 = Math.max(-0.32, Math.min(0.32, (0.5 - u) * dyNorm * 0.55));
+                const s2 = Math.sin(2 * Math.PI * u);
+                // Solve (η₁, η₂) so trial path passes directly through cursor, then clamp radially √(η₁² + 4η₂²) ≤ 1.08 < TP_ETA_LIM
+                let e2 = Math.max(-0.32, Math.min(0.32, s2 * dyNorm * 0.28));
+                let e1 = (dyNorm - e2 * s2) / s1;
+                const eqNorm = Math.sqrt(e1 * e1 + 4 * e2 * e2);
+                const maxEq = 1.08;
+                if (eqNorm > maxEq && eqNorm > 1e-5) {
+                    const scale = maxEq / eqNorm;
+                    e1 *= scale;
+                    e2 *= scale;
+                }
+                tpSim.trialEta = e1;
+                tpSim.trialEta2 = e2;
                 updateTelemetryForDomain(targetVal);
                 ensureLoop();
             }
@@ -8751,7 +8806,7 @@
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             const lay = getTheoreticalLayout();
-            const hover = hitTheoreticalTarget(x, y, lay);
+            const hover = hitTheoreticalTarget(x, y, lay, true);
             if (hover !== tpSim.hoverTarget) {
                 tpSim.hoverTarget = hover;
                 canvas.classList.toggle('is-hover-handle', hover !== null);

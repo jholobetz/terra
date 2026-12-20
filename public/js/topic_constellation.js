@@ -3181,6 +3181,8 @@
     const thermoSim = {
         initialized: false,
         lastW: 0,
+        lastT: 300,
+        lastCondCount: 0,
         volFrac: THERMO_REF_VOL, // [0.34, 1.00]
         mols: [],
         flashes: [],
@@ -3194,17 +3196,18 @@
     };
 
     function getThermoLayout() {
-        const splitX = Math.max(235, Math.min(595, W * 0.435));
-        const boxLeft = 18;
-        const maxBoxRight = splitX - 24;
-        const maxSpan = Math.max(120, maxBoxRight - boxLeft);
+        const splitX = Math.round(Math.max(W * 0.42, Math.min(595, W * 0.435)));
+        const pad = W < 540 ? 12 : 18;
+        const boxLeft = pad;
+        const maxBoxRight = splitX - (W < 540 ? 16 : 24);
+        const maxSpan = Math.max(96, maxBoxRight - boxLeft);
         const pistonX = boxLeft + thermoSim.volFrac * maxSpan;
         const boxTop = 30;
         const boxBottom = H - 38;
         const boxH = Math.max(110, boxBottom - boxTop);
 
-        const gx0 = splitX + 24;
-        const gx1 = W - 18;
+        const gx0 = splitX + (W < 540 ? 14 : 24);
+        const gx1 = W - pad;
         const gyTop = 32;
         const gy0 = H - 40;
 
@@ -3228,14 +3231,14 @@
     }
 
     function thermoThirdLawEntropy(T, volFrac) {
-        // Quantum-regularized entropy S / Nk_B: matches ideal-gas ΔS at high T while obeying Nernst Third Law S → 0 as T → 0
-        const relVol = Math.max(0.25, volFrac / THERMO_REF_VOL);
+        // Exact Bose / Sackur–Tetrode entropy S / Nk_B as a pure function of the adiabatic invariant T / T_c(V) ∝ T·V^{2/3}:
+        // C⁰-continuous at T_c(V), S → 0 as T → 0 (Nernst Third Law), and ΔS ≡ 0 under reversible adiabatic piston work!
         const Tc = thermoCriticalTempK(volFrac);
         if (T <= Tc) {
             return 1.28 * Math.pow(Math.max(0, T) / Tc, 1.5);
         }
         const sAtTc = 1.28;
-        return sAtTc + 1.5 * Math.log(T / Tc) + 0.35 * Math.log(relVol);
+        return sAtTc + 1.5 * Math.log(T / Tc);
     }
 
     function gaussianPair() {
@@ -3276,9 +3279,22 @@
         for (let i = 0; i < thermoSim.mols.length; i++) {
             const m = thermoSim.mols[i];
             const u = Math.hypot(m.ux, m.uy, m.uz);
-            const idx = Math.min(THERMO_BINS - 1, Math.floor(u / du));
+            if (u >= THERMO_U_MAX) continue; // High-energy tail beyond plot window (no artificial bin-35 pile-up)
+            const idx = Math.floor(u / du);
             outBins[idx] += 1 / (n * du);
         }
+    }
+
+    function computeThermoAxisCeiling(T) {
+        const du = THERMO_U_MAX / THERMO_BINS;
+        let peakCurve = 1.4;
+        for (let b = 0; b < THERMO_BINS; b++) {
+            const uMid = (b + 0.5) * du;
+            const fEq = exactBimodalDensity(uMid, T, thermoSim.volFrac);
+            if (fEq > peakCurve) peakCurve = fEq;
+            if (thermoSim.histSmooth[b] > peakCurve) peakCurve = thermoSim.histSmooth[b];
+        }
+        return Math.max(1.72, Math.min(13.5, peakCurve * 1.14));
     }
 
     function rescaleThermoTemperature(newT) {
@@ -3289,6 +3305,17 @@
         const tauTh = Math.max(THERMO_TAU_ZPE, clampedT / 300);
         const sigmaCond = Math.sqrt(0.5 * THERMO_TAU_ZPE);
         const sigmaTh = Math.sqrt(0.5 * tauTh);
+
+        // First re-seed any molecules freshly released from the BEC condensate (prevCondCount -> nCond)
+        const prevCond = Math.min(thermoSim.mols.length, Math.max(nCond, thermoSim.lastCondCount || 0));
+        for (let i = nCond; i < prevCond; i++) {
+            const m = thermoSim.mols[i];
+            const [g1, g2] = gaussianPair();
+            const [g3] = gaussianPair();
+            m.ux = g1 * sigmaTh;
+            m.uy = g2 * sigmaTh;
+            m.uz = g3 * sigmaTh;
+        }
 
         // Rescale thermal fraction while relaxing condensed fraction into ground-state zero-point packet
         let sumThU2 = 0;
@@ -3320,7 +3347,12 @@
                 m.uz = g3 * sigmaTh;
             }
         }
+        thermoSim.lastCondCount = nCond;
+        thermoSim.lastT = clampedT;
         computeRawThermoHistogram(thermoSim.histSmooth);
+        if (prefersReduced) {
+            thermoSim.fAxisSmooth = computeThermoAxisCeiling(clampedT);
+        }
     }
 
     function triggerMonoEnergeticPulse(T) {
@@ -3335,6 +3367,7 @@
             thermoSim.mols[i].uy = uRms * sinTh * Math.sin(phi);
             thermoSim.mols[i].uz = uRms * cosTh;
         }
+        thermoSim.lastCondCount = 0;
         computeRawThermoHistogram(thermoSim.histSmooth);
         thermoSim.pulseBannerTimer = 2.8;
     }
@@ -3360,15 +3393,22 @@
                 phase: (i * 2.39996) % (Math.PI * 2),
             });
         }
+        thermoSim.lastCondCount = 0;
         rescaleThermoTemperature(T);
         computeRawThermoHistogram(thermoSim.histSmooth);
+        thermoSim.fAxisSmooth = computeThermoAxisCeiling(T);
         thermoSim.flashes = [];
         thermoSim.initialized = true;
         thermoSim.lastW = W;
     }
 
     function stepThermoPhysics(dt, T, lay, tSec) {
-        if (dt <= 0) return;
+        if (dt <= 0) {
+            if (Math.abs(T - thermoSim.lastT) > 0.05) {
+                rescaleThermoTemperature(T);
+            }
+            return;
+        }
         const rMol = 3.1;
         const dCol = 7.4;
         const dCol2 = dCol * dCol;
@@ -3385,6 +3425,43 @@
         const f0 = thermoSim.pulseBannerTimer > 1.2 ? 0 : thermoCondensateFraction(T, thermoSim.volFrac);
         const nCond = Math.round(f0 * thermoSim.mols.length);
         const sigmaCond = Math.sqrt(0.5 * THERMO_TAU_ZPE);
+        const tauTh = Math.max(THERMO_TAU_ZPE, Math.max(0.5, Math.min(1200, T)) / 300);
+        const sigmaTh = Math.sqrt(0.5 * tauTh);
+
+        // Re-thermalize molecules evaporating out of the BEC core as smoothVal rises across T_c
+        if (nCond < thermoSim.lastCondCount) {
+            const endIdx = Math.min(thermoSim.mols.length, thermoSim.lastCondCount);
+            for (let i = nCond; i < endIdx; i++) {
+                const m = thermoSim.mols[i];
+                const [g1, g2] = gaussianPair();
+                const [g3] = gaussianPair();
+                m.ux = g1 * sigmaTh;
+                m.uy = g2 * sigmaTh;
+                m.uz = g3 * sigmaTh;
+            }
+        }
+        thermoSim.lastCondCount = nCond;
+
+        // Keep thermal kinetic energy locked to live temperature T during smoothVal sweeps (never touches H-theorem pulses)
+        if (thermoSim.pulseBannerTimer <= 0 && nCond < thermoSim.mols.length) {
+            let sumThU2 = 0;
+            const nTh = thermoSim.mols.length - nCond;
+            for (let i = nCond; i < thermoSim.mols.length; i++) {
+                const m = thermoSim.mols[i];
+                sumThU2 += m.ux * m.ux + m.uy * m.uy + m.uz * m.uz;
+            }
+            const curTauTh = (2 / (3 * nTh)) * sumThU2;
+            if (curTauTh > 1e-6 && Math.abs(curTauTh - tauTh) > tauTh * 0.03) {
+                const scale = Math.sqrt(tauTh / curTauTh);
+                for (let i = nCond; i < thermoSim.mols.length; i++) {
+                    const m = thermoSim.mols[i];
+                    m.ux *= scale;
+                    m.uy *= scale;
+                    m.uz *= scale;
+                }
+            }
+        }
+        thermoSim.lastT = T;
 
         for (let s = 0; s < subSteps; s++) {
             // 1. Coherent BEC ground-state zero-point wavepacket (indices 0 .. nCond - 1) + free thermal flight
@@ -3534,10 +3611,13 @@
         // =====================================================================
         // LEFT LENS: KINETIC CHAMBER, DE BROGLIE WAVEPACKETS & BEC SUPER-WAVE
         // =====================================================================
+        const leftRoom = lay.splitX - lay.boxLeft;
         const chamberTitle = f0 > 0.02
-            ? `QUANTUM CONDENSATE  (T < T_c = ${Tc.toFixed(1)} K · ${Math.round(f0 * 100)}% BEC)`
-            : (T < 42 ? 'DE BROGLIE WAVEPACKET SWELLING  (λ_th ∝ 1/√T)' : 'ELASTIC KINETIC CHAMBER  &  ADIABATIC PISTON');
-        drawLabel(chamberTitle, 18, 19, f0 > 0.02 ? '#c4b5fd' : 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
+            ? (leftRoom < 260 ? `BEC (${Math.round(f0 * 100)}% < T_c)` : `QUANTUM CONDENSATE  (T < T_c = ${Tc.toFixed(1)} K · ${Math.round(f0 * 100)}% BEC)`)
+            : (T < 42
+                ? (leftRoom < 260 ? 'DE BROGLIE SWELLING (λ_th)' : 'DE BROGLIE WAVEPACKET SWELLING  (λ_th ∝ 1/√T)')
+                : (leftRoom < 260 ? 'KINETIC CHAMBER & PISTON' : 'ELASTIC KINETIC CHAMBER  &  ADIABATIC PISTON'));
+        drawLabel(chamberTitle, lay.boxLeft, 19, f0 > 0.02 ? '#c4b5fd' : 'rgba(148, 163, 184, 0.78)', 'left', 9.5);
 
         // Outer guide cylinder track
         ctx.save();
@@ -3661,20 +3741,20 @@
         // =====================================================================
         // RIGHT LENS: 36-BIN AUTO-RANGING HISTOGRAM, BIMODAL SPIRE & MB f(v)
         // =====================================================================
+        const gW = Math.max(96, lay.gx1 - lay.gx0);
+        const gH = Math.max(110, lay.gy0 - lay.gyTop);
         const zoomFactor = thermoSim.fAxisSmooth / 1.72;
+        const rightTitle = zoomFactor > 1.15
+            ? (gW < 330 ? `f(v) (×${zoomFactor.toFixed(1)} BEC ZOOM)` : `VELOCITY DISTRIBUTION  f(v)  (AUTO-SCALED ×${zoomFactor.toFixed(1)} FOR ULTRACOLD SPIRE)`)
+            : (gW < 330 ? 'SPEED DISTRIBUTION f(v)' : 'SPEED DISTRIBUTION  f(v)  (EMPIRICAL COLLISIONS vs. ANALYTIC MB)');
         drawLabel(
-            zoomFactor > 1.15
-                ? `VELOCITY DISTRIBUTION  f(v)  (AUTO-SCALED ×${zoomFactor.toFixed(1)} FOR ULTRACOLD SPIRE)`
-                : 'SPEED DISTRIBUTION  f(v)  (EMPIRICAL COLLISIONS vs. ANALYTIC MB)',
+            rightTitle,
             lay.gx0,
             19,
             zoomFactor > 1.15 ? '#c4b5fd' : 'rgba(148, 163, 184, 0.78)',
             'left',
             9.5
         );
-
-        const gW = Math.max(120, lay.gx1 - lay.gx0);
-        const gH = Math.max(110, lay.gy0 - lay.gyTop);
         const fAxisMax = Math.max(1.72, thermoSim.fAxisSmooth);
 
         const xOfU = (u) => lay.gx0 + Math.min(1, Math.max(0, u / THERMO_U_MAX)) * gW;
@@ -3796,19 +3876,21 @@
         // 5. Third-Law Regularized Entropy & Quantum Crossover Status at foot of Right Lens
         const sThirdLaw = thermoThirdLawEntropy(T, thermoSim.volFrac);
         const relaxing = thermoSim.pulseBannerTimer > 0.2 && thermoSim.klDiv > 0.22;
-        let footerStatus = 'Boltzmann Classical Equilibrium (S = S_max)';
+        let footerStatus = gW < 420 ? 'Boltzmann Equilibrium (S_max)' : 'Boltzmann Classical Equilibrium (S = S_max)';
         let footerCol = 'rgba(148, 163, 184, 0.82)';
         if (relaxing) {
-            footerStatus = 'H-Theorem: Non-Equilibrium Collisions Increasing S (dS/dt > 0)';
+            footerStatus = gW < 450 ? 'H-Theorem: dS/dt > 0' : 'H-Theorem: Non-Equilibrium Collisions Increasing S (dS/dt > 0)';
             footerCol = '#fef08a';
         } else if (f0 > 0.02) {
-            footerStatus = 'Bose–Einstein Condensate & Nernst Third-Law Limit (S → 0, Zero-Point E₀ > 0)';
+            footerStatus = gW < 490 ? 'BEC & Third Law (S → 0)' : 'Bose–Einstein Condensate & Nernst Third-Law Limit (S → 0, Zero-Point E₀ > 0)';
             footerCol = '#c4b5fd';
         } else if (T < 42) {
-            footerStatus = 'Quantum Crossover: Heisenberg de Broglie Wavepackets Swelling (λ_th → d)';
+            footerStatus = gW < 490 ? 'Quantum Crossover (λ_th → d)' : 'Quantum Crossover: Heisenberg de Broglie Wavepackets Swelling (λ_th → d)';
             footerCol = '#7dd3fc';
         }
-        drawLabel(footerStatus, lay.gx0, H - 12, footerCol, 'left', 9.1);
+        if (gW >= 230) {
+            drawLabel(footerStatus, lay.gx0, H - 12, footerCol, 'left', 9.1);
+        }
         drawLabel(`Entropy S / Nk_B = ${sThirdLaw.toFixed(2)}`, lay.gx1, H - 12, f0 > 0.02 ? '#c4b5fd' : accent(0.95), 'right', 9.5);
     }
 

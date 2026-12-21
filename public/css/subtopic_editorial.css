@@ -1,0 +1,543 @@
+/**
+ * Subtopic Treatise — Unified Editorial Blueprint Stylesheet (OPS 1.0 & OPS 2.0)
+ * Extracted from app/views/physics/subtopic.php for external browser caching across all 1,704 subtopics.
+ */
+
+.subtopic-editorial-view {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 4px 0 48px;
+    color: #f1f5f9;
+}
+
+/* 1. CLEAN MASTHEAD */
+.st-masthead {
+    padding: 0 0 22px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.st-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.st-breadcrumb a {
+    color: #94a3b8;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.st-breadcrumb a:hover {
+    color: var(--accent-color, #64ffda);
+}
+
+.st-breadcrumb .breadcrumb-sep {
+    opacity: 0.45;
+    user-select: none;
+}
+
+.st-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.85rem, 3vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+    margin: 0;
+    color: #ffffff;
+}
+
+/* 2. OPEN EDITORIAL TREATISE PROSE (OPS 1.0 & OPS 2.0) — QUIET SILVER MATH & DUSTY STEEL-BLUE LINKS */
+.st-prose.subtopic-prose-card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: 1.03rem;
+    line-height: 1.78;
+    color: #cbd5e1;
+}
+
+.st-prose p {
+    margin: 0 0 1.35rem 0;
+}
+
+.st-prose p:last-child {
+    margin-bottom: 0;
+}
+
+.st-prose strong {
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+/* OPS 2.0 Internal Section Subheadings */
+.st-prose h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+    color: #f8fafc;
+    margin: 2.25rem 0 0.85rem 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--accent-color, #64ffda);
+}
+
+/* Dusty Antique Brass (#d4be8d) Inline Math — Faint Same-Colour Underline on Rollover Only */
+#subtopic-main-prose svg:not([data-diagram]),
+#subtopic-main-prose mjx-container {
+    color: #d4be8d !important;
+}
+
+#subtopic-main-prose p svg:not([data-diagram]),
+#subtopic-main-prose p mjx-container:not([display="true"]) {
+    box-sizing: content-box;
+    padding-bottom: 1px;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+#subtopic-main-prose p svg:not([data-diagram]):hover,
+#subtopic-main-prose p mjx-container:not([display="true"]):hover,
+#subtopic-main-prose .var-math-token:hover {
+    color: #eab949 !important;
+    background: transparent !important;
+    border-bottom-color: rgba(234, 185, 73, 0.62) !important;
+    filter: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* OPS 2.0 & Legacy Centered Display Equations — Open-Air Textbook Style (Same #d4be8d Base -> Bold Gold #eab949 on Rollover) */
+.st-prose .math-display {
+    margin: 1.4rem 0 !important;
+    padding: 6px 0 !important;
+    text-align: center;
+    max-width: 100%;
+    overflow-x: auto;
+    box-sizing: border-box;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    scrollbar-width: thin;
+}
+
+#subtopic-main-prose .math-display svg,
+#subtopic-main-prose .math-display mjx-container {
+    color: #d4be8d !important;
+    border-bottom: none !important;
+    transition: color 0.18s ease;
+}
+
+#subtopic-main-prose .math-display:hover svg,
+#subtopic-main-prose .math-display:hover mjx-container,
+#subtopic-main-prose .math-display svg:hover,
+#subtopic-main-prose .math-display mjx-container:hover {
+    color: #eab949 !important;
+    border-bottom: none !important;
+    filter: none !important;
+    outline: none !important;
+}
+
+/* OPS 2.0 Vector Physics Schematics */
+.st-prose figure.physics-diagram {
+    margin: 1.9rem 0;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 6px;
+    text-align: center;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.st-prose figure.physics-diagram svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.st-prose figure.physics-diagram figcaption {
+    margin-top: 12px;
+    font-size: 0.83rem;
+    line-height: 1.52;
+    color: #94a3b8;
+    text-align: left;
+}
+
+/* Dusty Steel-Blue Subtopic Links — Faint Same-Colour Underline on Rollover Only
+   (ID-scoped to beat physics.css .subtopic-prose-card a:not(...) 5-class specificity) */
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn),
+#subtopic-main-prose a.subtopic-link {
+    color: #8ab4d8;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    font-weight: 500;
+    padding-bottom: 1px;
+    text-shadow: none;
+    transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn) strong,
+#subtopic-main-prose a.subtopic-link strong {
+    color: inherit;
+    font-weight: 500;
+}
+
+#subtopic-main-prose a:not(.btn):not(.concept-card):not(.verification-badge):not(.explainer-link-btn):hover,
+#subtopic-main-prose a.subtopic-link:hover {
+    color: #58a2e8;
+    border-bottom: 1px solid rgba(88, 162, 232, 0.62);
+    text-shadow: none;
+}
+
+/* 3. CURATED-ONLY INTERACTIVE WORKBENCH STRIP (OPEN HAIRLINE, ZERO BOX) */
+.st-workbench-strip {
+    margin: 34px 0 0;
+    padding: 18px 2px 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.st-workbench-copy {
+    min-width: 0;
+}
+
+.st-workbench-kicker,
+.st-section-kicker {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent-color, #64ffda);
+    text-transform: uppercase;
+}
+
+.st-workbench-kicker {
+    margin-bottom: 4px;
+}
+
+.st-workbench-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 3px;
+}
+
+.st-workbench-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #94a3b8;
+    max-width: 660px;
+}
+
+.st-workbench-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    padding-bottom: 1px;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.st-workbench-link:hover {
+    color: var(--accent-color, #64ffda);
+    border-bottom-color: var(--accent-color, #64ffda);
+}
+
+/* 5. CANONICAL REFERENCES */
+.st-references-section {
+    margin-top: 36px;
+    padding-top: 26px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.st-references-section .st-section-kicker {
+    margin-bottom: 14px;
+}
+
+.st-reference-list {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #94a3b8;
+    font-size: 0.87rem;
+    line-height: 1.55;
+}
+
+.st-reference-main {
+    color: #cbd5e1;
+}
+
+.st-ref-author {
+    color: #e2e8f0;
+    font-weight: 500;
+}
+
+.st-ref-work {
+    color: #f8fafc;
+    font-style: italic;
+    text-decoration: none;
+}
+
+a.st-ref-work {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+a.st-ref-work:hover {
+    color: var(--accent-color, #64ffda);
+    border-bottom-color: var(--accent-color, #64ffda);
+}
+
+.st-ref-meta {
+    color: #94a3b8;
+}
+
+.st-ref-doi {
+    margin-left: 6px;
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+/* 6. OPEN EDITORIAL CONNECTED TREATISES */
+.st-related-section {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.st-related-section .st-section-kicker {
+    margin-bottom: 18px;
+}
+
+.st-related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 34px;
+}
+
+.st-related-item {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    transition: border-color 0.16s ease;
+}
+
+.st-related-item:hover {
+    border-left-color: var(--accent-color, #64ffda);
+}
+
+.st-related-kicker {
+    display: block;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.st-related-kicker.is-bridge {
+    color: #c084fc;
+}
+
+.st-related-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.97rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 5px;
+    transition: color 0.15s ease;
+}
+
+.st-related-item:hover .st-related-head {
+    color: var(--accent-color, #64ffda);
+}
+
+.st-related-arrow {
+    color: var(--accent-color, #64ffda);
+    transition: transform 0.16s ease;
+}
+
+.st-related-item:hover .st-related-arrow {
+    transform: translateX(4px);
+}
+
+.st-related-desc {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.52;
+    color: #94a3b8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 7. MINIMAL FOOTER */
+.st-footer {
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.st-back-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-decoration: none;
+    transition: color 0.16s ease;
+}
+
+.st-back-link:hover {
+    color: #ffffff;
+}
+
+/* VARIABLE GLOSSARY HOVER CARD */
+.st-var-hover-card {
+    display: none;
+    position: absolute;
+    z-index: 9999;
+    width: 300px;
+    background: rgba(2, 6, 23, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid var(--accent-color, #64ffda);
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+}
+
+.st-var-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+}
+
+.st-var-card-symbol,
+.st-var-card-symbol mjx-container {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #d4be8d !important;
+}
+
+.st-var-card-unit {
+    font-size: 0.74rem;
+    color: #94a3b8;
+    font-family: monospace;
+}
+
+.st-var-card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 5px;
+}
+
+.st-var-card-desc {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    line-height: 1.45;
+    margin-bottom: 10px;
+}
+
+.st-var-card-eqs-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.st-var-card-eqs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: #cbd5e1;
+}
+
+.st-var-card-eq-item {
+    background: rgba(255, 255, 255, 0.03);
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left: 2px solid var(--accent-color, #64ffda);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.st-var-card-eq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+    color: #e2e8f0;
+    font-size: 0.74rem;
+}
+
+.st-var-card-eq-math,
+.st-var-card-eq-math mjx-container {
+    color: #d4be8d !important;
+    font-size: 0.8rem;
+}
+
+.st-var-card-empty {
+    opacity: 0.6;
+    font-style: italic;
+}
+
+@media (max-width: 760px) {
+    .st-workbench-strip {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .st-related-grid {
+        grid-template-columns: 1fr;
+    }
+}

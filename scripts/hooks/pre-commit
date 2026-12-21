@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# ⚡ Version-Controlled Pre-Commit Gate for Physics Lab (scripts/hooks/pre-commit)
+# Installed into .git/hooks/pre-commit via 'bash scripts/assess --install-hook'.
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+if [ -z "$STAGED_FILES" ]; then
+    exit 0
+fi
+
+if [ -x ".venv/bin/python3" ]; then
+    PYTHON_BIN=".venv/bin/python3"
+else
+    PYTHON_BIN="python3"
+fi
+
+# 1. Fast PHP Syntax Linting
+PHP_FILES=$(echo "$STAGED_FILES" | grep -E '\.php$')
+if [ -n "$PHP_FILES" ]; then
+    for file in $PHP_FILES; do
+        if [ -f "$file" ]; then
+            php -l "$file" > /dev/null
+            if [ $? -ne 0 ]; then
+                echo "❌ PHP Syntax Error in staged file: $file"
+                exit 1
+            fi
+        fi
+    done
+fi
+
+# 2. Fast JSON Syntax Linting
+JSON_FILES=$(echo "$STAGED_FILES" | grep -E '\.json$')
+if [ -n "$JSON_FILES" ]; then
+    for file in $JSON_FILES; do
+        if [ -f "$file" ]; then
+            php -d memory_limit=512M -r "json_decode(file_get_contents('$file')); if (json_last_error() !== JSON_ERROR_NONE) { echo '❌ Invalid JSON syntax in staged file: $file\n'; exit(1); }"
+            if [ $? -ne 0 ]; then
+                exit 1
+            fi
+        fi
+    done
+fi
+
+# 3. View, Stylesheet, Client JS & CSP Hygiene Gate (<1,000-line views, nonces, node --check, CSS wiring)
+UI_ASSET_FILES=$(echo "$STAGED_FILES" | grep -E '^(app/views/physics/|app/controllers/PhysicsController\.php|public/css/|public/js/)')
+if [ -n "$UI_ASSET_FILES" ]; then
+    $PYTHON_BIN -m pytest tests/test_view_asset_hygiene.py -q
+    if [ $? -ne 0 ]; then
+        echo "❌ Commit aborted: View monolith, JS syntax, CSS wiring, or CSP nonce hygiene check failed."
+        exit 1
+    fi
+fi
+
+# 4. Content & Formula Shard Invariant Gates
+CONTENT_FILES=$(echo "$STAGED_FILES" | grep -E '^app/config/content/')
+
+if [ -n "$CONTENT_FILES" ]; then
+    echo "🛡️ Staged content shards detected. Running targeted integrity checks..."
+
+    CORE_CONTENT=$(echo "$CONTENT_FILES" | grep -vE '^app/config/content/formulas/')
+    if [ -n "$CORE_CONTENT" ]; then
+        $PYTHON_BIN integrity_shield.py
+        if [ $? -ne 0 ]; then
+            echo "❌ Commit aborted: Core subtopic/index content failed Integrity Shield audit."
+            exit 1
+        fi
+    fi
+
+    FORMULA_SHARDS=$(echo "$CONTENT_FILES" | grep -E '^app/config/content/formulas/')
+    if [ -n "$FORMULA_SHARDS" ]; then
+        echo "🧮 Running formula LaTeX, epistemic taxonomy, derivation proof, and lineage affinity gates..."
+        $PYTHON_BIN -m pytest \
+            tests/test_formula_latex_integrity.py \
+            tests/test_epistemic_taxonomy.py \
+            tests/test_derivation_invariance.py \
+            tests/test_auto_draft_lineage.py -q
+        if [ $? -ne 0 ]; then
+            echo "❌ Commit aborted: Staged formula shards failed LaTeX, proof termination, epistemic confidence, or affinity audit."
+            exit 1
+        fi
+        echo "✓ Formula shard invariants passed."
+    fi
+else
+    echo "⚡ Fast pre-commit check passed (no content shards modified)."
+fi
+
+exit 0

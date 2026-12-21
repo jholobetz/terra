@@ -2041,7 +2041,8 @@ class PhysicsController
             'breakdowns' => $subtopic['breakdowns'] ?? [],
             'formulas' => $subtopic['formulas'] ?? [],
             'subtopicVariables' => $subtopicVariables,
-            'labLauncher' => $labLauncher
+            'labLauncher' => $labLauncher,
+            'extra_css' => ['subtopic_editorial.css']
         ]), $cachePath);
     }
 
@@ -2461,6 +2462,7 @@ class PhysicsController
 
         $subDependencies = array_merge($this->getSharedLayoutDependencies(), [
             PROJECT_ROOT . '/app/views/physics/subtopic.php',
+            PROJECT_ROOT . '/public/css/subtopic_editorial.css',
             PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',

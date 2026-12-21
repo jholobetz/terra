@@ -13,8 +13,29 @@ from scripts.maintenance.run_project_assessment import (
 
 
 @pytest.fixture
-def mock_audit_data():
-    """Provides canonical, passing raw audit data."""
+def mock_audit_data(tmp_path, monkeypatch):
+    """Provides canonical, passing raw audit data isolated from live disk latest.json drift."""
+    import json
+    import scripts.maintenance.run_project_assessment as rpa
+
+    reports_dir = tmp_path / "docs" / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    baseline_snapshot = {
+        "meta": {"schema_version": "1.0", "timestamp": "2026-12-20T00:00:00Z"},
+        "mathematical_manifold": {
+            "total_formulas": 14571,
+            "dag_edges": 13998,
+            "lhi_score": 99.9,
+            "isolated_nodes": 0,
+            "multi_step_proofs": 105,
+            "cas_latency_ms": 250.0,
+        },
+        "knowledge_web": {"total_subtopics": 1704},
+        "regression_tests": {"duration_s": 5.0},
+    }
+    (reports_dir / "latest.json").write_text(json.dumps(baseline_snapshot), encoding="utf-8")
+    monkeypatch.setattr(rpa, "WORKSPACE_ROOT", tmp_path)
+
     return {
         "tests": {
             "status": "PASSING",
@@ -28,10 +49,10 @@ def mock_audit_data():
         },
         "diagnostics": {
             "lineage": {
-                "total_formulas": 15614,
-                "dag_edges": 14119,
+                "total_formulas": 14571,
+                "dag_edges": 13998,
                 "lhi_score": 99.9,
-                "rich_count": 15614,
+                "rich_count": 14571,
                 "moderate_count": 0,
                 "isolated_nodes": 0,
                 "overloaded_hubs": 0,
@@ -68,7 +89,7 @@ def mock_audit_data():
                 "progress_pct": 100,
                 "items": [
                     ("Dual-Layer Hash Sync", "256/256 Shards Synchronized", True),
-                    ("Multi-Step Derivations", "104 / 14684 Formulas (~0.7% Catalog; 12/12 Domain Parity ✓)", True),
+                    ("Multi-Step Derivations", "105 / 14571 Formulas (~0.7% Catalog; 12/12 Domain Parity ✓)", True),
                 ],
             },
             "phase_3": {"title": "Phase 3", "status": "IN_PROGRESS", "progress_pct": 15, "items": []},
@@ -103,11 +124,11 @@ def test_telemetry_schema_v1_structure(mock_audit_data):
 
     assert "mathematical_manifold" in telemetry
     manifold = telemetry["mathematical_manifold"]
-    assert manifold["total_formulas"] == 15614
-    assert manifold["dag_edges"] == 14119
+    assert manifold["total_formulas"] == 14571
+    assert manifold["dag_edges"] == 13998
     assert manifold["lhi_score"] == 99.9
     assert manifold["isolated_nodes"] == 0
-    assert manifold["multi_step_proofs"] == 104
+    assert manifold["multi_step_proofs"] == 105
     assert manifold["cas_latency_ms"] == 250.0
 
     assert "knowledge_web" in telemetry
@@ -233,14 +254,36 @@ def test_audit_git_changed_execution(capsys):
     assert "Audit completed in" in captured
 
 
-def test_heal_all_execution(capsys):
-    """Verifies that heal_all runs smoothly and reports remediation counts."""
-    from scripts.maintenance.run_project_assessment import heal_all
-    heal_all()
+def test_heal_all_execution(capsys, tmp_path, monkeypatch):
+    """Verifies that heal_all runs in an isolated sandbox without mutating live repository files."""
+    import json
+    import scripts.maintenance.run_project_assessment as rpa
+
+    shard_dir = tmp_path / "app" / "config" / "content" / "formulas" / "00"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    shard_file = shard_dir / "shard_00.json"
+    shard_file.write_text('{\n    "f1": {"title": "Test", "equation": "x = 1"}\n}\n', encoding="utf-8")
+
+    reg_file = tmp_path / "app" / "config" / "formulas_hash_registry.json"
+    reg_file.write_text(json.dumps({"app/config/content/formulas/00/shard_00.json": "stale_hash"}), encoding="utf-8")
+
+    readme_file = tmp_path / "README.md"
+    readme_file.write_text("# Readme\n<!-- TELEMETRY:START -->\nold\n<!-- TELEMETRY:END -->\n", encoding="utf-8")
+
+    monkeypatch.setattr(rpa, "WORKSPACE_ROOT", tmp_path)
+    monkeypatch.setattr(rpa, "audit_cache_freshness", lambda: {"stale_slugs": []})
+    monkeypatch.setattr(rpa, "render_readme_telemetry_block", lambda: "<!-- TELEMETRY:START -->\nnew\n<!-- TELEMETRY:END -->")
+
+    rpa.heal_all()
     captured = capsys.readouterr().out
     assert "AUTONOMOUS PLATFORM SELF-HEALING" in captured
     assert "Shard Hash Registry:" in captured
+    assert "1 drifted hash(es) updated" in captured
     assert "Lineage Derivation DAG:" in captured
+
+    updated_reg = json.loads(reg_file.read_text(encoding="utf-8"))
+    assert updated_reg["app/config/content/formulas/00/shard_00.json"] != "stale_hash"
+    assert "new" in readme_file.read_text(encoding="utf-8")
 
 
 def test_audit_domain_scope_execution(capsys):

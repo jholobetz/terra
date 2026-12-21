@@ -430,12 +430,17 @@ def save_shards(formulas, file_map, modified_fids):
     print(f"\n💾 Writing updates to {len(shards_to_write)} shard files...")
     for sf, fids in shards_to_write.items():
         with open(sf, 'r', encoding='utf-8') as f:
-            data = json.load(f)
+            raw = f.read()
+        indent = 4 if raw.startswith('{\n    "') else 2
+        has_trailing_nl = raw.endswith('\n')
+        data = json.loads(raw)
         for fid in fids:
             if fid in formulas:
                 data[fid] = formulas[fid]
         with open(sf, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            json.dump(data, f, indent=indent, ensure_ascii=False)
+            if has_trailing_nl:
+                f.write('\n')
 
     # Synchronize formulas_hash_registry.json
     hash_reg_path = os.path.join(PROJECT_ROOT, 'app', 'config', 'formulas_hash_registry.json')

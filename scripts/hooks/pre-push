@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 🛡️ Version-Controlled Pre-Push Gate for Physics Lab (scripts/hooks/pre-push)
+# Installed into .git/hooks/pre-push via 'bash scripts/assess --install-hook'.
+
+if [ -x ".venv/bin/python3" ]; then
+    PYTHON_BIN=".venv/bin/python3"
+else
+    PYTHON_BIN="python3"
+fi
+
+CHANGED_FILES=$(git diff --name-only @{u}..HEAD 2>/dev/null || git diff --name-only HEAD~1..HEAD 2>/dev/null)
+CONTENT_CHANGED=$(echo "$CHANGED_FILES" | grep -E '^(app/config/content/|integrity_shield\.py)')
+
+if [ -n "$CONTENT_CHANGED" ]; then
+    echo "🛡️ Content shard changes detected — running Integrity Shield repository audit before pushing..."
+    $PYTHON_BIN integrity_shield.py
+    if [ $? -ne 0 ]; then
+        echo "❌ Git Push Aborted: Integrity Shield detected failures in content shards or references."
+        exit 1
+    fi
+    echo "✓ Integrity Shield Secure."
+fi
+
+# Run fast read-only strict platform invariant gate (~3s, zero file mutations)
+bash scripts/assess -q -s
+if [ $? -ne 0 ]; then
+    echo "❌ Git Push Aborted: Strict platform assessment invariants failed (run 'bash scripts/assess -q' to inspect)."
+    exit 1
+fi
+
+echo "⚡ Pre-push invariant check passed."
+exit 0

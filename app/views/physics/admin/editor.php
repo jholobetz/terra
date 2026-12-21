@@ -15,10 +15,10 @@
         </div>
         <div style="display: flex; gap: 12px; margin-bottom: 5px;">
             <a href="/physics/admin/dashboard" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                <span>📊 Dashboard</span>
+                <span>Dashboard</span>
             </a>
             <a href="/physics/admin/critic" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                <span>🧑‍🔬 Critic Portal</span>
+                <span>Critic Portal</span>
             </a>
         </div>
     </header>
@@ -79,7 +79,7 @@
             </div>
 
             <button id="btn-save-draft" class="btn btn-primary" style="margin-top: auto; width: 100%; font-weight: 600;">
-                💾 Save Staged Draft
+                Save Staged Draft
             </button>
         </div>
 
@@ -408,7 +408,7 @@ function saveDraft() {
             alert('✓ SUCCESS: Draft [' + slug + '] successfully saved to subfiles/batch_payload.json.');
             window.location.reload(); // Refresh to update selectors
         } else {
-            alert('❌ ERROR: ' + data.error);
+            alert('ERROR: ' + data.error);
         }
     })
     .catch(err => {
@@ -449,7 +449,7 @@ function loadExistingSubtopic() {
             updateEditorMetrics();
             alert('✓ Loaded existing subtopic [' + slug + '] into editor.');
         } else {
-            alert('❌ Error: ' + data.error);
+            alert('Error: ' + data.error);
         }
     })
     .catch(err => {

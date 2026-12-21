@@ -194,7 +194,7 @@ const ExplainerCards = {
                 <div style="margin-bottom: 14px; background: rgba(100, 255, 218, 0.04); border: 1px solid rgba(100, 255, 218, 0.2); border-radius: 8px; padding: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent-default, #64ffda); font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                            <span>📐</span> Mathematical Derivation Pathway (${formula.derivation_steps.length} Steps)
+                            Mathematical Derivation Pathway (${formula.derivation_steps.length} Steps)
                         </span>
                         <button type="button" class="btn-jump-to-derivation" style="background: rgba(100, 255, 218, 0.1); border: 1px solid rgba(100, 255, 218, 0.3); border-radius: 4px; color: var(--accent-default, #64ffda); font-size: 0.72rem; padding: 3px 8px; cursor: pointer; font-family: 'Space Grotesk', sans-serif;">
                             View Accordion ↗

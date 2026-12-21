@@ -78,7 +78,7 @@
                             </div>
 
                             <button type="button" id="btn-regime-toggle" class="btn-regime-toggle">
-                                ⚡ Classical Limit (ℏ → 0.15)
+                                Classical Limit (ℏ → 0.15)
                             </button>
                             
                             <div id="sliders-container" class="sliders-box">

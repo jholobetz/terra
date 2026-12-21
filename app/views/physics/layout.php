@@ -122,7 +122,7 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
             <nav class="primary-nav-bar" aria-label="Main Navigation">
                 <!-- 1. TOPICS PILLAR -->
                 <div class="dropdown" data-nav-pillar="topics">
-                    <a href="/physics" class="dropbtn btn btn-secondary<?= $isTopicsActive ? ' nav-pillar-active' : '' ?>">Topics <span class="nav-caret">&blacktriangledown;</span></a>
+                    <a href="/physics" class="dropbtn btn nav-pillar-btn<?= $isTopicsActive ? ' nav-pillar-active' : '' ?>">Topics <span class="nav-caret">&blacktriangledown;</span></a>
                     <div class="dropdown-content dropdown-mega dropdown-mega-topics">
                         <?php $pillarCount = !empty($menu_topics) ? count($menu_topics) : 12; ?>
                         <div class="mega-section-label"><?= $pillarCount ?> Encyclopedia Pillar Hubs</div>
@@ -138,19 +138,22 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
                             <?php endforeach; ?>
                         </div>
                         <div class="mega-dropdown-footer">
-                            <a href="/physics/random" class="mega-footer-link">🎲 Random Subtopic</a>
-                            <a href="/physics" class="mega-footer-link accent">🌌 View All <?= $pillarCount ?> Pillars &rarr;</a>
+                            <a href="/physics/random" class="mega-footer-link">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                                <span>Random Subtopic</span>
+                            </a>
+                            <a href="/physics" class="mega-footer-link accent">View All <?= $pillarCount ?> Pillars &rarr;</a>
                         </div>
                     </div>
                 </div>
 
                 <!-- 2. SIMULATIONS PILLAR -->
                 <div class="dropdown" data-nav-pillar="simulations">
-                    <a href="/physics/simulations" class="dropbtn btn btn-simulations-nav<?= $isSimsActive ? ' nav-pillar-active' : '' ?>">Simulations <span class="nav-caret">&blacktriangledown;</span></a>
+                    <a href="/physics/simulations" class="dropbtn btn nav-pillar-btn<?= $isSimsActive ? ' nav-pillar-active' : '' ?>">Simulations <span class="nav-caret">&blacktriangledown;</span></a>
                     <div class="dropdown-content dropdown-mega dropdown-mega-sims">
                         <a href="/physics/simulations" class="mega-featured-banner sims-banner">
                             <div class="banner-top-row">
-                                <span class="banner-title">🔭 The Simulations Observatory</span>
+                                <span class="banner-title">The Simulations Observatory</span>
                                 <span class="banner-cta">Explore All &rarr;</span>
                             </div>
                             <span class="banner-desc"><?= count($menu_simulations ?: []) ?: 17 ?> Real-Time Numerical Solvers, RK4 Integrators &amp; WebGL2 GPU Sandboxes</span>
@@ -159,15 +162,15 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
                         <div class="mega-section-label">Flagship Elevated Sandboxes</div>
                         <div class="mega-flagship-sims">
                             <a href="/physics/simulations/relativistic-black-hole" class="nav-module-link<?= $reqUrl === '/physics/simulations/relativistic-black-hole' ? ' is-current' : '' ?>">
-                                <span class="module-title">🌌 Relativistic Kerr Black Hole</span>
+                                <span class="module-title">Relativistic Kerr Black Hole</span>
                                 <span class="module-desc">WebGL2 GPU null geodesic raytracer, Doppler beaming &amp; accretion disk</span>
                             </a>
                             <a href="/physics/simulations/pendulum" class="nav-module-link<?= $reqUrl === '/physics/simulations/pendulum' ? ' is-current' : '' ?>">
-                                <span class="module-title">⏳ Chaotic Driven Pendulum</span>
+                                <span class="module-title">Chaotic Driven Pendulum</span>
                                 <span class="module-desc">RK4 nonlinear solver with real-time Poincaré phase sections</span>
                             </a>
                             <a href="/physics/simulations/projectile-motion" class="nav-module-link<?= $reqUrl === '/physics/simulations/projectile-motion' ? ' is-current' : '' ?>">
-                                <span class="module-title">🚀 Projectile &amp; Newton's Cannon</span>
+                                <span class="module-title">Projectile &amp; Newton's Cannon</span>
                                 <span class="module-desc">Sub-orbital kinematics, circular orbits &amp; escape trajectories</span>
                             </a>
                         </div>
@@ -190,11 +193,11 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
 
                 <!-- 3. LAB TOOLS PILLAR -->
                 <div class="dropdown" data-nav-pillar="lab-tools">
-                    <a href="/physics/lab-tools" class="dropbtn btn btn-primary<?= $isLabActive ? ' nav-pillar-active' : '' ?>">Lab Tools <span class="nav-caret">&blacktriangledown;</span></a>
+                    <a href="/physics/lab-tools" class="dropbtn btn nav-pillar-btn<?= $isLabActive ? ' nav-pillar-active' : '' ?>">Lab Tools <span class="nav-caret">&blacktriangledown;</span></a>
                     <div class="dropdown-content dropdown-content-tertiary dropdown-mega dropdown-mega-lab">
                         <a href="/physics/lab-tools" class="mega-featured-banner lab-banner">
                             <div class="banner-top-row">
-                                <span class="banner-title">⚡ Unified Physics Cockpit &amp; Cosmic Arena</span>
+                                <span class="banner-title">Unified Physics Cockpit &amp; Cosmic Arena</span>
                                 <span class="banner-cta">Launch Lab &rarr;</span>
                             </div>
                             <span class="banner-desc">6 Physical Systems &bull; 5 Transformation Prisms &bull; Live SymPy CAS</span>
@@ -257,6 +260,36 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
     <main class="container">
         <?= $body_content ?>
     </main>
+
+    <?php
+    $colophonPillarCount = !empty($menu_topics) ? count($menu_topics) : 12;
+    $colophonSubtopics = number_format((int)($total_subtopics ?? 1704));
+    $colophonFormulas = number_format((int)($total_formulas ?? 14571));
+    ?>
+    <footer class="site-colophon" role="contentinfo">
+        <div class="container site-colophon-inner">
+            <div class="site-colophon-primary">
+                <div class="site-colophon-identity">
+                    <a href="/physics" class="site-colophon-brand">Physics Lab</a>
+                    <span class="site-colophon-sep" aria-hidden="true">&middot;</span>
+                    <span class="site-colophon-counts"><?= $colophonPillarCount ?> Disciplines &middot; <?= $colophonSubtopics ?> Treatises &middot; <?= $colophonFormulas ?> Canonical Identities</span>
+                </div>
+                <nav class="site-colophon-nav" aria-label="Footer Navigation">
+                    <a href="/physics">Disciplines</a>
+                    <a href="/physics/simulations">Simulations</a>
+                    <a href="/physics/lab-tools">Lab Cockpit</a>
+                    <a href="/physics/equation-explainer">Equation Explainer</a>
+                    <a href="/physics/universe-graph">Universe Graph</a>
+                    <a href="/physics/constants">Constants</a>
+                    <a href="/physics/symbols">Symbols</a>
+                </nav>
+            </div>
+            <div class="site-colophon-secondary">
+                <span class="site-colophon-conventions">SI Units &middot; Lorentzian Signature (&minus;, +, +, +) &middot; NIST CODATA 2022</span>
+                <p class="site-colophon-disclaimer">Disclaimer: Physics Lab is an exploratory project built to gain experience with AI-assisted software development using undergraduate-level physics as an interest base.</p>
+            </div>
+        </div>
+    </footer>
 
     <!-- Spotlight Search Modal -->
     <div id="search-modal" class="search-modal">

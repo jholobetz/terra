@@ -61,7 +61,7 @@
                             </div>
 
                             <button type="button" id="btn-toggle-break" class="btn-break-toggle">
-                                ⚡ Break Symmetry (Demo)
+                                Break Symmetry (Demo)
                             </button>
                             
                             <div id="controls-container" class="sliders-box">

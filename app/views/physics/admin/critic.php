@@ -15,10 +15,10 @@
         </div>
         <div style="display: flex; gap: 12px; margin-bottom: 5px;">
             <a href="/physics/admin/dashboard" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                <span>📊 Dashboard</span>
+                <span>Dashboard</span>
             </a>
             <a href="/physics/admin/editor" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                <span>✏️ WYSIWYG Editor</span>
+                <span>WYSIWYG Editor</span>
             </a>
         </div>
     </header>
@@ -60,7 +60,6 @@
                                     <?php if ($isVerified && !empty($citations)): ?>
                                         <?php foreach ($citations as $cit): ?>
                                             <div style="color: #ffffff; margin-bottom: 4px; display: flex; align-items: flex-start; gap: 4px;">
-                                                <span>📖</span>
                                                 <div>
                                                     <div>
                                                         <?php if (!empty($cit['url'])): ?>
@@ -89,14 +88,14 @@
                                         <?php else: ?>
                                             <span class="badge badge-warn" style="background: rgba(255,153,0,0.1); color: #ff9900; border: 1px solid rgba(255,153,0,0.2); padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Pending</span>
                                         <?php endif; ?>
-                                        <button class="btn-action btn-critic-audit" data-slug="<?= $slug ?>" title="Run dry-run consensus check" style="margin-top: 4px;">🔍 Audit</button>
+                                        <button class="btn-action btn-critic-audit" data-slug="<?= $slug ?>" title="Run dry-run consensus check" style="margin-top: 4px;">Audit</button>
                                     </div>
                                 </td>
                                 <td style="padding: 12px 8px; text-align: right;">
                                     <div style="display: flex; justify-content: flex-end; gap: 6px;">
-                                        <button class="btn-action primary btn-critic-stamp" data-slug="<?= $slug ?>" title="Stamp verified DOIs into JSON shard" style="padding: 3px 6px; font-size: 0.75rem; border-radius: 4px;">📖 Stamp</button>
+                                        <button class="btn-action primary btn-critic-stamp" data-slug="<?= $slug ?>" title="Stamp verified DOIs into JSON shard" style="padding: 3px 6px; font-size: 0.75rem; border-radius: 4px;">Stamp</button>
                                         <?php if ($isVerified): ?>
-                                            <button class="btn-action btn-critic-edit" data-slug="<?= $slug ?>" data-title="<?= htmlspecialchars($ref['title']) ?>" data-citations='<?= htmlspecialchars(json_encode($citations), ENT_QUOTES, 'UTF-8') ?>' title="Edit verified citations" style="background: rgba(0, 191, 255, 0.1); border-color: rgba(0, 191, 255, 0.2); padding: 3px 6px; font-size: 0.75rem; border-radius: 4px;">✏️ Edit</button>
+                                            <button class="btn-action btn-critic-edit" data-slug="<?= $slug ?>" data-title="<?= htmlspecialchars($ref['title']) ?>" data-citations='<?= htmlspecialchars(json_encode($citations), ENT_QUOTES, 'UTF-8') ?>' title="Edit verified citations" style="background: rgba(0, 191, 255, 0.1); border-color: rgba(0, 191, 255, 0.2); padding: 3px 6px; font-size: 0.75rem; border-radius: 4px;">Edit</button>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -263,7 +262,7 @@ function runCritic(slug, writeCitations) {
             if (data.logs && data.logs.includes('REJECTED')) {
                 consoleElem.textContent += '[!] Consensus Critic run complete: Slug rejected (does not meet literature consensus threshold).';
             } else {
-                consoleElem.textContent += '[❌] Consensus Critic execution failed (error running agent script).';
+                consoleElem.textContent += '[FAIL] Consensus Critic execution failed (error running agent script).';
             }
         }
     })

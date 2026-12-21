@@ -21,7 +21,7 @@
         sho: {
             id: 'sho',
             name: 'Harmonic Oscillator',
-            icon: '🌀',
+            icon: 'q',
             tag: 'Quadratic V(q)',
             coords: 'q',
             velocities: 'dq',
@@ -55,7 +55,7 @@
         relativistic: {
             id: 'relativistic',
             name: 'Relativistic Particle',
-            icon: '🪐',
+            icon: 'γ',
             tag: 'Lorentz Invariant',
             coords: 'x',
             velocities: 'dx',
@@ -89,7 +89,7 @@
         chaos: {
             id: 'chaos',
             name: 'Double Pendulum',
-            icon: '⏳',
+            icon: 'θ',
             tag: 'Chaotic Attractor',
             coords: 'theta1, theta2',
             velocities: 'w1, w2',
@@ -123,7 +123,7 @@
         em_field: {
             id: 'em_field',
             name: 'Charged Particle in EM Field',
-            icon: '⚡',
+            icon: 'A',
             tag: 'Gauge Potential',
             coords: 'x',
             velocities: 'dx',
@@ -158,7 +158,7 @@
         quantum_barrier: {
             id: 'quantum_barrier',
             name: 'Quantum Tunneling Barrier',
-            icon: '👻',
+            icon: 'ψ',
             tag: 'Wave Packet',
             coords: 'x',
             velocities: 'dx',
@@ -192,7 +192,7 @@
         central_force: {
             id: 'central_force',
             name: 'Schwarzschild Orbital Field',
-            icon: '🌌',
+            icon: 'r',
             tag: 'ISCO Relativistic',
             coords: 'r, phi',
             velocities: 'dr, dphi',

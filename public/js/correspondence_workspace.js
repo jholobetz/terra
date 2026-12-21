@@ -163,15 +163,15 @@ function syncRegimeButton() {
         const isClassical = hbar <= 0.25;
         regimeBtn.classList.toggle("is-quantum", isClassical);
         regimeBtn.textContent = isClassical
-            ? "⚛ Deep Quantum Regime (ℏ = 1.80)"
-            : "⚡ Classical Limit (ℏ → 0.15)";
+            ? "Deep Quantum Regime (ℏ = 1.80)"
+            : "Classical Limit (ℏ → 0.15)";
     } else {
         const el = document.getElementById("slide-cat-dist");
         const isWide = el && parseFloat(el.value) >= 3.2;
         regimeBtn.classList.toggle("is-quantum", !isWide);
         regimeBtn.textContent = isWide
-            ? "⚡ Merge to Classical Gaussian (1.2σ)"
-            : "⚛ Amplify Cat Interference (3.6σ)";
+            ? "Merge to Classical Gaussian (1.2σ)"
+            : "Amplify Cat Interference (3.6σ)";
     }
 }
 

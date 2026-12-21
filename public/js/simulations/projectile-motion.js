@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- Action Buttons -->
         <div class="control-group" style="margin-top: 15px; display: flex; gap: 8px;">
-            <button id="fire-btn" class="btn btn-primary" style="flex: 1.2; background: linear-gradient(135deg, #0284c7, #2563eb); border: none;">💥 Fire Cannon!</button>
+            <button id="fire-btn" class="btn btn-primary" style="flex: 1.2; background: linear-gradient(135deg, #0284c7, #2563eb); border: none;">Fire Cannon</button>
             <button id="clear-btn" class="btn btn-secondary" style="flex: 1;">Clear Trails</button>
             <button id="pause-btn" class="btn btn-secondary">❚❚</button>
         </div>

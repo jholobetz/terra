@@ -716,12 +716,12 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <a href="/physics/equation-explainer?id=${encodeURIComponent(node.id)}" id="graph-fs-open-explainer" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--accent-default, #64ffda); color: #020c1b; font-weight: 700; border-radius: 6px; text-decoration: none; font-size: 0.76rem;">
-                        <span>🔬 Open in Explainer</span>
-                        <span>➔</span>
+                        <span>Open in Explainer</span>
+                        <span>&rarr;</span>
                     </a>
                     ${!isOnUniversePage ? `
                         <a href="/physics/universe-graph?id=${encodeURIComponent(node.id)}" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(100,255,218,0.3); color: #e2e8f0; font-weight: 600; border-radius: 6px; text-decoration: none; font-size: 0.76rem;">
-                            <span>🌌 Open in Universe Graph</span>
+                            <span>Open in Universe Graph</span>
                         </a>
                     ` : ''}
                 </div>
@@ -1030,7 +1030,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
                     ${node.domain_label || node.domain}
                 </span>
                 <span style="font-size: 0.68rem; color: #64ffda; font-weight: 700;">
-                    Click to Open ➔
+                    Click to Open &rarr;
                 </span>
             </div>
             <div style="font-size: 0.92rem; font-weight: 600; color: #ffffff; margin-bottom: 5px; line-height: 1.3;">
@@ -1047,7 +1047,7 @@ window.FormulaLineageGraph = class FormulaLineageGraph {
             </div>
             <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.72rem; color: var(--accent-default, #64ffda); display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-weight: 600;">
                 <span>Explore Full Derivation</span>
-                <span style="font-size: 0.85rem;">➔</span>
+                <span style="font-size: 0.85rem;">&rarr;</span>
             </div>
         `;
 

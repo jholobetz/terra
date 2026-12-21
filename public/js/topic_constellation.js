@@ -449,7 +449,7 @@
             : (leftHdrRoom < 250 ? 'LIGHT-CLOCK & CONTRACTION' : 'EINSTEIN LIGHT-CLOCK & LENGTH CONTRACTION');
         drawLabel(leftHdr, lay.leftX0, 19, '#94a3b8', 'left', 9.8);
 
-        // Interactive [⚡ Bow/Stern Flash] button in top-right of Left Lens
+        // Interactive [◈ Bow/Stern Flash] button in top-right of Left Lens
         const flashHot = relSim.hoverTarget === 'flashBtn' || relSim.simPulse !== null;
         ctx.save();
         ctx.fillStyle = flashHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
@@ -460,7 +460,7 @@
         else ctx.rect(lay.flashBtnX, lay.flashBtnY, lay.flashBtnW, lay.flashBtnH);
         ctx.fill();
         ctx.stroke();
-        drawLabel('⚡ Bow/Stern Flash', lay.flashBtnX + lay.flashBtnW * 0.5, lay.flashBtnY + 13.5, '#fde68a', 'center', 9.0);
+        drawLabel('◈ Bow/Stern Flash', lay.flashBtnX + lay.flashBtnW * 0.5, lay.flashBtnY + 13.5, '#fde68a', 'center', 9.0);
         ctx.restore();
 
         // 1. Stationary Lab Reference Light-Clock (v = 0)
@@ -4851,7 +4851,7 @@
             : (leftHdrRoom < 250 ? 'BLOCH CRYSTAL · ψ_k(x)' : 'REAL-SPACE BLOCH CRYSTAL  ·  ψ_k(x) = u_k(x)e^{ikx}');
         drawLabel(leftHdr, lay.crystLeft, 19, '#94a3b8', 'left', 9.8);
 
-        // Interactive [☀ Pump hν] optical excitation button in top-right of Left Lens
+        // Interactive [◈ Pump hν ≥ E_g] optical excitation button in top-right of Left Lens
         const pumpHot = cmSim.hoverTarget === 'photon' || cmSim.photonFlash > 0.25;
         ctx.save();
         ctx.fillStyle = pumpHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
@@ -4862,7 +4862,7 @@
         else ctx.rect(lay.pumpX, lay.pumpY, lay.pumpW, lay.pumpH);
         ctx.fill();
         ctx.stroke();
-        drawLabel('☀ Pump hν ≥ E_g', lay.pumpX + lay.pumpW * 0.5, lay.pumpY + 13.5, '#fde68a', 'center', 9.2);
+        drawLabel('◈ Pump hν ≥ E_g', lay.pumpX + lay.pumpW * 0.5, lay.pumpY + 13.5, '#fde68a', 'center', 9.2);
         ctx.restore();
 
         // 1. Upper Track: Bloch Wavefunction Re[ψ(x,t)] & Bragg Standing-Wave Probability |ψ|²
@@ -5781,7 +5781,7 @@
             : (leftHdrRoom < 205 ? '3D HIGGS V(φ₁, φ₂)' : '3D HIGGS POTENTIAL V(φ₁, φ₂)');
         drawLabel(leftHdr, lay.leftX0, 19, '#94a3b8', 'left', 9.8);
 
-        // Interactive [⚡ Perch on φ = 0] button in top-right of Left Lens
+        // Interactive [◈ Perch at φ = 0] button in top-right of Left Lens
         const perchHot = smSim.hoverTarget === 'perch' || smSim.perchFlash > 0.2;
         ctx.save();
         ctx.fillStyle = perchHot ? 'rgba(251, 191, 36, 0.20)' : 'rgba(15, 23, 42, 0.72)';
@@ -5792,7 +5792,7 @@
         else ctx.rect(lay.perchX, lay.perchY, lay.perchW, lay.perchH);
         ctx.fill();
         ctx.stroke();
-        drawLabel('⚡ Perch at φ = 0', lay.perchX + lay.perchW * 0.5, lay.perchY + 13.5, '#fde68a', 'center', 9.1);
+        drawLabel('◈ Perch at φ = 0', lay.perchX + lay.perchW * 0.5, lay.perchY + 13.5, '#fde68a', 'center', 9.1);
         ctx.restore();
 
         // 1. Concentric 3D Radial Equipotential Rings on V(φ₁, φ₂)
@@ -7368,7 +7368,7 @@
             : (leftHdrRoom < 210 ? 'SPACELIKE EPR BENCH' : 'SPACELIKE EPR BENCH (ds² > 0)');
         drawLabel(leftHdr, lay.leftX0, 19, '#94a3b8', 'left', 9.8);
 
-        // Top-right Interactive Ontology Switch: [⚛ Entangled |Φ⁺⟩] <-> [📜 Hidden Variables λ]
+        // Top-right Interactive Ontology Switch: [Entangled |Φ⁺⟩ ⇄] <-> [Hidden Vars (λ) ⇄]
         const togHot = philSim.hoverTarget === 'toggle';
         ctx.save();
         ctx.fillStyle = isQuantum
@@ -7385,8 +7385,8 @@
         ctx.stroke();
         drawLabel(
             isQuantum
-                ? (W < 520 ? '⚛ Bell |Φ⁺⟩ ⇄' : '⚛ Entangled |Φ⁺⟩ ⇄')
-                : (W < 520 ? '📜 Hidden (λ) ⇄' : '📜 Hidden Vars (λ) ⇄'),
+                ? (W < 520 ? 'Bell |Φ⁺⟩ ⇄' : 'Entangled |Φ⁺⟩ ⇄')
+                : (W < 520 ? 'Hidden (λ) ⇄' : 'Hidden Vars (λ) ⇄'),
             lay.togX + lay.togW * 0.5,
             lay.togY + 13.5,
             isQuantum ? '#f3e8ff' : '#fecaca',

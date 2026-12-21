@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="control-group" style="display: flex; flex-direction: column; gap: 6px;">
             <button type="button" id="btn-gate" class="btn btn-primary" style="display: none; background: #a855f7; border: none;">Hold to Open Gate (Spacebar)</button>
-            <button type="button" id="erase-memory" class="btn btn-secondary" style="border-color: rgba(251, 146, 60, 0.45); color: #fdba74;">🔥 Erase Demon Memory (Landauer)</button>
+            <button type="button" id="erase-memory" class="btn btn-secondary" style="border-color: rgba(251, 146, 60, 0.45); color: #fdba74;">Erase Demon Memory (Landauer)</button>
             <div style="display: flex; gap: 6px;">
                 <button type="button" id="md-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
                 <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset</button>

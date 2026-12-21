@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const originalBtnText = computeBtn.innerHTML;
         computeBtn.disabled = true;
         computeBtn.innerHTML = `
-            <span style="display: inline-block; animation: spin 1s linear infinite; margin-right: 8px;">⚙️</span>
+            <span style="display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; margin-right: 8px; vertical-align: -1px;"></span>
             Evaluating SymPy CAS Duality...
         `;
 

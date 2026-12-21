@@ -1,3 +1,4 @@
+<?php $formattedFormulas = number_format((int)($total_formulas ?? 14571)); ?>
 <div class="universe-graph-container">
 
     <!-- Compact Cosmic Instrument Command Header -->
@@ -10,7 +11,7 @@
         <!-- Quick Cross-Tool Action -->
         <div class="ug-header-actions">
             <a href="/physics/equation-explainer" class="ug-action-btn">
-                🔬 Equation Explainer
+                Equation Explainer &rarr;
             </a>
         </div>
     </header>
@@ -25,7 +26,7 @@
             <div class="ug-card">
                 <div class="ug-card-head">
                     <h2>Find &amp; Center Formula</h2>
-                    <span class="ug-count-pill">15,584 Formulas</span>
+                    <span class="ug-count-pill"><?= $formattedFormulas ?> Formulas</span>
                 </div>
 
                 <div class="ug-search-wrap">
@@ -75,10 +76,10 @@
 
                 <div class="ug-sample-routes">
                     <button type="button" class="ug-sample-btn" data-start="stationary-action-principle-8836edf7" data-end="pure-state-density-operator-217cc52a">
-                        Action ➔ Density Matrix
+                        Action &rarr; Density Matrix
                     </button>
                     <button type="button" class="ug-sample-btn" data-start="time-dependent-schrodinger-equation" data-end="dirac-equation">
-                        Schrödinger ➔ Dirac
+                        Schrödinger &rarr; Dirac
                     </button>
                 </div>
 
@@ -96,7 +97,7 @@
                 </div>
 
                 <button type="button" id="btn-find-path" class="ug-trace-btn">
-                    Trace Derivation Route ➔
+                    Trace Derivation Route &rarr;
                 </button>
 
                 <!-- Path Result Box -->
@@ -151,7 +152,7 @@
                     <button type="button" id="btn-copy-graph-latex" class="ug-copy-btn" title="Copy formula LaTeX">Copy LaTeX</button>
                     <a id="btn-open-explainer" href="/physics/equation-explainer?id=time-dependent-schrodinger-equation" class="ug-explainer-cta">
                         <span>Open in Equation Explainer</span>
-                        <span>➔</span>
+                        <span>&rarr;</span>
                     </a>
                 </div>
             </div>

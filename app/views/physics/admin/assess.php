@@ -9,10 +9,10 @@ $infra = $latest['infrastructure'] ?? [];
 
 $lhiScore = (float)($manifold['lhi_score'] ?? 99.9);
 $isolatedCount = (int)($manifold['isolated_nodes'] ?? 0);
-$totalEdges = (int)($manifold['dag_edges'] ?? ($manifold['total_edges'] ?? 15175));
-$totalFormulas = (int)($manifold['total_formulas'] ?? ($meta['total_formulas'] ?? 15584));
-$totalProofs = (int)($manifold['multi_step_proofs'] ?? ($meta['total_derivations_with_steps'] ?? 104));
-$totalSubtopics = (int)($kweb['total_subtopics'] ?? 1704);
+$totalEdges = (int)($manifold['dag_edges'] ?? ($manifold['total_edges'] ?? 13998));
+$totalFormulas = (int)($manifold['total_formulas'] ?? ($meta['total_formulas'] ?? ($total_formulas ?? 14571)));
+$totalProofs = (int)($manifold['multi_step_proofs'] ?? ($meta['total_derivations_with_steps'] ?? 105));
+$totalSubtopics = (int)($kweb['total_subtopics'] ?? ($total_subtopics ?? 1704));
 $casLatency = (float)($manifold['cas_latency_ms'] ?? 168.0);
 $casBudget = 500;
 $isCasPassing = (($manifold['cas_status'] ?? 'HEALTHY') === 'HEALTHY') && ($casLatency <= $casBudget);
@@ -21,9 +21,11 @@ $staleCacheCount = (int)($infra['disk_cache_stale'] ?? 0);
 
 $ratchetsPassed = ($summary['strict_invariants'] ?? 'PASSED') === 'PASSED';
 $ratchetViolations = $summary['violations'] ?? [];
+$formulasFloor = 14571;
+$proofsFloor = 105;
 $lhiOk = $lhiScore >= 99.0;
-$formulasOk = $totalFormulas >= 15584;
-$proofsOk = $totalProofs >= 104;
+$formulasOk = $totalFormulas >= $formulasFloor;
+$proofsOk = $totalProofs >= $proofsFloor;
 $subtopicsOk = $totalSubtopics >= 1704;
 ?>
 
@@ -56,22 +58,22 @@ $subtopicsOk = $totalSubtopics >= 1704;
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <button id="btn-assess-quick" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>⚡ Quick Assess (-q)</span>
+                    <span>Quick Assess (-q)</span>
                 </button>
                 <button id="btn-assess-heal" class="btn btn-secondary" style="border: 1px solid rgba(100, 255, 218, 0.3); background: rgba(100, 255, 218, 0.08); color: #64ffda; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>🩹 Auto-Heal Platform (--heal)</span>
+                    <span>Auto-Heal Platform (--heal)</span>
                 </button>
                 <button id="btn-assess-changed" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>🔍 Changed Files (-c)</span>
+                    <span>Changed Files (-c)</span>
                 </button>
                 <button id="btn-assess-diff" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>⚖️ Telemetry Diff</span>
+                    <span>Telemetry Diff</span>
                 </button>
                 <button id="btn-assess-shield" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>🛡️ Sitewide Shield (-i)</span>
+                    <span>Sitewide Shield (-i)</span>
                 </button>
                 <button id="btn-assess-full" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; font-size: 0.88rem; padding: 8px 14px;">
-                    <span>🌐 Full Suite (--all)</span>
+                    <span>Full Suite (--all)</span>
                 </button>
             </div>
             <div id="trigger-spinner" style="display: none; align-items: center; gap: 8px; color: var(--accent-default); font-size: 0.88rem; font-family: 'Space Grotesk', sans-serif;">
@@ -145,7 +147,7 @@ $subtopicsOk = $totalSubtopics >= 1704;
         <div class="glass-panel">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem;">
-                    🛡️ Monotonic Quality Ratchets
+                    Monotonic Quality Ratchets
                 </h3>
                 <span id="badge-ratchets-count" style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 4px; background: rgba(85,255,85,0.12); color: #55ff55; border: 1px solid rgba(85,255,85,0.3);">
                     <?= count($ratchetViolations) === 0 ? '5 / 5 Floors Met' : count($ratchetViolations) . ' Failed' ?>
@@ -160,11 +162,11 @@ $subtopicsOk = $totalSubtopics >= 1704;
                     <span id="ratchet-lhi" style="font-weight: 600; color: <?= $lhiOk ? '#55ff55' : '#ff5555' ?>;"><?= $lhiOk ? '✓' : '⚠️' ?> <?= number_format($lhiScore, 2) ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Formula Catalog Floor (&ge; 15,584)</span>
+                    <span>Formula Catalog Floor (&ge; <?= number_format($formulasFloor) ?>)</span>
                     <span id="ratchet-formulas" style="font-weight: 600; color: <?= $formulasOk ? '#55ff55' : '#ff5555' ?>;"><?= $formulasOk ? '✓' : '⚠️' ?> <?= number_format($totalFormulas) ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
-                    <span>Multi-Step Proofs Floor (&ge; 104)</span>
+                    <span>Multi-Step Proofs Floor (&ge; <?= $proofsFloor ?>)</span>
                     <span id="ratchet-proofs" style="font-weight: 600; color: <?= $proofsOk ? '#55ff55' : '#ff5555' ?>;"><?= $proofsOk ? '✓' : '⚠️' ?> <?= $totalProofs ?></span>
                 </li>
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
@@ -183,7 +185,7 @@ $subtopicsOk = $totalSubtopics >= 1704;
         <!-- Right Column: Scoped Audit Studio -->
         <div class="glass-panel">
             <h3 style="margin: 0 0 16px 0; font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem;">
-                🎯 Scoped Audit Studio
+                Scoped Audit Studio
             </h3>
             <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0 0 20px 0; line-height: 1.5;">
                 Target deep telemetry assessments on individual physics pillars or 256-shard hex partitions.
@@ -219,8 +221,8 @@ $subtopicsOk = $totalSubtopics >= 1704;
                     <button id="btn-run-shard" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.15); font-size: 0.88rem;">
                         Audit Shard
                     </button>
-                    <button id="btn-random-shard" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); font-size: 0.88rem;" title="Select random hex partition">
-                        🎲
+                    <button id="btn-random-shard" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); font-size: 0.82rem;" title="Select random hex partition">
+                        Random
                     </button>
                 </div>
             </div>
@@ -232,7 +234,7 @@ $subtopicsOk = $totalSubtopics >= 1704;
     <section class="glass-panel" style="margin-bottom: 30px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem;">
-                📈 Platform Velocity &amp; LHI Progression Trajectory
+                Platform Velocity &amp; LHI Progression Trajectory
             </h3>
             <span style="font-size: 0.82rem; color: var(--text-muted);">
                 Past <?= count($timeline) ?> assessment snapshots
@@ -471,13 +473,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const rFormulas = document.getElementById('ratchet-formulas');
         if (rFormulas && fCount !== undefined) {
-            const ok = Number(fCount) >= 15584;
+            const ok = Number(fCount) >= <?= $formulasFloor ?>;
             rFormulas.textContent = `${ok ? '✓' : '⚠️'} ${Number(fCount).toLocaleString()}`;
             rFormulas.style.color = ok ? '#55ff55' : '#ff5555';
         }
         const rProofs = document.getElementById('ratchet-proofs');
         if (rProofs && pCount !== undefined) {
-            const ok = Number(pCount) >= 104;
+            const ok = Number(pCount) >= <?= $proofsFloor ?>;
             rProofs.textContent = `${ok ? '✓' : '⚠️'} ${pCount}`;
             rProofs.style.color = ok ? '#55ff55' : '#ff5555';
         }

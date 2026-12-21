@@ -19,7 +19,7 @@ Several surrounding global chrome, simulation, lab-cockpit, and repository surfa
 
 ---
 
-## Track 1 — Global Frame, De-Emojification & Dynamic Telemetry Parity *(Fastest Sitewide Visual Win)*
+## Track 1 — Global Frame, De-Emojification & Dynamic Telemetry Parity *(✅ COMPLETED)*
 
 Polishes every route simultaneously by upgrading the global shell and removing hardcoded stale counts.
 
@@ -74,7 +74,7 @@ Elevates the global `⌘K` search modal ([`app/views/physics/layout.php`](../app
 
 ---
 
-## Track 5 — Working-Tree & Automated Regression Suite Hygiene (`100%` Green `pytest` + `composer test`)
+## Track 5 — Working-Tree & Automated Regression Suite Hygiene *(✅ COMPLETED — `7491d2884`)*
 
 Restores a spotless Git working tree and `100%` pass rate across both Python and PHP test suites.
 
@@ -87,8 +87,8 @@ Restores a spotless Git working tree and `100%` pass rate across both Python and
 
 ## Suggested Rollout Sequence
 
-1. **Track 5** *(Optional pre-clean)*: Restore a spotless `git status` and `306/306` green `pytest` baseline before modifying views.
-2. **Track 1**: Upgrade the global navbar, add the editorial colophon footer, remove decorative chrome emojis, and unify dynamic formula counts across all pages.
-3. **Track 2**: Modernize `/physics/simulations`, individual simulation equation deep-links, and `/physics/lab-tools`.
-4. **Track 3**: Add direct Equation Explainer deep-links inside Governing Identity breakdowns and extract `subtopic.php` inline CSS/JS into external cached assets.
+1. ~~**Track 5**~~ *(✅ Completed — `7491d2884`)*: Spotless `git status`, `100%` green `pytest` + `composer test`, extracted `subtopic_editorial.css`, and zero-drift hooks.
+2. ~~**Track 1**~~ *(✅ Completed)*: Unified global navbar pills, added the editorial colophon footer (with project disclaimer), removed all decorative UI emojis across 32 views/scripts, and wired single-source live catalog counts (`14,571` formulas / `1,704` subtopics).
+3. **Track 2** *(Next)*: Modernize `/physics/simulations`, individual simulation equation deep-links, and `/physics/lab-tools`.
+4. **Track 3**: Add direct Equation Explainer deep-links inside Governing Identity breakdowns and extract remaining `subtopic.php` / `_equations_partial.php` inline assets.
 5. **Track 4**: Upgrade the `⌘K` Spotlight Search command palette.

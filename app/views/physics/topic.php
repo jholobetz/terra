@@ -307,7 +307,7 @@ $labCatalog = [
         'accent' => '#34d399',
         'kicker' => 'DERIVATION LINEAGE DAG',
         'name' => 'Physics Universe Graph',
-        'desc' => 'Traverse the loop-free 15,614-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.',
+        'desc' => 'Traverse the loop-free ' . number_format((int)($total_formulas ?? 14571)) . '-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.',
     ],
     'quantum_tunneling' => [
         'href' => '/physics/simulations/wavefunction-tunneling',

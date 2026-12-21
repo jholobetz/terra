@@ -19,10 +19,10 @@ $shards = $health['shard_health'] ?? [];
         </div>
         <div style="display: flex; gap: 12px; margin-bottom: 5px;">
             <a href="/physics/admin/editor" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px;">
-                <span>✏️ WYSIWYG Editor</span>
+                <span>WYSIWYG Editor</span>
             </a>
             <a href="/physics/admin/critic" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
-                <span>🧑‍🔬 Critic Portal</span>
+                <span>Critic Portal</span>
             </a>
         </div>
     </header>
@@ -105,10 +105,10 @@ $shards = $health['shard_health'] ?? [];
                 </h3>
                 <div style="margin: 15px 0 20px 0; display: flex; gap: 12px;">
                     <button id="btn-autolinker" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                        🔗 Run Auto-Linker
+                        Run Auto-Linker
                     </button>
                     <button id="btn-audit" class="btn btn-secondary" style="border: 1px solid rgba(255,255,255,0.1);">
-                        🛡️ Run Structural Audit
+                        Run Structural Audit
                     </button>
                 </div>
                 <div class="terminal-box">
@@ -281,7 +281,7 @@ function runMaintenance(action) {
         if (data.success) {
             consoleElem.textContent += '[✓] Execution finished successfully.';
         } else {
-            consoleElem.textContent += '[❌] Execution failed.';
+            consoleElem.textContent += '[FAIL] Execution failed.';
         }
     })
     .catch(err => {
@@ -312,7 +312,7 @@ function runFullAudit() {
         if (data.success) {
             consoleElem.textContent += '[✓] Full consensus audit completed successfully.';
         } else {
-            consoleElem.textContent += '[❌] Audit detected warning/failure gates.';
+            consoleElem.textContent += '[FAIL] Audit detected warning/failure gates.';
         }
     })
     .catch(err => {

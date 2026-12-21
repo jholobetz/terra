@@ -337,7 +337,7 @@ const ExplainerCurator = {
         .then(res => res.json())
         .then(data => {
             this.drawerBtnApplyDirect.disabled = false;
-            this.drawerBtnApplyDirect.textContent = '⚡ Apply & Sync Directly';
+            this.drawerBtnApplyDirect.textContent = 'Apply & Sync Directly';
             if (data.success && data.data && data.data.formula) {
                 this.showDrawerAlert('✓ Changes committed to shard and database synchronized!');
                 this.currentId = data.data.formula.id;
@@ -357,7 +357,7 @@ const ExplainerCurator = {
         })
         .catch(err => {
             this.drawerBtnApplyDirect.disabled = false;
-            this.drawerBtnApplyDirect.textContent = '⚡ Apply & Sync Directly';
+            this.drawerBtnApplyDirect.textContent = 'Apply & Sync Directly';
             this.showDrawerAlert('Network error applying repair.', true);
         });
     },
@@ -544,10 +544,10 @@ const ExplainerCurator = {
                     const definition = this.wrapTextMathDelimiters(f.conceptual_definition || f.title);
                     const summary = this.wrapTextMathDelimiters(f.intuitive_summary || f.interpretation || '');
                     const sourceBadge = f.is_fallback
-                        ? `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(234, 179, 8, 0.12); color: #fbbf24; border: 1px solid rgba(234, 179, 8, 0.28); font-weight: 600; text-transform: none; letter-spacing: normal;">⚠️ Local Heuristic ($0.00)</span>`
+                        ? `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(234, 179, 8, 0.12); color: #fbbf24; border: 1px solid rgba(234, 179, 8, 0.28); font-weight: 600; text-transform: none; letter-spacing: normal;">Local Heuristic ($0.00)</span>`
                         : (f.source && f.source.includes('antigravity')
-                            ? `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); font-weight: 600; text-transform: none; letter-spacing: normal;">🪐 Antigravity Agent ($0.00)</span>`
-                            : `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 600; text-transform: none; letter-spacing: normal;">⚡ Gemini Free Tier ($0.00)</span>`);
+                            ? `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); font-weight: 600; text-transform: none; letter-spacing: normal;">Antigravity Agent ($0.00)</span>`
+                            : `<span style="font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 600; text-transform: none; letter-spacing: normal;">Gemini Free Tier ($0.00)</span>`);
 
                     this.conceptualIntroCard.style.display = 'flex';
                     this.conceptualIntroCard.innerHTML = `

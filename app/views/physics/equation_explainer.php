@@ -1,6 +1,7 @@
 <?php
 // Interactive LaTeX Equation Explainer view
 $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constants.json') ?: '{}';
+$formattedFormulas = number_format((int)($total_formulas ?? 14571));
 ?>
 
 <div class="explainer-container">
@@ -46,16 +47,16 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
             <div id="hero-ancestry-downstream" class="ee-preview-bottom-bar" style="display: none;">
                 <nav id="explainer-nav-tabs" class="ee-segmented-tabs" aria-label="Explainer Workbench Stages">
                     <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">
-                        <span>📖</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                         <span>Breakdown</span>
                     </button>
                     <button type="button" class="explainer-tab-btn" id="btn-tab-lineage" data-target="stage-lineage">
-                        <span>🌌</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                         <span>Lineage Map</span>
                         <span id="lineage-tab-count" class="ee-tab-count" style="display: none;">0</span>
                     </button>
                     <button type="button" class="explainer-tab-btn" data-target="stage-cas" style="display: none;">
-                        <span>⚙️</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                         <span>CAS</span>
                     </button>
                 </nav>
@@ -106,7 +107,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                         <input type="text"
                                id="launchpad-latex-input"
                                class="ee-compiler-input"
-                               placeholder="Search 15,600+ equations by name ('Euler-Lagrange', 'Kerr') or type LaTeX like i\hbar\partial_t\Psi = \hat{H}\Psi..."
+                               placeholder="Search <?= $formattedFormulas ?> canonical equations by name ('Euler-Lagrange', 'Kerr') or type LaTeX like i\hbar\partial_t\Psi = \hat{H}\Psi..."
                                autocomplete="off"
                                aria-label="Search catalog or type custom LaTeX expression" />
                         <div id="launchpad-autocomplete-dropdown" class="ee-autocomplete-dropdown" style="display: none;"></div>
@@ -241,7 +242,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                     </div>
                     <span class="ee-lab-kicker">DERIVATION LINEAGE DAG</span>
                     <strong class="ee-lab-name">Physics Universe Graph &rarr;</strong>
-                    <span class="ee-lab-desc">Traverse the loop-free 15,614-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.</span>
+                    <span class="ee-lab-desc">Traverse the loop-free <?= $formattedFormulas ?>-formula derivation lattice and compute shortest-path proof chains from axioms to phenomena.</span>
                 </a>
 
                 <a href="/physics/notation-toggle" class="ee-lab-item" style="--lab-accent: #38bdf8;">
@@ -351,7 +352,6 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                     <div id="derivation-accordion-section" style="display: none; flex-direction: column; gap: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 18px; margin-top: 18px;">
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <h4 style="font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-default, #64ffda); margin: 0; font-family: 'Space Grotesk', sans-serif; display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 1.05rem;">📐</span>
                                 <span>Mathematical Derivation</span>
                             </h4>
                             <div style="display: flex; align-items: center; gap: 8px;">
@@ -511,13 +511,13 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
     <!-- Drawer Navigation Tabs -->
     <div style="display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(3, 7, 18, 0.4);">
         <button class="drawer-tab active" data-tab="edit" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid var(--accent-default, #64ffda); color: var(--accent-default, #64ffda); font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-            ✏️ Edit &amp; Reference
+            Edit &amp; Reference
         </button>
         <button class="drawer-tab" data-tab="preview" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid transparent; color: #94a3b8; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-            👁️ Live Preview
+            Live Preview
         </button>
         <button class="drawer-tab" data-tab="reviews" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid transparent; color: #94a3b8; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;">
-            <span>📋 Staged Queue</span>
+            <span>Staged Queue</span>
             <span id="drawer-staged-count-badge" style="font-size: 0.65rem; padding: 1px 5px; border-radius: 10px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">0</span>
         </button>
     </div>
@@ -649,7 +649,7 @@ $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constant
                 Submit for Review
             </button>
             <button id="drawer-btn-apply-direct" style="padding: 8px 16px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.15); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.4); cursor: pointer; transition: all 0.2s;">
-                ⚡ Apply &amp; Sync Directly
+                Apply &amp; Sync Directly
             </button>
         </div>
     </div>

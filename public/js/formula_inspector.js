@@ -186,22 +186,22 @@ const FormulaInspector = {
                 <p id="drawer-description-text" style="display: none; margin: -4px 0 0 0; font-size: 0.87rem; line-height: 1.45; color: #94a3b8; padding: 0 2px;"></p>
 
                 <div id="drawer-concept-card" class="drawer-card">
-                    <h4 class="drawer-card-title">✦ Conceptual Definition</h4>
+                    <h4 class="drawer-card-title">Conceptual Definition</h4>
                     <p id="drawer-concept-text" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1;">Loading definition...</p>
                 </div>
 
                 <div id="drawer-variables-card" class="drawer-card" style="display: none;">
-                    <h4 class="drawer-card-title">🔬 Variables &amp; Physical Constants</h4>
+                    <h4 class="drawer-card-title">Variables &amp; Physical Constants</h4>
                     <div id="drawer-variables-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
                 </div>
 
                 <div id="drawer-summary-card" class="drawer-card">
-                    <h4 class="drawer-card-title">💡 Intuitive Summary</h4>
+                    <h4 class="drawer-card-title">Intuitive Summary</h4>
                     <p id="drawer-summary-text" style="margin: 0; font-size: 0.9rem; line-height: 1.5; color: #94a3b8; font-style: italic;">Loading summary...</p>
                 </div>
 
                 <div id="drawer-cas-card" class="drawer-card" style="display: none; border-color: rgba(168, 85, 247, 0.25); background: rgba(168, 85, 247, 0.03);">
-                    <h4 class="drawer-card-title" style="color: #c084fc;">⚙️ Symbolic Limits (SymPy CAS)</h4>
+                    <h4 class="drawer-card-title" style="color: #c084fc;">Symbolic Limits (SymPy CAS)</h4>
                     <div id="drawer-cas-chips" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;"></div>
                     <div id="drawer-cas-result" style="display: none; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 6px; padding: 10px; font-size: 0.92rem;">
                         <div id="drawer-cas-math" style="color: #ffffff; overflow-x: auto;"></div>
@@ -209,7 +209,7 @@ const FormulaInspector = {
                 </div>
 
                 <div id="drawer-graph-card" class="drawer-card" style="display: none;">
-                    <h4 class="drawer-card-title">🕸️ Knowledge Graph Ancestry</h4>
+                    <h4 class="drawer-card-title">Knowledge Graph Ancestry</h4>
                     <div id="drawer-graph-content" style="font-size: 0.85rem; line-height: 1.4; color: #cbd5e1;"></div>
                 </div>
             </div>
@@ -407,7 +407,7 @@ const FormulaInspector = {
                             html += `
                                 <div style="margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 10px;">
                                     <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--accent-default, #64ffda); font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-                                        <span>📐 Derivation Steps (${f.derivation_steps.length})</span>
+                                        <span>Derivation Steps (${f.derivation_steps.length})</span>
                                         <a href="/physics/equation-explainer?id=${encodeURIComponent(f.id || '')}" style="color: var(--accent-default, #64ffda); font-size: 0.72rem; text-decoration: none;">Full Explainer ↗</a>
                                     </div>
                                     <div style="display: flex; flex-direction: column; gap: 6px;">

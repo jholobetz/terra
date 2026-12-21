@@ -1,5 +1,6 @@
 <?php
 // Lab Tools Landing Page view - Unified Physics Laboratory & Cosmic Arena
+$formattedFormulas = number_format((int)($total_formulas ?? 14571));
 ?>
 
 <div class="lab-tools-container" style="padding: 6px 0 60px 0;">
@@ -26,42 +27,42 @@
                 </div>
                 <div class="crucible-systems-container">
                     <button class="crucible-system-pill active" data-system="sho">
-                        <span class="pill-icon">🌀</span>
+                        <span class="pill-icon" aria-hidden="true">q</span>
                         <span class="pill-body">
                             <span class="pill-text">Harmonic Oscillator</span>
                             <span class="pill-sub">Quadratic V(q)</span>
                         </span>
                     </button>
                     <button class="crucible-system-pill" data-system="relativistic">
-                        <span class="pill-icon">🪐</span>
+                        <span class="pill-icon" aria-hidden="true">&gamma;</span>
                         <span class="pill-body">
                             <span class="pill-text">Relativistic Particle</span>
                             <span class="pill-sub">Lorentz Boost</span>
                         </span>
                     </button>
                     <button class="crucible-system-pill" data-system="chaos">
-                        <span class="pill-icon">⏳</span>
+                        <span class="pill-icon" aria-hidden="true">&theta;</span>
                         <span class="pill-body">
                             <span class="pill-text">Double Pendulum</span>
                             <span class="pill-sub">RK4 Chaos</span>
                         </span>
                     </button>
                     <button class="crucible-system-pill" data-system="em_field">
-                        <span class="pill-icon">⚡</span>
+                        <span class="pill-icon" aria-hidden="true">A</span>
                         <span class="pill-body">
                             <span class="pill-text">Charged Particle</span>
                             <span class="pill-sub">Gauge Vector A</span>
                         </span>
                     </button>
                     <button class="crucible-system-pill" data-system="quantum_barrier">
-                        <span class="pill-icon">👻</span>
+                        <span class="pill-icon" aria-hidden="true">&psi;</span>
                         <span class="pill-body">
                             <span class="pill-text">Quantum Tunneling</span>
                             <span class="pill-sub">Wave Packet</span>
                         </span>
                     </button>
                     <button class="crucible-system-pill" data-system="central_force">
-                        <span class="pill-icon">🌌</span>
+                        <span class="pill-icon" aria-hidden="true">r</span>
                         <span class="pill-body">
                             <span class="pill-text">Schwarzschild Orbit</span>
                             <span class="pill-sub">ISCO Collapse</span>
@@ -76,23 +77,23 @@
                 <div class="prism-selector-bar">
                     <div class="prism-tabs">
                         <button class="prism-tab active" data-prism="variational">
-                            <span class="prism-title"><span class="prism-icon">🧮</span> Variational &amp; Phase</span>
+                            <span class="prism-title">Variational &amp; Phase</span>
                             <span class="prism-sub">Lagrangian ↔ Hamiltonian</span>
                         </button>
                         <button class="prism-tab" data-prism="noether">
-                            <span class="prism-title"><span class="prism-icon">🏛️</span> Symmetries &amp; Currents</span>
+                            <span class="prism-title">Symmetries &amp; Currents</span>
                             <span class="prism-sub">Noether Invariants</span>
                         </button>
                         <button class="prism-tab" data-prism="quantum">
-                            <span class="prism-title"><span class="prism-icon">⚛️</span> Quantum Correspondence</span>
+                            <span class="prism-title">Quantum Correspondence</span>
                             <span class="prism-sub">Ehrenfest Transition</span>
                         </button>
                         <button class="prism-tab" data-prism="rosetta">
-                            <span class="prism-title"><span class="prism-icon">📐</span> Rosetta Formalisms</span>
+                            <span class="prism-title">Rosetta Formalisms</span>
                             <span class="prism-sub">Vectors ↔ Tensors ↔ Forms</span>
                         </button>
                         <button class="prism-tab" data-prism="dimensions">
-                            <span class="prism-title"><span class="prism-icon">📏</span> Dimensional Homogeneity</span>
+                            <span class="prism-title">Dimensional Homogeneity</span>
                             <span class="prism-sub">SI Balance &amp; Units</span>
                         </button>
                     </div>
@@ -381,7 +382,7 @@
                 </svg>
                 <h3>Physics Universe Graph</h3>
             </div>
-            <p>Explore the complete derivation Directed Acyclic Graph (DAG) across 15,584 formulas with real-time Dijkstra shortest-path derivations and zero isolated nodes.</p>
+            <p>Explore the complete derivation Directed Acyclic Graph (DAG) across <?= $formattedFormulas ?> formulas with real-time Dijkstra shortest-path derivations and zero isolated nodes.</p>
             <span class="read-more">Launch Universe Graph &rarr;</span>
         </a>
 
@@ -389,7 +390,7 @@
         <a href="/physics/equation-explainer" class="topic-card card-quantum" style="--card-accent: var(--accent-quantum);">
             <div class="card-watermark">
                 <svg viewBox="0 0 100 100">
-                    <text x="50" y="65" font-family="Space Grotesk, serif" font-size="32" font-style="italic" font-weight="bold" fill="currentColor" text-anchor="middle">🔬</text>
+                    <text x="50" y="65" font-family="Space Grotesk, serif" font-size="36" font-style="italic" font-weight="bold" fill="currentColor" text-anchor="middle">&part;</text>
                 </svg>
             </div>
             <div class="topic-card-header">

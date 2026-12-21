@@ -167,7 +167,7 @@ foreach (array_keys($topicsBySlug) as $s) {
 
 $totalTopicsCount = count($topicsBySlug) ?: 12;
 $formattedSubtopics = number_format((int)($total_subtopics ?? 1704));
-$formattedFormulas = number_format((int)($total_formulas ?? 15614));
+$formattedFormulas = number_format((int)($total_formulas ?? 14571));
 ?>
 
 <div class="home-atlas-view">
@@ -471,12 +471,6 @@ $formattedFormulas = number_format((int)($total_formulas ?? 15614));
             </a>
         </div>
     </section>
-
-    <?php if (!empty($subtitle)): ?>
-        <footer class="ha-bottom-disclaimer" role="contentinfo">
-            <p class="ha-colophon"><?= htmlspecialchars($subtitle) ?></p>
-        </footer>
-    <?php endif; ?>
 
 </div>
 

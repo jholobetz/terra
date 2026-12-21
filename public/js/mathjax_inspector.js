@@ -178,7 +178,7 @@ const MathJaxInspector = {
                         <line x1="11" y1="8" x2="11" y2="14"></line>
                         <line x1="8" y1="11" x2="14" y2="11"></line>
                     </svg>
-                    <span class="btn-text">Explain Equation 🔬</span>
+                    <span class="btn-text">Explain Equation</span>
                 </button>
             </div>
         `;

@@ -12,7 +12,7 @@ const SYMMETRIES = [
         generator: "H = iℏ ∂ₜ",
         conservedLabel: "Energy (dE/dt = 0)",
         demoBreakValue: 70,
-        demoBreakLabel: "⚡ Break Time Symmetry (70%)",
+        demoBreakLabel: "Break Time Symmetry (70%)",
         coordinateShift: "t \\to t + \\epsilon",
         conservedCurrent: "T^{\\mu 0} \\quad \\text{(Energy Flux Tensor component)}",
         conservationLaw: "\\partial_\\mu T^{\\mu 0} = 0 \\quad \\text{(Energy Conservation)}",
@@ -47,7 +47,7 @@ const SYMMETRIES = [
         generator: "p = −iℏ ∇",
         conservedLabel: "Linear Momentum (dP/dt = 0)",
         demoBreakValue: 70,
-        demoBreakLabel: "⚡ Break Space Homogeneity (70%)",
+        demoBreakLabel: "Break Space Homogeneity (70%)",
         coordinateShift: "\\mathbf{r} \\to \\mathbf{r} + \\boldsymbol{\\epsilon}",
         conservedCurrent: "T^{\\mu i} \\quad \\text{(Momentum Flux Tensor components)}",
         conservationLaw: "\\partial_\\mu T^{\\mu i} = 0 \\quad \\text{(Momentum Conservation)}",
@@ -81,7 +81,7 @@ const SYMMETRIES = [
         generator: "J = r × p",
         conservedLabel: "Angular Momentum (dL/dt = 0)",
         demoBreakValue: 70,
-        demoBreakLabel: "⚡ Break Isotropy (70%)",
+        demoBreakLabel: "Break Isotropy (70%)",
         coordinateShift: "\\theta \\to \\theta + \\epsilon",
         conservedCurrent: "M^{\\mu\\nu\\lambda} \\quad \\text{(Angular Momentum current tensor)}",
         conservationLaw: "\\partial_\\mu M^{\\mu\\nu\\lambda} = 0 \\quad \\text{(Angular Momentum Conservation)}",
@@ -115,7 +115,7 @@ const SYMMETRIES = [
         generator: "Q = ∫ J⁰ d³x",
         conservedLabel: "Electric Charge (dQ/dt = 0)",
         demoBreakValue: 180,
-        demoBreakLabel: "⚡ Apply Global Phase Shift (180°)",
+        demoBreakLabel: "Apply Global Phase Shift (180°)",
         coordinateShift: "\\phi \\to e^{i\\alpha}\\phi",
         conservedCurrent: "iq(\\phi^* \\partial^\\mu \\phi - \\phi \\partial^\\mu \\phi^*)",
         conservationLaw: "\\partial_\\mu J^\\mu = 0 \\quad \\text{(Charge Conservation)}",
@@ -150,7 +150,7 @@ const SYMMETRIES = [
         generator: "Kᵢ = t ∂ᵢ + xᵢ ∂ₜ",
         conservedLabel: "Center-of-Mass Motion",
         demoBreakValue: 75,
-        demoBreakLabel: "⚡ Apply Lorentz Boost (75% c)",
+        demoBreakLabel: "Apply Lorentz Boost (75% c)",
         coordinateShift: "x^\\mu \\to \\Lambda^\\mu_{\\,\\,\\nu} x^\\nu",
         conservedCurrent: "M^{\\mu 0 i} \\quad \\text{(Boost current components)}",
         conservationLaw: "\\partial_\\mu M^{\\mu 0 i} = 0 \\implies \\mathbf{P}t - E\\mathbf{R}_{cm} = \\text{const}",
@@ -339,7 +339,7 @@ function loadSymmetry(id) {
     const breakBtn = document.getElementById("btn-toggle-break");
     if (breakBtn) {
         breakBtn.classList.remove("is-active");
-        breakBtn.textContent = sym.demoBreakLabel || "⚡ Break Symmetry (Demo)";
+        breakBtn.textContent = sym.demoBreakLabel || "Break Symmetry (Demo)";
     }
 
     // Render Sliders
@@ -401,7 +401,7 @@ function setupSliderListeners() {
         breakBtn.classList.toggle("is-active", isActive);
         breakBtn.textContent = isActive
             ? "↺ Restore Symmetry (0)"
-            : (activeSymmetry.demoBreakLabel || "⚡ Break Symmetry (Demo)");
+            : (activeSymmetry.demoBreakLabel || "Break Symmetry (Demo)");
     };
 
     activeSymmetry.sliders.forEach(slider => {

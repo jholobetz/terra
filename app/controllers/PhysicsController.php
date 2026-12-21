@@ -1513,14 +1513,75 @@ class PhysicsController
         }
     }
 
+    /** @var array{subtopics:int,formulas:int}|null */
+    private ?array $cachedCatalogCounts = null;
+
+    /**
+     * Single-source live catalog counts (MariaDB primary, latest.json / canonical constants offline fallback).
+     *
+     * @return array{subtopics:int,formulas:int}
+     */
+    public function getCatalogCounts(): array
+    {
+        if ($this->cachedCatalogCounts !== null) {
+            return $this->cachedCatalogCounts;
+        }
+
+        $totalSubtopics = 1704;
+        $totalFormulas = 14571;
+
+        $latestReportPath = PROJECT_ROOT . '/docs/reports/latest.json';
+        if (is_file($latestReportPath)) {
+            $latest = json_decode((string)@file_get_contents($latestReportPath), true);
+            if (is_array($latest)) {
+                $repSubs = (int)($latest['knowledge_web']['total_subtopics'] ?? 0);
+                $repForms = (int)($latest['mathematical_manifold']['total_formulas'] ?? 0);
+                if ($repSubs > 0) {
+                    $totalSubtopics = $repSubs;
+                }
+                if ($repForms > 0) {
+                    $totalFormulas = $repForms;
+                }
+            }
+        }
+
+        try {
+            $db = $this->app->db();
+            if ($db && method_exists($db, 'query')) {
+                $subStmt = $db->query('SELECT COUNT(*) FROM subtopics');
+                $subCnt = $subStmt ? (int)$subStmt->fetchColumn() : 0;
+                if ($subCnt > 0) {
+                    $totalSubtopics = $subCnt;
+                }
+                $fStmt = $db->query('SELECT COUNT(*) FROM formulas');
+                $fCnt = $fStmt ? (int)$fStmt->fetchColumn() : 0;
+                if ($fCnt > 0) {
+                    $totalFormulas = $fCnt;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Offline fallback defaults preserved
+        }
+
+        $this->cachedCatalogCounts = [
+            'subtopics' => $totalSubtopics,
+            'formulas' => $totalFormulas,
+        ];
+        return $this->cachedCatalogCounts;
+    }
+
     /**
      * View action rendering the interactive Physics Universe Knowledge Graph.
      */
     public function universeGraph()
     {
+        $counts = $this->getCatalogCounts();
+        $formattedFormulas = number_format($counts['formulas']);
         $this->renderWithLayout('physics/universe_graph', [
             'title' => "Physics Universe Graph - Mathematical Lineage & Derivations",
-            'meta_description' => 'Interactive directed acyclic graph mapping mathematical derivations and foundational axioms across 15,584 physics formulas and 12 domains.',
+            'meta_description' => "Interactive directed acyclic graph mapping mathematical derivations and foundational axioms across {$formattedFormulas} physics formulas and 12 domains.",
+            'total_formulas' => $counts['formulas'],
+            'total_subtopics' => $counts['subtopics'],
             'extra_css' => ['universe_graph.css']
         ]);
     }
@@ -2153,6 +2214,9 @@ class PhysicsController
         }
 
         $ogType = (string)($data['og_type'] ?? (($view === 'physics/subtopic' || $view === 'physics/equation_explainer') ? 'article' : 'website'));
+        $catalogCounts = $this->getCatalogCounts();
+        $resolvedSubtopics = (int)($data['total_subtopics'] ?? $catalogCounts['subtopics']);
+        $resolvedFormulas = (int)($data['total_formulas'] ?? $catalogCounts['formulas']);
 
         $viewData = array_merge($data, [
             'nonce' => $nonce,
@@ -2160,6 +2224,8 @@ class PhysicsController
             'canonical_url' => $canonicalUrl,
             'og_type' => $ogType,
             'robots' => $robots,
+            'total_subtopics' => $resolvedSubtopics,
+            'total_formulas' => $resolvedFormulas,
         ]);
         $bodyContent = $this->app->view()->fetch($view, $viewData) ?: '';
 
@@ -2168,7 +2234,7 @@ class PhysicsController
                 <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
                     <form method="post" action="/physics/sync" style="margin: 0;">
                         <button type="submit" class="btn btn-primary" style="cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 50px; padding: 12px 24px; display: flex; align-items: center; gap: 8px; background-color: #007bff; color: white; border: none; font-family: sans-serif;">
-                            <span>🔄</span> <strong>Sync Now</strong>
+                            <span>&#8635;</span> <strong>Sync Now</strong>
                         </button>
                     </form>
                 </div>';
@@ -2180,6 +2246,8 @@ class PhysicsController
             'nonce' => $nonce,
             'menu_topics' => $menuTopics,
             'menu_simulations' => $menuSimulations,
+            'total_subtopics' => $resolvedSubtopics,
+            'total_formulas' => $resolvedFormulas,
         ])) ?: '';
 
         if ($cachePath && !$isPreview && !$isBuildMode) {
@@ -2230,30 +2298,30 @@ class PhysicsController
         $adminMenuHtml = '
             <div class="dropdown nav-admin-dropdown" id="dev-studio-admin-nav" data-nav-pillar="admin">
                 <a href="/physics/admin/assess" class="dropbtn btn btn-admin-studio' . ($isAdminActive ? ' nav-pillar-active' : '') . '" title="Local Developer Studio Controls">
-                    🛠️ Admin <span class="nav-caret">&blacktriangledown;</span>
+                    Studio <span class="nav-caret">&blacktriangledown;</span>
                 </a>
                 <div class="dropdown-content dropdown-admin-studio">
                     <div class="mega-section-label">Developer Studio Controls</div>
                     <a href="/physics/admin/assess" class="nav-module-link admin-featured-link' . ($isAdminActive ? ' is-current' : '') . '">
-                        <span class="module-title">🪐 Assessment &amp; Health Console</span>
+                        <span class="module-title">Assessment &amp; Health Console</span>
                         <span class="module-desc">Live telemetry, ratchets, shard audits &amp; self-healing</span>
                     </a>
                     <form method="post" action="/physics/sync" style="margin: 0;">
                         <button type="submit" class="nav-module-link" style="width: 100%; background: none; border: none; text-align: left; cursor: pointer; font-family: inherit;">
-                            <span class="module-title">🔄 Sync Shards to MariaDB</span>
+                            <span class="module-title">Sync Shards to MariaDB</span>
                             <span class="module-desc">Synchronize Git JSON shards &amp; search index</span>
                         </button>
                     </form>
                     <a href="' . $previewToggleUrl . '" class="nav-module-link">
                         <span class="module-title" style="display:flex; align-items:center; justify-content:space-between;">
-                            <span>👁️ Shard Preview Mode</span>
+                            <span>Shard Preview Mode</span>
                             ' . $previewBadge . '
                         </span>
                         <span class="module-desc">Toggle live MariaDB vs. offline Git JSON shards</span>
                     </a>
                     <div class="admin-role-switcher-box">
                         <div class="role-switcher-header">
-                            <span>🎭 Active Studio Role</span>
+                            <span>Active Studio Role</span>
                             <code id="dev-current-role-badge">' . strtoupper($currentRole) . '</code>
                         </div>
                         <div class="dev-role-pills-row">
@@ -2337,30 +2405,14 @@ class PhysicsController
         }
         unset($topic);
 
-        $totalSubtopics = 1704;
-        $totalFormulas = 15614;
-        try {
-            $db = $this->app->db();
-            if ($db && method_exists($db, 'query')) {
-                $subStmt = $db->query('SELECT COUNT(*) FROM subtopics');
-                $subCnt = $subStmt ? (int)$subStmt->fetchColumn() : 0;
-                if ($subCnt > 0) {
-                    $totalSubtopics = $subCnt;
-                }
-                $fStmt = $db->query('SELECT COUNT(*) FROM formulas');
-                $fCnt = $fStmt ? (int)$fStmt->fetchColumn() : 0;
-                if ($fCnt > 0) {
-                    $totalFormulas = $fCnt;
-                }
-            }
-        } catch (\Throwable $e) {
-            // Offline fallback defaults preserved
-        }
+        $counts = $this->getCatalogCounts();
+        $totalSubtopics = $counts['subtopics'];
+        $totalFormulas = $counts['formulas'];
+        $formattedFormulas = number_format($totalFormulas);
 
         $this->renderWithLayout('physics/home', [
             'title' => 'The Physics Lab',
-            'meta_description' => 'University-level interactive physics encyclopedia, 15,500+ formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.',
-            'subtitle' => 'Disclaimer: Physics Lab is an exploratory project built to gain experience with AI-assisted software development using undergraduate-level physics as an interest base.',
+            'meta_description' => "University-level interactive physics encyclopedia, {$formattedFormulas}-formula mathematical derivation graph, SymPy CAS workbenches, and real-time GPU simulations.",
             'topics' => $topics,
             'total_subtopics' => $totalSubtopics,
             'total_formulas' => $totalFormulas,

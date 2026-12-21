@@ -31,16 +31,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     △ Lagrange L4 / L5
                 </button>
                 <button type="button" data-preset="solarsystem" class="btn btn-secondary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px;">
-                    ☀️ Kepler Solar System
+                    ☉ Kepler Solar System
                 </button>
                 <button type="button" data-preset="binary" class="btn btn-secondary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px;">
                     ✦ Binary + Planets
                 </button>
                 <button type="button" data-preset="hierarchical" class="btn btn-secondary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px;">
-                    🌙 Star–Planet–Moon
+                    ◎ Star–Planet–Moon
                 </button>
                 <button type="button" data-preset="chaotic3" class="btn btn-secondary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px;">
-                    ⚡ Chaotic 3-Body
+                    ◈ Chaotic 3-Body
                 </button>
             </div>
         </div>
@@ -69,10 +69,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span style="font-size: 0.68rem; color: #64ffda;">Drag on canvas to aim</span>
             </div>
             <select id="launch-mass-select" style="width: 100%; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(100, 255, 218, 0.3); color: #f8fafc; border-radius: 6px; padding: 6px 8px; font-size: 0.76rem; outline: none; cursor: pointer;">
-                <option value="5">☄️ Test Asteroid (m = 5 — Probe)</option>
-                <option value="45" selected>🌍 Rocky Planet (m = 45 — Terrestrial)</option>
-                <option value="320">🪐 Gas Giant (m = 320 — Jovian)</option>
-                <option value="2200">🌟 Companion Star (m = 2,200 — Stellar)</option>
+                <option value="5">Test Asteroid (m = 5 — Probe)</option>
+                <option value="45" selected>Rocky Planet (m = 45 — Terrestrial)</option>
+                <option value="320">Gas Giant (m = 320 — Jovian)</option>
+                <option value="2200">Companion Star (m = 2,200 — Stellar)</option>
             </select>
         </div>
 
@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span style="color: #94a3b8; font-size: 0.74rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em; font-family: 'Space Grotesk', sans-serif;">
-                        🌌 Manifold State
+                        Manifold State
                     </span>
                     <span id="regime-badge" style="background: rgba(100, 255, 218, 0.14); color: #64ffda; border: 1px solid rgba(100, 255, 218, 0.35); border-radius: 6px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; font-family: 'Space Grotesk', monospace;">
                         FIGURE-8 CHOREOGRAPHY

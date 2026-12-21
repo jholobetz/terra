@@ -368,7 +368,7 @@ function checkAnthropicBoundaries(bohrRadius, rydbergEnergy, chLimit, starLifeti
         const ok = document.createElement("div");
         ok.className = "console-ok";
         ok.innerHTML = `
-            <span>🟢</span>
+            <span style="color: #34d399; font-weight: 700;">&#10003;</span>
             <strong>ANTHROPIC CONGRUENCE UNLOCKED</strong>: The physical dials of this universe are balanced. Stable atomic orbitals, nuclear core fusion, and planetary orbital structures are stable. Life is habitable.
         `;
         consoleBox.appendChild(ok);

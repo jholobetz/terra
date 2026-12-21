@@ -64,16 +64,16 @@ foreach ($simulations as $sim) {
             <!-- Marquee Preset Switcher Buttons -->
             <div class="hero-preset-group" style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="hero-preset-btn active" data-preset="kerr" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                    🌌 Kerr Black Hole
+                    Kerr Black Hole
                 </button>
                 <button class="hero-preset-btn" data-preset="chaos" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 8px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                    ⏳ Double Pendulum
+                    Double Pendulum
                 </button>
                 <button class="hero-preset-btn" data-preset="quantum" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 8px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                    👻 Quantum Tunneling
+                    Quantum Tunneling
                 </button>
                 <button class="hero-preset-btn" data-preset="vortex" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 8px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                    🌊 Kármán Vortex
+                    Kármán Vortex
                 </button>
             </div>
         </div>
@@ -133,7 +133,7 @@ foreach ($simulations as $sim) {
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
             <h2 style="margin: 0; font-size: 1.02rem; font-family: 'Space Grotesk', sans-serif; color: #ffffff;">Interactive Sandbox Deck</h2>
             <div style="position: relative; flex: 1; min-width: 260px; max-width: 520px;">
-                <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; color: var(--text-muted); pointer-events: none;">🔍</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input 
                     type="text" 
                     id="sim-search-input" 
@@ -156,25 +156,25 @@ foreach ($simulations as $sim) {
                 All (<?= $categoryCounts['all'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="classical-mechanics" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                🪐 Mechanics (<?= $categoryCounts['classical-mechanics'] ?>)
+                Mechanics (<?= $categoryCounts['classical-mechanics'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="electromagnetism" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                ⚡ Electromagnetism (<?= $categoryCounts['electromagnetism'] ?>)
+                Electromagnetism (<?= $categoryCounts['electromagnetism'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="relativity" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                🌌 Relativity (<?= $categoryCounts['relativity'] ?>)
+                Relativity (<?= $categoryCounts['relativity'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="quantum-physics" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                ⚛️ Quantum (<?= $categoryCounts['quantum-physics'] ?>)
+                Quantum (<?= $categoryCounts['quantum-physics'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="thermodynamics-statistical-mechanics" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                🔥 Thermodynamics (<?= $categoryCounts['thermodynamics-statistical-mechanics'] ?>)
+                Thermodynamics (<?= $categoryCounts['thermodynamics-statistical-mechanics'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="fluids-nonlinear" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                🌊 Fluids (<?= $categoryCounts['fluids-nonlinear'] ?>)
+                Fluids (<?= $categoryCounts['fluids-nonlinear'] ?>)
             </button>
             <button class="sim-filter-pill" data-category="astrophysics" style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: all 0.2s;">
-                🔭 Celestial (<?= $categoryCounts['astrophysics'] ?>)
+                Celestial (<?= $categoryCounts['astrophysics'] ?>)
             </button>
         </div>
     </div>
@@ -278,7 +278,6 @@ foreach ($simulations as $sim) {
 
     <!-- Empty State when filter yields 0 matches -->
     <div id="sim-no-results" style="display: none; text-align: center; padding: 60px 20px; background: rgba(15, 23, 42, 0.4); border-radius: 16px; border: 1px dashed rgba(255, 255, 255, 0.12); margin-top: 20px;">
-        <span style="font-size: 2.8rem; display: block; margin-bottom: 12px;">🔭</span>
         <h3 style="color: #ffffff; margin: 0 0 8px 0; font-size: 1.3rem;">No simulation engines matched your filter</h3>
         <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 18px 0; max-width: 480px; margin-left: auto; margin-right: auto;">
             Try adjusting your search query or domain category pill to explore other physical systems.

@@ -67,7 +67,7 @@
 
                 <!-- Initial Loading / Placeholder State -->
                 <div id="output-placeholder" class="output-placeholder">
-                    <div class="placeholder-icon">🧮</div>
+                    <div class="placeholder-icon">&Sigma;</div>
                     <h2>Initializing SymPy CAS Engine…</h2>
                     <p>Computing canonical momenta, velocity inversion, and Hamiltonian duality.</p>
                 </div>

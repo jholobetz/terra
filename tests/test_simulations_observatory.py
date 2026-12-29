@@ -52,6 +52,13 @@ def test_simulations_json_taxonomy_and_metadata():
         assert "primary_formula_id" in sim and sim["primary_formula_id"] in formula_ids, (
             f"Simulation '{slug}' missing valid canonical primary_formula_id in shards: {sim.get('primary_formula_id')}"
         )
+        assert "equation_ids" in sim and len(sim["equation_ids"]) == len(sim["equations"]), (
+            f"Simulation '{slug}' equation_ids count must match equations count"
+        )
+        for eq_fid in sim["equation_ids"]:
+            assert eq_fid in formula_ids, f"Simulation '{slug}' references unknown equation_id '{eq_fid}'"
+        assert len(sim.get("description", "")) >= 90, f"Simulation '{slug}' description too thin"
+        assert len(sim.get("physics", "")) >= 280, f"Simulation '{slug}' physics narrative too thin"
 
 
 def test_simulations_observatory_php_rendering():

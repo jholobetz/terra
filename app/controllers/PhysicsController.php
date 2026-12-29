@@ -1687,12 +1687,18 @@ class PhysicsController
         if (isset($data['equations']) && is_string($data['equations'])) {
             $data['equations'] = json_decode($data['equations'], true) ?: [];
         }
+        if (isset($data['equation_ids']) && is_string($data['equation_ids'])) {
+            $data['equation_ids'] = json_decode($data['equation_ids'], true) ?: [];
+        }
         $this->renderWithLayout('physics/simulation_page', array_merge($data, [
             'slug' => $slug,
             'equations' => $data['equations'] ?? [],
+            'equation_ids' => $data['equation_ids'] ?? [],
+            'primary_formula_id' => $data['primary_formula_id'] ?? '',
             'physics' => $data['physics'] ?? $data['description'] ?? '',
             'meta_description' => $data['description'] ?? '',
-            'extra_css' => ['workbench_theme.css'],
+            'load_mathjax' => true,
+            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css'],
         ]));
     }
 

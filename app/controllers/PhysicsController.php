@@ -1659,7 +1659,8 @@ class PhysicsController
             'title' => 'The Simulations Observatory',
             'meta_description' => '17 interactive numerical physics simulations including a 60fps WebGL2 Kerr black hole raytracer, RK4 chaotic pendula, quantum tunneling, and fluid vortex shedding.',
             'simulations' => $sims,
-            'extra_css' => ['workbench_theme.css'],
+            'load_mathjax' => true,
+            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css'],
         ]);
     }
 

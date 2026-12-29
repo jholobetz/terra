@@ -1,13 +1,13 @@
 /**
- * 🌌 PHYSICS LAB: The Living Observatory Hero Viewport Engine (observatory_hero.js)
- * Phase 2 — Live 60fps Ambient Viewport & Flagship Simulation Stage
- * 
- * Drives the interactive ambient hero canvas at the top of /physics/simulations,
+ * PHYSICS LAB: The Living Observatory Hero Viewport Engine (observatory_hero.js)
+ * Live 60fps Flagship Simulation Stage & Uncovered Instrument Console
+ *
+ * Drives the interactive hero canvas at the top of /physics/simulations,
  * providing real-time numerical solvers and interactive visualization for:
  *   1. Relativistic Kerr Black Hole (Accretion disk Doppler beaming & shadow)
  *   2. The Butterfly of Chaos (RK4 Double Pendulum Lyapunov divergence)
  *   3. The Quantum Ghost (Wave packet barrier collision & tunneling)
- *   4. Kármán Vortex Street (Navier-Stokes unsteady vortex shedding)
+ *   4. Karman Vortex Street (Navier-Stokes unsteady vortex shedding)
  */
 
 (function() {
@@ -18,11 +18,12 @@
         kerr: {
             id: 'kerr',
             slug: 'relativistic-black-hole',
+            domain: 'relativity',
             formulaId: 'frame-dragging-5aecf094',
             title: 'Relativistic Kerr Black Hole Raytracer',
             badge: 'GENERAL RELATIVITY • GPU NULL GEODESICS',
             desc: 'Simulating photons and a relativistic accretion disk around a spinning Kerr singularity (\\(a/M = 0.94\\)). Gravitational redshift and Doppler beaming (\\(I_{\\text{obs}} = g^4 I_{\\text{emit}}\\)) intensely brighten the approaching disk.',
-            equation: 'ds^2 = -\\left(1 - \\frac{2Mr}{\\rho^2}\\right)dt^2 - \\frac{4Mar\\sin^2\\theta}{\\rho^2}dtd\\phi + \\dots',
+            equation: 'ds^2 = -\\left(1 - \\frac{2Mr}{\\rho^2}\\right)dt^2 - \\frac{4Mar\\sin^2\\theta}{\\rho^2}dt\\,d\\phi + \\dots',
             telemetry: [
                 { label: 'Singularity Spin (a/M)', id: 'telem-1', val: '0.94' },
                 { label: 'Event Horizon (r₊)', id: 'telem-2', val: '1.34 M' },
@@ -34,6 +35,7 @@
         chaos: {
             id: 'chaos',
             slug: 'double-pendulum',
+            domain: 'classical-mechanics',
             formulaId: 'lyapunov-exponent-divergence-rate-176735e8',
             title: 'The Butterfly of Chaos: Double Pendulum',
             badge: 'NONLINEAR DYNAMICS • RUNGE-KUTTA 4TH-ORDER',
@@ -50,11 +52,12 @@
         quantum: {
             id: 'quantum',
             slug: 'wavefunction-tunneling',
+            domain: 'quantum-physics',
             formulaId: 'time-dependent-schrodinger-equation',
             title: 'The Quantum Ghost: Wave Packet Tunneling',
             badge: 'QUANTUM MECHANICS • CRANK-NICOLSON PDE',
             desc: 'A Gaussian wave packet \\(\\psi(x,t)\\) collides with a potential barrier \\(V_0 > E\\). Interference fringes form upon reflection, while an evanescent wave tunnels through to transmit probability.',
-            equation: 'i\\hbar \\frac{\\partial \\psi}{\\partial t} = -\\frac{\\hbar^2}{2m}\\frac{\\partial^2\\psi}{\\partial x^2} + V(x)\\psi, \\quad T \\approx e^{-2\\int \\kappa dx}',
+            equation: 'i\\hbar \\frac{\\partial \\psi}{\\partial t} = -\\frac{\\hbar^2}{2m}\\frac{\\partial^2\\psi}{\\partial x^2} + V(x)\\psi, \\quad T \\approx e^{-2\\int \\kappa\\,dx}',
             telemetry: [
                 { label: 'Incident Energy (E)', id: 'telem-1', val: '3.2 eV' },
                 { label: 'Barrier Height (V₀)', id: 'telem-2', val: '4.0 eV' },
@@ -66,6 +69,7 @@
         vortex: {
             id: 'vortex',
             slug: 'vortex-street',
+            domain: 'fluids-nonlinear',
             formulaId: 'hydrodynamic-stability-identity-1-2331b432-0e706a9a',
             title: 'Kármán Vortex Street: Unsteady Wake',
             badge: 'FLUID DYNAMICS • NAVIER-STOKES SEPARATION',
@@ -100,6 +104,7 @@
             this.targetMouseY = 0.5;
 
             // Element refs
+            this.liveDotEl = document.getElementById('hero-live-indicator');
             this.titleEl = document.getElementById('hero-title');
             this.badgeEl = document.getElementById('hero-badge');
             this.descEl = document.getElementById('hero-desc');
@@ -119,12 +124,15 @@
         _initCanvasSize() {
             const rect = this.canvas.getBoundingClientRect();
             this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-            this.width = rect.width || 800;
-            this.height = rect.height || 380;
+            this.width = rect.width || 1200;
+            this.height = rect.height || 340;
 
             this.canvas.width = this.width * this.dpr;
             this.canvas.height = this.height * this.dpr;
-            this.ctx.scale(this.dpr, this.dpr);
+            this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+            if (this.fl) {
+                this.fl.cylinderY = this.height * 0.5;
+            }
         }
 
         _setupIntersectionObserver() {
@@ -179,10 +187,12 @@
                 this.playBtn.addEventListener('click', () => {
                     if (this.isRunning) {
                         this.pause();
-                        this.playBtn.innerHTML = '▶ Resume';
+                        this.playBtn.textContent = 'Resume';
+                        if (this.liveDotEl) this.liveDotEl.classList.add('is-paused');
                     } else {
                         this.start();
-                        this.playBtn.innerHTML = '❚❚ Pause';
+                        this.playBtn.textContent = 'Pause';
+                        if (this.liveDotEl) this.liveDotEl.classList.remove('is-paused');
                     }
                 });
             }
@@ -220,10 +230,14 @@
             if (this.eqEl) {
                 if (p.formulaId) {
                     this.eqEl.setAttribute('data-formula-id', p.formulaId);
+                    if (this.eqEl.tagName === 'A') {
+                        const domParam = p.domain ? `&domain=${encodeURIComponent(p.domain)}` : '';
+                        this.eqEl.href = `/physics/equation-explainer?id=${encodeURIComponent(p.formulaId)}${domParam}`;
+                    }
                 } else {
                     this.eqEl.removeAttribute('data-formula-id');
                 }
-                this.eqEl.innerHTML = `\\[ ${p.equation} \\]`;
+                this.eqEl.innerHTML = `\\( \\displaystyle ${p.equation} \\)`;
             }
             const mjNodes = [this.descEl, this.eqEl].filter(Boolean);
             if (mjNodes.length && window.MathJax && MathJax.typesetPromise) {
@@ -236,13 +250,13 @@
         }
 
         _initSolvers() {
-            // Starfield for black hole
+            // Normalized [0, 1] starfield for full-width Kerr viewport
             this.stars = [];
-            for (let i = 0; i < 90; i++) {
+            for (let i = 0; i < 110; i++) {
                 this.stars.push({
-                    x: Math.random() * 800,
-                    y: Math.random() * 380,
-                    r: Math.random() * 1.5 + 0.5,
+                    ux: Math.random(),
+                    uy: Math.random(),
+                    r: Math.random() * 1.4 + 0.45,
                     alpha: Math.random() * 0.7 + 0.3
                 });
             }
@@ -277,8 +291,8 @@
 
             // Kármán vortex particles
             this.fl = {
-                cylinderX: 160,
-                cylinderY: 190,
+                cylinderX: 180,
+                cylinderY: (this.height || 340) * 0.5,
                 radius: 22,
                 particles: [],
                 vortices: [],
@@ -286,10 +300,11 @@
                 shedSign: 1
             };
 
-            for (let i = 0; i < 180; i++) {
+            const initW = Math.max(this.width || 1200, 1200);
+            for (let i = 0; i < 200; i++) {
                 this.fl.particles.push({
-                    x: Math.random() * 800,
-                    y: 190 + (Math.random() - 0.5) * 160,
+                    x: Math.random() * initW,
+                    y: this.fl.cylinderY + (Math.random() - 0.5) * 180,
                     vx: 2.4 + Math.random() * 0.4,
                     vy: 0,
                     life: Math.random() * 200
@@ -400,13 +415,15 @@
 
         _renderKerr(ctx, w, h) {
             const cx = w * 0.5;
-            const cy = h * 0.52;
+            const cy = h * 0.5;
 
             // Background Starfield with gravitational deflection
             ctx.fillStyle = '#ffffff';
             this.stars.forEach(s => {
-                const dx = s.x - cx;
-                const dy = s.y - cy;
+                const sx = s.ux * w;
+                const sy = s.uy * h;
+                const dx = sx - cx;
+                const dy = sy - cy;
                 const dist = Math.sqrt(dx*dx + dy*dy);
                 // Lensing deflection
                 const defl = Math.max(0, 1 - 25 / (dist + 10));

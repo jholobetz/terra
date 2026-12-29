@@ -1,9 +1,23 @@
 (function() {
     'use strict';
 
+    function typesetDirectoryMath(rootEl) {
+        if (!rootEl) return;
+        if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            window.MathJax.typesetPromise([rootEl]).catch(function() {});
+        } else if (typeof window.ensureMathJax === 'function') {
+            window.ensureMathJax().then(function(mj) {
+                if (mj && typeof mj.typesetPromise === 'function') {
+                    return mj.typesetPromise([rootEl]);
+                }
+            }).catch(function() {});
+        }
+    }
+
     function initSimulationsDirectory() {
         const searchInput = document.getElementById('sim-search-input');
         const filterPills = document.querySelectorAll('.sim-filter-pill');
+        const grid = document.getElementById('simulations-deck-grid');
         const cards = document.querySelectorAll('.sim-card');
         const countBadge = document.getElementById('sim-visible-count');
         const noResults = document.getElementById('sim-no-results');
@@ -16,7 +30,7 @@
             let visibleCount = 0;
             const query = searchQuery.trim().toLowerCase();
 
-            cards.forEach(card => {
+            cards.forEach(function(card) {
                 const cardCat = card.getAttribute('data-category');
                 const cardTitle = card.getAttribute('data-title') || '';
                 const cardDesc = card.getAttribute('data-desc') || '';
@@ -39,35 +53,25 @@
             });
 
             if (countBadge) {
-                countBadge.textContent = visibleCount;
+                countBadge.textContent = String(visibleCount);
             }
 
             if (noResults) {
-                noResults.style.display = (visibleCount === 0) ? 'block' : 'none';
+                noResults.classList.toggle('is-visible', visibleCount === 0);
             }
         }
 
-        // Category Pill Clicks
-        filterPills.forEach(pill => {
+        filterPills.forEach(function(pill) {
             pill.addEventListener('click', function() {
-                filterPills.forEach(p => {
+                filterPills.forEach(function(p) {
                     p.classList.remove('active');
-                    p.style.background = 'rgba(255, 255, 255, 0.04)';
-                    p.style.color = 'var(--text-muted)';
-                    p.style.borderColor = 'rgba(255, 255, 255, 0.08)';
                 });
-
                 this.classList.add('active');
-                this.style.background = 'rgba(56, 189, 248, 0.15)';
-                this.style.color = '#38bdf8';
-                this.style.borderColor = 'rgba(56, 189, 248, 0.4)';
-
                 activeCategory = this.getAttribute('data-category') || 'all';
                 applyFilters();
             });
         });
 
-        // Real-Time Search Typing
         if (searchInput) {
             searchInput.addEventListener('input', function(e) {
                 searchQuery = e.target.value;
@@ -75,7 +79,6 @@
             });
         }
 
-        // Reset Filters Button
         if (resetBtn) {
             resetBtn.addEventListener('click', function() {
                 if (searchInput) searchInput.value = '';
@@ -85,10 +88,7 @@
             });
         }
 
-        // Ensure MathJax renders formulas cleanly in cards
-        if (window.MathJax && MathJax.typesetPromise) {
-            MathJax.typesetPromise();
-        }
+        typesetDirectoryMath(grid);
     }
 
     if (document.readyState === 'loading') {

@@ -21,6 +21,17 @@ def test_simulations_json_taxonomy_and_metadata():
 
     assert len(sims) == 17, f"Expected 17 simulations, found {len(sims)}"
 
+    formula_ids = set()
+    formulas_root = os.path.join(PROJECT_ROOT, "app", "config", "content", "formulas")
+    for shard_dir in sorted(os.listdir(formulas_root)):
+        shard_file = os.path.join(formulas_root, shard_dir, f"shard_{shard_dir}.json")
+        if os.path.isfile(shard_file):
+            with open(shard_file, "r", encoding="utf-8") as sf:
+                sdata = json.load(sf)
+            items = sdata.get("formulas", sdata) if isinstance(sdata, dict) else sdata
+            if isinstance(items, dict):
+                formula_ids.update(items.keys())
+
     valid_categories = {
         "classical-mechanics",
         "electromagnetism",
@@ -38,6 +49,9 @@ def test_simulations_json_taxonomy_and_metadata():
         assert "difficulty" in sim and len(sim["difficulty"]) > 0, f"Missing difficulty for {slug}"
         assert "tags" in sim and len(sim["tags"]) > 0, f"Missing tags for {slug}"
         assert "equations" in sim and len(sim["equations"]) >= 1, f"Missing equations for {slug}"
+        assert "primary_formula_id" in sim and sim["primary_formula_id"] in formula_ids, (
+            f"Simulation '{slug}' missing valid canonical primary_formula_id in shards: {sim.get('primary_formula_id')}"
+        )
 
 
 def test_simulations_observatory_php_rendering():

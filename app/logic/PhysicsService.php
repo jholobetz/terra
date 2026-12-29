@@ -1829,7 +1829,7 @@ class PhysicsService
 
         $limit = max(1, min(50, $limit));
         $normalizedType = strtolower(trim($type));
-        if (!in_array($normalizedType, ['all', 'formula', 'subtopic', 'constant', 'symbol'], true)) {
+        if (!in_array($normalizedType, ['all', 'formula', 'subtopic', 'treatise', 'lab', 'simulation', 'reference', 'constant', 'symbol'], true)) {
             $normalizedType = 'all';
         }
 
@@ -1879,7 +1879,7 @@ class PhysicsService
             $qLower = mb_strtolower($cleanQuery, 'UTF-8');
             $symClean = ltrim($mappedSymQuery, '\\');
 
-            if (in_array($normalizedType, ['all', 'constant'], true)) {
+            if (in_array($normalizedType, ['all', 'constant', 'reference'], true)) {
                 $content = $this->getPhysicsContent();
                 $constants = $content['constants'] ?? [];
                 // Exact symbol / key pass first (case-sensitive for c vs C, g vs G, h vs H)
@@ -1904,7 +1904,7 @@ class PhysicsService
                         }
 
                         if ($matched) {
-                            $url = '/physics/constants';
+                            $url = '/physics/constants#' . rawurlencode((string)$cKey);
                             foreach ($results as $existing) {
                                 if (($existing['type'] ?? '') === 'constant' && ($existing['slug'] ?? '') === (string)$cKey) {
                                     continue 2;
@@ -1915,8 +1915,10 @@ class PhysicsService
                             $results[] = [
                                 'type' => 'constant',
                                 'slug' => (string)$cKey,
-                                'title' => $name . ($sym !== '' ? " ({$sym})" : ''),
-                                'snippet' => ($valStr !== '' ? "{$valStr} — " : '') . $desc,
+                                'title' => $name,
+                                'symbol' => $sym,
+                                'value' => $valStr,
+                                'snippet' => ($valStr !== '' ? "{$valStr} — " : '') . $this->buildSafeSearchSnippet($desc, $cleanQuery),
                                 'url' => $url,
                             ];
                             $added++;
@@ -1925,7 +1927,7 @@ class PhysicsService
                 }
             }
 
-            if ($added < $maxItems && in_array($normalizedType, ['all', 'symbol'], true)) {
+            if ($added < $maxItems && in_array($normalizedType, ['all', 'symbol', 'reference'], true)) {
                 $notation = $this->getNotation();
                 foreach ([true, false] as $caseSensitivePass) {
                     if ($caseSensitivePass === false && $exactOnly && $added > 0) break;
@@ -1959,7 +1961,9 @@ class PhysicsService
                             $results[] = [
                                 'type' => 'symbol',
                                 'slug' => (string)$nKey,
-                                'title' => $name . ($sym !== '' ? " ({$sym})" : ''),
+                                'title' => $name,
+                                'symbol' => $sym,
+                                'value' => $unit,
                                 'snippet' => ($unit !== '' ? "[{$unit}] " : '') . $this->buildSafeSearchSnippet($desc, $cleanQuery),
                                 'url' => '/physics/symbols#' . rawurlencode((string)$nKey),
                             ];
@@ -1970,9 +1974,174 @@ class PhysicsService
             }
         };
 
+        // Helper: fold common physics diacritics so ASCII queries ("Schrodinger", "Karman", "Poincare") match Simulations & Workbenches
+        $foldAscii = static function (string $text): string {
+            return strtr(mb_strtolower($text, 'UTF-8'), [
+                'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a',
+                'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
+                'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
+                'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o',
+                'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
+                '’' => "'", '‘' => "'", '–' => '-', '—' => '-',
+            ]);
+        };
+
+        // Helper: search interactive Simulations (17) & Analytical Lab Workbenches (8)
+        $appendLabAndSimMatches = function (int $maxItems) use (&$results, $cleanQuery, $foldAscii): void {
+            if ($maxItems <= 0) return;
+            $qFold = $foldAscii($cleanQuery);
+            if ($qFold === '') return;
+
+            $candidates = [];
+
+            // 1. Flagship Analytical Workbenches
+            $workbenches = [
+                [
+                    'type' => 'workbench',
+                    'slug' => 'legendre-transformer',
+                    'title' => 'The Analytical Mechanics Workbench',
+                    'badge' => 'SymPy CAS · Legendre Duality',
+                    'equation' => 'H(q, p) = \\sum_i p_i \\dot{q}_i - L(q, \\dot{q})',
+                    'keywords' => 'legendre transformer lagrangian hamiltonian hessian canonical momentum sympy analytical mechanics workbench',
+                    'description' => 'Symbolic velocity inversion, Hessian non-singularity prover, and Lagrangian-to-Hamiltonian Legendre transformations across 10 presets.',
+                    'url' => '/physics/legendre-transformer',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'noethers-vault',
+                    'title' => "The Symmetry Playground (Noether's Vault)",
+                    'badge' => 'Lie Groups · Noether Currents',
+                    'equation' => '\\partial_\\mu J^\\mu = 0',
+                    'keywords' => 'noether theorem symmetry playground vault lie group conservation current gauge translation rotation lorentz invariance',
+                    'description' => 'Map continuous Lie group symmetries directly to conserved Noether currents across classical, relativistic, and gauge field theories.',
+                    'url' => '/physics/noethers-vault',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'correspondence-workspace',
+                    'title' => 'The Quantum-to-Classical Bridge',
+                    'badge' => 'Ehrenfest · Wigner Phase Flow',
+                    'equation' => '\\frac{d\\langle p \\rangle}{dt} = -\\langle \\nabla V \\rangle',
+                    'keywords' => 'quantum classical correspondence workspace ehrenfest theorem wigner quasi-probability semiclassical wave packet hbar',
+                    'description' => 'Cross the semiclassical boundary via Ehrenfest dynamics, contrasting classical trajectories with dispersive wave packets and Wigner distributions.',
+                    'url' => '/physics/correspondence-workspace',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'notation-toggle',
+                    'title' => 'The Rosetta Stone of Physics',
+                    'badge' => 'Vectors · Tensors · Differential Forms',
+                    'equation' => 'dF = 0, \\quad d\\star F = \\mu_0 J',
+                    'keywords' => 'rosetta stone notation toggle gibbs vector covariant tensor cartan exterior differential forms maxwell einstein dirac schrodinger',
+                    'description' => 'Translate Maxwell, Einstein, Schrödinger, and Dirac equations across 3D vector calculus, 4D spacetime tensors, and Cartan exterior forms.',
+                    'url' => '/physics/notation-toggle',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'anthropic-tuner',
+                    'title' => 'The Multiverse Creator (Anthropic Tuner)',
+                    'badge' => 'Fundamental Constants · Stability',
+                    'equation' => '\\alpha = \\frac{e^2}{4\\pi\\varepsilon_0 \\hbar c}',
+                    'keywords' => 'multiverse creator anthropic constant tuner fine structure gravitational planck bohr radius stellar nucleosynthesis',
+                    'description' => 'Perturb fundamental physical constants (G, c, ħ, α) to test atomic stability, triple-alpha resonance windows, and stellar lifetimes.',
+                    'url' => '/physics/anthropic-tuner',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'equation-explainer',
+                    'title' => 'The Equation Explainer',
+                    'badge' => 'LaTeX AST · Dimensional Prover',
+                    'equation' => '',
+                    'keywords' => 'equation explainer formula dissect latex ast dimensional homogeneity cas proof derivation steps',
+                    'description' => 'Deconstruct any canonical formula or raw LaTeX equation into variable semantics, SI dimensional balance, limits, and multi-step proofs.',
+                    'url' => '/physics/equation-explainer',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'universe-graph',
+                    'title' => 'Physics Universe Graph',
+                    'badge' => 'Derivation DAG · Shortest Path',
+                    'equation' => '',
+                    'keywords' => 'universe graph lineage dag derivation tree dijkstra shortest path formula network manifold',
+                    'description' => 'Explore the complete loop-free mathematical derivation Directed Acyclic Graph across all canonical identities.',
+                    'url' => '/physics/universe-graph',
+                ],
+                [
+                    'type' => 'workbench',
+                    'slug' => 'lab-tools',
+                    'title' => 'The Unified Physics Laboratory',
+                    'badge' => '6 Systems · 5 Formalism Prisms',
+                    'equation' => '',
+                    'keywords' => 'unified physics laboratory cockpit cosmic arena crucible sympy cas prisms',
+                    'description' => 'Interactive multi-prism physics cockpit coupling real-time symplectic & quantum solvers with live SymPy Computer Algebra proofs.',
+                    'url' => '/physics/lab-tools',
+                ],
+            ];
+
+            foreach ($workbenches as $wb) {
+                $titleFold = $foldAscii($wb['title']);
+                $hayFold = $titleFold . ' ' . $foldAscii($wb['keywords'] . ' ' . $wb['description'] . ' ' . $wb['badge']);
+                if (str_contains($hayFold, $qFold)) {
+                    $score = str_starts_with($titleFold, $qFold) ? 100 : (str_contains($titleFold, $qFold) ? 80 : 50);
+                    $candidates[] = [
+                        '_score' => $score,
+                        'type' => 'workbench',
+                        'slug' => $wb['slug'],
+                        'title' => $wb['title'],
+                        'badge' => $wb['badge'],
+                        'equation' => $wb['equation'],
+                        'snippet' => $this->buildSafeSearchSnippet($wb['description'], $cleanQuery),
+                        'url' => $wb['url'],
+                    ];
+                }
+            }
+
+            // 2. Interactive Numerical Simulations (17)
+            $simsPath = PROJECT_ROOT . '/app/config/simulations.json';
+            $simsConfig = file_exists($simsPath) ? (json_decode((string)file_get_contents($simsPath), true) ?: []) : [];
+            foreach ($simsConfig as $sSlug => $sim) {
+                if (!is_array($sim)) continue;
+                $sTitle = (string)($sim['title'] ?? $sSlug);
+                $sDesc = (string)($sim['description'] ?? '');
+                $sEngine = (string)($sim['engine'] ?? 'Numerical Simulation');
+                $sCat = (string)($sim['category_name'] ?? '');
+                $sTags = implode(' ', is_array($sim['tags'] ?? null) ? $sim['tags'] : []);
+                $sEqs = is_array($sim['equations'] ?? null) ? $sim['equations'] : [];
+                $primaryEq = !empty($sEqs) ? (string)$sEqs[0] : '';
+
+                $titleFold = $foldAscii($sTitle);
+                $slugFold = $foldAscii((string)$sSlug);
+                $hayFold = $titleFold . ' ' . $slugFold . ' ' . $foldAscii($sTags . ' ' . $sEngine . ' ' . $sCat . ' ' . $sDesc);
+                if (str_contains($hayFold, $qFold)) {
+                    $score = ($slugFold === $qFold || $titleFold === $qFold)
+                        ? 110
+                        : (str_starts_with($titleFold, $qFold) ? 95 : (str_contains($titleFold, $qFold) ? 85 : 55));
+                    $candidates[] = [
+                        '_score' => $score,
+                        'type' => 'simulation',
+                        'slug' => (string)$sSlug,
+                        'title' => $sTitle,
+                        'badge' => $sEngine,
+                        'domain' => $sCat,
+                        'equation' => $primaryEq,
+                        'snippet' => $this->buildSafeSearchSnippet($sDesc, $cleanQuery),
+                        'url' => '/physics/simulations/' . rawurlencode((string)$sSlug),
+                    ];
+                }
+            }
+
+            if (empty($candidates)) return;
+
+            usort($candidates, static fn(array $a, array $b): int => ($b['_score'] <=> $a['_score']) ?: strcmp($a['title'], $b['title']));
+            foreach (array_slice($candidates, 0, $maxItems) as $hit) {
+                unset($hit['_score']);
+                $results[] = $hit;
+            }
+        };
+
         // Single-character queries resolve exact fundamental constants and physical symbols cleanly
         if ($isSingleChar) {
-            if ($normalizedType !== 'formula' && $normalizedType !== 'subtopic') {
+            if (!in_array($normalizedType, ['formula', 'subtopic', 'treatise', 'lab', 'simulation'], true)) {
                 $appendConstantAndSymbolMatches($limit, true);
             }
             return [
@@ -2231,7 +2400,7 @@ class PhysicsService
             ];
         }
 
-        if ($normalizedType === 'constant' || $normalizedType === 'symbol') {
+        if (in_array($normalizedType, ['constant', 'symbol', 'reference'], true)) {
             $appendConstantAndSymbolMatches($limit, false);
             return [
                 'query' => $cleanQuery,
@@ -2240,10 +2409,34 @@ class PhysicsService
             ];
         }
 
-        // Balanced quota for global 'all' search so subtopics never starve formulas
+        if ($normalizedType === 'lab' || $normalizedType === 'simulation') {
+            $appendLabAndSimMatches($limit);
+            if ($normalizedType === 'simulation') {
+                $results = array_values(array_filter($results, static fn(array $r): bool => ($r['type'] ?? '') === 'simulation'));
+            }
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
+        }
+
+        // For global 'all' palette searches, allocate non-starving quotas across all 4 entity classes
+        if ($normalizedType === 'all') {
+            $labQuota = $limit >= 10 ? min(3, (int)floor($limit * 0.2)) : 1;
+            $refQuota = $limit >= 10 ? 2 : 0;
+            $appendLabAndSimMatches($labQuota);
+            if ($refQuota > 0) {
+                $appendConstantAndSymbolMatches($refQuota, false);
+            }
+        }
+
+        // Balanced quota for global 'all' / 'treatise' search so subtopics never starve formulas
         $subtopicQuota = ($normalizedType === 'subtopic')
             ? $limit
-            : max(1, (int)ceil($limit * 0.5));
+            : ($normalizedType === 'treatise'
+                ? max(1, $limit - 2)
+                : max(1, (int)floor($limit * 0.35)));
 
         // 1. Search Subtopics (Primary Encyclopedia Articles) via MariaDB FULLTEXT / LIKE
         try {
@@ -2313,29 +2506,65 @@ class PhysicsService
         }
 
         // 2. Search Topics / Subject Hubs (capped so formulas still receive room)
-        $topicCap = min(2, max(0, $limit - count($results) - 2));
+        $topicCap = ($normalizedType === 'treatise')
+            ? min(4, max(1, $limit - count($results)))
+            : min(2, max(0, $limit - count($results) - 2));
         if ($topicCap > 0) {
+            $matchedTopics = false;
             try {
-                $topicRows = $db->runQuery(
-                    "SELECT slug, title, description 
-                     FROM topics 
-                     WHERE title LIKE ? OR description LIKE ?
-                     LIMIT {$topicCap}",
-                    ['%' . $cleanQuery . '%', '%' . $cleanQuery . '%']
-                )->fetchAll();
+                if ($db !== null) {
+                    $topicRows = $db->runQuery(
+                        "SELECT slug, title, description 
+                         FROM topics 
+                         WHERE title LIKE ? OR description LIKE ?
+                         LIMIT {$topicCap}",
+                        ['%' . $cleanQuery . '%', '%' . $cleanQuery . '%']
+                    )->fetchAll();
 
-                foreach ($topicRows as $tr) {
-                    $results[] = [
-                        'type' => 'topic',
-                        'slug' => $tr['slug'],
-                        'title' => $tr['title'],
-                        'snippet' => $this->buildSafeSearchSnippet((string)($tr['description'] ?? ''), $cleanQuery),
-                        'url' => '/physics/topic/' . $tr['slug']
-                    ];
+                    foreach ($topicRows as $tr) {
+                        $results[] = [
+                            'type' => 'topic',
+                            'slug' => $tr['slug'],
+                            'title' => $tr['title'],
+                            'snippet' => $this->buildSafeSearchSnippet((string)($tr['description'] ?? ''), $cleanQuery),
+                            'url' => '/physics/topic/' . $tr['slug']
+                        ];
+                        $matchedTopics = true;
+                    }
                 }
             } catch (\Throwable $e) {
-                // ignore
+                // fall back to categories.json below
             }
+
+            if (!$matchedTopics) {
+                $catsPath = PROJECT_ROOT . '/app/config/content/categories.json';
+                $cats = file_exists($catsPath) ? (json_decode((string)file_get_contents($catsPath), true) ?: []) : [];
+                $tAdded = 0;
+                foreach ($cats as $tSlug => $tMeta) {
+                    if ($tAdded >= $topicCap) break;
+                    if (!is_array($tMeta)) continue;
+                    $tTitle = (string)($tMeta['title'] ?? $tSlug);
+                    $tDesc = (string)($tMeta['description'] ?? '');
+                    if (stripos($tTitle, $cleanQuery) !== false || stripos($tDesc, $cleanQuery) !== false || stripos((string)$tSlug, $cleanQuery) !== false) {
+                        $results[] = [
+                            'type' => 'topic',
+                            'slug' => (string)$tSlug,
+                            'title' => $tTitle,
+                            'snippet' => $this->buildSafeSearchSnippet($tDesc, $cleanQuery),
+                            'url' => '/physics/topic/' . rawurlencode((string)$tSlug),
+                        ];
+                        $tAdded++;
+                    }
+                }
+            }
+        }
+
+        if ($normalizedType === 'treatise') {
+            return [
+                'query' => $cleanQuery,
+                'total' => count($results),
+                'results' => array_slice($results, 0, $limit),
+            ];
         }
 
         // 3. Search Formulas with guaranteed remaining slots

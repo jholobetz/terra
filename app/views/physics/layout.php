@@ -291,27 +291,41 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
         </div>
     </footer>
 
-    <!-- Spotlight Search Modal -->
-    <div id="search-modal" class="search-modal">
+    <!-- Spotlight Scientific Command Palette (Cmd+K / Ctrl+K) -->
+    <div id="search-modal" class="search-modal" role="dialog" aria-modal="true" aria-label="Search Physics Lab">
         <div class="search-modal-backdrop"></div>
         <div class="search-modal-container">
             <div class="search-modal-content">
                 <div class="search-modal-header">
-                    <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" id="modal-search-input" placeholder="Search equations, topics, and constants..." autocomplete="off">
-                    <button class="close-modal-btn">&times;</button>
+                    <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text"
+                           id="modal-search-input"
+                           placeholder="Search <?= $colophonFormulas ?> equations, <?= $colophonSubtopics ?> treatises, simulations, or constants..."
+                           autocomplete="off"
+                           spellcheck="false">
+                    <button type="button" class="close-modal-btn" aria-label="Close search">&times;</button>
                 </div>
+
+                <div class="sp-scope-bar" id="modal-search-scopes" role="tablist" aria-label="Search Result Scope">
+                    <button type="button" class="sp-scope-pill active" data-scope="all">All</button>
+                    <button type="button" class="sp-scope-pill" data-scope="treatise">Treatises</button>
+                    <button type="button" class="sp-scope-pill" data-scope="formula">Equations</button>
+                    <button type="button" class="sp-scope-pill" data-scope="lab">Labs &amp; Sims</button>
+                    <button type="button" class="sp-scope-pill" data-scope="reference">Constants &amp; Symbols</button>
+                </div>
+
                 <div class="search-modal-body">
-                    <div class="search-tips">
-                        <span>Press <kbd>Esc</kbd> to close</span>
-                        <span>Use <kbd>↑</kbd> <kbd>↓</kbd> to navigate</span>
+                    <div id="modal-search-results" class="modal-search-results"></div>
+                </div>
+
+                <div class="sp-footer-bar">
+                    <div class="sp-footer-hints">
+                        <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+                        <span><kbd>&crarr;</kbd> Open</span>
+                        <span><kbd>Tab</kbd> Scope</span>
+                        <span><kbd>Esc</kbd> Close</span>
                     </div>
-                    <div id="modal-search-results" class="modal-search-results">
-                        <div class="search-placeholder">
-                            <p>Search the mathematical manifold</p>
-                            <small>Type to search subtopics, physical constants, or defining equations...</small>
-                        </div>
-                    </div>
+                    <span id="sp-result-count" class="sp-result-count">Command Palette</span>
                 </div>
             </div>
         </div>

@@ -681,6 +681,22 @@ $runner->run('PhysicsServiceTest', 'testSearchContentQueriesFormulasWithValidLim
     $t->assertSame('schrodinger-equation', $formulas[0]['id'] ?? null, 'Formula search result must include id');
     $t->assertSame('schrodinger-equation', $formulas[0]['slug'] ?? null, 'Formula search result must include slug');
     $t->assertContains('\\hbar', $formulas[0]['equation'] ?? '', 'Formula search result must include equation');
+
+    // Verify Simulations, Lab Workbenches, and Constant #anchor deep-links are indexed across scopes
+    $labRes = $svc->searchContent('Karman Vortex', 10, 'lab');
+    $simSlugs = array_map(fn($r) => $r['slug'] ?? '', $labRes['results'] ?? []);
+    $t->assertTrue(in_array('vortex-street', $simSlugs, true), 'Diacritic-folded lab search must index Karman Vortex Street simulation');
+
+    $wbRes = $svc->searchContent('Legendre', 10, 'lab');
+    $wbSlugs = array_map(fn($r) => $r['slug'] ?? '', $wbRes['results'] ?? []);
+    $t->assertTrue(in_array('legendre-transformer', $wbSlugs, true), 'Lab search must index Analytical Mechanics Legendre workbench');
+
+    $constRes = $svc->searchContent('Planck', 10, 'reference');
+    $constUrls = array_map(fn($r) => $r['url'] ?? '', $constRes['results'] ?? []);
+    $t->assertTrue(
+        in_array('/physics/constants#h', $constUrls, true) || in_array('/physics/constants#h-bar', $constUrls, true),
+        'Constant search results must deep-link to /physics/constants#<slug>'
+    );
 });
 
 $runner->run('PhysicsServiceTest', 'testSearchContentCanonicalRankingAndDeduplication', function (NativePhpTestRunner $t) {

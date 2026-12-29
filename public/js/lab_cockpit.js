@@ -1,6 +1,6 @@
 /**
- * 🌌 PHYSICS LAB: The Unified Physics Cockpit Engine (lab_cockpit.js)
- * Phase 2.3 - The System Crucible & Multi-Prism Transformation Chamber
+ * PHYSICS LAB: The Unified Physics Cockpit Engine (lab_cockpit.js)
+ * The System Crucible & Multi-Prism Transformation Chamber
  * 
  * Coordinates the live 60fps high-DPI numerical physics simulation, server-side
  * SymPy CAS evaluations, and real-time prism switching across 5 theoretical formalisms:
@@ -271,6 +271,7 @@
             this.paramVal = document.getElementById('arena-param-val');
             this.deepLinkBtn = document.getElementById('arena-deep-link');
             this.statusBadge = document.getElementById('arena-status-badge');
+            this.liveDot = document.getElementById('arena-live-dot');
 
             // Telemetry Cells
             this.telemQ = document.getElementById('telem-q');
@@ -321,8 +322,11 @@
                 this.playPauseBtn.addEventListener('click', () => {
                     this.isRunning = !this.isRunning;
                     this.playPauseBtn.innerHTML = this.isRunning
-                        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg> Pause'
-                        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Resume';
+                        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg> Pause'
+                        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Resume';
+                    if (this.liveDot) {
+                        this.liveDot.classList.toggle('is-paused', !this.isRunning);
+                    }
                     if (this.isRunning) {
                         this.startLoop();
                     } else {
@@ -561,6 +565,40 @@
 
             // 5. Reset active simulation state for the canvas
             this.resetActiveSimulation();
+            this.updateStatusBadge();
+        }
+
+        updateStatusBadge() {
+            if (!this.statusBadge) return;
+            const sys = CRUCIBLE_SYSTEMS[this.activeSystemId];
+            const defVal = sys && sys.sliderParam ? sys.sliderParam.default : 1.0;
+            const curVal = this.paramSlider ? parseFloat(this.paramSlider.value) : defVal;
+            const isPerturbed = Math.abs(curVal - defVal) > 0.08;
+
+            let text = 'HAMILTONIAN CONSERVED';
+            let isAlert = false;
+            if (this.activePrism === 'noether') {
+                if (isPerturbed) {
+                    text = 'SYMMETRY BROKEN · dH/dt ≠ 0';
+                    isAlert = true;
+                } else {
+                    text = 'NOETHER CURRENT CONSERVED';
+                }
+            } else if (this.activePrism === 'quantum') {
+                text = 'UNITARY PROBABILITY FLUX';
+            } else if (this.activePrism === 'rosetta') {
+                text = 'COVARIANT TENSOR & CARTAN DUALITY';
+            } else if (this.activePrism === 'dimensions') {
+                text = 'SI DIMENSIONAL HOMOGENEITY';
+            } else if (this.activeSystemId === 'relativistic') {
+                text = 'LORENTZ INVARIANT · SO(3,1)';
+            } else if (this.activeSystemId === 'central_force' && curVal >= 2.8) {
+                text = 'ISCO HORIZON COLLAPSE';
+                isAlert = true;
+            }
+
+            this.statusBadge.textContent = text;
+            this.statusBadge.classList.toggle('is-alert', isAlert);
         }
 
         renderPrismEquation(sys) {
@@ -599,7 +637,7 @@
             }
 
             this.casConsole.innerHTML = `
-                <div style="display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:0.85rem;padding:8px 0;">
+                <div class="cas-loading-row">
                     <div class="cas-spinner"></div>
                     <span>Evaluating ${this.activePrism} manifold in SymPy CAS worker...</span>
                 </div>
@@ -649,7 +687,7 @@
                 this.casCache[cacheKey] = data;
                 this.renderCASResult(data);
             } catch (err) {
-                this.casConsole.innerHTML = `<span style="color:#ef4444;font-size:0.85rem;">CAS connection failed. Showing offline analytical reduction.</span>`;
+                this.casConsole.innerHTML = `<span class="cas-error-msg">CAS connection failed. Showing offline analytical reduction.</span>`;
             }
         }
 
@@ -673,7 +711,7 @@
                             </div>
                             <div class="cas-cell full-width">
                                 <span class="cas-cell-label">Derived Hamiltonian H(q, p)</span>
-                                <div class="cas-math" style="color:#38bdf8;">\\[ H = ${data.hamiltonian_latex} \\]</div>
+                                <div class="cas-math cas-math--cyan">\\[ H = ${data.hamiltonian_latex} \\]</div>
                             </div>
                         </div>
                     `;
@@ -685,11 +723,11 @@
                     <div class="cas-result-grid">
                         <div class="cas-cell full-width">
                             <span class="cas-cell-label">Continuous Lie Symmetry</span>
-                            <div style="color:#38bdf8;font-weight:600;margin-top:4px;">${sys.symmetries.continuous}</div>
+                            <div class="cas-text-highlight cas-text-highlight--cyan">${sys.symmetries.continuous}</div>
                         </div>
                         <div class="cas-cell full-width">
                             <span class="cas-cell-label">Conserved Noether Current</span>
-                            <div class="cas-math" style="color:#34d399;">\\[ ${sys.symmetries.formula} \\]</div>
+                            <div class="cas-math cas-math--emerald">\\[ ${sys.symmetries.formula} \\]</div>
                         </div>
                     </div>
                 `;
@@ -698,11 +736,11 @@
                     <div class="cas-result-grid">
                         <div class="cas-cell full-width">
                             <span class="cas-cell-label">Semiclassical Boundary Limit (ħ → 0)</span>
-                            <div class="cas-math" style="color:#c084fc;">\\[ ${sys.quantum.groundEnergy} \\]</div>
+                            <div class="cas-math cas-math--violet">\\[ ${sys.quantum.groundEnergy} \\]</div>
                         </div>
                         <div class="cas-cell full-width">
                             <span class="cas-cell-label">Wigner Quasi-Probability Flow</span>
-                            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:4px;">${sys.quantum.wigner}</div>
+                            <div class="cas-text-muted">${sys.quantum.wigner}</div>
                         </div>
                     </div>
                 `;
@@ -715,7 +753,7 @@
                         </div>
                         <div class="cas-cell">
                             <span class="cas-cell-label">Cartan Exterior Differential Form</span>
-                            <div class="cas-math" style="color:#fbbf24;">\\[ ${sys.rosetta.forms} \\]</div>
+                            <div class="cas-math cas-math--amber">\\[ ${sys.rosetta.forms} \\]</div>
                         </div>
                     </div>
                 `;
@@ -726,15 +764,15 @@
                     <div class="cas-result-grid">
                         <div class="cas-cell">
                             <span class="cas-cell-label">Base SI Dimension</span>
-                            <div class="cas-math" style="color:#34d399;">\\[ ${dimLatex} \\]</div>
+                            <div class="cas-math cas-math--emerald">\\[ ${dimLatex} \\]</div>
                         </div>
                         <div class="cas-cell">
                             <span class="cas-cell-label">Physical Invariant Class</span>
-                            <div style="color:#ffffff;font-weight:600;margin-top:6px;">${quantity}</div>
+                            <div class="cas-text-highlight">${quantity}</div>
                         </div>
                         <div class="cas-cell full-width">
                             <span class="cas-cell-label">Dimensional Balance (Homogeneity)</span>
-                            <div style="color:#38bdf8;font-size:0.9rem;margin-top:4px;">${data.summary || 'Homogeneous [LHS] = [RHS]'}</div>
+                            <div class="cas-text-highlight cas-text-highlight--cyan">${data.summary || 'Homogeneous [LHS] = [RHS]'}</div>
                         </div>
                     </div>
                 `;
@@ -802,6 +840,7 @@
             } else if (this.activeSystemId === 'central_force') {
                 this.simState.G = val;
             }
+            this.updateStatusBadge();
         }
 
         resetActiveSimulation() {
@@ -1111,7 +1150,7 @@
             ctx.fillStyle = '#ffffff';
             ctx.font = '11px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(currentConserved ? '✓ NOETHER CURRENT CONSERVED (dH/dt = 0)' : '⚠️ SYMMETRY BROKEN (NON-CONSERVED)', cx, gaugeY - 8);
+            ctx.fillText(currentConserved ? 'NOETHER CURRENT CONSERVED (dH/dt = 0)' : 'SYMMETRY BROKEN (dH/dt != 0)', cx, gaugeY - 8);
             ctx.textAlign = 'left';
         }
 

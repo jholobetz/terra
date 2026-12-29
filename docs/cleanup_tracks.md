@@ -36,7 +36,7 @@ Polishes every route simultaneously by upgrading the global shell and removing h
 
 ---
 
-## Track 2 — Bring `/physics/simulations` & `/physics/lab-tools` Into the New Editorial Standard
+## Track 2 — Bring `/physics/simulations` & `/physics/lab-tools` Into the New Editorial Standard *(✅ COMPLETED)*
 
 Aligns the two interactive computational hubs with the Homepage and 12 Topic Hubs.
 
@@ -88,7 +88,7 @@ Restores a spotless Git working tree and `100%` pass rate across both Python and
 ## Suggested Rollout Sequence
 
 1. ~~**Track 5**~~ *(✅ Completed — `7491d2884`)*: Spotless `git status`, `100%` green `pytest` + `composer test`, extracted `subtopic_editorial.css`, and zero-drift hooks.
-2. ~~**Track 1**~~ *(✅ Completed)*: Unified global navbar pills, added the editorial colophon footer (with project disclaimer), removed all decorative UI emojis across 32 views/scripts, and wired single-source live catalog counts (`14,571` formulas / `1,704` subtopics).
-3. **Track 2** *(Next)*: Modernize `/physics/simulations`, individual simulation equation deep-links, and `/physics/lab-tools`.
-4. **Track 3**: Add direct Equation Explainer deep-links inside Governing Identity breakdowns and extract remaining `subtopic.php` / `_equations_partial.php` inline assets.
+2. ~~**Track 1**~~ *(✅ Completed — `21ec441c7`)*: Unified global navbar pills, added the editorial colophon footer (with project disclaimer), removed all decorative UI emojis across 32 views/scripts, and wired single-source live catalog counts (`14,571` formulas / `1,704` subtopics).
+3. ~~**Track 2**~~ *(✅ Completed)*: Modernized `/physics/simulations` (`d2ce887d4`), wired canonical `?id=` equation deep-links + elevated legacy narratives across all 17 individual simulation sandboxes (`76c17257a`), and uncovered `#cosmic-arena-canvas` + rebuilt `/physics/lab-tools` into open hairline editorial ledgers.
+4. **Track 3** *(Next)*: Add direct Equation Explainer deep-links inside Governing Identity breakdowns and extract remaining `subtopic.php` / `_equations_partial.php` inline assets.
 5. **Track 4**: Upgrade the `⌘K` Spotlight Search command palette.

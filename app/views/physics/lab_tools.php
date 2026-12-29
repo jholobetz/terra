@@ -1,23 +1,26 @@
 <?php
-// Lab Tools Landing Page view - Unified Physics Laboratory & Cosmic Arena
+// Lab Tools Landing Page view — Unified Physics Laboratory & Analytical Directory
 $formattedFormulas = number_format((int)($total_formulas ?? 14571));
 ?>
 
-<div class="lab-tools-container" style="padding: 6px 0 60px 0;">
-    <!-- Compact Command Header -->
-    <header class="lab-command-header">
-        <div class="lab-command-title-group">
-            <h1 class="lab-command-title">The Unified Physics Laboratory</h1>
+<div class="lt-page lab-tools-container">
+    <!-- 1. OPEN EDITORIAL MASTHEAD -->
+    <header class="lt-masthead lab-command-header">
+        <div class="lt-masthead-copy">
+            <span class="lt-kicker">Symbolic CAS &middot; Multi-Formalism Workbenches</span>
+            <h1 class="lt-title lab-command-title">The Unified Physics Laboratory</h1>
+            <p class="lt-subtitle lab-command-tagline">
+                Real-time symplectic and quantum solvers coupled to live SymPy Computer Algebra proofs, continuous Noether symmetries, and tensor-form dualities.
+            </p>
         </div>
-        <p class="lab-command-tagline">
-            60fps mechanical &amp; quantum simulations coupled to live SymPy Computer Algebra proofs.
-        </p>
+        <div class="lt-masthead-actions">
+            <a href="/physics/simulations" class="lt-nav-link">Simulations Observatory &rarr;</a>
+            <a href="/physics/universe-graph" class="lt-nav-link lt-nav-link--accent">Universe Graph &rarr;</a>
+        </div>
     </header>
 
-    <!-- ================================================================= -->
-    <!-- HERO STAGE: SPLIT-RAIL PHYSICS COCKPIT & TRANSFORMATION CHAMBER   -->
-    <!-- ================================================================= -->
-    <section class="cockpit-crucible-section" style="margin-bottom: 44px;">
+    <!-- 2. SPLIT-RAIL PHYSICS COCKPIT & UNCOVERED COSMIC ARENA -->
+    <section class="cockpit-crucible-section" aria-label="Interactive Multi-Prism Physics Cockpit">
         <div class="cockpit-split-layout">
             <!-- Left Rail: Crucible Active Physical System Selector -->
             <aside class="crucible-bar" aria-label="Physical System Selector">
@@ -26,42 +29,42 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
                     <span class="crucible-hint">6 Systems</span>
                 </div>
                 <div class="crucible-systems-container">
-                    <button class="crucible-system-pill active" data-system="sho">
+                    <button type="button" class="crucible-system-pill active" data-system="sho">
                         <span class="pill-icon" aria-hidden="true">q</span>
                         <span class="pill-body">
                             <span class="pill-text">Harmonic Oscillator</span>
                             <span class="pill-sub">Quadratic V(q)</span>
                         </span>
                     </button>
-                    <button class="crucible-system-pill" data-system="relativistic">
+                    <button type="button" class="crucible-system-pill" data-system="relativistic">
                         <span class="pill-icon" aria-hidden="true">&gamma;</span>
                         <span class="pill-body">
                             <span class="pill-text">Relativistic Particle</span>
                             <span class="pill-sub">Lorentz Boost</span>
                         </span>
                     </button>
-                    <button class="crucible-system-pill" data-system="chaos">
+                    <button type="button" class="crucible-system-pill" data-system="chaos">
                         <span class="pill-icon" aria-hidden="true">&theta;</span>
                         <span class="pill-body">
                             <span class="pill-text">Double Pendulum</span>
                             <span class="pill-sub">RK4 Chaos</span>
                         </span>
                     </button>
-                    <button class="crucible-system-pill" data-system="em_field">
+                    <button type="button" class="crucible-system-pill" data-system="em_field">
                         <span class="pill-icon" aria-hidden="true">A</span>
                         <span class="pill-body">
                             <span class="pill-text">Charged Particle</span>
                             <span class="pill-sub">Gauge Vector A</span>
                         </span>
                     </button>
-                    <button class="crucible-system-pill" data-system="quantum_barrier">
+                    <button type="button" class="crucible-system-pill" data-system="quantum_barrier">
                         <span class="pill-icon" aria-hidden="true">&psi;</span>
                         <span class="pill-body">
                             <span class="pill-text">Quantum Tunneling</span>
                             <span class="pill-sub">Wave Packet</span>
                         </span>
                     </button>
-                    <button class="crucible-system-pill" data-system="central_force">
+                    <button type="button" class="crucible-system-pill" data-system="central_force">
                         <span class="pill-icon" aria-hidden="true">r</span>
                         <span class="pill-body">
                             <span class="pill-text">Schwarzschild Orbit</span>
@@ -71,414 +74,364 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
                 </div>
             </aside>
 
-            <!-- Right Stage: Multi-Prism Tabs + Cosmic Arena Canvas + Console -->
+            <!-- Right Stage: Multi-Prism Tabs + 100% Uncovered Canvas + Docked Console -->
             <div class="cockpit-stage-col">
-                <!-- Multi-Prism Selector Bar (Transformation Chamber) -->
                 <div class="prism-selector-bar">
-                    <div class="prism-tabs">
-                        <button class="prism-tab active" data-prism="variational">
+                    <div class="prism-tabs" role="tablist" aria-label="Theoretical Formalism Prisms">
+                        <button type="button" class="prism-tab active" data-prism="variational">
                             <span class="prism-title">Variational &amp; Phase</span>
-                            <span class="prism-sub">Lagrangian ↔ Hamiltonian</span>
+                            <span class="prism-sub">Lagrangian &harr; Hamiltonian</span>
                         </button>
-                        <button class="prism-tab" data-prism="noether">
+                        <button type="button" class="prism-tab" data-prism="noether">
                             <span class="prism-title">Symmetries &amp; Currents</span>
                             <span class="prism-sub">Noether Invariants</span>
                         </button>
-                        <button class="prism-tab" data-prism="quantum">
+                        <button type="button" class="prism-tab" data-prism="quantum">
                             <span class="prism-title">Quantum Correspondence</span>
                             <span class="prism-sub">Ehrenfest Transition</span>
                         </button>
-                        <button class="prism-tab" data-prism="rosetta">
+                        <button type="button" class="prism-tab" data-prism="rosetta">
                             <span class="prism-title">Rosetta Formalisms</span>
-                            <span class="prism-sub">Vectors ↔ Tensors ↔ Forms</span>
+                            <span class="prism-sub">Vectors &harr; Tensors &harr; Forms</span>
                         </button>
-                        <button class="prism-tab" data-prism="dimensions">
+                        <button type="button" class="prism-tab" data-prism="dimensions">
                             <span class="prism-title">Dimensional Homogeneity</span>
                             <span class="prism-sub">SI Balance &amp; Units</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- The Cockpit Stage Viewport Card -->
+                <!-- Pure Uncovered Canvas Viewport (0 floating overlays) -->
                 <div class="cosmic-stage-card cockpit-stage-card">
-            <div class="arena-canvas-container">
-                <canvas id="cosmic-arena-canvas"></canvas>
-                
-                <!-- Overlay Status & Live Badges -->
-                <div class="arena-overlay-top">
-                    <div id="arena-status-badge" class="arena-status-badge">HAMILTONIAN CONSERVED</div>
-                    <button id="arena-sound-toggle" class="arena-icon-btn" title="Toggle Harmonic Tone Audio">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- Telemetry Dashboard Floating Inset -->
-                <div class="arena-telemetry-hud">
-                    <div class="telemetry-cell">
-                        <span class="telem-label" style="color: #38bdf8;">Coordinate q</span>
-                        <span class="telem-val" id="telem-q">0.00</span>
-                    </div>
-                    <div class="telemetry-cell">
-                        <span class="telem-label" style="color: #34d399;">Momentum p</span>
-                        <span class="telem-val" id="telem-p">0.00</span>
-                    </div>
-                    <div class="telemetry-cell">
-                        <span class="telem-label" style="color: #fbbf24;">Potential V</span>
-                        <span class="telem-val" id="telem-v">0.00</span>
-                    </div>
-                    <div class="telemetry-cell">
-                        <span class="telem-label" style="color: #c084fc;">Total Energy E</span>
-                        <span class="telem-val" id="telem-e">0.00</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mathematical Scaffolding & Live Control Console -->
-            <div class="arena-console-bar">
-                <div class="arena-math-col">
-                    <div class="math-banner-header">
-                        <span class="console-label">Governing Physical Manifold</span>
-                        <span class="color-legend">
-                            <span class="dot-q"></span> q: Coord
-                            <span class="dot-p"></span> p: Momentum
-                            <span class="dot-v"></span> V: Field
-                        </span>
-                    </div>
-                    <div id="arena-equation-display" class="arena-equation-display">
-                        <!-- MathJax typeset dynamically -->
+                    <div class="arena-canvas-container">
+                        <canvas id="cosmic-arena-canvas"></canvas>
                     </div>
 
-                    <!-- SymPy CAS Integrated Console Inset -->
-                    <div id="cockpit-cas-console" class="cockpit-cas-console">
-                        <!-- Loaded dynamically via SymPy CAS REST API -->
-                    </div>
-                </div>
-
-                <div class="arena-controls-col">
-                    <div class="arena-slider-wrapper">
-                        <div class="slider-header-line">
-                            <span id="arena-param-label" class="param-title">Parameter Dial</span>
-                            <span id="arena-param-val" class="param-value">1.00</span>
+                    <!-- Docked Uncovered Status & Live Telemetry Strip -->
+                    <div class="arena-telemetry-strip">
+                        <div class="arena-status-cluster">
+                            <span id="arena-live-dot" class="arena-live-dot" aria-hidden="true"></span>
+                            <span id="arena-status-badge" class="arena-status-badge">HAMILTONIAN CONSERVED</span>
                         </div>
-                        <input type="range" id="arena-param-slider" class="arena-range-slider" min="0.2" max="2.0" step="0.05" value="1.0">
+
+                        <div class="arena-telemetry-right">
+                            <div class="arena-telemetry-hud" aria-live="polite">
+                                <span class="telemetry-cell">
+                                    <span class="telem-label telem-label--q">Coordinate q</span>
+                                    <strong class="telem-val" id="telem-q">0.00</strong>
+                                </span>
+                                <span class="telemetry-cell">
+                                    <span class="telem-label telem-label--p">Momentum p</span>
+                                    <strong class="telem-val" id="telem-p">0.00</strong>
+                                </span>
+                                <span class="telemetry-cell">
+                                    <span class="telem-label telem-label--v">Potential V</span>
+                                    <strong class="telem-val" id="telem-v">0.00</strong>
+                                </span>
+                                <span class="telemetry-cell">
+                                    <span class="telem-label telem-label--e">Total Energy E</span>
+                                    <strong class="telem-val" id="telem-e">0.00</strong>
+                                </span>
+                            </div>
+
+                            <button type="button" id="arena-sound-toggle" class="arena-icon-btn" title="Toggle Harmonic Tone Audio" aria-label="Toggle Harmonic Tone Audio">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                </svg>
+                                <span>Audio</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="arena-action-buttons">
-                        <button id="arena-play-pause" class="btn btn-secondary arena-btn">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-                            Pause
-                        </button>
-                        <button id="arena-reset" class="btn btn-secondary arena-btn">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-                            Reset
-                        </button>
-                        <a id="arena-deep-link" href="/physics/legendre-transformer" class="btn btn-primary arena-btn arena-launch-btn">
-                            Inspect in Analytical Mechanics Workbench &rarr;
-                        </a>
+                    <!-- Mathematical Scaffolding, SymPy CAS & Live Control Console -->
+                    <div class="arena-console-bar">
+                        <div class="arena-math-col">
+                            <div class="math-banner-header">
+                                <span class="console-label">Governing Physical Manifold</span>
+                                <span class="color-legend">
+                                    <span><i class="dot-q"></i> q: Coord</span>
+                                    <span><i class="dot-p"></i> p: Momentum</span>
+                                    <span><i class="dot-v"></i> V: Field</span>
+                                </span>
+                            </div>
+                            <div id="arena-equation-display" class="arena-equation-display">
+                                <!-- MathJax typeset dynamically -->
+                            </div>
+
+                            <!-- SymPy CAS Integrated Console Inset -->
+                            <div id="cockpit-cas-console" class="cockpit-cas-console">
+                                <!-- Loaded dynamically via SymPy CAS REST API -->
+                            </div>
+                        </div>
+
+                        <div class="arena-controls-col">
+                            <div class="arena-slider-wrapper">
+                                <div class="slider-header-line">
+                                    <label for="arena-param-slider" id="arena-param-label" class="param-title">Parameter Dial</label>
+                                    <span id="arena-param-val" class="param-value">1.00</span>
+                                </div>
+                                <input type="range" id="arena-param-slider" class="arena-range-slider" min="0.2" max="2.0" step="0.05" value="1.0">
+                            </div>
+
+                            <div class="arena-action-buttons">
+                                <button type="button" id="arena-play-pause" class="arena-btn">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                                    Pause
+                                </button>
+                                <button type="button" id="arena-reset" class="arena-btn">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                                    Reset
+                                </button>
+                                <a id="arena-deep-link" href="/physics/legendre-transformer" class="arena-launch-btn">
+                                    Inspect in Analytical Mechanics Workbench &rarr;
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- Integrated 3-Column "What-If?" Cockpit Regime Strip -->
+        <div class="lt-challenges-strip" aria-label="Interactive Physical Extreme Presets">
+            <div class="lt-challenges-head">
+                <span class="lt-kicker">Interactive Cockpit Regimes</span>
+                <span class="lt-challenges-sub">Load extreme boundary regimes directly into the live arena above</span>
+            </div>
+            <div class="challenges-grid">
+                <div class="challenge-card lt-challenge-row" data-regime="symmetry">
+                    <div class="lt-challenge-top">
+                        <span class="challenge-badge challenge-badge--amber">01 &middot; Symmetry &amp; Invariance</span>
+                        <button type="button" class="challenge-action-btn" data-target-mode="noether" data-target-val="0.55">
+                            Load Regime &rarr;
+                        </button>
+                    </div>
+                    <h3>The Symmetry Thief</h3>
+                    <p>Perturb time-translation invariance in the oscillator potential to trigger non-vanishing \(\partial \mathcal{L}/\partial t \neq 0\) and watch Noether energy conservation break live.</p>
+                </div>
+
+                <div class="challenge-card lt-challenge-row" data-regime="quantum">
+                    <div class="lt-challenge-top">
+                        <span class="challenge-badge challenge-badge--cyan">02 &middot; Quantum Transitions</span>
+                        <button type="button" class="challenge-action-btn" data-target-mode="quantum" data-target-val="1.8">
+                            Load Regime &rarr;
+                        </button>
+                    </div>
+                    <h3>The Quantum Escape</h3>
+                    <p>Lower the potential barrier \(V_0\) until an incident Gaussian wave packet splits into a reflected standing fringe and an evanescent tunneling wave with \(&gt;25\%\) transmission.</p>
+                </div>
+
+                <div class="challenge-card lt-challenge-row" data-regime="relativity">
+                    <div class="lt-challenge-top">
+                        <span class="challenge-badge challenge-badge--rose">03 &middot; Relativistic Limits</span>
+                        <button type="button" class="challenge-action-btn" data-target-mode="collapse" data-target-val="3.2">
+                            Load Regime &rarr;
+                        </button>
+                    </div>
+                    <h3>The Gravitational Crunch</h3>
+                    <p>Increase gravitational coupling \(G / G_0\) past the innermost stable circular orbit (\(r_{\text{ISCO}} = 6GM/c^2\)) where the effective potential barrier vanishes.</p>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- ================================================================= -->
-    <!-- "WHAT-IF?" PROVOCATIVE MICRO-CHALLENGES                           -->
-    <!-- ================================================================= -->
-    <div style="margin-bottom: 45px;">
-        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px;">
-            <h2 style="font-size: 1.4rem; margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-                <span style="display: inline-block; width: 6px; height: 18px; background: #fbbf24; border-radius: 3px;"></span>
-                "What-If?" Micro-Challenges
-            </h2>
-            <span style="font-size: 0.88rem; color: var(--text-muted);">Test physical extremes directly in the simulator</span>
+    <!-- 3. OPEN 2-COLUMN EDITORIAL DIRECTORY: FLAGSHIP ANALYTICAL ENGINES -->
+    <section class="lt-directory-section" aria-labelledby="lt-engines-heading">
+        <div class="lt-section-head">
+            <div class="lt-section-title-wrap">
+                <span class="lt-section-num">01</span>
+                <h2 id="lt-engines-heading" class="lt-section-title">Flagship Analytical Engines</h2>
+            </div>
+            <span class="lt-section-caption">SymPy CAS solvers, continuous Lie symmetries, and derivation manifold mappers</span>
         </div>
 
-        <div class="challenges-grid">
-            <div class="challenge-card">
-                <div class="challenge-badge" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24;">Symmetry &amp; Invariance</div>
-                <h3>The Symmetry Thief</h3>
-                <p>Can you break energy conservation without breaking spatial momentum? Wobble time in the potential to observe non-zero \(\partial \mathcal{L}/\partial t\).</p>
-                <button class="challenge-action-btn" data-target-mode="noether" data-target-val="0.55">
-                    Launch Challenge &rarr;
-                </button>
-            </div>
+        <div class="lt-ledger-grid">
+            <a href="/physics/legendre-transformer" class="lt-ledger-row" data-accent="theoretical">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <path d="M 20 80 L 80 20" stroke="currentColor" stroke-width="1.4" opacity="0.35"/>
+                                <path d="M 20 20 L 80 80" stroke="currentColor" stroke-width="1.4" opacity="0.35"/>
+                                <circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                                <line x1="50" y1="18" x2="50" y2="82" stroke="currentColor" stroke-width="1.6"/>
+                                <line x1="18" y1="50" x2="82" y2="50" stroke="currentColor" stroke-width="1.6"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Analytical Mechanics Workbench</h3>
+                    </div>
+                    <span class="lt-row-meta">SymPy CAS &middot; Legendre Duality</span>
+                </div>
+                <p class="lt-row-desc">Compute canonical momenta \(p_i = \partial L/\partial \dot{q}_i\), verify Hessian non-singularity \(\det(W_{ij}) \neq 0\), invert generalized velocities symbolically, and derive Hamilton's equations across 10 presets.</p>
+            </a>
 
-            <div class="challenge-card">
-                <div class="challenge-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">Quantum Transitions</div>
-                <h3>The Quantum Escape</h3>
-                <p>Lower the potential barrier until an incident Gaussian packet splits into an evanescent tunneling wave with \(>25\%\) transmission.</p>
-                <button class="challenge-action-btn" data-target-mode="quantum" data-target-val="1.8">
-                    Launch Challenge &rarr;
-                </button>
-            </div>
+            <a href="/physics/noethers-vault" class="lt-ledger-row" data-accent="theoretical">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.4" opacity="0.45"/>
+                                <path d="M 50 16 A 34 34 0 0 1 84 50" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"/>
+                                <circle cx="50" cy="50" r="5" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Symmetry Playground (Noether's Vault)</h3>
+                    </div>
+                    <span class="lt-row-meta">Lie Groups &middot; Conserved Currents</span>
+                </div>
+                <p class="lt-row-desc">Trace continuous Lie group invariances directly to conserved Noether currents \(\partial_\mu J^\mu = 0\), mapping spacetime translations, \(SO(3)\) rotations, Lorentz boosts, and \(U(1)\) gauge phase.</p>
+            </a>
 
-            <div class="challenge-card">
-                <div class="challenge-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">Relativistic Limits</div>
-                <h3>The Gravitational Crunch</h3>
-                <p>Crank the gravitational constant \(G\) until the effective Schwarzschild potential loses its barrier and orbits collapse into the black hole horizon.</p>
-                <button class="challenge-action-btn" data-target-mode="collapse" data-target-val="3.2">
-                    Launch Challenge &rarr;
-                </button>
-            </div>
+            <a href="/physics/correspondence-workspace" class="lt-ledger-row" data-accent="quantum">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <path d="M 14 50 Q 25 20, 36 50 T 58 50 T 86 50" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                                <circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.4"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Quantum-to-Classical Bridge</h3>
+                    </div>
+                    <span class="lt-row-meta">Ehrenfest &middot; Wigner Phase Flow</span>
+                </div>
+                <p class="lt-row-desc">Cross the semiclassical boundary \(\hbar \to 0\) via Ehrenfest's theorem \(d\langle p\rangle/dt = -\langle \nabla V\rangle\), contrasting classical trajectories against dispersive wave packets and Wigner quasi-probabilities.</p>
+            </a>
+
+            <a href="/physics/anthropic-tuner" class="lt-ledger-row" data-accent="astrophysics">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="11" fill="none" stroke="currentColor" stroke-width="2"/>
+                                <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.2" opacity="0.45"/>
+                                <ellipse cx="50" cy="50" rx="36" ry="13" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-28 50 50)"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Multiverse Creator (Anthropic Tuner)</h3>
+                    </div>
+                    <span class="lt-row-meta">Fundamental Constants &middot; Stability</span>
+                </div>
+                <p class="lt-row-desc">Perturb dimensionless couplings and fundamental constants (\(G, c, \hbar, \alpha\)) to benchmark Bohr radii, triple-alpha nucleosynthesis windows, stellar lifetimes, and cosmic horizon bounds.</p>
+            </a>
+
+            <a href="/physics/notation-toggle" class="lt-ledger-row" data-accent="relativity">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.4"/>
+                                <line x1="50" y1="50" x2="50" y2="20" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+                                <line x1="50" y1="50" x2="80" y2="50" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+                                <path d="M 50 50 Q 65 35, 72 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Rosetta Stone of Physics</h3>
+                    </div>
+                    <span class="lt-row-meta">Vectors &middot; Tensors &middot; Differential Forms</span>
+                </div>
+                <p class="lt-row-desc">Translate Maxwell, Einstein, Schrödinger, and Dirac field equations seamlessly across 3D Gibbs vector calculus, 4D covariant spacetime tensors (\(\partial_\nu F^{\mu\nu} = \mu_0 J^\mu\)), and Cartan exterior forms (\(dF = 0\)).</p>
+            </a>
+
+            <a href="/physics/universe-graph" class="lt-ledger-row" data-accent="math">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <line x1="28" y1="28" x2="50" y2="54" stroke="currentColor" stroke-width="1.8" opacity="0.5"/>
+                                <line x1="72" y1="28" x2="50" y2="54" stroke="currentColor" stroke-width="1.8" opacity="0.5"/>
+                                <line x1="50" y1="54" x2="32" y2="80" stroke="currentColor" stroke-width="1.8" opacity="0.5"/>
+                                <line x1="50" y1="54" x2="68" y2="80" stroke="currentColor" stroke-width="1.8" opacity="0.5"/>
+                                <circle cx="28" cy="28" r="6" fill="currentColor"/>
+                                <circle cx="72" cy="28" r="6" fill="currentColor"/>
+                                <circle cx="50" cy="54" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">Physics Universe Graph</h3>
+                    </div>
+                    <span class="lt-row-meta"><?= $formattedFormulas ?> Formulas &middot; Derivation DAG</span>
+                </div>
+                <p class="lt-row-desc">Navigate the loop-free mathematical derivation Directed Acyclic Graph across <?= $formattedFormulas ?> canonical identities with Dijkstra shortest-path lineage tracing between foundational axioms and emergent laws.</p>
+            </a>
+
+            <a href="/physics/equation-explainer" class="lt-ledger-row" data-accent="quantum">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="44" cy="44" r="22" fill="none" stroke="currentColor" stroke-width="2"/>
+                                <line x1="60" y1="60" x2="84" y2="84" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Equation Explainer</h3>
+                    </div>
+                    <span class="lt-row-meta">LaTeX AST &middot; Dimensional Prover</span>
+                </div>
+                <p class="lt-row-desc">Dissect any canonical formula or raw LaTeX expression into base variables, SI dimensional homogeneity signatures, asymptotic boundary limits, multi-step proofs, and parent-child derivation links.</p>
+            </a>
+
+            <a href="/physics/simulations" class="lt-ledger-row" data-accent="classical">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.3" opacity="0.4"/>
+                                <ellipse cx="50" cy="50" rx="36" ry="15" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-18 50 50)"/>
+                                <circle cx="17" cy="41" r="5" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">The Simulations Observatory</h3>
+                    </div>
+                    <span class="lt-row-meta">17 Solvers &middot; RK4 &amp; WebGL2 GPU</span>
+                </div>
+                <p class="lt-row-desc">Launch 17 interactive numerical solvers including a 60fps WebGL2 Kerr black hole null-geodesic raytracer, symplectic N-body choreographies, FDTD Schrödinger tunneling, and Navier–Stokes vortex wakes.</p>
+            </a>
         </div>
-    </div>
-
-    <!-- ================================================================= -->
-    <!-- HEADLINE ANALYTICAL INSTRUMENTS DECK                              -->
-    <!-- ================================================================= -->
-    <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px;">
-        <h2 style="font-size: 1.5rem; margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-            <span style="display: inline-block; width: 6px; height: 18px; background: var(--accent-default); border-radius: 3px;"></span>
-            Flagship Analytical Engines
-        </h2>
-        <span style="font-size: 0.88rem; color: var(--text-muted);">SymPy CAS solvers, continuous symmetries &amp; manifold mappers</span>
-    </div>
-    
-    <section class="topics-grid" style="margin-bottom: 50px;">
-        <!-- Card 1: Analytical Mechanics Workbench -->
-        <a href="/physics/legendre-transformer" class="topic-card card-theoretical" style="--card-accent: var(--accent-theoretical);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <path d="M 20 80 Q 50 20, 80 80" fill="none" stroke="currentColor" stroke-width="1.2"/>
-                    <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-theoretical);">
-                    <path d="M 20 80 L 80 20" stroke="currentColor" stroke-width="1.2" opacity="0.3"/>
-                    <path d="M 20 20 L 80 80" stroke="currentColor" stroke-width="1.2" opacity="0.3"/>
-                    <circle cx="50" cy="50" r="15" fill="none" stroke="var(--accent-theoretical)" stroke-width="2"/>
-                    <line x1="50" y1="20" x2="50" y2="80" stroke="var(--accent-theoretical)" stroke-width="1.5"/>
-                    <line x1="20" y1="50" x2="80" y2="50" stroke="var(--accent-theoretical)" stroke-width="1.5"/>
-                    <circle cx="50" cy="20" r="3.5" fill="currentColor"/>
-                    <circle cx="50" cy="80" r="3.5" fill="currentColor"/>
-                </svg>
-                <h3>The Analytical Mechanics Workbench</h3>
-            </div>
-            <p>Compute canonical momentum derivatives \(p_i = \partial L/\partial \dot{q}_i\), verify Hessian non-singularity \(\det(W) \neq 0\), algebraically invert velocities with SymPy CAS, and construct Hamilton's equations.</p>
-            <span class="read-more">Open Workbench &rarr;</span>
-        </a>
-
-        <!-- Card 2: Symmetry Playground / Noether's Vault -->
-        <a href="/physics/noethers-vault" class="topic-card card-theoretical" style="--card-accent: var(--accent-theoretical);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="32" stroke="currentColor" stroke-width="1" fill="none"/>
-                    <path d="M 50 15 A 35 35 0 0 1 85 50" fill="none" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-theoretical);">
-                    <circle cx="50" cy="50" r="32" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1" opacity="0.3"/>
-                    <circle cx="50" cy="50" r="24" stroke="currentColor" stroke-dasharray="5 2" stroke-width="1.2" opacity="0.4"/>
-                    <path d="M 50 15 A 35 35 0 0 1 85 50" fill="none" stroke="var(--accent-theoretical)" stroke-linecap="round" stroke-width="2"/>
-                    <polygon points="85,50 81,46 89,46" fill="var(--accent-theoretical)"/>
-                    <circle cx="50" cy="50" r="5" fill="var(--accent-theoretical)"/>
-                    <line x1="15" y1="50" x2="85" y2="50" stroke="currentColor" stroke-width="0.8" opacity="0.2"/>
-                    <line x1="50" y1="15" x2="50" y2="85" stroke="currentColor" stroke-width="0.8" opacity="0.2"/>
-                </svg>
-                <h3>The Symmetry Playground</h3>
-            </div>
-            <p>Trace continuous Lie group symmetries to conserved Noether currents \(J^\mu\). Map spacetime translations to 4-momentum and spatial rotations to angular momentum conservation.</p>
-            <span class="read-more">Launch Playground &rarr;</span>
-        </a>
-
-        <!-- Card 3: Quantum-to-Classical Bridge -->
-        <a href="/physics/correspondence-workspace" class="topic-card card-quantum" style="--card-accent: var(--accent-quantum);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <circle cx="35" cy="50" r="5" fill="currentColor"/>
-                    <path d="M 15 50 Q 25 20, 35 50 T 55 50 T 75 50" fill="none" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-quantum);">
-                    <line x1="15" y1="50" x2="85" y2="50" stroke="currentColor" stroke-width="0.8" opacity="0.2"/>
-                    <circle cx="35" cy="50" r="5" fill="#ffd700"/>
-                    <path d="M 15 50 Q 25 20, 35 50 T 55 50 T 75 50 T 85 50" fill="none" stroke="var(--accent-quantum)" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1" opacity="0.3"/>
-                    <line x1="35" y1="25" x2="35" y2="75" stroke="var(--accent-quantum)" stroke-dasharray="2 2" stroke-width="1.2"/>
-                </svg>
-                <h3>The Quantum-to-Classical Bridge</h3>
-            </div>
-            <p>Cross the correspondence boundary using Ehrenfest's theorem. Contrast point trajectories against spreading wave packets and phase space Wigner distributions.</p>
-            <span class="read-more">Cross Bridge &rarr;</span>
-        </a>
-
-        <!-- Card 4: The Multiverse Creator -->
-        <a href="/physics/anthropic-tuner" class="topic-card card-astrophysics" style="--card-accent: var(--accent-astrophysics);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="28" stroke="currentColor" stroke-width="1"/>
-                    <ellipse cx="50" cy="50" rx="35" ry="12" stroke="currentColor" stroke-width="1" transform="rotate(-30 50 50)"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-astrophysics);">
-                    <circle cx="50" cy="50" r="10" fill="none" stroke="var(--accent-astrophysics)" stroke-width="1.8"/>
-                    <circle cx="50" cy="50" r="28" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1" opacity="0.3"/>
-                    <ellipse cx="50" cy="50" rx="35" ry="12" stroke="currentColor" stroke-width="1" fill="none" transform="rotate(-30 50 50)" opacity="0.4"/>
-                    <path d="M 15 80 L 40 80" stroke="currentColor" stroke-linecap="round" stroke-width="2" opacity="0.2"/>
-                    <circle cx="30" cy="80" r="4.5" fill="var(--accent-astrophysics)"/>
-                    <path d="M 60 80 L 85 80" stroke="currentColor" stroke-linecap="round" stroke-width="2" opacity="0.2"/>
-                    <circle cx="75" cy="80" r="4.5" fill="var(--accent-astrophysics)"/>
-                </svg>
-                <h3>The Multiverse Creator</h3>
-            </div>
-            <p>Tune fundamental physical dials (\(G, c, \hbar, \alpha\)). Benchmark stellar lifetimes, atomic radii, and cosmic expansion rates against anthropic stability bounds.</p>
-            <span class="read-more">Tune Multiverse &rarr;</span>
-        </a>
-
-        <!-- Card 5: The Rosetta Stone of Physics -->
-        <a href="/physics/notation-toggle" class="topic-card card-relativity" style="--card-accent: var(--accent-relativity);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="1.2" fill="none"/>
-                    <path d="M 50 50 Q 65 35, 71 21" fill="none" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-relativity);">
-                    <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="1.2" fill="none" opacity="0.3"/>
-                    <line x1="50" y1="50" x2="50" y2="20" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
-                    <line x1="50" y1="50" x2="80" y2="50" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
-                    <path d="M 50 50 Q 65 35, 71 21" fill="none" stroke="var(--accent-relativity)" stroke-linecap="round" stroke-width="2"/>
-                    <circle cx="71" cy="21" r="3.5" fill="var(--accent-relativity)"/>
-                    <line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" stroke-dasharray="2 2" stroke-width="0.8" opacity="0.4"/>
-                    <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-dasharray="2 2" stroke-width="0.8" opacity="0.4"/>
-                    <path d="M 35 30 Q 30 35, 35 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1"/>
-                    <path d="M 32 30 L 36 30 L 35 34" fill="currentColor"/>
-                </svg>
-                <h3>The Rosetta Stone of Physics</h3>
-            </div>
-            <p>Seamlessly toggle physical laws between 3D vector arrows, 4D spacetime tensors (\(\partial_\mu F^{\mu\nu} = \mu_0 J^\nu\)), and Cartan exterior differential forms (\(dF = 0\)).</p>
-            <span class="read-more">Toggle Notation &rarr;</span>
-        </a>
-
-        <!-- Card 6: Physics Universe Graph -->
-        <a href="/physics/universe-graph" class="topic-card card-math-methods" style="--card-accent: var(--accent-math-methods);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <line x1="30" y1="30" x2="50" y2="55" stroke="currentColor" stroke-width="1"/>
-                    <line x1="70" y1="30" x2="50" y2="55" stroke="currentColor" stroke-width="1"/>
-                    <circle cx="50" cy="55" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-math-methods);">
-                    <line x1="30" y1="30" x2="50" y2="55" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
-                    <line x1="70" y1="30" x2="50" y2="55" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
-                    <line x1="50" y1="55" x2="30" y2="80" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
-                    <line x1="50" y1="55" x2="70" y2="80" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
-                    <circle cx="30" cy="30" r="7" fill="var(--accent-math-methods)"/>
-                    <circle cx="70" cy="30" r="7" fill="var(--accent-math-methods)"/>
-                    <circle cx="50" cy="55" r="9" fill="#ffffff" stroke="var(--accent-math-methods)" stroke-width="2"/>
-                    <circle cx="30" cy="80" r="6" fill="currentColor"/>
-                    <circle cx="70" cy="80" r="6" fill="currentColor"/>
-                </svg>
-                <h3>Physics Universe Graph</h3>
-            </div>
-            <p>Explore the complete derivation Directed Acyclic Graph (DAG) across <?= $formattedFormulas ?> formulas with real-time Dijkstra shortest-path derivations and zero isolated nodes.</p>
-            <span class="read-more">Launch Universe Graph &rarr;</span>
-        </a>
-
-        <!-- Card 7: Equation Explainer -->
-        <a href="/physics/equation-explainer" class="topic-card card-quantum" style="--card-accent: var(--accent-quantum);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <text x="50" y="65" font-family="Space Grotesk, serif" font-size="36" font-style="italic" font-weight="bold" fill="currentColor" text-anchor="middle">&part;</text>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-quantum);">
-                    <circle cx="45" cy="45" r="20" stroke="var(--accent-quantum)" stroke-width="1.8" fill="none" opacity="0.8"/>
-                    <line x1="59" y1="59" x2="85" y2="85" stroke="var(--accent-quantum)" stroke-width="3" stroke-linecap="round"/>
-                    <text x="45" y="52" font-family="Space Grotesk, serif" font-size="20" font-weight="bold" fill="currentColor" text-anchor="middle">Ψ</text>
-                </svg>
-                <h3>The Equation Explainer</h3>
-            </div>
-            <p>Deconstruct LaTeX physics equations in real-time. Inspect variable dimensions, semantic parameter roles, and boundary limits on an interactive syntax canvas.</p>
-            <span class="read-more">Deconstruct Equations &rarr;</span>
-        </a>
-
-        <!-- Card 8: Simulations Hub -->
-        <a href="/physics/simulations" class="topic-card card-classical" style="--card-accent: var(--accent-classical);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <ellipse cx="50" cy="50" rx="36" ry="16" stroke="currentColor" stroke-width="1.2" fill="none"/>
-                    <circle cx="16" cy="41" r="4.5" fill="currentColor"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-classical);">
-                    <circle cx="50" cy="50" r="36" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.2" fill="none" opacity="0.3"/>
-                    <ellipse cx="50" cy="50" rx="36" ry="16" stroke="currentColor" stroke-width="1.2" fill="none" transform="rotate(-15 50 50)"/>
-                    <circle cx="50" cy="8" fill="none" stroke="var(--accent-classical)" stroke-width="1.5"/>
-                    <circle cx="16" cy="41" r="4.5" fill="var(--accent-classical)"/>
-                    <circle cx="84" cy="59" r="3" fill="currentColor"/>
-                    <line x1="16" y1="41" x2="28" y2="15" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
-                    <polygon points="28,15 24,19 29,20" fill="currentColor"/>
-                </svg>
-                <h3>Interactive Simulations Library</h3>
-            </div>
-            <p>Run 17 real-time numerical solvers for classical mechanics, relativity, wave interference, thermodynamics, electromagnetism, and quantum physics directly in your browser.</p>
-            <span class="read-more">Explore Simulations &rarr;</span>
-        </a>
     </section>
 
-    <!-- ================================================================= -->
-    <!-- PHYSICAL REFERENCES & REGISTERS                                   -->
-    <!-- ================================================================= -->
-    <h2 style="font-size: 1.5rem; margin: 0 0 20px 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-        <span style="display: inline-block; width: 6px; height: 18px; background: var(--accent-default); border-radius: 3px;"></span>
-        Physical Registers &amp; Reference Standards
-    </h2>
+    <!-- 4. OPEN 2-COLUMN EDITORIAL DIRECTORY: PHYSICAL REGISTERS & REFERENCE STANDARDS -->
+    <section class="lt-directory-section" aria-labelledby="lt-registers-heading">
+        <div class="lt-section-head">
+            <div class="lt-section-title-wrap">
+                <span class="lt-section-num">02</span>
+                <h2 id="lt-registers-heading" class="lt-section-title">Physical Registers &amp; Reference Standards</h2>
+            </div>
+            <span class="lt-section-caption">Exact SI constants, dimensional groupings, and covariant notation lexicons</span>
+        </div>
 
-    <section class="topics-grid">
-        <!-- Constants Reference -->
-        <a href="/physics/constants" class="topic-card card-thermodynamics" style="--card-accent: var(--accent-thermodynamics);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <text x="50" y="62" font-family="Space Grotesk, serif" font-size="36" font-style="italic" font-weight="bold" fill="currentColor" text-anchor="middle">ℏ</text>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-thermodynamics);">
-                    <path d="M 15 50 Q 25 50, 30 30 T 40 70 T 50 20 T 60 80 T 70 30 T 75 50 T 85 50" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"/>
-                    <path d="M 30 30 Q 35 15, 50 15 T 70 30" fill="none" stroke="var(--accent-thermodynamics)" stroke-width="1.5" opacity="0.2"/>
-                    <path d="M 30 70 Q 35 85, 50 85 T 70 70" fill="none" stroke="var(--accent-thermodynamics)" stroke-width="1.5" opacity="0.2"/>
-                    <text x="50" y="58" font-family="Space Grotesk, serif" font-size="28" font-style="italic" font-weight="bold" fill="var(--accent-thermodynamics)" text-anchor="middle">ℏ</text>
-                </svg>
-                <h3>Fundamental Physical Constants</h3>
-            </div>
-            <p>Access exact values, uncertainty metrics, SI definitions, and dimensional groupings for speed of light, Planck's constant, gravitational constant, and fine-structure parameters.</p>
-            <span class="read-more">View Constants &rarr;</span>
-        </a>
+        <div class="lt-ledger-grid">
+            <a href="/physics/constants" class="lt-ledger-row" data-accent="thermodynamics">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <rect x="20" y="20" width="60" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.45"/>
+                                <path d="M 38 28 L 38 72 M 30 40 L 52 40 M 38 52 Q 56 42, 58 60 L 58 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">Fundamental Physical Constants</h3>
+                    </div>
+                    <span class="lt-row-meta">CODATA &middot; Exact SI Definitions</span>
+                </div>
+                <p class="lt-row-desc">Reference exact 2019 SI defining constants (\(c, h, e, k_B, N_A\)), measured gravitational and electroweak couplings (\(G, \alpha, G_F\)), relative uncertainties, and Planck-scale natural units.</p>
+            </a>
 
-        <!-- Symbol Directory -->
-        <a href="/physics/symbols" class="topic-card card-philosophy" style="--card-accent: var(--accent-philosophy);">
-            <div class="card-watermark">
-                <svg viewBox="0 0 100 100">
-                    <polygon points="50,25 25,68 75,68" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                </svg>
-            </div>
-            <div class="topic-card-header">
-                <svg viewBox="0 0 100 100" class="card-icon" style="color: var(--accent-philosophy);">
-                    <polygon points="50,25 25,68 75,68" fill="none" stroke="var(--accent-philosophy)" stroke-width="1.8" opacity="0.8"/>
-                    <circle cx="50" cy="25" r="2.5" fill="currentColor"/>
-                    <text x="36" y="58" font-family="Space Grotesk, sans-serif" font-size="18" fill="currentColor" opacity="0.4">&part;</text>
-                    <text x="60" y="58" font-family="Space Grotesk, sans-serif" font-size="18" fill="currentColor" opacity="0.4">&Sigma;</text>
-                    <circle cx="50" cy="50" r="35" stroke="currentColor" stroke-width="0.8" fill="none" opacity="0.1"/>
-                </svg>
-                <h3>Symbols &amp; Manifold Lexicon</h3>
-            </div>
-            <p>A comprehensive lexicon detailing indices, coordinate maps, covariant derivatives, differential operators, and standard field variables used across physical theory.</p>
-            <span class="read-more">View Symbols &rarr;</span>
-        </a>
+            <a href="/physics/symbols" class="lt-ledger-row" data-accent="philosophy">
+                <div class="lt-row-head">
+                    <div class="lt-row-title-wrap">
+                        <span class="lt-row-icon" aria-hidden="true">
+                            <svg viewBox="0 0 100 100">
+                                <polygon points="50,22 23,72 77,72" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                                <circle cx="50" cy="22" r="3.5" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <h3 class="lt-row-title">Symbols &amp; Manifold Lexicon</h3>
+                    </div>
+                    <span class="lt-row-meta">Tensor Indices &middot; Differential Operators</span>
+                </div>
+                <p class="lt-row-desc">Consult standard symbol conventions across all 14 domains, including East-Coast Lorentzian metric indices (\(\eta_{\mu\nu}\)), d'Alembertian wave operators (\(\Box\)), Christoffel connections (\(\Gamma^\mu_{\alpha\beta}\)), and Lie commutators.</p>
+            </a>
+        </div>
     </section>
 </div>
 

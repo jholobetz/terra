@@ -51,7 +51,7 @@ Aligns the two interactive computational hubs with the Homepage and 12 Topic Hub
 
 ---
 
-## Track 3 — Subtopic Treatise Flow & External Asset Extraction
+## Track 3 — Subtopic Treatise Flow & External Asset Extraction *(✅ COMPLETED)*
 
 Sharpens the reader journey from subtopic prose to equation lineage while shrinking cached HTML payloads.
 
@@ -89,6 +89,6 @@ Restores a spotless Git working tree and `100%` pass rate across both Python and
 
 1. ~~**Track 5**~~ *(✅ Completed — `7491d2884`)*: Spotless `git status`, `100%` green `pytest` + `composer test`, extracted `subtopic_editorial.css`, and zero-drift hooks.
 2. ~~**Track 1**~~ *(✅ Completed — `21ec441c7`)*: Unified global navbar pills, added the editorial colophon footer (with project disclaimer), removed all decorative UI emojis across 32 views/scripts, and wired single-source live catalog counts (`14,571` formulas / `1,704` subtopics).
-3. ~~**Track 2**~~ *(✅ Completed)*: Modernized `/physics/simulations` (`d2ce887d4`), wired canonical `?id=` equation deep-links + elevated legacy narratives across all 17 individual simulation sandboxes (`76c17257a`), and uncovered `#cosmic-arena-canvas` + rebuilt `/physics/lab-tools` into open hairline editorial ledgers.
-4. **Track 3** *(Next)*: Add direct Equation Explainer deep-links inside Governing Identity breakdowns and extract remaining `subtopic.php` / `_equations_partial.php` inline assets.
-5. **Track 4**: Upgrade the `⌘K` Spotlight Search command palette.
+3. ~~**Track 2**~~ *(✅ Completed — `d2ce887d4`..`fdceaa76a`)*: Modernized `/physics/simulations` (`d2ce887d4`), wired canonical `?id=` equation deep-links + elevated legacy narratives across all 17 individual simulation sandboxes (`76c17257a`), and uncovered `#cosmic-arena-canvas` + rebuilt `/physics/lab-tools` into open hairline editorial ledgers (`fdceaa76a`).
+4. ~~**Track 3**~~ *(✅ Completed)*: Wired Option 1 direct Equation Explainer clicks + in-drawer `Open in Equation Explainer & Lineage →` links across all `1,704` subtopics and `12` Topic Hub drawers, and extracted `equations_ledger.css` + `subtopic_glossary.js` (`0` inline `<style>` or executable `<script>` blocks remaining across all `1,716` cached pages).
+5. **Track 4** *(Next)*: Upgrade the `⌘K` Spotlight Search command palette.

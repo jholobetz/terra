@@ -1698,7 +1698,7 @@ class PhysicsController
             'physics' => $data['physics'] ?? $data['description'] ?? '',
             'meta_description' => $data['description'] ?? '',
             'load_mathjax' => true,
-            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css'],
+            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css', 'equations_ledger.css'],
         ]));
     }
 
@@ -2021,7 +2021,7 @@ class PhysicsController
             'density' => $topic['density'] ?? null,
             'topicVariableMap' => $topicVariableMap,
             'slug' => $slug,
-            'extra_css' => ['topic_constellation.css']
+            'extra_css' => ['topic_constellation.css', 'equations_ledger.css']
         ]), $cachePath);
     }
 
@@ -2110,7 +2110,7 @@ class PhysicsController
             'formulas' => $subtopic['formulas'] ?? [],
             'subtopicVariables' => $subtopicVariables,
             'labLauncher' => $labLauncher,
-            'extra_css' => ['subtopic_editorial.css']
+            'extra_css' => ['subtopic_editorial.css', 'equations_ledger.css']
         ]), $cachePath);
     }
 
@@ -2492,6 +2492,7 @@ class PhysicsController
             PROJECT_ROOT . '/app/views/physics/topic.php',
             PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/public/css/topic_constellation.css',
+            PROJECT_ROOT . '/public/css/equations_ledger.css',
             PROJECT_ROOT . '/public/js/topic_constellation.js',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',
@@ -2522,6 +2523,8 @@ class PhysicsController
         $subDependencies = array_merge($this->getSharedLayoutDependencies(), [
             PROJECT_ROOT . '/app/views/physics/subtopic.php',
             PROJECT_ROOT . '/public/css/subtopic_editorial.css',
+            PROJECT_ROOT . '/public/css/equations_ledger.css',
+            PROJECT_ROOT . '/public/js/subtopic_glossary.js',
             PROJECT_ROOT . '/app/views/physics/_equations_partial.php',
             PROJECT_ROOT . '/app/logic/PhysicsService.php',
             PROJECT_ROOT . '/app/logic/VariableAggregator.php',

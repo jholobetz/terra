@@ -30,8 +30,10 @@ def test_extracted_static_assets_exist_and_contain_no_php_tags():
         ROOT / "public" / "css" / "lab_tools.css",
         ROOT / "public" / "css" / "universe_graph.css",
         ROOT / "public" / "css" / "subtopic_editorial.css",
+        ROOT / "public" / "css" / "equations_ledger.css",
         ROOT / "public" / "css" / "simulations_observatory.css",
         ROOT / "public" / "js" / "simulations_directory.js",
+        ROOT / "public" / "js" / "subtopic_glossary.js",
     ]
     for asset in expected_assets:
         assert asset.exists(), f"Missing extracted asset: {asset.relative_to(ROOT)}"
@@ -49,7 +51,7 @@ def test_layout_extra_css_hook_and_controller_wiring():
     assert "$extra_css" in head_section, "layout.php must render $extra_css stylesheets inside <head>"
 
     controller_php = (ROOT / "app" / "controllers" / "PhysicsController.php").read_text(encoding="utf-8")
-    for css_name in ("home_atlas.css", "lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css", "subtopic_editorial.css", "simulations_observatory.css"):
+    for css_name in ("home_atlas.css", "lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css", "subtopic_editorial.css", "equations_ledger.css", "simulations_observatory.css"):
         assert css_name in controller_php, f"PhysicsController.php must wire '{css_name}' via extra_css"
         assert f"'/css/{css_name}'" not in controller_php, (
             f"PhysicsController.php must pass bare filename '{css_name}' (not '/css/{css_name}') to extra_css"
@@ -58,6 +60,13 @@ def test_layout_extra_css_hook_and_controller_wiring():
     assert "topic_constellation.js" in controller_php, (
         "PhysicsController::isHubCacheStale() must check topic_constellation.js mtime"
     )
+    assert "subtopic_glossary.js" in controller_php, (
+        "PhysicsController::isCacheStale() must check subtopic_glossary.js mtime"
+    )
+
+    for clean_view in ("subtopic.php", "_equations_partial.php", "simulations.php", "simulation_page.php", "lab_tools.php"):
+        view_src = (VIEWS_DIR / clean_view).read_text(encoding="utf-8")
+        assert "<style" not in view_src.lower(), f"{clean_view} must use external stylesheets without inline <style> blocks"
 
 
 def test_inline_executable_scripts_have_csp_nonce():

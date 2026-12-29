@@ -2,11 +2,11 @@
  * hub_interactions.js - Client-side interactivity for Platinum Standard Hubs
  */
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Formula Expansion Logic
+    // 1. Formula Expansion Logic (equation links open Explainer directly; row/Breakdown toggles drawer)
     const list = document.getElementById('equations-list');
     if (list) {
         list.addEventListener('click', function(event) {
-            if (event.target.closest('.explainer-link-btn')) return;
+            if (event.target.closest('.explainer-link-btn, .formula-math-link')) return;
             const trigger = event.target.closest('.formula-expand-trigger');
             if (!trigger) return;
             const card = trigger.closest('.platinum-formula-card');

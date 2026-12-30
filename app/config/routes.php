@@ -45,6 +45,7 @@ $router->group('', function(Router $router) use ($app) {
 		$router->post('/api/define-formula', [ $app->physicsController(), 'apiDefineFormula' ]);
 		$router->get('/api/subtopic-variables/@slug', [ $app->physicsController(), 'apiGetSubtopicVariables' ]);
 		$router->get('/api/search', [ $app->physicsController(), 'apiSearch' ]);
+		$router->get('/api/search-prefixes', [ $app->physicsController(), 'apiSearchPrefixes' ]);
 		$router->get('/api/semantic-search', [ $app->physicsController(), 'apiSemanticSearch' ]);
 		$router->get('/api/related-subtopics/@slug', [ $app->physicsController(), 'apiRelatedSubtopics' ]);
 		$router->get('/api/formula-graph/@id', [ $app->physicsController(), 'apiFormulaGraph' ]);

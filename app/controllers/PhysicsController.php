@@ -1390,6 +1390,19 @@ class PhysicsController
     }
 
     /**
+     * Lightweight, TeX-stripped canonical title dictionary for 0ms Cmd+K ghost-text autocomplete.
+     */
+    public function apiSearchPrefixes(): void
+    {
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: public, max-age=3600');
+        }
+        $prefixes = $this->service()->getSearchPrefixDictionary();
+        echo json_encode(['prefixes' => $prefixes], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * API action serving dense vector semantic search powered by Vertex AI text-embedding-004.
      */
     public function apiSemanticSearch()

@@ -298,11 +298,14 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
             <div class="search-modal-content">
                 <div class="search-modal-header">
                     <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text"
-                           id="modal-search-input"
-                           placeholder="Search equations, treatises, simulations, or constants..."
-                           autocomplete="off"
-                           spellcheck="false">
+                    <div class="sp-input-stage">
+                        <div class="sp-input-mirror" id="modal-search-mirror" aria-hidden="true"><span class="sp-mirror-typed" id="sp-mirror-typed"></span><span class="sp-mirror-ghost" id="sp-mirror-ghost"></span></div>
+                        <input type="text"
+                               id="modal-search-input"
+                               placeholder="Search equations, treatises, simulations, or constants..."
+                               autocomplete="off"
+                               spellcheck="false">
+                    </div>
                     <button type="button" class="close-modal-btn" aria-label="Close search">&times;</button>
                 </div>
 
@@ -322,10 +325,10 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
                     <div class="sp-footer-hints">
                         <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
                         <span><kbd>&crarr;</kbd> Open</span>
-                        <span><kbd>Tab</kbd> Scope</span>
+                        <span><kbd>&rarr;</kbd><kbd>Tab</kbd> Complete / Scope</span>
                         <span><kbd>Esc</kbd> Close</span>
                     </div>
-                    <span id="sp-result-count" class="sp-result-count">Command Palette</span>
+                    <span id="sp-result-count" class="sp-result-count"></span>
                 </div>
             </div>
         </div>

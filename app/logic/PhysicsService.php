@@ -2822,6 +2822,199 @@ class PhysicsService
     }
 
     /**
+     * Builds a compact, TeX-free canonical phrase dictionary ([phrase, scopeCode]) for 0ms Cmd+K
+     * inline predictive ghost-text autocomplete, cached to public/cache/search_prefixes.json.
+     * Scope codes: 't' = treatise/hub, 'l' = lab/simulation, 'r' = constant/symbol, 'f' = formula.
+     */
+    public function getSearchPrefixDictionary(): array
+    {
+        $cachePath = PROJECT_ROOT . '/public/cache/search_prefixes.json';
+        $sourcePaths = [
+            PROJECT_ROOT . '/app/config/content/categories.json',
+            PROJECT_ROOT . '/app/config/simulations.json',
+            PROJECT_ROOT . '/app/config/content/constants.json',
+            PROJECT_ROOT . '/app/config/content/search_index.json',
+            PROJECT_ROOT . '/app/config/formula_derivation_graph.json',
+            __FILE__,
+        ];
+        if (file_exists($cachePath)) {
+            $cacheMtime = (int)@filemtime($cachePath);
+            $stale = false;
+            foreach ($sourcePaths as $sp) {
+                if (file_exists($sp) && (int)@filemtime($sp) > $cacheMtime) {
+                    $stale = true;
+                    break;
+                }
+            }
+            if (!$stale) {
+                $cached = json_decode((string)@file_get_contents($cachePath), true);
+                if (is_array($cached) && !empty($cached)) {
+                    return $cached;
+                }
+            }
+        }
+
+        $entries = [];
+        $seen = [];
+
+        $cleanPhrase = static function (string $raw): string {
+            $s = trim($raw);
+            if ($s === '') return '';
+            // Strip parenthetical or inline MathJax blocks like (\(S^1\)) or $...$
+            $s = preg_replace('/\(\s*(?:\\\\\(.+?\\\\\)|\$[^$]+\$)\s*\)/u', '', $s) ?? $s;
+            $s = preg_replace('/\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]|\$[^$]+\$/u', '', $s) ?? $s;
+            $s = trim(preg_replace('/\s+/u', ' ', $s) ?? $s);
+            if ($s === '' || strpbrk($s, '\\{}^_<>=$') !== false) {
+                return '';
+            }
+            return $s;
+        };
+
+        $register = static function (string $raw, string $scope, int $priority) use (&$entries, &$seen, $cleanPhrase): void {
+            $cleaned = $cleanPhrase($raw);
+            if ($cleaned === '') return;
+
+            // Extract concise parenthesized alias first if present, e.g. "The Symmetry Playground (Noether's Vault)"
+            $candidates = [];
+            if (preg_match_all('/\(([^()]+)\)/u', $cleaned, $pm)) {
+                $baseOnly = trim(preg_replace('/\s*\([^()]+\)/u', '', $cleaned) ?? $cleaned);
+                if ($baseOnly !== '') {
+                    $candidates[] = $baseOnly;
+                }
+                foreach ($pm[1] as $pAlias) {
+                    $pAlias = trim($pAlias);
+                    if ($pAlias !== '' && !preg_match('/^(?:1d|2d|3d|4d|si|cgs|wkb|rk4|gpu|ode|pde|qft|cmb|ligo|isco)$/i', $pAlias)) {
+                        $candidates[] = $pAlias;
+                    }
+                }
+            } else {
+                $candidates[] = $cleaned;
+            }
+
+            foreach ($candidates as $cand) {
+                $stripped = trim(preg_replace('/^(?:The|An?)\s+/u', '', $cand) ?? $cand);
+                $variants = [];
+                if ($stripped !== '' && $stripped !== $cand) {
+                    $variants[] = [$stripped, $priority];
+                    $variants[] = [$cand, $priority + 1];
+                } else {
+                    $variants[] = [$cand, $priority];
+                }
+
+                foreach ($variants as [$phrase, $prio]) {
+                    $len = mb_strlen($phrase, 'UTF-8');
+                    if ($len < 4 || $len > 44) continue;
+                    $key = mb_strtolower($phrase, 'UTF-8');
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
+                    $entries[] = [
+                        'phrase' => $phrase,
+                        'scope' => $scope,
+                        'prio' => $prio,
+                        'len' => $len,
+                    ];
+                }
+            }
+        };
+
+        // 1. 12 Discipline Hubs (highest priority)
+        $catsPath = PROJECT_ROOT . '/app/config/content/categories.json';
+        $cats = file_exists($catsPath) ? (json_decode((string)file_get_contents($catsPath), true) ?: []) : [];
+        foreach ($cats as $cMeta) {
+            if (is_array($cMeta) && !empty($cMeta['title'])) {
+                $register((string)$cMeta['title'], 't', 10);
+            }
+        }
+
+        // 2. 17 Simulations & 8 Analytical Workbenches
+        $workbenchTitles = [
+            'The Analytical Mechanics Workbench',
+            'Legendre Transformer',
+            "The Symmetry Playground (Noether's Vault)",
+            'The Quantum-to-Classical Bridge',
+            'The Rosetta Stone of Physics',
+            'The Multiverse Creator (Anthropic Tuner)',
+            'The Equation Explainer',
+            'Physics Universe Graph',
+            'The Unified Physics Laboratory',
+            'The Simulations Observatory',
+        ];
+        foreach ($workbenchTitles as $wbTitle) {
+            $register($wbTitle, 'l', 15);
+        }
+
+        $simsPath = PROJECT_ROOT . '/app/config/simulations.json';
+        $sims = file_exists($simsPath) ? (json_decode((string)file_get_contents($simsPath), true) ?: []) : [];
+        foreach ($sims as $sim) {
+            if (is_array($sim) && !empty($sim['title'])) {
+                $register((string)$sim['title'], 'l', 16);
+            }
+        }
+
+        // 3. Fundamental Physical Constants
+        $constsPath = PROJECT_ROOT . '/app/config/content/constants.json';
+        $consts = file_exists($constsPath) ? (json_decode((string)file_get_contents($constsPath), true) ?: []) : [];
+        foreach ($consts as $cVal) {
+            if (is_array($cVal) && !empty($cVal['name'])) {
+                $register((string)$cVal['name'], 'r', 18);
+            }
+        }
+
+        // 4. 1,704 Subtopic Treatises
+        $idxPath = PROJECT_ROOT . '/app/config/content/search_index.json';
+        $sIdx = file_exists($idxPath) ? (json_decode((string)file_get_contents($idxPath), true) ?: []) : [];
+        foreach ($sIdx as $entry) {
+            if (is_array($entry) && !empty($entry['t'])) {
+                $register((string)$entry['t'], 't', 22);
+            }
+        }
+
+        // 5. Clean-slug Canonical Equations (excluding -8hex hashes, -identity- stubs, and algebraic fragments)
+        $graphNodes = null;
+        $gzGraphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json.gz';
+        $graphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json';
+        if (file_exists($gzGraphPath) && function_exists('gzdecode')) {
+            $rawGz = @file_get_contents($gzGraphPath);
+            $decGz = ($rawGz !== false) ? @gzdecode($rawGz) : false;
+            if ($decGz !== false) {
+                $graph = json_decode($decGz, true) ?: [];
+                $graphNodes = $graph['nodes'] ?? null;
+            }
+        }
+        if (!is_array($graphNodes) && file_exists($graphPath)) {
+            $graph = json_decode((string)file_get_contents($graphPath), true) ?: [];
+            $graphNodes = $graph['nodes'] ?? [];
+        }
+        foreach (($graphNodes ?: []) as $fid => $gnode) {
+            $fidStr = (string)$fid;
+            if (preg_match('/-[0-9a-f]{8}$/i', $fidStr) || str_contains($fidStr, '-identity-')) {
+                continue;
+            }
+            $fTitle = trim((string)($gnode['title'] ?? ''));
+            if ($fTitle === '') continue;
+            if (preg_match('/\b(?:auxiliary|component|term|left[\s-]+hand\s+side|right[\s-]+hand\s+side|lhs|rhs|discriminant|numerator|denominator|prefactor|sub-term)\b/i', $fTitle)) {
+                continue;
+            }
+            $register($fTitle, 'f', 30);
+        }
+
+        usort($entries, static fn(array $a, array $b): int =>
+            ($a['prio'] <=> $b['prio'])
+            ?: ($a['len'] <=> $b['len'])
+            ?: strcmp($a['phrase'], $b['phrase'])
+        );
+
+        $compact = array_map(static fn(array $e): array => [$e['phrase'], $e['scope']], $entries);
+
+        $cacheDir = dirname($cachePath);
+        if (is_dir($cacheDir) && is_writable($cacheDir)) {
+            @file_put_contents($cachePath, json_encode($compact, JSON_UNESCAPED_UNICODE));
+        }
+
+        return $compact;
+    }
+
+    /**
      * Normalizes a formula title into a typography- and diacritic-insensitive equivalence key
      * (collapsing curly vs. straight apostrophes, dashes, and common physics diacritics like ö -> o).
      */

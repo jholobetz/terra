@@ -705,6 +705,21 @@ $runner->run('PhysicsServiceTest', 'testSearchContentQueriesFormulasWithValidLim
     $t->assertSame(2, $svc->computeSearchMatchTier('kerr metric', 'Kerr Metric Auxiliary Function Sigma', 'kerr-metric-auxiliary-function-sigma-ed39ea1c'));
     $t->assertSame(3, $svc->computeSearchMatchTier('kerr metric', 'Relativistic Kerr Black Hole Raytracer', 'relativistic-black-hole'));
     $t->assertSame(2, $svc->computeSearchMatchTier('kerr raytracer', 'Relativistic Kerr Black Hole Raytracer', 'relativistic-black-hole'));
+
+    // Verify 0ms predictive prefix dictionary is compact, TeX-free, bounded <= 44 chars, and covers key concepts
+    $prefixes = $svc->getSearchPrefixDictionary();
+    $t->assertTrue(count($prefixes) > 1000, 'Prefix dictionary must index treatises, hubs, labs, constants, and clean formulas');
+    $phraseSet = [];
+    foreach ($prefixes as $entry) {
+        $p = (string)($entry[0] ?? '');
+        $len = mb_strlen($p, 'UTF-8');
+        $t->assertTrue($len >= 4 && $len <= 44, "Predictive prefix out of 4..44 char bounds: {$p}");
+        $t->assertFalse(strpbrk($p, '\\{}^_<>=$') !== false, "Predictive prefix leaked raw TeX/HTML char: {$p}");
+        $phraseSet[mb_strtolower($p, 'UTF-8')] = true;
+    }
+    foreach (['kerr metric', 'double pendulum', "noether's vault", 'planck constant', 'classical mechanics'] as $mustHave) {
+        $t->assertTrue(isset($phraseSet[$mustHave]), "Predictive prefix dictionary missing expected canonical concept: {$mustHave}");
+    }
 });
 
 $runner->run('PhysicsServiceTest', 'testSearchContentCanonicalRankingAndDeduplication', function (NativePhpTestRunner $t) {

@@ -92,7 +92,7 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 ---
 
-### Step 3 — `0ms` Inline Predictive Ghost-Text Autocomplete
+### Step 3 — `0ms` Inline Predictive Ghost-Text Autocomplete *(✅ COMPLETED)*
 **Goal**: Provide calm, instantaneous inline word/phrase completion synchronized with Relevance Tiering.
 
 1. **Lazy Client-Side Canonical Title Dictionary (`0ms` Keystroke Latency)**:
@@ -123,6 +123,6 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 ## 4. Rollout Sequence
 
 1. ~~**Step 1**~~ *(✅ Completed — `59c5a0f97`)* — Pure Spotlight capsule & intact long-equation LaTeX rendering.
-2. ~~**Step 2**~~ *(✅ Completed)* — Relevance Tiering (`"kerr metric"` → `The Kerr Metric` `#1`), dynamic group ordering, multi-word simulation/workbench matching, and Option A badge-free rows.
-3. **Step 3** *(Next)* — `0ms` Inline Predictive Ghost-Text Autocomplete → Inspect on `localhost:8000` & commit.
-4. **Step 4** — Editorial navbar trigger polish + on-demand semantic fallback → Inspect, verify full suite, commit & push.
+2. ~~**Step 2**~~ *(✅ Completed — `fe6155164`)* — Relevance Tiering (`"kerr metric"` → `The Kerr Metric` `#1`), dynamic group ordering, multi-word simulation/workbench matching, and Option A badge-free rows.
+3. ~~**Step 3**~~ *(✅ Completed)* — `0ms` Inline Predictive Ghost-Text Autocomplete (`/physics/api/search-prefixes`, `3,950` TeX-free phrases, `37.3 KB` gzipped, `Tab`/`→` completion & diacritic upgrade).
+4. **Step 4** *(Next)* — Editorial navbar trigger polish + on-demand semantic fallback → Inspect, verify full suite, commit & push.

@@ -1,13 +1,15 @@
 /**
  * Physics Lab — Cmd+K Spotlight Search (search_engine.js)
- * Progressive-disclosure Spotlight capsule: opens as a calm single-row input bar
- * and unfolds grouped results + scope filters smoothly as soon as typing begins.
+ * Progressive-disclosure Spotlight capsule with 0ms inline predictive ghost-text
+ * autocomplete, unified match_tier relevance grouping, and MathJax equation previews.
  */
 document.addEventListener('DOMContentLoaded', () => {
     const trigger = document.getElementById('search-modal-trigger');
     const modal = document.getElementById('search-modal');
     const modalContent = modal ? modal.querySelector('.search-modal-content') : null;
     const input = document.getElementById('modal-search-input');
+    const mirrorTyped = document.getElementById('sp-mirror-typed');
+    const mirrorGhost = document.getElementById('sp-mirror-ghost');
     const results = document.getElementById('modal-search-results');
     const scopeBar = document.getElementById('modal-search-scopes');
     const countEl = document.getElementById('sp-result-count');
@@ -17,9 +19,40 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!modal || !modalContent || !input || !results) return;
 
     const SCOPES = ['all', 'treatise', 'formula', 'lab', 'reference'];
+    const SCOPE_TO_CODE = {
+        treatise: 't',
+        formula: 'f',
+        lab: 'l',
+        reference: 'r'
+    };
+
+    // Strict 1-to-1 character folding (preserves exact string length so slice indices never drift)
+    const CHAR_FOLD_MAP = {
+        'á': 'a', 'à': 'a', 'ä': 'a', 'â': 'a', 'å': 'a', 'Á': 'a', 'À': 'a', 'Ä': 'a', 'Â': 'a', 'Å': 'a',
+        'é': 'e', 'è': 'e', 'ë': 'e', 'ê': 'e', 'É': 'e', 'È': 'e', 'Ë': 'e', 'Ê': 'e',
+        'í': 'i', 'ì': 'i', 'ï': 'i', 'î': 'i', 'Í': 'i', 'Ì': 'i', 'Ï': 'i', 'Î': 'i',
+        'ó': 'o', 'ò': 'o', 'ö': 'o', 'ô': 'o', 'ø': 'o', 'Ó': 'o', 'Ò': 'o', 'Ö': 'o', 'Ô': 'o', 'Ø': 'o',
+        'ú': 'u', 'ù': 'u', 'ü': 'u', 'û': 'u', 'Ú': 'u', 'Ù': 'u', 'Ü': 'u', 'Û': 'u',
+        'ç': 'c', 'Ç': 'c', 'ñ': 'n', 'Ñ': 'n',
+        '’': "'", '‘': "'", '`': "'", '´': "'",
+        '–': '-', '—': '-', '−': '-'
+    };
+
+    function fold1to1(str) {
+        let out = '';
+        for (let i = 0; i < str.length; i++) {
+            const ch = str[i];
+            out += CHAR_FOLD_MAP[ch] || ch.toLowerCase();
+        }
+        return out;
+    }
 
     let activeScope = 'all';
     let searchData = null;
+    let prefixList = null; // Array of { phrase, folded, scope }
+    let prefixLoadPromise = null;
+    let activeGhostValue = '';
+    let topResultCandidate = '';
     let highlightedIndex = -1;
     let resultItems = [];
     let activeSearchController = null;
@@ -55,6 +88,135 @@ document.addEventListener('DOMContentLoaded', () => {
         if (countEl) countEl.textContent = text;
     }
 
+    function clearGhost() {
+        activeGhostValue = '';
+        if (mirrorTyped) mirrorTyped.textContent = '';
+        if (mirrorGhost) mirrorGhost.textContent = '';
+    }
+
+    function ensurePrefixDictionary() {
+        if (prefixList) return Promise.resolve(prefixList);
+        if (prefixLoadPromise) return prefixLoadPromise;
+        prefixLoadPromise = fetch('/physics/api/search-prefixes')
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                const raw = (data && Array.isArray(data.prefixes)) ? data.prefixes : [];
+                prefixList = raw
+                    .filter(item => Array.isArray(item) && typeof item[0] === 'string' && item[0].length >= 4)
+                    .map(item => ({
+                        phrase: item[0],
+                        folded: fold1to1(item[0]),
+                        scope: item[1] || 't'
+                    }));
+                if (modal.classList.contains('active') && document.activeElement === input) {
+                    updateGhostPrediction();
+                }
+                return prefixList;
+            })
+            .catch(() => {
+                prefixList = [];
+                return prefixList;
+            })
+            .finally(() => {
+                prefixLoadPromise = null;
+            });
+        return prefixLoadPromise;
+    }
+
+    function sanitizeCandidatePhrase(rawTitle) {
+        if (!rawTitle) return '';
+        let s = String(rawTitle)
+            .replace(/\(\s*(?:\\\(.+?\\\)|\$[^$]+\$)\s*\)/g, '')
+            .replace(/\\\(.+?\\\)|\\\[.+?\\\]|\$[^$]+\$/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!s || /[\\{}^_<>=$]/.test(s)) return '';
+        return s;
+    }
+
+    function updateGhostPrediction() {
+        if (!mirrorTyped || !mirrorGhost) return;
+
+        const rawVal = input.value;
+        // Guardrail 1: >= 2 chars, no leading whitespace or double trailing spaces, no raw LaTeX tokens
+        if (
+            rawVal.length < 2
+            || /^\s/.test(rawVal)
+            || /\s{2,}$/.test(rawVal)
+            || /[\\{}^_<>=$]/.test(rawVal)
+            || input.scrollLeft > 0
+        ) {
+            clearGhost();
+            return;
+        }
+
+        // Guardrail 2: Caret must be at the very end with zero text selection
+        if (
+            document.activeElement === input
+            && typeof input.selectionStart === 'number'
+            && (input.selectionStart !== rawVal.length || input.selectionEnd !== rawVal.length)
+        ) {
+            clearGhost();
+            return;
+        }
+
+        const qFold = fold1to1(rawVal);
+        let matchedPhrase = '';
+
+        // Prefer active #1 search result title if it cleanly extends the typed prefix (<= 44 chars)
+        if (topResultCandidate) {
+            const cleanedTop = sanitizeCandidatePhrase(topResultCandidate);
+            const strippedTop = cleanedTop.replace(/^(?:The|An?)\s+/i, '').trim();
+            for (const cand of [strippedTop, cleanedTop]) {
+                if (cand && cand.length > rawVal.length && cand.length <= 44) {
+                    const cFold = fold1to1(cand);
+                    if (cFold.startsWith(qFold)) {
+                        matchedPhrase = cand;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Otherwise query 0ms in-memory canonical prefix dictionary
+        if (!matchedPhrase && prefixList && prefixList.length > 0) {
+            const wantedScopeCode = activeScope === 'all' ? null : SCOPE_TO_CODE[activeScope];
+            for (let i = 0; i < prefixList.length; i++) {
+                const entry = prefixList[i];
+                if (wantedScopeCode && entry.scope !== wantedScopeCode) continue;
+                if (entry.phrase.length <= rawVal.length || entry.phrase.length > 44) continue;
+                if (entry.folded.startsWith(qFold)) {
+                    matchedPhrase = entry.phrase;
+                    break;
+                }
+            }
+        }
+
+        if (!matchedPhrase || matchedPhrase.length <= rawVal.length) {
+            clearGhost();
+            return;
+        }
+
+        const rawSuffix = matchedPhrase.slice(rawVal.length);
+        const isAllLowerTyped = (rawVal === rawVal.toLowerCase());
+        const displaySuffix = isAllLowerTyped ? rawSuffix.toLowerCase() : rawSuffix;
+
+        mirrorTyped.textContent = rawVal;
+        mirrorGhost.textContent = displaySuffix;
+        // Preserve canonical diacritics (e.g. "schro" -> "schrödinger equation") while honoring user's lowercase/titlecase choice
+        activeGhostValue = isAllLowerTyped ? matchedPhrase.toLowerCase() : matchedPhrase;
+    }
+
+    function acceptGhostPrediction() {
+        if (!activeGhostValue) return false;
+        const accepted = activeGhostValue;
+        input.value = accepted;
+        clearGhost();
+        clearTimeout(debounceTimer);
+        performSearch(accepted.trim());
+        return true;
+    }
+
     function expandDrawer() {
         modalContent.classList.add('has-query');
     }
@@ -69,6 +231,8 @@ document.addEventListener('DOMContentLoaded', () => {
         results.innerHTML = '';
         resultItems = [];
         highlightedIndex = -1;
+        topResultCandidate = '';
+        clearGhost();
         activeScope = 'all';
         if (scopeBar) {
             scopeBar.querySelectorAll('.sp-scope-pill').forEach(btn => {
@@ -105,6 +269,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const q = input.value.trim();
         if (q.length > 0) {
+            topResultCandidate = '';
+            updateGhostPrediction();
             performSearch(q);
         } else {
             collapseToIdleCapsule();
@@ -114,10 +280,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModal() {
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
+        ensurePrefixDictionary();
         if (input.value.trim() === '') {
             collapseToIdleCapsule();
         }
-        setTimeout(() => input.focus(), 30);
+        setTimeout(() => {
+            input.focus();
+            updateGhostPrediction();
+        }, 30);
     }
 
     function closeModal() {
@@ -158,6 +328,18 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('keydown', (e) => {
         if (!modal.classList.contains('active')) return;
 
+        const caretAtEnd = typeof input.selectionStart === 'number'
+            && input.selectionStart === input.value.length
+            && input.selectionEnd === input.value.length;
+
+        // Autocomplete First: Right Arrow or Tab accepts active ghost suggestion when caret is at end
+        if (activeGhostValue && caretAtEnd && (e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey))) {
+            e.preventDefault();
+            acceptGhostPrediction();
+            return;
+        }
+
+        // Scope Second: When no ghost text is pending, Tab / Shift+Tab cycles Scope Filter Pills
         if (e.key === 'Tab' && modalContent.classList.contains('has-query')) {
             e.preventDefault();
             const idx = SCOPES.indexOf(activeScope);
@@ -185,6 +367,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultItems[activeIndex].click();
             }
         }
+    });
+
+    ['keyup', 'click', 'select', 'scroll'].forEach(evtName => {
+        input.addEventListener(evtName, () => {
+            if (modal.classList.contains('active')) {
+                updateGhostPrediction();
+            }
+        });
     });
 
     function typesetSearchResults() {
@@ -221,7 +411,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (t === 'symbol') {
             return m.value ? { label: `[${m.value}]`, cls: 'sp-item-meta sp-item-meta--mono' } : null;
         }
-        // Zero redundant badges on individual subtopic treatises or canonical equations
         return null;
     }
 
@@ -231,8 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const eqTex = sanitizePreviewTex(m.equation || '');
         const symTex = sanitizePreviewTex(m.symbol || '');
 
-        // Option A: Display equations strictly on Canonical Equations (no prose snippet clutter on formula rows,
-        // and no display equations wedged inside Simulation/Workbench tool rows)
         const mathBlock = (t === 'formula' && eqTex)
             ? `<div class="sp-item-math">\\( \\displaystyle ${escHtml(eqTex)} \\)</div>`
             : '';
@@ -303,9 +490,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { ...g, items: sortedItems, bestTier };
             })
             .sort((a, b) => (a.bestTier - b.bestTier) || (a.priority - b.priority));
+
         if (nonEmpty.length === 0) {
+            topResultCandidate = items[0] ? (items[0].title || '') : '';
             results.innerHTML = items.map(renderResultRow).join('');
         } else {
+            topResultCandidate = nonEmpty[0].items[0] ? (nonEmpty[0].items[0].title || '') : '';
             results.innerHTML = nonEmpty.map(g => `
                 <div class="sp-group-section" data-group="${g.key}">
                     <div class="sp-group-header">
@@ -320,6 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         expandDrawer();
+        updateGhostPrediction();
         const total = items.length;
         setFooterCount(`${total} ${total === 1 ? 'match' : 'matches'}`);
         syncResultItems(true);
@@ -327,6 +518,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderEmptyMatches(query) {
+        topResultCandidate = '';
         expandDrawer();
         results.innerHTML = `
             <div class="search-placeholder">
@@ -383,6 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     url: `/physics/subtopic/${slug}`,
                     title,
                     type: 'subtopic',
+                    match_tier: title.toLowerCase().startsWith(qLower) ? 1 : 3,
                     snippet: formatPath(entry.p)
                 });
                 if (matches.length >= 12) break;
@@ -440,6 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             return;
                         }
                         if (semData.results && semData.results.length > 0) {
+                            topResultCandidate = '';
                             expandDrawer();
                             results.innerHTML = `
                                 <div class="sp-group-section">
@@ -453,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                                 <div class="modal-search-item-header">
                                                     <span class="modal-search-item-title">${escHtml(m.title)}</span>
                                                     <div class="sp-badge-cluster">
-                                                        ${m.domain ? `<span class="modal-search-item-badge">${escHtml(m.domain)}</span>` : ''}
+                                                        ${m.domain ? `<span class="sp-item-meta">${escHtml(m.domain)}</span>` : ''}
                                                         <span class="modal-search-item-badge modal-badge--semantic">${escHtml(m.confidence)} Match</span>
                                                     </div>
                                                 </div>
@@ -484,12 +678,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     input.addEventListener('input', (e) => {
-        const query = e.target.value.trim();
+        const raw = e.target.value;
+        const query = raw.trim();
         clearTimeout(debounceTimer);
         if (query === '') {
             collapseToIdleCapsule();
             return;
         }
+        topResultCandidate = '';
+        updateGhostPrediction();
         debounceTimer = setTimeout(() => performSearch(query), 140);
     });
 

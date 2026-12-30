@@ -697,6 +697,14 @@ $runner->run('PhysicsServiceTest', 'testSearchContentQueriesFormulasWithValidLim
         in_array('/physics/constants#h', $constUrls, true) || in_array('/physics/constants#h-bar', $constUrls, true),
         'Constant search results must deep-link to /physics/constants#<slug>'
     );
+
+    // Verify unified match_tier scoring separates exact concept matches from secondary tag/body hits
+    $t->assertSame(0, $svc->computeSearchMatchTier('kerr metric', 'The Kerr Metric', 'kerr-metric'));
+    $t->assertSame(0, $svc->computeSearchMatchTier('kerr metric', 'Frame-Dragging (Kerr Metric)', 'frame-dragging-5aecf094'));
+    $t->assertSame(1, $svc->computeSearchMatchTier('kerr metric', 'Kerr Metric Outer Event Horizon Radius', 'kerr-outer-event-horizon-radius-5c568cb8'));
+    $t->assertSame(2, $svc->computeSearchMatchTier('kerr metric', 'Kerr Metric Auxiliary Function Sigma', 'kerr-metric-auxiliary-function-sigma-ed39ea1c'));
+    $t->assertSame(3, $svc->computeSearchMatchTier('kerr metric', 'Relativistic Kerr Black Hole Raytracer', 'relativistic-black-hole'));
+    $t->assertSame(2, $svc->computeSearchMatchTier('kerr raytracer', 'Relativistic Kerr Black Hole Raytracer', 'relativistic-black-hole'));
 });
 
 $runner->run('PhysicsServiceTest', 'testSearchContentCanonicalRankingAndDeduplication', function (NativePhpTestRunner $t) {

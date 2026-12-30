@@ -207,55 +207,53 @@ document.addEventListener('DOMContentLoaded', () => {
         return str;
     }
 
-    function badgeInfoForItem(m) {
+    function metaTextForItem(m) {
         const t = String(m.type || '').toLowerCase();
-        if (t === 'simulation') {
-            return { label: m.badge || 'Simulation', cls: 'modal-badge--lab' };
-        }
-        if (t === 'workbench') {
-            return { label: m.badge || 'Workbench', cls: 'modal-badge--lab' };
-        }
         if (t === 'topic') {
-            return { label: 'Discipline Hub', cls: 'modal-badge--topic' };
+            return { label: 'Discipline Hub', cls: 'sp-item-meta sp-item-meta--hub' };
         }
-        if (t === 'subtopic') {
-            return { label: 'Treatise', cls: 'modal-badge--treatise' };
-        }
-        if (t === 'formula') {
-            return { label: 'Canonical Equation', cls: 'modal-badge--formula' };
+        if (t === 'simulation' || t === 'workbench') {
+            return m.badge ? { label: m.badge, cls: 'sp-item-meta' } : null;
         }
         if (t === 'constant') {
-            return { label: m.value ? m.value : 'Constant', cls: 'modal-badge--ref' };
+            return m.value ? { label: m.value, cls: 'sp-item-meta sp-item-meta--mono' } : null;
         }
         if (t === 'symbol') {
-            return { label: m.value ? `[${m.value}]` : 'Symbol', cls: 'modal-badge--ref' };
+            return m.value ? { label: `[${m.value}]`, cls: 'sp-item-meta sp-item-meta--mono' } : null;
         }
-        return { label: m.type || 'Match', cls: '' };
+        // Zero redundant badges on individual subtopic treatises or canonical equations
+        return null;
     }
 
     function renderResultRow(m) {
-        const badge = badgeInfoForItem(m);
+        const t = String(m.type || '').toLowerCase();
+        const meta = metaTextForItem(m);
         const eqTex = sanitizePreviewTex(m.equation || '');
         const symTex = sanitizePreviewTex(m.symbol || '');
 
-        let mathBlock = '';
-        if (eqTex && (m.type === 'formula' || m.type === 'simulation' || m.type === 'workbench')) {
-            mathBlock = `<div class="sp-item-math">\\( \\displaystyle ${escHtml(eqTex)} \\)</div>`;
-        }
+        // Option A: Display equations strictly on Canonical Equations (no prose snippet clutter on formula rows,
+        // and no display equations wedged inside Simulation/Workbench tool rows)
+        const mathBlock = (t === 'formula' && eqTex)
+            ? `<div class="sp-item-math">\\( \\displaystyle ${escHtml(eqTex)} \\)</div>`
+            : '';
 
         const inlineSym = symTex
             ? `<span class="sp-item-sym">\\( ${escHtml(symTex)} \\)</span>`
             : '';
 
-        const snippetHtml = m.snippet
+        const metaHtml = meta
+            ? `<span class="${meta.cls}">${escHtml(meta.label)}</span>`
+            : '';
+
+        const snippetHtml = (t !== 'formula' && m.snippet)
             ? `<div class="modal-search-item-path"><span>${escSnippet(m.snippet)}</span></div>`
             : '';
 
         return `
-            <a href="${escHtml(m.url)}" class="modal-search-item" data-result-type="${escHtml(m.type || '')}">
+            <a href="${escHtml(m.url)}" class="modal-search-item" data-result-type="${escHtml(t)}">
                 <div class="modal-search-item-header">
                     <span class="modal-search-item-title">${escHtml(m.title)}${inlineSym}</span>
-                    <span class="modal-search-item-badge ${badge.cls}">${escHtml(badge.label)}</span>
+                    ${metaHtml}
                 </div>
                 ${mathBlock}
                 ${snippetHtml}
@@ -266,28 +264,45 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderGroupedResults(items) {
         const groups = [
             {
-                key: 'labs',
-                title: 'Simulations & Lab Workbenches',
-                items: items.filter(m => m.type === 'simulation' || m.type === 'workbench')
-            },
-            {
                 key: 'treatises',
+                priority: 0,
                 title: 'Disciplines & Treatises',
                 items: items.filter(m => m.type === 'topic' || m.type === 'subtopic')
             },
             {
                 key: 'formulas',
+                priority: 1,
                 title: 'Canonical Equations',
                 items: items.filter(m => m.type === 'formula')
             },
             {
+                key: 'labs',
+                priority: 2,
+                title: 'Simulations & Lab Workbenches',
+                items: items.filter(m => m.type === 'simulation' || m.type === 'workbench')
+            },
+            {
                 key: 'references',
+                priority: 3,
                 title: 'Constants & Symbols',
                 items: items.filter(m => m.type === 'constant' || m.type === 'symbol')
             }
         ];
 
-        const nonEmpty = groups.filter(g => g.items.length > 0);
+        const nonEmpty = groups
+            .filter(g => g.items.length > 0)
+            .map(g => {
+                const sortedItems = g.items
+                    .map((it, idx) => ({ it, idx, tier: (typeof it.match_tier === 'number') ? it.match_tier : 3 }))
+                    .sort((a, b) => (a.tier - b.tier) || (a.idx - b.idx))
+                    .map(entry => entry.it);
+                const bestTier = sortedItems.reduce((minT, it) => {
+                    const tier = (typeof it.match_tier === 'number') ? it.match_tier : 3;
+                    return tier < minT ? tier : minT;
+                }, 3);
+                return { ...g, items: sortedItems, bestTier };
+            })
+            .sort((a, b) => (a.bestTier - b.bestTier) || (a.priority - b.priority));
         if (nonEmpty.length === 0) {
             results.innerHTML = items.map(renderResultRow).join('');
         } else {

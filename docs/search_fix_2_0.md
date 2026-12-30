@@ -1,6 +1,6 @@
 # Physics Lab — Spotlight Search 2.0: Calm Focus, Relevance Tiering & Predictive Autocomplete (`search_fix_2_0.md`)
 
-> **Document Status**: Active UX, Relevance & Predictive Search Plan (Step 1 Implemented)  
+> **Document Status**: Active UX, Relevance & Predictive Search Plan (Steps 1–2 Completed)  
 > **Created**: 2026-12-30  
 > **Baseline Commit**: `e7de81494` (Track 4 Command Palette Upgrade)  
 > **Target Form Factor**: Full-View Scientific Workstation, Laptop & Tablet (`≥ 768px` per [`docs/mandate.md`](mandate.md))  
@@ -50,7 +50,7 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 ## 3. Step-by-Step Implementation Roadmap
 
-### Step 1 — Calm Spotlight Open State & LaTeX Integrity *(✅ IMPLEMENTED — Pending Commit)*
+### Step 1 — Calm Spotlight Open State & LaTeX Integrity *(✅ COMPLETED — `59c5a0f97`)*
 **Goal**: Eliminate the "confronted with a full menu" experience on open and fix long-equation MathJax rendering.
 
 1. **Pure Spotlight Capsule on Open**:
@@ -60,7 +60,7 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 ---
 
-### Step 2 — Unified Relevance Tiering & Result Row De-Cluttering
+### Step 2 — Unified Relevance Tiering & Result Row De-Cluttering *(✅ COMPLETED)*
 **Goal**: Ensure a more specific query always brings the closest conceptual or mathematical match to `#1`, and make result rows calmer to scan.
 
 1. **Unified Match-Closeness Tiers (`match_tier` `0`–`3`) in [`app/logic/PhysicsService.php`](../app/logic/PhysicsService.php)**:
@@ -122,7 +122,7 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 ## 4. Rollout Sequence
 
-1. **Step 1** *(Implemented on `localhost:8000`)* — Inspect & commit checkpoint.
-2. **Step 2** *(Next)* — Relevance Tiering (`"kerr metric"` → `The Kerr Metric` `#1`) + badge/row de-cluttering → Inspect on `localhost:8000` & commit.
-3. **Step 3** — `0ms` Inline Predictive Ghost-Text Autocomplete → Inspect on `localhost:8000` & commit.
+1. ~~**Step 1**~~ *(✅ Completed — `59c5a0f97`)* — Pure Spotlight capsule & intact long-equation LaTeX rendering.
+2. ~~**Step 2**~~ *(✅ Completed)* — Relevance Tiering (`"kerr metric"` → `The Kerr Metric` `#1`), dynamic group ordering, multi-word simulation/workbench matching, and Option A badge-free rows.
+3. **Step 3** *(Next)* — `0ms` Inline Predictive Ghost-Text Autocomplete → Inspect on `localhost:8000` & commit.
 4. **Step 4** — Editorial navbar trigger polish + on-demand semantic fallback → Inspect, verify full suite, commit & push.

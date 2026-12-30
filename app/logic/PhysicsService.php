@@ -1879,14 +1879,14 @@ class PhysicsService
             $qLower = mb_strtolower($cleanQuery, 'UTF-8');
             $symClean = ltrim($mappedSymQuery, '\\');
 
+            $constCandidates = [];
             if (in_array($normalizedType, ['all', 'constant', 'reference'], true)) {
                 $content = $this->getPhysicsContent();
                 $constants = $content['constants'] ?? [];
                 // Exact symbol / key pass first (case-sensitive for c vs C, g vs G, h vs H)
                 foreach ([true, false] as $caseSensitivePass) {
-                    if ($caseSensitivePass === false && $exactOnly && $added > 0) break;
+                    if ($caseSensitivePass === false && $exactOnly && !empty($constCandidates)) break;
                     foreach ($constants as $cKey => $cVal) {
-                        if ($added >= $maxItems) break 2;
                         if (!is_array($cVal)) continue;
                         $sym = (string)($cVal['symbol'] ?? '');
                         $symBare = ltrim($sym, '\\');
@@ -1903,27 +1903,39 @@ class PhysicsService
                                 || mb_stripos($sym, $mappedSymQuery, 0, 'UTF-8') !== false;
                         }
 
-                        if ($matched) {
+                        if ($matched && !isset($constCandidates[(string)$cKey])) {
                             $url = '/physics/constants#' . rawurlencode((string)$cKey);
-                            foreach ($results as $existing) {
-                                if (($existing['type'] ?? '') === 'constant' && ($existing['slug'] ?? '') === (string)$cKey) {
-                                    continue 2;
-                                }
-                            }
                             $valStr = trim(($cVal['value'] ?? '') . ' ' . ($cVal['unit'] ?? ''));
                             $desc = trim((string)($cVal['description'] ?? ''));
-                            $results[] = [
+                            $isExactConst = ($cKey === $cleanQuery || $sym === $mappedSymQuery || $symBare === $symClean
+                                || mb_strtolower((string)$cKey, 'UTF-8') === $qLower
+                                || mb_strtolower($symBare, 'UTF-8') === mb_strtolower($symClean, 'UTF-8'));
+                            $constCandidates[(string)$cKey] = [
                                 'type' => 'constant',
                                 'slug' => (string)$cKey,
                                 'title' => $name,
                                 'symbol' => $sym,
                                 'value' => $valStr,
-                                'snippet' => ($valStr !== '' ? "{$valStr} — " : '') . $this->buildSafeSearchSnippet($desc, $cleanQuery),
+                                'match_tier' => $this->computeSearchMatchTier($cleanQuery, $name, (string)$cKey, [
+                                    'exact_symbol' => $isExactConst,
+                                ]),
+                                'snippet' => $this->buildSafeSearchSnippet($desc, $cleanQuery),
                                 'url' => $url,
                             ];
-                            $added++;
                         }
                     }
+                }
+                $constList = array_values($constCandidates);
+                usort($constList, static fn(array $a, array $b): int => ($a['match_tier'] <=> $b['match_tier']));
+                foreach ($constList as $cHit) {
+                    if ($added >= $maxItems) break;
+                    foreach ($results as $existing) {
+                        if (($existing['type'] ?? '') === 'constant' && ($existing['slug'] ?? '') === $cHit['slug']) {
+                            continue 2;
+                        }
+                    }
+                    $results[] = $cHit;
+                    $added++;
                 }
             }
 
@@ -1958,13 +1970,19 @@ class PhysicsService
                                 }
                             }
                             $unit = trim((string)($nVal['unit'] ?? ''));
+                            $isExactSym = ($nKey === $cleanQuery || $sym === $mappedSymQuery || $symBare === $symClean
+                                || mb_strtolower((string)$nKey, 'UTF-8') === $qLower
+                                || mb_strtolower($symBare, 'UTF-8') === mb_strtolower($symClean, 'UTF-8'));
                             $results[] = [
                                 'type' => 'symbol',
                                 'slug' => (string)$nKey,
                                 'title' => $name,
                                 'symbol' => $sym,
                                 'value' => $unit,
-                                'snippet' => ($unit !== '' ? "[{$unit}] " : '') . $this->buildSafeSearchSnippet($desc, $cleanQuery),
+                                'match_tier' => $this->computeSearchMatchTier($cleanQuery, $name, (string)$nKey, [
+                                    'exact_symbol' => $isExactSym,
+                                ]),
+                                'snippet' => $this->buildSafeSearchSnippet($desc, $cleanQuery),
                                 'url' => '/physics/symbols#' . rawurlencode((string)$nKey),
                             ];
                             $added++;
@@ -1989,8 +2007,17 @@ class PhysicsService
         // Helper: search interactive Simulations (17) & Analytical Lab Workbenches (8)
         $appendLabAndSimMatches = function (int $maxItems) use (&$results, $cleanQuery, $foldAscii): void {
             if ($maxItems <= 0) return;
-            $qFold = $foldAscii($cleanQuery);
+            $qFold = trim($foldAscii($cleanQuery));
             if ($qFold === '') return;
+            $qTokens = array_values(array_filter(preg_split('/[\s\-]+/', $qFold) ?: [], static fn(string $w): bool => $w !== ''));
+            $matchesAllTokens = static function (string $hay) use ($qFold, $qTokens): bool {
+                if (str_contains($hay, $qFold)) return true;
+                if (count($qTokens) <= 1) return false;
+                foreach ($qTokens as $tok) {
+                    if (!str_contains($hay, $tok)) return false;
+                }
+                return true;
+            };
 
             $candidates = [];
 
@@ -2081,8 +2108,9 @@ class PhysicsService
             foreach ($workbenches as $wb) {
                 $titleFold = $foldAscii($wb['title']);
                 $hayFold = $titleFold . ' ' . $foldAscii($wb['keywords'] . ' ' . $wb['description'] . ' ' . $wb['badge']);
-                if (str_contains($hayFold, $qFold)) {
-                    $score = str_starts_with($titleFold, $qFold) ? 100 : (str_contains($titleFold, $qFold) ? 80 : 50);
+                if ($matchesAllTokens($hayFold)) {
+                    $tier = $this->computeSearchMatchTier($cleanQuery, $wb['title'], $wb['slug']);
+                    $score = (4 - $tier) * 100 + (str_starts_with($titleFold, $qFold) ? 20 : (str_contains($titleFold, $qFold) ? 10 : 0));
                     $candidates[] = [
                         '_score' => $score,
                         'type' => 'workbench',
@@ -2090,6 +2118,7 @@ class PhysicsService
                         'title' => $wb['title'],
                         'badge' => $wb['badge'],
                         'equation' => $wb['equation'],
+                        'match_tier' => $tier,
                         'snippet' => $this->buildSafeSearchSnippet($wb['description'], $cleanQuery),
                         'url' => $wb['url'],
                     ];
@@ -2112,10 +2141,9 @@ class PhysicsService
                 $titleFold = $foldAscii($sTitle);
                 $slugFold = $foldAscii((string)$sSlug);
                 $hayFold = $titleFold . ' ' . $slugFold . ' ' . $foldAscii($sTags . ' ' . $sEngine . ' ' . $sCat . ' ' . $sDesc);
-                if (str_contains($hayFold, $qFold)) {
-                    $score = ($slugFold === $qFold || $titleFold === $qFold)
-                        ? 110
-                        : (str_starts_with($titleFold, $qFold) ? 95 : (str_contains($titleFold, $qFold) ? 85 : 55));
+                if ($matchesAllTokens($hayFold)) {
+                    $tier = $this->computeSearchMatchTier($cleanQuery, $sTitle, (string)$sSlug);
+                    $score = (4 - $tier) * 100 + (($slugFold === $qFold || $titleFold === $qFold) ? 30 : (str_starts_with($titleFold, $qFold) ? 20 : 0));
                     $candidates[] = [
                         '_score' => $score,
                         'type' => 'simulation',
@@ -2124,6 +2152,7 @@ class PhysicsService
                         'badge' => $sEngine,
                         'domain' => $sCat,
                         'equation' => $primaryEq,
+                        'match_tier' => $tier,
                         'snippet' => $this->buildSafeSearchSnippet($sDesc, $cleanQuery),
                         'url' => '/physics/simulations/' . rawurlencode((string)$sSlug),
                     ];
@@ -2354,13 +2383,17 @@ class PhysicsService
 
             foreach ($rankedCanonical as $f) {
                 $fid = (string)$f['id'];
+                $fTitle = (string)($f['title'] ?? $fid);
                 $seenFormulaIds[$fid] = true;
                 $results[] = [
                     'type' => 'formula',
                     'id' => $fid,
                     'slug' => $fid,
-                    'title' => $f['title'] ?? $fid,
+                    'title' => $fTitle,
                     'equation' => $f['equation'] ?? '',
+                    'match_tier' => $this->computeSearchMatchTier($cleanQuery, $fTitle, $fid, [
+                        'direct_latex' => !empty($f['_direct_latex_match']),
+                    ]),
                     'snippet' => $this->buildSafeSearchSnippet((string)($f['conceptual_definition'] ?? ''), $cleanQuery),
                     'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
                 ];
@@ -2374,14 +2407,16 @@ class PhysicsService
                     $aliasFormula = $this->loadFormula($resolvedAlias);
                     if ($aliasFormula && !empty($aliasFormula['id'])) {
                         $fid = (string)$aliasFormula['id'];
+                        $aliasTitle = (string)($aliasFormula['title'] ?? $fid);
                         $seenFormulaIds[$fid] = true;
                         $eqRaw = (string)($aliasFormula['latex_source'] ?? $aliasFormula['equation'] ?? '');
                         $results[] = [
                             'type' => 'formula',
                             'id' => $fid,
                             'slug' => $fid,
-                            'title' => $aliasFormula['title'] ?? $fid,
+                            'title' => $aliasTitle,
                             'equation' => $this->extractCleanSearchLatex($eqRaw),
+                            'match_tier' => 0,
                             'snippet' => $this->buildSafeSearchSnippet((string)($aliasFormula['conceptual_definition'] ?? $aliasFormula['description'] ?? ''), $cleanQuery),
                             'url' => '/physics/equation-explainer?id=' . rawurlencode($fid),
                         ];
@@ -2438,42 +2473,73 @@ class PhysicsService
                 ? max(1, $limit - 2)
                 : max(1, (int)floor($limit * 0.35)));
 
-        // 1. Search Subtopics (Primary Encyclopedia Articles) via MariaDB FULLTEXT / LIKE
+        // 1. Search Subtopics (Primary Encyclopedia Articles) via Title-First MariaDB FULLTEXT / LIKE
+        $subQueryNorm = $this->normalizeFormulaTitleKey($cleanQuery);
+        $subQueryCore = preg_replace('/^(?:the|an?)\s+/i', '', $subQueryNorm) ?? $subQueryNorm;
+        $subSlugQuery = str_replace(' ', '-', $subQueryCore);
+        $subCandidateCap = min(36, max($subtopicQuota * 4, 16));
         try {
+            $likeParam = '%' . $cleanQuery . '%';
+            $prefixParam = $cleanQuery . '%';
             $rows = $db->runQuery(
-                "SELECT slug, title, content, 
+                "SELECT slug, title, content,
                         MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE) AS score
-                 FROM subtopics 
-                 WHERE MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)
-                 ORDER BY score DESC 
-                 LIMIT {$subtopicQuota}",
-                [$cleanQuery, $cleanQuery]
+                 FROM subtopics
+                 WHERE slug = ? OR title LIKE ? OR MATCH(title, content) AGAINST(? IN NATURAL LANGUAGE MODE)
+                 ORDER BY
+                    CASE
+                        WHEN slug = ? OR LOWER(title) = LOWER(?) OR LOWER(title) = LOWER(CONCAT('the ', ?)) THEN 0
+                        WHEN LOWER(title) LIKE LOWER(?) OR LOWER(title) LIKE LOWER(CONCAT('the ', ?)) THEN 1
+                        WHEN LOWER(title) LIKE LOWER(?) THEN 2
+                        ELSE 3
+                    END ASC,
+                    score DESC
+                 LIMIT {$subCandidateCap}",
+                [
+                    $cleanQuery,
+                    $subSlugQuery, $likeParam, $cleanQuery,
+                    $subSlugQuery, $cleanQuery, $cleanQuery,
+                    $prefixParam, $prefixParam,
+                    $likeParam,
+                ]
             )->fetchAll();
 
             if (empty($rows)) {
-                $likeParam = '%' . $cleanQuery . '%';
                 $rows = $db->runQuery(
                     "SELECT slug, title, content, 1.0 AS score
                      FROM subtopics
                      WHERE title LIKE ? OR content LIKE ?
-                     LIMIT {$subtopicQuota}",
+                     LIMIT {$subCandidateCap}",
                     [$likeParam, $likeParam]
                 )->fetchAll();
             }
 
+            $scoredSubtopics = [];
             foreach ($rows as $row) {
-                $slug = $row['slug'] ?? '';
-                if (empty($slug) || isset($seenSlugs[$slug])) continue;
+                $rowArr = is_object($row) ? (method_exists($row, 'getData') ? $row->getData() : (array)$row) : (array)$row;
+                $slug = (string)($rowArr['slug'] ?? '');
+                if ($slug === '' || isset($seenSlugs[$slug])) continue;
                 $seenSlugs[$slug] = true;
+                $stTitle = (string)($rowArr['title'] ?? $slug);
+                $scoredSubtopics[] = [
+                    '_tier' => $this->computeSearchMatchTier($cleanQuery, $stTitle, $slug),
+                    '_score' => (float)($rowArr['score'] ?? 0.0),
+                    'slug' => $slug,
+                    'title' => $stTitle,
+                    'content' => (string)($rowArr['content'] ?? ''),
+                ];
+            }
 
-                $snippet = $this->buildSafeSearchSnippet((string)($row['content'] ?? ''), $cleanQuery);
+            usort($scoredSubtopics, static fn(array $a, array $b): int => ($a['_tier'] <=> $b['_tier']) ?: ($b['_score'] <=> $a['_score']));
 
+            foreach (array_slice($scoredSubtopics, 0, $subtopicQuota) as $stHit) {
                 $results[] = [
                     'type' => 'subtopic',
-                    'slug' => $slug,
-                    'title' => $row['title'],
-                    'snippet' => $snippet,
-                    'url' => '/physics/subtopic/' . $slug
+                    'slug' => $stHit['slug'],
+                    'title' => $stHit['title'],
+                    'match_tier' => $stHit['_tier'],
+                    'snippet' => $this->buildSafeSearchSnippet($stHit['content'], $cleanQuery),
+                    'url' => '/physics/subtopic/' . $stHit['slug']
                 ];
             }
         } catch (\Throwable $e) {
@@ -2481,19 +2547,35 @@ class PhysicsService
             $this->loadAllShards();
             $content = $this->getPhysicsContent();
             $allSubtopics = $content['subtopics'] ?? [];
+            $fallbackCandidates = [];
             foreach ($allSubtopics as $slug => $st) {
-                if (count($results) >= $subtopicQuota) break;
                 if (isset($seenSlugs[$slug])) continue;
-                if (stripos($st['title'] ?? '', $cleanQuery) !== false || stripos($st['content'] ?? '', $cleanQuery) !== false) {
+                $stTitle = (string)($st['title'] ?? $slug);
+                $stContent = (string)($st['content'] ?? '');
+                if (
+                    stripos($stTitle, $cleanQuery) !== false
+                    || stripos((string)$slug, $subSlugQuery !== '' ? $subSlugQuery : $cleanQuery) !== false
+                    || stripos($stContent, $cleanQuery) !== false
+                ) {
                     $seenSlugs[$slug] = true;
-                    $results[] = [
-                        'type' => 'subtopic',
-                        'slug' => $slug,
-                        'title' => $st['title'] ?? $slug,
-                        'snippet' => $this->buildSafeSearchSnippet((string)($st['content'] ?? ''), $cleanQuery),
-                        'url' => '/physics/subtopic/' . $slug
+                    $fallbackCandidates[] = [
+                        '_tier' => $this->computeSearchMatchTier($cleanQuery, $stTitle, (string)$slug),
+                        'slug' => (string)$slug,
+                        'title' => $stTitle,
+                        'content' => $stContent,
                     ];
                 }
+            }
+            usort($fallbackCandidates, static fn(array $a, array $b): int => ($a['_tier'] <=> $b['_tier']) ?: strcmp($a['title'], $b['title']));
+            foreach (array_slice($fallbackCandidates, 0, $subtopicQuota) as $stHit) {
+                $results[] = [
+                    'type' => 'subtopic',
+                    'slug' => $stHit['slug'],
+                    'title' => $stHit['title'],
+                    'match_tier' => $stHit['_tier'],
+                    'snippet' => $this->buildSafeSearchSnippet($stHit['content'], $cleanQuery),
+                    'url' => '/physics/subtopic/' . $stHit['slug']
+                ];
             }
         }
 
@@ -2522,12 +2604,15 @@ class PhysicsService
                     )->fetchAll();
 
                     foreach ($topicRows as $tr) {
+                        $tSlug = (string)($tr['slug'] ?? '');
+                        $tTitle = (string)($tr['title'] ?? $tSlug);
                         $results[] = [
                             'type' => 'topic',
-                            'slug' => $tr['slug'],
-                            'title' => $tr['title'],
+                            'slug' => $tSlug,
+                            'title' => $tTitle,
+                            'match_tier' => $this->computeSearchMatchTier($cleanQuery, $tTitle, $tSlug),
                             'snippet' => $this->buildSafeSearchSnippet((string)($tr['description'] ?? ''), $cleanQuery),
-                            'url' => '/physics/topic/' . $tr['slug']
+                            'url' => '/physics/topic/' . $tSlug
                         ];
                         $matchedTopics = true;
                     }
@@ -2539,22 +2624,25 @@ class PhysicsService
             if (!$matchedTopics) {
                 $catsPath = PROJECT_ROOT . '/app/config/content/categories.json';
                 $cats = file_exists($catsPath) ? (json_decode((string)file_get_contents($catsPath), true) ?: []) : [];
-                $tAdded = 0;
+                $topicCandidates = [];
                 foreach ($cats as $tSlug => $tMeta) {
-                    if ($tAdded >= $topicCap) break;
                     if (!is_array($tMeta)) continue;
                     $tTitle = (string)($tMeta['title'] ?? $tSlug);
                     $tDesc = (string)($tMeta['description'] ?? '');
                     if (stripos($tTitle, $cleanQuery) !== false || stripos($tDesc, $cleanQuery) !== false || stripos((string)$tSlug, $cleanQuery) !== false) {
-                        $results[] = [
+                        $topicCandidates[] = [
                             'type' => 'topic',
                             'slug' => (string)$tSlug,
                             'title' => $tTitle,
+                            'match_tier' => $this->computeSearchMatchTier($cleanQuery, $tTitle, (string)$tSlug),
                             'snippet' => $this->buildSafeSearchSnippet($tDesc, $cleanQuery),
                             'url' => '/physics/topic/' . rawurlencode((string)$tSlug),
                         ];
-                        $tAdded++;
                     }
+                }
+                usort($topicCandidates, static fn(array $a, array $b): int => ($a['match_tier'] <=> $b['match_tier']) ?: strcmp($a['title'], $b['title']));
+                foreach (array_slice($topicCandidates, 0, $topicCap) as $tc) {
+                    $results[] = $tc;
                 }
             }
         }
@@ -2655,6 +2743,85 @@ class PhysicsService
     }
 
     /**
+     * Computes a unified match-closeness tier (0 = exact concept, 1 = primary title prefix/phrase,
+     * 2 = all query words in title or auxiliary fragment, 3 = body/tag/keyword match) across all search entity types.
+     */
+    public function computeSearchMatchTier(string $cleanQuery, string $title, string $slug = '', array $extra = []): int
+    {
+        if (!empty($extra['direct_latex']) || !empty($extra['exact_symbol'])) {
+            return 0;
+        }
+
+        $qNorm = $this->normalizeFormulaTitleKey($cleanQuery);
+        $qCore = trim(preg_replace('/^(?:the|an?)\s+/i', '', $qNorm) ?? $qNorm);
+        $tNorm = $this->normalizeFormulaTitleKey($title);
+        $tCore = trim(preg_replace('/^(?:the|an?)\s+/i', '', $tNorm) ?? $tNorm);
+        $slugClean = strtolower(trim($slug));
+        $qSlug = $qCore !== '' ? str_replace(' ', '-', $qCore) : '';
+
+        $parenCores = [];
+        if (preg_match_all('/\(([^()]+)\)/u', $title, $pm)) {
+            foreach ($pm[1] as $pRaw) {
+                $pNorm = $this->normalizeFormulaTitleKey($pRaw);
+                $pCore = trim(preg_replace('/^(?:the|an?)\s+/i', '', $pNorm) ?? $pNorm);
+                if ($pCore !== '') {
+                    $parenCores[] = $pCore;
+                }
+            }
+        }
+
+        if (
+            ($qCore !== '' && ($tCore === $qCore || $tNorm === $qNorm))
+            || ($qSlug !== '' && $slugClean !== '' && $slugClean === $qSlug)
+            || ($qCore !== '' && in_array($qCore, $parenCores, true))
+        ) {
+            return 0;
+        }
+
+        $isFragment = (bool)preg_match(
+            '/\b(?:auxiliary|component|term|left[\s-]+hand\s+side|right[\s-]+hand\s+side|lhs|rhs|discriminant|numerator|denominator|prefactor|sub-term)\b/i',
+            $title
+        );
+
+        $parenPrefix = false;
+        foreach ($parenCores as $pc) {
+            if ($qCore !== '' && str_starts_with($pc, $qCore)) {
+                $parenPrefix = true;
+                break;
+            }
+        }
+
+        if (
+            $qCore !== ''
+            && (
+                str_starts_with($tCore, $qCore)
+                || str_starts_with($tNorm, $qNorm)
+                || str_contains(' ' . $tNorm . ' ', ' ' . $qCore . ' ')
+                || ($qSlug !== '' && $slugClean !== '' && str_starts_with($slugClean, $qSlug))
+                || $parenPrefix
+            )
+        ) {
+            return $isFragment ? 2 : 1;
+        }
+
+        $qWords = array_values(array_filter(explode(' ', $qCore), static fn(string $w): bool => $w !== ''));
+        if (count($qWords) > 1) {
+            $allInTitle = true;
+            foreach ($qWords as $w) {
+                if (!str_contains($tNorm, $w) && ($slugClean === '' || !str_contains($slugClean, $w))) {
+                    $allInTitle = false;
+                    break;
+                }
+            }
+            if ($allInTitle) {
+                return 2;
+            }
+        }
+
+        return 3;
+    }
+
+    /**
      * Normalizes a formula title into a typography- and diacritic-insensitive equivalence key
      * (collapsing curly vs. straight apostrophes, dashes, and common physics diacritics like ö -> o).
      */
@@ -2724,14 +2891,34 @@ class PhysicsService
 
         $qLow = mb_strtolower($cleanQuery, 'UTF-8');
         $qNorm = $this->normalizeFormulaTitleKey($cleanQuery);
+        $qCore = preg_replace('/^(?:the|an?)\s+/i', '', $qNorm) ?? $qNorm;
         $tLow = mb_strtolower($title, 'UTF-8');
         $tNorm = $this->normalizeFormulaTitleKey($title);
+        $tCore = preg_replace('/^(?:the|an?)\s+/i', '', $tNorm) ?? $tNorm;
+
+        $parenExact = 0;
+        if ($qCore !== '' && preg_match_all('/\(([^()]+)\)/u', $title, $pm)) {
+            foreach ($pm[1] as $pRaw) {
+                $pNorm = $this->normalizeFormulaTitleKey($pRaw);
+                $pCore = preg_replace('/^(?:the|an?)\s+/i', '', $pNorm) ?? $pNorm;
+                if ($pCore !== '' && $pCore === $qCore) {
+                    $parenExact = 1;
+                    break;
+                }
+            }
+        }
+
+        $isFragmentTitle = (bool)preg_match(
+            '/\b(?:auxiliary|component|term|left[\s-]+hand\s+side|right[\s-]+hand\s+side|lhs|rhs|discriminant|numerator|denominator|prefactor|sub-term)\b/i',
+            $title
+        );
+        $notFragment = $isFragmentTitle ? 0 : 1;
 
         $exactId = (strtolower($fid) === strtolower($cleanQuery)) ? 1 : 0;
         $directLatex = !empty($row['_direct_latex_match']) ? 1 : 0;
-        $exactTitle = ($tLow === $qLow || ($qNorm !== '' && $tNorm === $qNorm)) ? 1 : 0;
-        $prefixTitle = (str_starts_with($tLow, $qLow) || ($qNorm !== '' && str_starts_with($tNorm, $qNorm))) ? 1 : 0;
-        $inTitle = (mb_stripos($title, $cleanQuery, 0, 'UTF-8') !== false || ($qNorm !== '' && str_contains($tNorm, $qNorm))) ? 1 : 0;
+        $exactTitle = ($tLow === $qLow || ($qCore !== '' && ($tCore === $qCore || $tNorm === $qNorm)) || $parenExact === 1) ? 1 : 0;
+        $prefixTitle = (str_starts_with($tLow, $qLow) || ($qCore !== '' && (str_starts_with($tCore, $qCore) || str_starts_with($tNorm, $qNorm)))) ? 1 : 0;
+        $inTitle = (mb_stripos($title, $cleanQuery, 0, 'UTF-8') !== false || ($qCore !== '' && str_contains($tNorm, $qCore))) ? 1 : 0;
         $prefixId = str_starts_with(strtolower($fid), strtolower($cleanQuery)) ? 1 : 0;
         $inId = (stripos($fid, $cleanQuery) !== false) ? 1 : 0;
         $inEq = ($eq !== '' && stripos($eq, $cleanQuery) !== false) ? 1 : 0;
@@ -2772,6 +2959,7 @@ class PhysicsService
             $exactId,
             $directLatex,
             $exactTitle,
+            ($inTitle === 1 ? $notFragment : 0),
             $prefixTitle,
             $inTitle,
             $hasProof,

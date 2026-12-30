@@ -110,13 +110,13 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 ---
 
-### Step 4 — Editorial Navbar Trigger Geometry & Deterministic Semantic Fallback
-**Goal**: Align the header trigger button with the editorial navbar and eliminate unprompted background embedding calls on partial typos.
+### Step 4 — Editorial Navbar Trigger Geometry & Deterministic `$0.00` Local Zero-Match Rescue *(✅ COMPLETED)*
+**Goal**: Align the entire global header bar on `7px` editorial geometry and replace unprompted background embedding calls with a deterministic `$0.00` local typo & multi-token conceptual rescue pass that works identically on `localhost` and `https://physicslab.ca`.
 
-1. **Harmonize `#search-modal-trigger` in the Global Header**:
-   - Update `.search-modal-trigger` in [`public/css/physics.css`](../public/css/physics.css) and [`app/views/physics/layout.php`](../app/views/physics/layout.php) from the legacy `24px` pill to the same `7px` editorial geometry and hairline border as `.nav-pillar-btn`, displaying `⌘K` on macOS/iPadOS and `Ctrl K` on Windows/Linux.
-2. **On-Demand Conceptual Search Button on `0` Lexical Matches**:
-   - Instead of auto-firing `/physics/api/semantic-search` `140ms` after any 3+ character typo/unfinished word, keep live typing `100%` deterministic and render a clean one-click **`Run conceptual similarity search for "…"`** button inside the `0`-match state when desired.
+1. **Unified `7px` Header Geometry (`4A`)**:
+   - Updated `.search-modal-trigger` and `nav .btn` (`.nav-pillar-btn`) in [`public/css/physics.css`](../public/css/physics.css) and [`app/views/physics/layout.php`](../app/views/physics/layout.php) from legacy `20px–24px` bubble pills to `7px` editorial corners with matching slate fill, `rgba(255, 255, 255, 0.12)` hairline borders, neutral hover illumination, and OS-aware `⌘K` (macOS/iPadOS) vs. `Ctrl K` (Windows/Linux).
+2. **`$0.00` Local Typo & Conceptual Multi-Token Rescue (`Rescue Option 1`)**:
+   - Removed automatic `/physics/api/semantic-search` fetches from [`public/js/search_engine.js`](../public/js/search_engine.js) and added `PhysicsService::rescueZeroMatchSearch()` in [`app/logic/PhysicsService.php`](../app/logic/PhysicsService.php) (edit-distance spelling rescue against the `3,950`-phrase dictionary + stopword-stripped, singular-stemmed multi-token conceptual overlap).
 
 ---
 
@@ -124,5 +124,5 @@ Live testing and UX review uncovered **six concrete refinements** needed to make
 
 1. ~~**Step 1**~~ *(✅ Completed — `59c5a0f97`)* — Pure Spotlight capsule & intact long-equation LaTeX rendering.
 2. ~~**Step 2**~~ *(✅ Completed — `fe6155164`)* — Relevance Tiering (`"kerr metric"` → `The Kerr Metric` `#1`), dynamic group ordering, multi-word simulation/workbench matching, and Option A badge-free rows.
-3. ~~**Step 3**~~ *(✅ Completed)* — `0ms` Inline Predictive Ghost-Text Autocomplete (`/physics/api/search-prefixes`, `3,950` TeX-free phrases, `37.3 KB` gzipped, `Tab`/`→` completion & diacritic upgrade).
-4. **Step 4** *(Next)* — Editorial navbar trigger polish + on-demand semantic fallback → Inspect, verify full suite, commit & push.
+3. ~~**Step 3**~~ *(✅ Completed — `1860b231d`)* — `0ms` Inline Predictive Ghost-Text Autocomplete (`/physics/api/search-prefixes`, `3,950` TeX-free phrases, `37.3 KB` gzipped, `Tab`/`→` completion & diacritic upgrade).
+4. ~~**Step 4**~~ *(✅ Completed)* — Unified `7px` editorial navbar geometry (`4A`), OS-aware `⌘K`/`Ctrl K` badge, and deterministic `$0.00` local typo & conceptual rescue (`Rescue Option 1`).

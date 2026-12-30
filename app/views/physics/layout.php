@@ -83,9 +83,11 @@ $mathJaxSrc = '/js/lib/tex-svg-full.js?v=' . (@filemtime(PROJECT_ROOT . '/public
             <a href="/physics" class="logo">Physics Lab</a>
             
             <div class="search-trigger-container">
-                <button id="search-modal-trigger" class="search-modal-trigger">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <span>Search...</span>
+                <button id="search-modal-trigger" class="search-modal-trigger" type="button" aria-label="Search Physics Lab">
+                    <span class="search-trigger-label">
+                        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <span>Search...</span>
+                    </span>
                     <kbd class="shortcut">⌘K</kbd>
                 </button>
             </div>

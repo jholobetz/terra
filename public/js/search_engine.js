@@ -16,6 +16,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBtn = modal ? modal.querySelector('.close-modal-btn') : null;
     const backdrop = modal ? modal.querySelector('.search-modal-backdrop') : null;
 
+    // OS-aware keyboard shortcut label (⌘K on macOS/iPadOS/iOS, Ctrl K on Windows/Linux)
+    const shortcutKbd = trigger ? trigger.querySelector('.shortcut') : null;
+    if (shortcutKbd) {
+        const platform = (navigator.userAgentData && navigator.userAgentData.platform)
+            || navigator.platform
+            || navigator.userAgent
+            || '';
+        const isApple = /Mac|iPod|iPhone|iPad/i.test(platform);
+        shortcutKbd.textContent = isApple ? '⌘K' : 'Ctrl K';
+    }
+
     if (!modal || !modalContent || !input || !results) return;
 
     const SCOPES = ['all', 'treatise', 'formula', 'lab', 'reference'];
@@ -448,7 +459,14 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
-    function renderGroupedResults(items) {
+    function renderGroupedResults(items, rescueMeta = null) {
+        const isRescued = Boolean(rescueMeta && (rescueMeta.rescuedQuery || rescueMeta.rescueMode));
+        const rescueBannerHtml = (rescueMeta && rescueMeta.rescuedQuery)
+            ? `<div class="sp-rescue-banner">Showing closest matches for <strong>&ldquo;${escHtml(rescueMeta.rescuedQuery)}&rdquo;</strong></div>`
+            : (rescueMeta && rescueMeta.rescueMode === 'conceptual'
+                ? '<div class="sp-rescue-banner">Closest conceptual matches</div>'
+                : '');
+
         const groups = [
             {
                 key: 'treatises',
@@ -492,11 +510,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .sort((a, b) => (a.bestTier - b.bestTier) || (a.priority - b.priority));
 
         if (nonEmpty.length === 0) {
-            topResultCandidate = items[0] ? (items[0].title || '') : '';
-            results.innerHTML = items.map(renderResultRow).join('');
+            topResultCandidate = isRescued ? '' : (items[0] ? (items[0].title || '') : '');
+            results.innerHTML = rescueBannerHtml + items.map(renderResultRow).join('');
         } else {
-            topResultCandidate = nonEmpty[0].items[0] ? (nonEmpty[0].items[0].title || '') : '';
-            results.innerHTML = nonEmpty.map(g => `
+            topResultCandidate = isRescued ? '' : (nonEmpty[0].items[0] ? (nonEmpty[0].items[0].title || '') : '');
+            results.innerHTML = rescueBannerHtml + nonEmpty.map(g => `
                 <div class="sp-group-section" data-group="${g.key}">
                     <div class="sp-group-header">
                         <span class="sp-group-title">${escHtml(g.title)}</span>
@@ -510,9 +528,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         expandDrawer();
-        updateGhostPrediction();
+        if (isRescued) {
+            clearGhost();
+        } else {
+            updateGhostPrediction();
+        }
         const total = items.length;
-        setFooterCount(`${total} ${total === 1 ? 'match' : 'matches'}`);
+        setFooterCount(
+            isRescued
+                ? `${total} closest ${total === 1 ? 'match' : 'matches'}`
+                : `${total} ${total === 1 ? 'match' : 'matches'}`
+        );
         syncResultItems(true);
         typesetSearchResults();
     }
@@ -619,55 +645,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (data.results && data.results.length > 0) {
-                renderGroupedResults(data.results);
+                const rescueMeta = (data.rescued_query || data.rescue_mode)
+                    ? { rescuedQuery: data.rescued_query || '', rescueMode: data.rescue_mode || '' }
+                    : null;
+                renderGroupedResults(data.results, rescueMeta);
                 return;
-            }
-
-            if (activeScope === 'all' && query.length >= 3) {
-                try {
-                    const semRes = await fetch(`/physics/api/semantic-search?q=${encodeURIComponent(query)}&limit=8`, { signal });
-                    if (semRes.ok) {
-                        const semData = await semRes.json();
-                        if (input.value.trim() === '') {
-                            collapseToIdleCapsule();
-                            return;
-                        }
-                        if (semData.results && semData.results.length > 0) {
-                            topResultCandidate = '';
-                            expandDrawer();
-                            results.innerHTML = `
-                                <div class="sp-group-section">
-                                    <div class="sp-group-header">
-                                        <span class="sp-group-title">Conceptual Semantic Matches</span>
-                                        <span class="sp-group-count">${semData.results.length}</span>
-                                    </div>
-                                    <div class="sp-group-list">
-                                        ${semData.results.map(m => `
-                                            <a href="${escHtml(m.url)}" class="modal-search-item">
-                                                <div class="modal-search-item-header">
-                                                    <span class="modal-search-item-title">${escHtml(m.title)}</span>
-                                                    <div class="sp-badge-cluster">
-                                                        ${m.domain ? `<span class="sp-item-meta">${escHtml(m.domain)}</span>` : ''}
-                                                        <span class="modal-search-item-badge modal-badge--semantic">${escHtml(m.confidence)} Match</span>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-search-item-path">
-                                                    <span>${escSnippet(m.snippet || '')}</span>
-                                                </div>
-                                            </a>
-                                        `).join('')}
-                                    </div>
-                                </div>
-                            `;
-                            setFooterCount(`${semData.results.length} semantic matches`);
-                            syncResultItems(true);
-                            typesetSearchResults();
-                            return;
-                        }
-                    }
-                } catch (semErr) {
-                    if (semErr && semErr.name === 'AbortError') return;
-                }
             }
 
             renderEmptyMatches(query);

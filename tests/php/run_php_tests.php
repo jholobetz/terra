@@ -720,6 +720,32 @@ $runner->run('PhysicsServiceTest', 'testSearchContentQueriesFormulasWithValidLim
     foreach (['kerr metric', 'double pendulum', "noether's vault", 'planck constant', 'classical mechanics'] as $mustHave) {
         $t->assertTrue(isset($phraseSet[$mustHave]), "Predictive prefix dictionary missing expected canonical concept: {$mustHave}");
     }
+
+    // Verify Step 4 ($0.00 local typo & conceptual rescue + zero auto-semantic fetch + 7px header geometry)
+    $offlineApp = new \flight\Engine();
+    $offlineApp->register('db', stdClass::class);
+    $offlineSvc = new \app\logic\PhysicsService($offlineApp);
+
+    $typoSchw = $offlineSvc->searchContent('schwarzchild', 8, 'all');
+    $t->assertSame('typo', $typoSchw['rescue_mode'] ?? null, 'Misspelled schwarzchild must trigger local typo rescue');
+    $t->assertTrue(stripos($typoSchw['rescued_query'] ?? '', 'schwarzschild') !== false, 'schwarzchild must rescue to Schwarzschild');
+    $t->assertTrue(!empty($typoSchw['results']), 'Rescued schwarzchild query must return canonical matches');
+
+    $typoPlanck = $offlineSvc->searchContent('plank constant', 6, 'reference');
+    $t->assertSame('typo', $typoPlanck['rescue_mode'] ?? null, 'Misspelled plank constant must trigger local typo rescue');
+    $t->assertTrue(!empty($typoPlanck['results']), 'Rescued plank constant query must return Planck constant');
+
+    $conceptLab = $offlineSvc->searchContent('why does symmetry create conserved currents', 6, 'lab');
+    $t->assertSame('conceptual', $conceptLab['rescue_mode'] ?? null, 'Conversational lab query must trigger conceptual token rescue');
+    $conceptLabSlugs = array_map(fn($r) => $r['slug'] ?? '', $conceptLab['results'] ?? []);
+    $t->assertTrue(in_array('noethers-vault', $conceptLabSlugs, true), 'Conceptual rescue must surface noethers-vault');
+
+    $gibberish = $offlineSvc->searchContent('zzzzqqqq', 6, 'all');
+    $t->assertSame(0, $gibberish['total'] ?? -1, 'Gibberish query must cleanly return 0 matches with zero false-positive rescue');
+
+    $jsSrc = (string)file_get_contents(PROJECT_ROOT . '/public/js/search_engine.js');
+    $t->assertFalse(str_contains($jsSrc, '/physics/api/semantic-search'), 'Spotlight JS must not auto-invoke external semantic embedding API');
+    $t->assertContains('Ctrl K', $jsSrc, 'Spotlight JS must hydrate OS-aware Ctrl K label on non-Apple platforms');
 });
 
 $runner->run('PhysicsServiceTest', 'testSearchContentCanonicalRankingAndDeduplication', function (NativePhpTestRunner $t) {

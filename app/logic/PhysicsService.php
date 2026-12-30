@@ -1820,7 +1820,7 @@ class PhysicsService
      * with balanced subtopic/formula quotas, 1-char symbol/constant resolution,
      * and dedicated type='formula' autocomplete mode.
      */
-    public function searchContent(string $query, int $limit = 10, string $type = 'all'): array
+    public function searchContent(string $query, int $limit = 10, string $type = 'all', bool $allowRescue = true): array
     {
         $cleanQuery = trim($query);
         if ($cleanQuery === '') {
@@ -1832,6 +1832,25 @@ class PhysicsService
         if (!in_array($normalizedType, ['all', 'formula', 'subtopic', 'treatise', 'lab', 'simulation', 'reference', 'constant', 'symbol'], true)) {
             $normalizedType = 'all';
         }
+
+        $finalizeResults = function (array $items) use ($cleanQuery, $limit, $normalizedType, $allowRescue): array {
+            if (
+                empty($items)
+                && $allowRescue
+                && mb_strlen($cleanQuery, 'UTF-8') >= 3
+                && strpbrk($cleanQuery, '=\\^_{}') === false
+            ) {
+                $rescued = $this->rescueZeroMatchSearch($cleanQuery, $limit, $normalizedType);
+                if ($rescued !== null && !empty($rescued['results'])) {
+                    return $rescued;
+                }
+            }
+            return [
+                'query' => $cleanQuery,
+                'total' => count($items),
+                'results' => array_slice($items, 0, $limit),
+            ];
+        };
 
         $unicodeSymbolMap = [
             'ħ' => '\\hbar',
@@ -2428,20 +2447,12 @@ class PhysicsService
         // Dedicated formula autocomplete mode (Universe Graph, Lineage Graph, Equation Explainer)
         if ($normalizedType === 'formula') {
             $appendFormulaMatches($limit);
-            return [
-                'query' => $cleanQuery,
-                'total' => count($results),
-                'results' => array_slice($results, 0, $limit),
-            ];
+            return $finalizeResults($results);
         }
 
         if (in_array($normalizedType, ['constant', 'symbol', 'reference'], true)) {
             $appendConstantAndSymbolMatches($limit, false);
-            return [
-                'query' => $cleanQuery,
-                'total' => count($results),
-                'results' => array_slice($results, 0, $limit),
-            ];
+            return $finalizeResults($results);
         }
 
         if ($normalizedType === 'lab' || $normalizedType === 'simulation') {
@@ -2449,11 +2460,7 @@ class PhysicsService
             if ($normalizedType === 'simulation') {
                 $results = array_values(array_filter($results, static fn(array $r): bool => ($r['type'] ?? '') === 'simulation'));
             }
-            return [
-                'query' => $cleanQuery,
-                'total' => count($results),
-                'results' => array_slice($results, 0, $limit),
-            ];
+            return $finalizeResults($results);
         }
 
         // For global 'all' palette searches, allocate non-starving quotas across all 4 entity classes
@@ -2580,11 +2587,7 @@ class PhysicsService
         }
 
         if ($normalizedType === 'subtopic') {
-            return [
-                'query' => $cleanQuery,
-                'total' => count($results),
-                'results' => array_slice($results, 0, $limit),
-            ];
+            return $finalizeResults($results);
         }
 
         // 2. Search Topics / Subject Hubs (capped so formulas still receive room)
@@ -2648,11 +2651,7 @@ class PhysicsService
         }
 
         if ($normalizedType === 'treatise') {
-            return [
-                'query' => $cleanQuery,
-                'total' => count($results),
-                'results' => array_slice($results, 0, $limit),
-            ];
+            return $finalizeResults($results);
         }
 
         // 3. Search Formulas with guaranteed remaining slots
@@ -2666,10 +2665,417 @@ class PhysicsService
             $appendConstantAndSymbolMatches($limit - count($results), false);
         }
 
+        return $finalizeResults($results);
+    }
+
+    /**
+     * Deterministic $0.00 local zero-match rescue engine (works identically offline, in local dev,
+     * and on production https://physicslab.ca without external embedding API calls):
+     *   Stage 1 — Edit-distance spelling/typo correction against the cached canonical dictionary.
+     *   Stage 2 — Stopword-stripped, singular-stemmed multi-token conceptual overlap across treatises,
+     *             simulations/workbenches, and clean canonical formulas.
+     */
+    private function rescueZeroMatchSearch(string $cleanQuery, int $limit, string $normalizedType): ?array
+    {
+        $qNorm = $this->normalizeFormulaTitleKey($cleanQuery);
+        if (strlen($qNorm) < 3) {
+            return null;
+        }
+
+        $scopeMap = [
+            'treatise' => 't',
+            'subtopic' => 't',
+            'formula' => 'f',
+            'lab' => 'l',
+            'simulation' => 'l',
+            'reference' => 'r',
+            'constant' => 'r',
+            'symbol' => 'r',
+        ];
+        $wantedScope = $scopeMap[$normalizedType] ?? null;
+
+        $dict = $this->getSearchPrefixDictionary();
+        $firstCharCompatible = static function (string $a, string $b): bool {
+            if ($a === '' || $b === '') return false;
+            if ($a[0] === $b[0]) return true;
+            return strlen($a) >= 2 && strlen($b) >= 2 && $a[0] === $b[1] && $a[1] === $b[0];
+        };
+
+        // Stage 1A: Whole-phrase edit-distance match against canonical dictionary phrases
+        $qLen = strlen($qNorm);
+        $maxPhraseDist = $qLen <= 6 ? 1 : ($qLen <= 13 ? 2 : 3);
+        $bestPhrase = null;
+        $bestPhraseDist = $maxPhraseDist + 1;
+
+        // Simultaneously collect canonical single-word vocabulary (preserving display casing & diacritics)
+        $vocab = []; // normWord => ['display' => string, 'rank' => int]
+        foreach ($dict as $idx => $entry) {
+            $phrase = (string)($entry[0] ?? '');
+            $scope = (string)($entry[1] ?? 't');
+            if ($phrase === '') continue;
+
+            // Populate word vocabulary across all scopes (prioritizing matching scope)
+            $rawWords = preg_split('/[\s\-\/]+/u', $phrase) ?: [];
+            foreach ($rawWords as $rw) {
+                $cleanDisplayWord = trim($rw, ".,;:!?()[]\"'’‘");
+                $wNorm = $this->normalizeFormulaTitleKey($cleanDisplayWord);
+                if (strlen($wNorm) < 4 || str_contains($wNorm, ' ')) continue;
+                $effectiveRank = ($wantedScope !== null && $scope !== $wantedScope) ? ($idx + 10000) : $idx;
+                if (!isset($vocab[$wNorm]) || $effectiveRank < $vocab[$wNorm]['rank']) {
+                    $vocab[$wNorm] = [
+                        'display' => $cleanDisplayWord,
+                        'rank' => $effectiveRank,
+                    ];
+                }
+            }
+
+            if ($wantedScope !== null && $scope !== $wantedScope) continue;
+            $pNorm = $this->normalizeFormulaTitleKey($phrase);
+            if ($pNorm === '' || $pNorm === $qNorm) continue;
+            if (!$firstCharCompatible($qNorm, $pNorm)) continue;
+            if (abs(strlen($pNorm) - $qLen) > $maxPhraseDist) continue;
+
+            $dist = levenshtein($qNorm, $pNorm);
+            if ($dist > 0 && $dist <= $maxPhraseDist && $dist < $bestPhraseDist) {
+                $bestPhraseDist = $dist;
+                $bestPhrase = $phrase;
+                if ($dist === 1) {
+                    break;
+                }
+            }
+        }
+
+        if ($bestPhrase !== null) {
+            $rescued = $this->searchContent($bestPhrase, $limit, $normalizedType, false);
+            if (!empty($rescued['results'])) {
+                return [
+                    'query' => $cleanQuery,
+                    'rescued_query' => $bestPhrase,
+                    'rescue_mode' => 'typo',
+                    'total' => $rescued['total'],
+                    'results' => $rescued['results'],
+                ];
+            }
+        }
+
+        // Stage 1B: Per-token spelling correction (e.g. "schwarzchild" -> "Schwarzschild", "plank constant" -> "Planck constant")
+        $rawTokens = preg_split('/\s+/u', trim($cleanQuery)) ?: [];
+        $correctedTokens = [];
+        $anyTokenCorrected = false;
+        foreach ($rawTokens as $rawTok) {
+            $tokNorm = $this->normalizeFormulaTitleKey($rawTok);
+            $tokLen = strlen($tokNorm);
+            if ($tokLen < 4 || isset($vocab[$tokNorm])) {
+                $correctedTokens[] = $rawTok;
+                continue;
+            }
+            $tokMaxDist = $tokLen <= 6 ? 1 : 2;
+            $tokMaxDist = min($tokMaxDist, max(1, (int)floor($tokLen * 0.3)));
+
+            $bestWordDisplay = null;
+            $bestWordDist = $tokMaxDist + 1;
+            $bestWordRank = PHP_INT_MAX;
+
+            foreach ($vocab as $vNorm => $vMeta) {
+                if (!$firstCharCompatible($tokNorm, $vNorm)) continue;
+                if (abs(strlen($vNorm) - $tokLen) > $tokMaxDist) continue;
+                $d = levenshtein($tokNorm, $vNorm);
+                if ($d > 0 && $d <= $tokMaxDist) {
+                    if ($d < $bestWordDist || ($d === $bestWordDist && $vMeta['rank'] < $bestWordRank)) {
+                        $bestWordDist = $d;
+                        $bestWordRank = $vMeta['rank'];
+                        $bestWordDisplay = $vMeta['display'];
+                    }
+                }
+            }
+
+            if ($bestWordDisplay !== null) {
+                $correctedTokens[] = $bestWordDisplay;
+                $anyTokenCorrected = true;
+            } else {
+                $correctedTokens[] = $rawTok;
+            }
+        }
+
+        if ($anyTokenCorrected) {
+            $correctedQuery = implode(' ', $correctedTokens);
+            $rescued = $this->searchContent($correctedQuery, $limit, $normalizedType, false);
+            if (!empty($rescued['results'])) {
+                return [
+                    'query' => $cleanQuery,
+                    'rescued_query' => $correctedQuery,
+                    'rescue_mode' => 'typo',
+                    'total' => $rescued['total'],
+                    'results' => $rescued['results'],
+                ];
+            }
+        }
+
+        // Stage 2: Stopword-stripped & singular-stemmed multi-token conceptual overlap
+        $stopwords = [
+            'a' => true, 'about' => true, 'an' => true, 'and' => true, 'are' => true,
+            'around' => true, 'as' => true, 'at' => true, 'be' => true, 'between' => true,
+            'by' => true, 'can' => true, 'do' => true, 'does' => true, 'for' => true,
+            'from' => true, 'how' => true, 'in' => true, 'into' => true, 'is' => true,
+            'it' => true, 'near' => true, 'of' => true, 'on' => true, 'or' => true,
+            'that' => true, 'the' => true, 'to' => true, 'under' => true, 'what' => true,
+            'when' => true, 'where' => true, 'why' => true, 'with' => true,
+        ];
+
+        $qTokens = array_values(array_filter(
+            explode(' ', $qNorm),
+            static fn(string $w): bool => strlen($w) >= 3 && !isset($stopwords[$w])
+        ));
+        $qTokens = array_values(array_unique(array_slice($qTokens, 0, 6)));
+
+        if (empty($qTokens)) {
+            return null;
+        }
+
+        // If conversational stopwords were stripped (e.g. "what is kerr metric" -> "kerr metric"), try direct search first
+        $strippedPhrase = implode(' ', $qTokens);
+        if ($strippedPhrase !== $qNorm) {
+            $directStripped = $this->searchContent($strippedPhrase, $limit, $normalizedType, false);
+            if (!empty($directStripped['results'])) {
+                return [
+                    'query' => $cleanQuery,
+                    'rescued_query' => $strippedPhrase,
+                    'rescue_mode' => 'conceptual',
+                    'total' => $directStripped['total'],
+                    'results' => $directStripped['results'],
+                ];
+            }
+        }
+
+        // Build per-concept variant groups [exactToken, singularStem] for non-adjacent & pluralized multi-token queries
+        $tokenGroups = [];
+        foreach ($qTokens as $tok) {
+            $variants = [$tok];
+            if (strlen($tok) >= 5 && str_ends_with($tok, 'ies')) {
+                $variants[] = substr($tok, 0, -3) . 'y';
+            } elseif (
+                strlen($tok) >= 4
+                && str_ends_with($tok, 's')
+                && !str_ends_with($tok, 'ss')
+                && !str_ends_with($tok, 'us')
+                && !str_ends_with($tok, 'is')
+                && !str_ends_with($tok, 'ics')
+            ) {
+                $variants[] = substr($tok, 0, -1);
+            }
+            $tokenGroups[] = array_values(array_unique($variants));
+        }
+
+        // Single-token plural stem rescue (e.g. "pendulums" -> "pendulum")
+        if (count($tokenGroups) === 1) {
+            if (count($tokenGroups[0]) > 1) {
+                $stemmedSingle = $tokenGroups[0][1];
+                $stemRes = $this->searchContent($stemmedSingle, $limit, $normalizedType, false);
+                if (!empty($stemRes['results'])) {
+                    return [
+                        'query' => $cleanQuery,
+                        'rescued_query' => $stemmedSingle,
+                        'rescue_mode' => 'typo',
+                        'total' => $stemRes['total'],
+                        'results' => $stemRes['results'],
+                    ];
+                }
+            }
+            return null;
+        }
+
+        $minMatched = max(2, (int)ceil(count($tokenGroups) * 0.5));
+        $scoreDocument = static function (string $titleNorm, string $bodyNorm) use ($tokenGroups, $minMatched): int {
+            $matched = 0;
+            $points = 0;
+            foreach ($tokenGroups as $variants) {
+                $inTitle = false;
+                $inBody = false;
+                foreach ($variants as $v) {
+                    if ($titleNorm !== '' && str_contains($titleNorm, $v)) {
+                        $inTitle = true;
+                        break;
+                    }
+                    if ($bodyNorm !== '' && str_contains($bodyNorm, $v)) {
+                        $inBody = true;
+                    }
+                }
+                if ($inTitle) {
+                    $matched++;
+                    $points += 35;
+                } elseif ($inBody) {
+                    $matched++;
+                    $points += 12;
+                }
+            }
+            if ($matched < $minMatched) {
+                return 0;
+            }
+            return ($matched * 60) + $points;
+        };
+
+        $conceptualHits = [];
+
+        // 1. Score Simulations & Workbenches
+        if (in_array($normalizedType, ['all', 'lab', 'simulation'], true)) {
+            $simsPath = PROJECT_ROOT . '/app/config/simulations.json';
+            $sims = file_exists($simsPath) ? (json_decode((string)file_get_contents($simsPath), true) ?: []) : [];
+            foreach ($sims as $sSlug => $sim) {
+                if (!is_array($sim)) continue;
+                $sTitle = (string)($sim['title'] ?? $sSlug);
+                $sDesc = (string)($sim['description'] ?? '');
+                $sEngine = (string)($sim['engine'] ?? 'Numerical Simulation');
+                $sTags = implode(' ', is_array($sim['tags'] ?? null) ? $sim['tags'] : []);
+                $sc = $scoreDocument(
+                    $this->normalizeFormulaTitleKey($sTitle . ' ' . $sSlug),
+                    $this->normalizeFormulaTitleKey($sTags . ' ' . $sEngine . ' ' . $sDesc)
+                );
+                if ($sc > 0) {
+                    $conceptualHits[] = [
+                        '_score' => $sc,
+                        'type' => 'simulation',
+                        'slug' => (string)$sSlug,
+                        'title' => $sTitle,
+                        'badge' => $sEngine,
+                        'match_tier' => 2,
+                        'snippet' => $this->buildSafeSearchSnippet($sDesc, $qTokens[0]),
+                        'url' => '/physics/simulations/' . rawurlencode((string)$sSlug),
+                    ];
+                }
+            }
+
+            if ($normalizedType !== 'simulation') {
+                $wbDefs = [
+                    ['legendre-transformer', 'The Analytical Mechanics Workbench', 'SymPy CAS · Legendre Duality', 'legendre transformer lagrangian hamiltonian hessian canonical momentum sympy', 'Symbolic velocity inversion, Hessian non-singularity prover, and Lagrangian-to-Hamiltonian Legendre transformations.', '/physics/legendre-transformer'],
+                    ['noethers-vault', "The Symmetry Playground (Noether's Vault)", 'Lie Groups · Noether Currents', 'noether theorem symmetry playground vault lie group conservation current gauge invariance', 'Map continuous Lie group symmetries directly to conserved Noether currents across classical, relativistic, and gauge field theories.', '/physics/noethers-vault'],
+                    ['correspondence-workspace', 'The Quantum-to-Classical Bridge', 'Ehrenfest · Wigner Phase Flow', 'quantum classical correspondence ehrenfest theorem wigner semiclassical wave packet hbar', 'Cross the semiclassical boundary via Ehrenfest dynamics, contrasting classical trajectories with dispersive wave packets.', '/physics/correspondence-workspace'],
+                    ['notation-toggle', 'The Rosetta Stone of Physics', 'Vectors · Tensors · Differential Forms', 'rosetta stone notation toggle vector tensor differential forms maxwell einstein dirac schrodinger', 'Translate Maxwell, Einstein, Schrödinger, and Dirac equations across 3D vector calculus, 4D spacetime tensors, and Cartan exterior forms.', '/physics/notation-toggle'],
+                    ['anthropic-tuner', 'The Multiverse Creator (Anthropic Tuner)', 'Fundamental Constants · Stability', 'multiverse creator anthropic constant tuner fine structure planck bohr stellar nucleosynthesis', 'Perturb fundamental physical constants (G, c, ħ, α) to test atomic stability, triple-alpha resonance windows, and stellar lifetimes.', '/physics/anthropic-tuner'],
+                ];
+                foreach ($wbDefs as [$wSlug, $wTitle, $wBadge, $wKw, $wDesc, $wUrl]) {
+                    $sc = $scoreDocument(
+                        $this->normalizeFormulaTitleKey($wTitle . ' ' . $wSlug),
+                        $this->normalizeFormulaTitleKey($wKw . ' ' . $wDesc)
+                    );
+                    if ($sc > 0) {
+                        $conceptualHits[] = [
+                            '_score' => $sc,
+                            'type' => 'workbench',
+                            'slug' => $wSlug,
+                            'title' => $wTitle,
+                            'badge' => $wBadge,
+                            'match_tier' => 2,
+                            'snippet' => $this->buildSafeSearchSnippet($wDesc, $qTokens[0]),
+                            'url' => $wUrl,
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 2. Score Subtopics via search_index.json
+        if (in_array($normalizedType, ['all', 'treatise', 'subtopic'], true)) {
+            $idxPath = PROJECT_ROOT . '/app/config/content/search_index.json';
+            $sIdx = file_exists($idxPath) ? (json_decode((string)file_get_contents($idxPath), true) ?: []) : [];
+            $subHits = [];
+            foreach ($sIdx as $slug => $entry) {
+                if (!is_array($entry)) continue;
+                $title = (string)($entry['t'] ?? $slug);
+                $kw = implode(' ', is_array($entry['k'] ?? null) ? $entry['k'] : []);
+                $sc = $scoreDocument(
+                    $this->normalizeFormulaTitleKey($title . ' ' . $slug),
+                    $this->normalizeFormulaTitleKey($kw)
+                );
+                if ($sc > 0) {
+                    $pathParts = is_array($entry['p'] ?? null) ? $entry['p'] : [];
+                    $breadcrumb = implode(' › ', array_map(
+                        static fn($s): string => ucwords(str_replace('-', ' ', (string)$s)),
+                        $pathParts
+                    ));
+                    $subHits[] = [
+                        '_score' => $sc,
+                        'type' => 'subtopic',
+                        'slug' => (string)$slug,
+                        'title' => $title,
+                        'match_tier' => 2,
+                        'snippet' => htmlspecialchars($breadcrumb, ENT_QUOTES, 'UTF-8'),
+                        'url' => '/physics/subtopic/' . rawurlencode((string)$slug),
+                    ];
+                }
+            }
+            usort($subHits, static fn(array $a, array $b): int => ($b['_score'] <=> $a['_score']) ?: strcmp($a['title'], $b['title']));
+            $subCap = $normalizedType === 'all' ? min(6, $limit) : $limit;
+            foreach (array_slice($subHits, 0, $subCap) as $sh) {
+                $conceptualHits[] = $sh;
+            }
+        }
+
+        // 3. Score Clean-Slug Canonical Equations via derivation graph
+        if (in_array($normalizedType, ['all', 'formula'], true)) {
+            $graphNodes = null;
+            $gzGraphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json.gz';
+            $graphPath = PROJECT_ROOT . '/app/config/formula_derivation_graph.json';
+            if (file_exists($gzGraphPath) && function_exists('gzdecode')) {
+                $rawGz = @file_get_contents($gzGraphPath);
+                $decGz = ($rawGz !== false) ? @gzdecode($rawGz) : false;
+                if ($decGz !== false) {
+                    $graph = json_decode($decGz, true) ?: [];
+                    $graphNodes = $graph['nodes'] ?? null;
+                }
+            }
+            if (!is_array($graphNodes) && file_exists($graphPath)) {
+                $graph = json_decode((string)file_get_contents($graphPath), true) ?: [];
+                $graphNodes = $graph['nodes'] ?? [];
+            }
+            $formHits = [];
+            foreach (($graphNodes ?: []) as $fid => $gnode) {
+                $fidStr = (string)$fid;
+                if (preg_match('/-[0-9a-f]{8}$/i', $fidStr) || str_contains($fidStr, '-identity-')) {
+                    continue;
+                }
+                $fTitle = (string)($gnode['title'] ?? $fidStr);
+                $fSum = (string)($gnode['summary'] ?? '');
+                $sc = $scoreDocument(
+                    $this->normalizeFormulaTitleKey($fTitle . ' ' . $fidStr),
+                    $this->normalizeFormulaTitleKey($fSum)
+                );
+                if ($sc > 0) {
+                    $formHits[] = [
+                        '_score' => $sc,
+                        'type' => 'formula',
+                        'id' => $fidStr,
+                        'slug' => $fidStr,
+                        'title' => $fTitle,
+                        'equation' => $this->extractCleanSearchLatex((string)($gnode['equation'] ?? '')),
+                        'match_tier' => 2,
+                        'snippet' => $this->buildSafeSearchSnippet($fSum, $qTokens[0]),
+                        'url' => '/physics/equation-explainer?id=' . rawurlencode($fidStr),
+                    ];
+                }
+            }
+            usort($formHits, static fn(array $a, array $b): int => ($b['_score'] <=> $a['_score']) ?: strcmp($a['title'], $b['title']));
+            $formCap = $normalizedType === 'all' ? min(5, $limit) : $limit;
+            foreach (array_slice($formHits, 0, $formCap) as $fh) {
+                $conceptualHits[] = $fh;
+            }
+        }
+
+        if (empty($conceptualHits)) {
+            return null;
+        }
+
+        usort($conceptualHits, static fn(array $a, array $b): int => ($b['_score'] <=> $a['_score']) ?: strcmp($a['title'], $b['title']));
+        $topHits = array_slice($conceptualHits, 0, $limit);
+        foreach ($topHits as &$th) {
+            unset($th['_score']);
+        }
+        unset($th);
+
         return [
             'query' => $cleanQuery,
-            'total' => count($results),
-            'results' => array_slice($results, 0, $limit)
+            'rescue_mode' => 'conceptual',
+            'total' => count($topHits),
+            'results' => $topHits,
         ];
     }
 

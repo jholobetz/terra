@@ -164,7 +164,7 @@ Any registry anchored by `⌘K` Spotlight Search (`/physics/constants#<slug>`, `
 | **Encyclopedia Homepage Atlas** | `/physics` | [`public/css/home_atlas.css`](../public/css/home_atlas.css) | ✅ Live (Powers-of-Ten bar & 12-discipline atlas) |
 | **12 Topic Hub Constellations & Axiom Stages** | `/physics/topic/@slug` | [`public/css/topic_constellation.css`](../public/css/topic_constellation.css) | ✅ Live (`12/12` Dual-Lens `60fps` Axiom Stages) |
 | **1,704 Subtopic Treatises & Identity Ledgers** | `/physics/subtopic/@slug` | [`public/css/subtopic_editorial.css`](../public/css/subtopic_editorial.css), [`public/css/equations_ledger.css`](../public/css/equations_ledger.css) | ✅ Live (Unboxed prose + Governing Identities ledger) |
-| **Simulations Observatory & 17 Sandboxes** | `/physics/simulations`, `/physics/simulations/@slug` | [`public/css/simulations_observatory.css`](../public/css/simulations_observatory.css), [`public/css/equations_ledger.css`](../public/css/equations_ledger.css) | ✅ Live *(Note: drop unused `'workbench_theme.css'` entry in Track 1)* |
+| **Simulations Observatory & 17 Sandboxes** | `/physics/simulations`, `/physics/simulations/@slug` | [`public/css/simulations_observatory.css`](../public/css/simulations_observatory.css), [`public/css/equations_ledger.css`](../public/css/equations_ledger.css) | ✅ Live (unused `'workbench_theme.css'` link removed) |
 | **Unified Lab Tools Cockpit & Directory** | `/physics/lab-tools` | [`public/css/lab_tools.css`](../public/css/lab_tools.css) | ✅ Live (Uncovered `60fps` Cosmic Arena + open 2-col ledger) |
 | **Physics Universe Derivation Graph** | `/physics/universe-graph` | [`public/css/universe_graph.css`](../public/css/universe_graph.css) | ✅ Live |
 
@@ -173,8 +173,8 @@ Tracked in [`docs/UX_and_more_cleanup.md`](UX_and_more_cleanup.md):
 
 | Route | Template | Current CSS State in Code | Target in `UX_and_more_cleanup.md` |
 | :--- | :--- | :--- | :--- |
-| `/physics/constants` | `constants.php` | Inline `<style>` + `<script>` (`745` lines; collapsed 3D card stacks; raw `1e-34` floats) | **Track 1**: Modernize `workbench_theme.css` (`.wb-*` Mode B Open Hairline Ledger), add `#<slug>` arrival, extract JS/CSS |
-| `/physics/symbols` | `symbols.php` | Loads `workbench_theme.css` (sole live `.wb-*` user) + inline `<style>` & `<script>` (`548` lines) | **Track 1**: Inherits modernized `workbench_theme.css` (`.wb-*` Mode A), add `#<slug>` arrival, extract `symbols_lexicon.css` / `.js` |
+| `/physics/constants` | `constants.php` | Loads modernized `workbench_theme.css` (`.wb-*` Mode B) + `constants_reference.css` / `.js` (`191` lines; `0` inline `<style>`/`<script>`) | ✅ **Track 1 Completed** (Open 4-regime CODATA 2022 ledger, `× 10ⁿ` notation, `#<slug>` arrival) |
+| `/physics/symbols` | `symbols.php` | Loads modernized `workbench_theme.css` (`.wb-*` Mode A) + `symbols_lexicon.css` / `.js` (`194` lines; `0` inline `<style>`/`<script>`) | ✅ **Track 1 Completed** (Deduplicated `.wb-*` header/search, `#<slug>` arrival) |
 | `/physics/equation-explainer` | `equation_explainer.php` | Loads `equation_explainer.css` + `158` inline `style="..."` attributes (`718` lines) | **Track 2**: Extract `158` inline `style=` attributes into `equation_explainer.css` & align editorial chrome |
 | `/physics/legendre-transformer` | `legendre_transformer.php` | Self-contained inline `<style>` (`754` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `legendre_transformer.css` |
 | `/physics/notation-toggle` | `notation_toggle.php` | Self-contained inline `<style>` (`746` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `notation_toggle.css` |

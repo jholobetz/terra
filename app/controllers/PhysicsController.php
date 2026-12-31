@@ -610,7 +610,8 @@ class PhysicsController
         $this->renderWithLayout('physics/constants', [
             'title' => 'Fundamental Physical Constants',
             'meta_description' => 'NIST CODATA 2022 recommended values for the 24 fundamental physical constants across relativity, quantum mechanics, electromagnetism, and thermodynamics.',
-            'constants' => $constants
+            'constants' => $constants,
+            'extra_css' => ['workbench_theme.css', 'constants_reference.css']
         ]);
     }
 
@@ -642,7 +643,7 @@ class PhysicsController
             'notation' => $notation,
             'searchIndex' => $searchIndex,
             'topics' => $topics,
-            'extra_css' => ['workbench_theme.css']
+            'extra_css' => ['workbench_theme.css', 'symbols_lexicon.css']
         ]);
     }
 
@@ -1673,7 +1674,7 @@ class PhysicsController
             'meta_description' => '17 interactive numerical physics simulations including a 60fps WebGL2 Kerr black hole raytracer, RK4 chaotic pendula, quantum tunneling, and fluid vortex shedding.',
             'simulations' => $sims,
             'load_mathjax' => true,
-            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css'],
+            'extra_css' => ['simulations_observatory.css'],
         ]);
     }
 
@@ -1711,7 +1712,7 @@ class PhysicsController
             'physics' => $data['physics'] ?? $data['description'] ?? '',
             'meta_description' => $data['description'] ?? '',
             'load_mathjax' => true,
-            'extra_css' => ['workbench_theme.css', 'simulations_observatory.css', 'equations_ledger.css'],
+            'extra_css' => ['simulations_observatory.css', 'equations_ledger.css'],
         ]));
     }
 

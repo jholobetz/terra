@@ -746,6 +746,8 @@ $runner->run('PhysicsServiceTest', 'testSearchContentQueriesFormulasWithValidLim
     $jsSrc = (string)file_get_contents(PROJECT_ROOT . '/public/js/search_engine.js');
     $t->assertFalse(str_contains($jsSrc, '/physics/api/semantic-search'), 'Spotlight JS must not auto-invoke external semantic embedding API');
     $t->assertContains('Ctrl K', $jsSrc, 'Spotlight JS must hydrate OS-aware Ctrl K label on non-Apple platforms');
+    $offlineSvc->clearCache();
+    unset($offlineSvc, $offlineApp);
 });
 
 $runner->run('PhysicsServiceTest', 'testSearchContentCanonicalRankingAndDeduplication', function (NativePhpTestRunner $t) {
@@ -976,8 +978,32 @@ $runner->run('PhysicsServiceTest', 'testHomepageAndTopicHubEquationLinkParity', 
         $t->assertTrue(is_array($formula) && !empty($formula['id']), "Homepage flagship '{$fid}' for {$domainSlug} must resolve to a shard record");
     }
 
-    // 2. Render live Homepage and verify every .ha-discipline-eq and .ha-regime-eq-link displays the exact LaTeX of its target formula ID
+    // 2. Render live Homepage, Constants & Symbols and verify canonical anchors & assets
     $ctrl = new \app\controllers\PhysicsController($app);
+    ob_start();
+    $ctrl->constants();
+    $constHtml = (string)ob_get_clean();
+    $t->assertContains('constants_reference.css', $constHtml, 'constants() must load external constants_reference.css');
+    $t->assertContains('constants_reference.js', $constHtml, 'constants() must load external constants_reference.js');
+    $t->assertContains('wb-ledger-row cr-row', $constHtml, 'constants() must render open .wb-ledger-row rows');
+    $t->assertContains('Exact SI Defining', $constHtml, 'constants() must mark 2019 SI defining constants');
+    $t->assertContains('&times; 10<sup>', $constHtml, 'constants() must format scientific notation powers cleanly');
+    $t->assertFalse(str_contains($constHtml, 'c3d-card-list'), 'Legacy collapsed 3D card stacks must be removed');
+    foreach (['id="c"', 'id="h"', 'id="h-bar"', 'id="alpha"', 'id="k-B"'] as $anchorAttr) {
+        $t->assertContains($anchorAttr, $constHtml, "constants() must expose Spotlight anchor {$anchorAttr}");
+    }
+    unset($constHtml);
+
+    ob_start();
+    $ctrl->symbols();
+    $symHtml = (string)ob_get_clean();
+    $t->assertContains('symbols_lexicon.css', $symHtml, 'symbols() must load external symbols_lexicon.css');
+    $t->assertContains('symbols_lexicon.js', $symHtml, 'symbols() must load external symbols_lexicon.js');
+    $t->assertContains('wb-header wb-header--split', $symHtml, 'symbols() must use shared .wb-header--split');
+    $t->assertContains('wb-search-input', $symHtml, 'symbols() must use shared .wb-search-input');
+    $t->assertContains('id="h-bar"', $symHtml, 'symbols() must expose Spotlight anchor id="h-bar"');
+    unset($symHtml);
+
     ob_start();
     $ctrl->index();
     $homeHtml = (string)ob_get_clean();

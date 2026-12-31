@@ -17,7 +17,7 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ## 2. Category 1 — Immediate UX & Editorial Continuity (Finishing the Last Legacy Views)
 
-### Track 1 — Modernize `workbench_theme.css` (`.wb-*`), Rebuild `/physics/constants` as an Open CODATA 2022 Ledger & Wire `#<slug>` Spotlight Arrival
+### Track 1 — Modernize `workbench_theme.css` (`.wb-*`), Rebuild `/physics/constants` as an Open CODATA 2022 Ledger & Wire `#<slug>` Spotlight Arrival *(✅ COMPLETED)*
 * **Audit Findings**:
   - **`.wb-*` Codebase Reality**: Across the entire repository, [`app/views/physics/symbols.php`](../app/views/physics/symbols.php) is currently the **only** view template actually using `.wb-*` classes from [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`simulations.php` and `simulation_page.php` still load `workbench_theme.css` in `PhysicsController.php` as unused dead weight with `0` `.wb-*` classes in HTML). Furthermore, `workbench_theme.css` (`Nov 26`) still encodes the retired glassmorphic tokens (gradient-fill `<h1>`, `14px` frosted-glass `.wb-card` wrappers, and `10px–20px` bubble pills) and lacks an open hairline ledger layout mode.
   - **Anti-Fragmentation Decision**: Rather than creating a competing `.el-*` / `editorial_ledger.css` namespace, modernize [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) itself as the single shared `.wb-*` theme covering **both** Split-Rail Instruments (`.wb-grid`) and Open Hairline Reference Ledgers (`.wb-toolbar`, `.wb-section`, `.wb-ledger`, `.wb-ledger-row`), documented in [`docs/universal_ui_theme.md`](universal_ui_theme.md).
@@ -81,8 +81,8 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ## 4. Recommended Step-by-Step Rollout Order
 
-1. **Track 1** — `/physics/constants` Open CODATA 2022 Reference Ledger + `#<slug>` Spotlight arrival highlighting on Constants & Symbols (+ CSS/JS extraction).
-2. **Track 2** — `/physics/equation-explainer` inline-style extraction (`158` `style=` attributes → `equation_explainer.css`) & editorial polish.
+1. ~~**Track 1**~~ *(✅ Completed — `1A → 1B → 1C`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
+2. **Track 2** *(Next)* — `/physics/equation-explainer` inline-style extraction (`158` `style=` attributes → `equation_explainer.css`) & editorial polish.
 3. **Track 4** — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
 4. **Track 3** — Externalize inline `<style>` blocks across the `5` standalone analytical workbenches + lock `test_view_asset_hygiene.py`.
 5. **Track 5** — Curated physical regime presets on selected classic simulations.

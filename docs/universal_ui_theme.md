@@ -1,105 +1,135 @@
-# 🎛️ Cosmic Instrument — Universal UI Theme & Template
+# Universal UI Theme — Editorial Instrument & Hairline Ledger Standard
 
-> **Status**: Active Opt-In Design Standard (Per-Tool & Per-Simulation Adoption — Never Mass-Applied Blindly)  
-> **Created**: 2026-11-26  
-> **Opt-In Stylesheet**: [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) *(load per route via `'extra_css' => ['workbench_theme.css']`)*  
-> **Companion Doc**: [`docs/optics.md`](optics.md) *(Audience & Academic Credibility)*
-
----
-
-## 1. Design Philosophy
-
-Every interactive workbench and simulation in Physics Lab (and future Chemistry / Mathematics Lab manifolds) should feel like a **precision desktop scientific instrument**, not a marketing landing page:
-
-1. **Above-the-Fold Immediacy**: Keep the header compact (~52 px) so the live canvas, symbolic transformation, or comparison grid appears right at the top of a laptop screen.
-2. **Live-on-Load, Result-First**: Never greet the visitor with an empty placeholder wall. Auto-compute or auto-select the flagship preset on load, and put the primary result (`L ⟹ H`, `Form A ⟺ Form B`, or live simulation) at the top of the right stage.
-3. **One-Click Exploration**: Pair sliders and tabs with low-friction affordances (`⇄ Compare Side-by-Side`, `⚡ Break / Restore Symmetry`, `Copy LaTeX`, `Reset`) and a live hover/drag context bar instead of repeating paragraphs of helper text under every control.
-4. **Overflow-Safe Precision**: Every split grid uses `minmax(0, 1fr)` + `min-width: 0` on the right stage, and every math well / table uses `overflow-x: auto` so wide LaTeX formulas never push past the viewport edge.
+> **Status**: Active Design System & Stylesheet Specification  
+> **Shared Stylesheet**: [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) *(single `.wb-*` namespace — opt-in via `'extra_css' => ['workbench_theme.css']`)*  
+> **Companion Specifications**: [`docs/mandate.md`](mandate.md) *(Full-View `≥ 768px` Charter)*, [`docs/optics.md`](optics.md) *(Academic Credibility)*, [`docs/UX_and_more_cleanup.md`](UX_and_more_cleanup.md) *(Active Alignment Tracks)*
 
 ---
 
-## 2. Core Design Tokens
+## 1. Architectural Principle: One Visual Theme, One `.wb-*` Namespace, Two Layout Modes
 
-| Token / Element | Standard Value |
+Every interactive workbench, simulation console, and reference registry in Physics Lab (and future Chemistry / Mathematics Lab manifolds) adheres to **one unified editorial visual theme** and **one shared `.wb-*` CSS namespace** in [`public/css/workbench_theme.css`](../public/css/workbench_theme.css).
+
+> [!IMPORTANT]
+> **Anti-Fragmentation Rule**: Do **not** introduce parallel theme files or competing layout prefixes (such as a separate `.el-*` / `editorial_ledger.css`). Both interactive split-rail instruments and open hairline reference ledgers share the same `.wb-container`, `.wb-header`, `.wb-btn-mini`, `.wb-tab`, and `#<slug>` `.is-target-highlight` primitives inside `workbench_theme.css`.
+
+### Core Design Tenets
+1. **Calm Academic Restraint**: Solid `#ffffff` / `#f8fafc` `Space Grotesk` headings, unboxed `1px` hairline dividers, muted `#94a3b8` / `#64748b` metadata, and zero decorative UI emojis, neon glow halos, gradient-fill page titles, or `20px–24px` bubble pills.
+2. **Full-View Workstation & Tablet Precision (`≥ 768px`)**: Per [`docs/mandate.md`](mandate.md) (*Section 3*), layouts target desktop, laptop, and tablet displays (`≥ 768px`) with side-by-side instrumentation and multi-column numerical alignment; `< 768px` smartphone reflow is an explicit non-goal.
+3. **Above-the-Fold Immediacy & Live-on-Load**: Keep command headers compact so live canvases, symbolic transformations, or reference rows appear immediately on load—never hide small reference catalogs inside collapsed 3D card stacks or empty placeholder walls.
+4. **Overflow-Safe Mathematical Wells**: Every grid track uses `minmax(0, 1fr)` + `min-width: 0`, and every display-math well or wide table uses `overflow-x: auto` so long LaTeX expressions never clip or push horizontal scroll.
+
+---
+
+## 2. Modernized Editorial Design Tokens (`.wb-*`)
+
+*Supersedes the November 2026 frosted-glass (`14px` blur cards), gradient-fill `<h1>`, and `20px` bubble-pill tokens.*
+
+| Token / Element | Editorial Standard |
 | :--- | :--- |
-| **Max Container Width** | `1260px` (`padding-top: 6px`) |
-| **Command Header (`<h1>`)** | `1.65rem`, `Space Grotesk` 700, `line-height: 1.15`, subtle gradient (`#ffffff` → `--theme-color`) |
-| **Header Tagline (`<p>`)** | `0.88rem`, `var(--text-muted)`, stacked directly under `<h1>` (`gap: 4px`, `margin-bottom: 16px`, `1px solid rgba(255,255,255,0.07)` bottom border, **no badge clutter**) |
-| **Split-Rail Grid** | `grid-template-columns: 285px minmax(0, 1fr)` (`275px–310px` rail), `gap: 20px`, collapses to `1fr` at `≤ 960px` |
-| **Sticky Left Rail** | `position: sticky; top: 84px;` (resets to `static` at `≤ 960px`) |
-| **Glass Card Surface** | `background: rgba(15, 23, 42, 0.42); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 18px–20px; backdrop-filter: blur(16px);` |
-| **Math / Canvas Well** | `background: rgba(2, 6, 23, 0.75); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px–10px;` |
-| **Domain Theme Variables** | `--theme-color`, `--theme-bg-color`, `--theme-border-color` (set on `.wb-container` or `.wb-stage-card`) |
+| **Outer Container (`.wb-container`)** | `max-width: 1180px` (`1100px–1260px` per instrument density), `padding: 6px 0 48px` |
+| **Command Header (`.wb-header h1`)** | `1.65rem`, `Space Grotesk` `700`, `line-height: 1.15`, **solid `#ffffff`** (no gradient text fill) |
+| **Header Tagline (`.wb-tagline`)** | `0.88rem`, `#94a3b8`, stacked cleanly under `<h1>` above a `1px solid rgba(255, 255, 255, 0.09)` hairline |
+| **Control & Button Radii** | **`5px–7px` editorial corners** (`7px` global header & primary triggers, `6px` search inputs & `.wb-btn-mini`, `5px` filter pills & `.wb-count-pill` / `.wb-status-pill` — **zero `20px+` bubble pills**) |
+| **Panel Surfaces (`.wb-card`)** | Restrained slate panel (`background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px;`) — reserved strictly for interactive instrument controls and canvas/CAS stages, never wrapped around open directories or reference tables |
+| **Hairline Ledger Dividers** | `1px solid rgba(255, 255, 255, 0.085)` horizontal rules, transparent row background, `2px` left-edge accent bar (`--wb-accent` / `--row-accent`) + `rgba(255, 255, 255, 0.024)` hover wash |
+| **Typography & Numerals** | `Space Grotesk` for headings, symbols, and numerical readouts (`font-variant-numeric: tabular-nums`); `Inter` for prose descriptions; `#ffd700` gold MathJax for canonical equations and physical symbols |
+| **Spotlight `#<slug>` Arrival (`.is-target-highlight`)** | `scroll-margin-top: 96px` (clears sticky navbar), `2px` left accent border, and calm highlight wash triggered on initial `#hash` load and in-page `hashchange` |
 
 ---
 
-## 3. Opt-In Starter Template (`.wb-*` Classes)
+## 3. Two Structural Layout Modes Inside `.wb-*`
 
-Load the shared opt-in stylesheet in `PhysicsController.php`:
-```php
-$this->renderWithLayout('physics/my_workbench', [
-    'title' => 'My Workbench',
-    'extra_css' => ['workbench_theme.css'],
-]);
-```
+Both layouts sit beneath the same `.wb-container` and `.wb-header`, and can be combined (for example, placing a `.wb-ledger` inside `.wb-stage`).
 
-Minimal semantic HTML skeleton:
+### Mode A — Split-Rail Instrument / Categorized Registry (`.wb-grid`)
+Use when a user manipulates multi-parameter controls, presets, or high-cardinality category filters (`300+` items) on a sticky left rail while inspecting a live right-hand stage (*Legendre Transformer*, *Noether's Vault*, *Rosetta Stone*, *Correspondence Workspace*, *Anthropic Tuner*, *Universe Graph*, *Symbols & Manifold Lexicon*).
+
 ```html
-<div class="wb-container" style="--theme-color: #38bdf8; --theme-bg-color: rgba(56, 189, 248, 0.10); --theme-border-color: rgba(56, 189, 248, 0.35);">
-    <header class="wb-header">
-        <h1>Workbench Title</h1>
-        <p class="wb-tagline">Concise one-line physical purpose stacked directly under the title.</p>
+<article class="wb-container" style="--theme-color: #38bdf8; --theme-bg-color: rgba(56, 189, 248, 0.10); --theme-border-color: rgba(56, 189, 248, 0.35);">
+    <header class="wb-header wb-header--split">
+        <div class="wb-header-copy">
+            <h1>Instrument or Registry Title</h1>
+            <p class="wb-tagline">Concise one-line physical purpose.</p>
+        </div>
+        <div class="wb-header-actions">
+            <a href="/physics/lab-tools" class="wb-btn-mini">Lab Tools</a>
+        </div>
     </header>
 
     <div class="wb-grid">
-        <aside class="wb-rail" aria-label="Workbench Controls">
+        <aside class="wb-rail" aria-label="Controls">
             <div class="wb-card wb-rail-card">
                 <div class="wb-card-head">
-                    <h2>Controls</h2>
+                    <h2>Parameters</h2>
                     <button type="button" class="wb-btn-mini">Reset</button>
                 </div>
-                <!-- Compact presets / 2-line dial rows -->
+                <!-- Presets, dials, or category filter stack -->
                 <div class="wb-context-bar" aria-live="polite">
-                    Hover or drag any control to inspect its physical role.
+                    Hover or adjust any parameter to inspect its physical role.
                 </div>
             </div>
         </aside>
 
         <div class="wb-stage">
-            <div class="wb-card">
-                <div class="wb-stage-top">
-                    <div class="wb-tabs"><!-- Tab buttons --></div>
-                    <span class="wb-status-pill is-ok">✓ Active</span>
-                </div>
-
-                <!-- Optional Dual / Hero Comparison (A => B or A <=> B) -->
-                <div class="wb-dual-grid">
-                    <div class="wb-pane"><!-- Primary --></div>
-                    <div class="wb-bridge-badge" aria-hidden="true">⟹</div>
-                    <div class="wb-pane is-hero"><!-- Derived / Compared --></div>
-                </div>
-
-                <!-- Optional Mapping / Translation Ribbon -->
-                <div class="wb-ribbon">
-                    <span class="wb-ribbon-label">Mapping</span>
-                    <div class="wb-ribbon-chips"><!-- MathJax chips --></div>
-                </div>
-
-                <!-- Overflow-Safe Table Wrapper -->
-                <div class="wb-table-wrap">
-                    <table class="wb-table">...</table>
-                </div>
-            </div>
+            <!-- Live canvas, symbolic transformation panes, or symbol grid -->
         </div>
     </div>
-</div>
+</article>
+```
+
+### Mode B — Open Hairline Reference Ledger (`.wb-toolbar` + `.wb-section` + `.wb-ledger`)
+Use for reference catalogs, numerical lookup tables, and open directories where all entries should be scannable at a glance without a permanent `290px` sidebar (*Fundamental Physical Constants*, and harmonized visually with *Simulations Directory*, *Lab Tools Directory*, and *Subtopic Governing Identities*).
+
+- **`.wb-ledger`** *(default)*: Full-width horizontal hairline rows — ideal for aligned multi-column numerical/equation reference tables (`/physics/constants` 4-column CODATA 2022 ledger: *Symbol · Name & Physical Role · Tabular SI Value & Provenance · Copy Value / Copy TeX*).
+- **`.wb-ledger.wb-ledger--2col`**: Open 2-column hairline directory grid (`grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 38px;`) — ideal for tool/simulation directories.
+
+```html
+<article class="wb-container" style="--theme-color: #38bdf8;">
+    <header class="wb-header wb-header--split">
+        <div class="wb-header-copy">
+            <h1>Fundamental Physical Constants</h1>
+            <p class="wb-tagline">NIST CODATA 2022 recommended values across four physical regimes.</p>
+        </div>
+        <div class="wb-header-actions">
+            <a href="/physics/symbols" class="wb-btn-mini">Symbols Lexicon</a>
+        </div>
+    </header>
+
+    <div class="wb-toolbar">
+        <div class="wb-search-wrap">
+            <input type="text" class="wb-search-input" placeholder="Filter by name, symbol, unit, or value..." autocomplete="off">
+        </div>
+        <div class="wb-tabs" role="tablist">
+            <button type="button" class="wb-tab active" data-regime="all">All <span class="wb-count-pill">24</span></button>
+            <!-- Regime filter pills -->
+        </div>
+    </div>
+
+    <section class="wb-section" style="--section-accent: #38bdf8;">
+        <div class="wb-section-head">
+            <div class="wb-section-title-wrap">
+                <span class="wb-section-num">01</span>
+                <h2 class="wb-section-title">Spacetime &amp; Planck Scale</h2>
+            </div>
+            <span class="wb-section-caption">Relativistic causality, gravity, and quantum-gravity limits</span>
+        </div>
+
+        <div class="wb-ledger">
+            <div class="wb-ledger-row" id="c">
+                <!-- Aligned columns: Gold MathJax symbol | Name + 1-line role | Scientific value + unit + Exact SI / CODATA 2022 | Copy Value / Copy TeX -->
+            </div>
+        </div>
+    </section>
+</article>
 ```
 
 ---
 
-## 4. Scoped MathJax Helper Pattern
+## 4. Scoped MathJax & `#<slug>` Deep-Link Helpers
 
-Never call `MathJax.typesetPromise()` with no arguments (it re-scans the entire `document.body`) and never assume `window.MathJax.typesetPromise` exists synchronously on `DOMContentLoaded`:
+### A. Scoped MathJax Typesetting
+Never call `MathJax.typesetPromise()` without target elements (which re-scans the entire `document.body`), and fall back safely to `window.ensureMathJax()` on deferred loads:
 
 ```js
 function typesetWorkbenchMath(elements) {
@@ -115,56 +145,39 @@ function typesetWorkbenchMath(elements) {
 }
 ```
 
----
-
-## 5. Per-Tool Upgrade Checklist
-
-Before marking any individual workbench or simulation complete, verify all 6 gates:
-- [ ] **Compact Header**: Left-aligned `1.65rem` `<h1>`, single-line tagline underneath, no decorative header badge clutter.
-- [ ] **Overflow Safety**: `minmax(0, 1fr)` + `min-width: 0` on right stage; `overflow-x: auto` on math wells and tables.
-- [ ] **Live-on-Load**: Flagship preset runs automatically on load (no blank placeholder wall).
-- [ ] **Heading Hygiene**: Strict `h1 → h2 → h3` order with `0` W3C heading skips.
-- [ ] **MathJax & Copy Hygiene**: Scoped `typesetWorkbenchMath([targets])`, zero raw LaTeX/Markdown in DOM text, working `Copy LaTeX` where applicable.
-- [ ] **Verified Links & Local Test**: All `/physics/constants#...` and `/physics/symbols#...` anchors verified against `constants.json` / `notation.json`, `php -l` + `node --check` pass, and visually inspected on `http://localhost:8000`.
+### B. Spotlight `#<slug>` Arrival Contract
+Any registry anchored by `⌘K` Spotlight Search (`/physics/constants#<slug>`, `/physics/symbols#<slug>`) must:
+1. Listen on both `DOMContentLoaded` and `window.addEventListener('hashchange', ...)` (supporting in-page `⌘K` jumps when already viewing the registry).
+2. Clear or widen any active category/text filter if the targeted `#<slug>` element is currently hidden.
+3. Scroll the target element smoothly into view (respecting `scroll-margin-top: 96px`) and apply `.is-target-highlight`.
 
 ---
 
-## 6. Universal Adoption Tracker (One Tool at a Time)
+## 5. Code-Reality Stylesheet & Adoption Map
 
-### A. Lab Tools, Workbenches & Registries (`10` Active Routes)
+*(Audited December 30, 2026 — reflects actual stylesheet bindings in `PhysicsController.php` and `app/views/physics/*.php` rather than aspirational status.)*
 
-| # | Tool / Registry | Route | Status | Notes |
-| :-: | :--- | :--- | :---: | :--- |
-| 1 | **Unified Physics Laboratory (Cockpit)** | `/physics/lab-tools` | ✅ Aligned (`f7049f7a8`) | Compact header + sticky split-rail System Crucible + 5-tab Prism strip |
-| 2 | **Symbolic Legendre Transformer (SymPy CAS)** | `/physics/legendre-transformer` | ✅ Aligned (`b45272bf5`) | Auto-compute on load + `L ⟹ H` hero card + numbered 3-step SymPy CAS pipeline |
-| 3 | **Noether's Vault (Symmetry → Conservation)** | `/physics/noethers-vault` | ✅ Aligned (`dbd8e9790`) | Compact header + Noether mapping ribbon + 1-click Break/Restore toggle + fixed LaTeX |
-| 4 | **The Physics Rosetta Stone (Notation Toggle)** | `/physics/notation-toggle` | ✅ Aligned (`a1368b8dc`) | Side-by-Side Compare (`⟺`) + Translation Key + Copy LaTeX + 5 laws |
-| 5 | **Anthropic Constant Tuner** | `/physics/anthropic-tuner` | ✅ Aligned (`c3e3509e7`) | Compact header + 3 tiled scale viewports + 2-line Universe Dials + live context readout |
-| 6 | **Classical-to-Quantum Correspondence Workspace** | `/physics/correspondence-workspace` | ✅ Aligned | Compact header + Correspondence ribbon + 1-click Classical/Quantum toggle + slider context bar |
-| 7 | **Equation Explainer & Dissection Suite** | `/physics/equation-explainer` | ✅ Aligned | Compact command header, truthful Launchpad proof/CAS badges, hero Copy LaTeX, Lineage Verified Only toggle |
-| 8 | **Universe Derivation Graph (Lineage Map)** | `/physics/universe-graph` | ✅ Aligned | Compact header + Depth 1/2/3 toggle + 2-card sticky rail + sample routes + Copy LaTeX |
-| 9 | **Fundamental Physical Constants (CODATA 2022)** | `/physics/constants` | ✅ Aligned | 4 interactive 3D depth-blur stacking card lists with staggered hover fan-out & sibling rack-focus |
-| 10 | **Symbols & Manifold Lexicon** | `/physics/symbols` | ✅ Aligned | Sticky filter rail + Copy TeX + hover token context + 392 clean symbols |
+### A. Dedicated Core Editorial Surfaces (`100%` Editorial Standard Live)
+| Surface | Route(s) | Active Stylesheet(s) | Status |
+| :--- | :--- | :--- | :--- |
+| **Global Header, Colophon & `⌘K` Spotlight 2.0** | All routes (`layout.php`) | [`public/css/physics.css`](../public/css/physics.css) | ✅ Live (`7px` header bar, colophon, `0ms` ghost text) |
+| **Encyclopedia Homepage Atlas** | `/physics` | [`public/css/home_atlas.css`](../public/css/home_atlas.css) | ✅ Live (Powers-of-Ten bar & 12-discipline atlas) |
+| **12 Topic Hub Constellations & Axiom Stages** | `/physics/topic/@slug` | [`public/css/topic_constellation.css`](../public/css/topic_constellation.css) | ✅ Live (`12/12` Dual-Lens `60fps` Axiom Stages) |
+| **1,704 Subtopic Treatises & Identity Ledgers** | `/physics/subtopic/@slug` | [`public/css/subtopic_editorial.css`](../public/css/subtopic_editorial.css), [`public/css/equations_ledger.css`](../public/css/equations_ledger.css) | ✅ Live (Unboxed prose + Governing Identities ledger) |
+| **Simulations Observatory & 17 Sandboxes** | `/physics/simulations`, `/physics/simulations/@slug` | [`public/css/simulations_observatory.css`](../public/css/simulations_observatory.css), [`public/css/equations_ledger.css`](../public/css/equations_ledger.css) | ✅ Live *(Note: drop unused `'workbench_theme.css'` entry in Track 1)* |
+| **Unified Lab Tools Cockpit & Directory** | `/physics/lab-tools` | [`public/css/lab_tools.css`](../public/css/lab_tools.css) | ✅ Live (Uncovered `60fps` Cosmic Arena + open 2-col ledger) |
+| **Physics Universe Derivation Graph** | `/physics/universe-graph` | [`public/css/universe_graph.css`](../public/css/universe_graph.css) | ✅ Live |
 
-### B. Interactive Physics Simulations (`17` Simulations + Gallery)
+### B. `.wb-*` (`workbench_theme.css`) & Remaining View Hygiene Ledger
+Tracked in [`docs/UX_and_more_cleanup.md`](UX_and_more_cleanup.md):
 
-| # | Simulation | Domain | Route | Status |
-| :-: | :--- | :--- | :--- | :---: |
-| 0 | **Simulations Gallery Hub** | Hub | `/physics/simulations` | ✅ Aligned |
-| 1 | **Chaotic Damped-Driven Pendulum** *(Elevated RK4 + Poincaré)* | Classical & Chaos | `/physics/simulations/pendulum` | ✅ Aligned |
-| 2 | **Newton's Orbital Cannon (Projectile Motion)** *(Elevated)* | Classical & Chaos | `/physics/simulations/projectile-motion` | ✅ Aligned |
-| 3 | **Double Pendulum** | Classical & Chaos | `/physics/simulations/double-pendulum` | ✅ Aligned |
-| 4 | **N-Body Orbital Mechanics** | Classical & Chaos | `/physics/simulations/n-body-orbit` | ✅ Aligned |
-| 5 | **Relativistic Kerr Black Hole Raytracer** *(60fps WebGL2 GPU)* | Relativity & Astro | `/physics/simulations/relativistic-black-hole` | ✅ Aligned |
-| 6 | **Spacetime Relativity (Minkowski Diagrams)** | Relativity & Astro | `/physics/simulations/spacetime-relativity` | ✅ Aligned |
-| 7 | **Gravitational Lensing** | Relativity & Astro | `/physics/simulations/gravitational-lensing` | ✅ Aligned |
-| 8 | **Curved Spacetime Geodesic Tracer** | Relativity & Astro | `/physics/simulations/geodesic-tracer` | ✅ Aligned |
-| 9 | **Wavefunction Quantum Tunneling** | Quantum | `/physics/simulations/wavefunction-tunneling` | ✅ Aligned |
-| 10 | **Feynman Path Integral** | Quantum | `/physics/simulations/path-integral` | ✅ Aligned |
-| 11 | **Bell's Inequality & Quantum Entanglement** | Quantum | `/physics/simulations/bells-inequality` | ✅ Aligned |
-| 12 | **Electric Field Lines & Equipotentials** | E&M & Waves | `/physics/simulations/electric-field` | ✅ Aligned |
-| 13 | **Gauss's Law Flux Sandbox** | E&M & Waves | `/physics/simulations/gauss-law` | ✅ Aligned |
-| 14 | **Wave Superposition & Interference** | E&M & Waves | `/physics/simulations/wave-superposition` | ✅ Aligned |
-| 15 | **Brownian Motion (Langevin Stochastic)** | Thermo & Fluids | `/physics/simulations/brownian-motion` | ✅ Aligned |
-| 16 | **Maxwell's Demon (Entropy & Information)** | Thermo & Fluids | `/physics/simulations/maxwells-demon` | ✅ Aligned |
-| 17 | **Kármán Vortex Street (Fluid Dynamics)** | Thermo & Fluids | `/physics/simulations/vortex-street` | ✅ Aligned |
+| Route | Template | Current CSS State in Code | Target in `UX_and_more_cleanup.md` |
+| :--- | :--- | :--- | :--- |
+| `/physics/constants` | `constants.php` | Inline `<style>` + `<script>` (`745` lines; collapsed 3D card stacks; raw `1e-34` floats) | **Track 1**: Modernize `workbench_theme.css` (`.wb-*` Mode B Open Hairline Ledger), add `#<slug>` arrival, extract JS/CSS |
+| `/physics/symbols` | `symbols.php` | Loads `workbench_theme.css` (sole live `.wb-*` user) + inline `<style>` & `<script>` (`548` lines) | **Track 1**: Inherits modernized `workbench_theme.css` (`.wb-*` Mode A), add `#<slug>` arrival, extract `symbols_lexicon.css` / `.js` |
+| `/physics/equation-explainer` | `equation_explainer.php` | Loads `equation_explainer.css` + `158` inline `style="..."` attributes (`718` lines) | **Track 2**: Extract `158` inline `style=` attributes into `equation_explainer.css` & align editorial chrome |
+| `/physics/legendre-transformer` | `legendre_transformer.php` | Self-contained inline `<style>` (`754` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `legendre_transformer.css` |
+| `/physics/notation-toggle` | `notation_toggle.php` | Self-contained inline `<style>` (`746` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `notation_toggle.css` |
+| `/physics/noethers-vault` | `noethers_vault.php` | Self-contained inline `<style>` (`669` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `noethers_vault.css` |
+| `/physics/correspondence-workspace` | `correspondence_workspace.php` | Self-contained inline `<style>` (`632` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `correspondence_workspace.css` |
+| `/physics/anthropic-tuner` | `anthropic_tuner.php` | Self-contained inline `<style>` (`471` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `anthropic_tuner.css` |

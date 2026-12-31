@@ -17,15 +17,16 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ## 2. Category 1 — Immediate UX & Editorial Continuity (Finishing the Last Legacy Views)
 
-### Track 1 — `/physics/constants` Open CODATA 2022 Reference Ledger & `#<slug>` Spotlight Arrival
+### Track 1 — Modernize `workbench_theme.css` (`.wb-*`), Rebuild `/physics/constants` as an Open CODATA 2022 Ledger & Wire `#<slug>` Spotlight Arrival
 * **Audit Findings**:
-  - [`app/views/physics/constants.php`](../app/views/physics/constants.php) (`745` lines, `1` inline `<style>` block, `1` inline `<script>` block) currently hides NIST CODATA 2022 constants inside collapsed **"3D perspective card stacks"** (`.c3d-card-list`) where cards `#2–#9` sit tucked behind card `#1` until hovered or manually pinned open.
-  - When a reader selects a constant in `⌘K` Spotlight Search (e.g., `/physics/constants#h` or `/physics/constants#alpha`), the target page loads with its 3D deck **still collapsed** (hiding `h` underneath `ħ`) and applies no arrival highlight.
+  - **`.wb-*` Codebase Reality**: Across the entire repository, [`app/views/physics/symbols.php`](../app/views/physics/symbols.php) is currently the **only** view template actually using `.wb-*` classes from [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`simulations.php` and `simulation_page.php` still load `workbench_theme.css` in `PhysicsController.php` as unused dead weight with `0` `.wb-*` classes in HTML). Furthermore, `workbench_theme.css` (`Nov 26`) still encodes the retired glassmorphic tokens (gradient-fill `<h1>`, `14px` frosted-glass `.wb-card` wrappers, and `10px–20px` bubble pills) and lacks an open hairline ledger layout mode.
+  - **Anti-Fragmentation Decision**: Rather than creating a competing `.el-*` / `editorial_ledger.css` namespace, modernize [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) itself as the single shared `.wb-*` theme covering **both** Split-Rail Instruments (`.wb-grid`) and Open Hairline Reference Ledgers (`.wb-toolbar`, `.wb-section`, `.wb-ledger`, `.wb-ledger-row`), documented in [`docs/universal_ui_theme.md`](universal_ui_theme.md).
+  - [`app/views/physics/constants.php`](../app/views/physics/constants.php) (`745` lines, `1` inline `<style>` block, `1` inline `<script>` block) hides 20 of the 24 NIST CODATA 2022 constants inside collapsed **"3D perspective card stacks"** (`.c3d-card-list`) and displays raw ASCII float strings (`1.054571817e-34`). Selecting `/physics/constants#h` or `/physics/constants#alpha` from `⌘K` Spotlight Search lands on a collapsed 3D deck with the target constant hidden underneath card `#1` and zero arrival highlight.
   - [`app/views/physics/symbols.php`](../app/views/physics/symbols.php) (`548` lines, `1` inline `<style>` block, `1` inline `<script>` block) renders `id="<slug>"` anchors on cards, but lacks `:target` / `#hash` arrival highlighting and still embeds inline CSS/JS.
 * **Proposed Implementation**:
-  1. Replace the overlapping 3D card stacks in [`app/views/physics/constants.php`](../app/views/physics/constants.php) with an open, scannable **CODATA 2022 Academic Reference Ledger** grouped by the 4 physical regimes (*Spacetime & Planck Scale*, *Quantum & Atomic*, *Electromagnetism*, *Thermodynamics & Matter*) where every constant's symbol, name, exact SI numerical value, unit, and one-click `Copy Value` / `Copy TeX` actions are visible immediately on load.
-  2. Add smooth `#<slug>` deep-link arrival handling (scroll-into-view with sticky-header offset + subtle gold/cyan focus highlight ring, plus auto-clearing any incompatible filter) on both `/physics/constants#<slug>` and `/physics/symbols#<slug>`.
-  3. Extract inline `<style>` and `<script>` blocks from `constants.php` and `symbols.php` into external cache-busted assets (`public/css/constants_reference.css`, `public/js/constants_reference.js`, `public/css/symbols_lexicon.css`, `public/js/symbols_lexicon.js`).
+  1. **Modernize [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`.wb-*`)**: Upgrade headers to solid `#ffffff` `Space Grotesk`, align control/pill radii to `5px–7px`, add Mode B Open Hairline Ledger primitives (`.wb-toolbar`, `.wb-search-wrap`, `.wb-section`, `.wb-ledger`, `.wb-ledger-row`, `.wb-ledger--2col`) and shared `#<slug>` arrival styling (`.is-target-highlight`, `scroll-margin-top: 96px`), and remove the unused `'workbench_theme.css'` entry from `simulations()` and `viewSimulation()` in [`app/controllers/PhysicsController.php`](../app/controllers/PhysicsController.php).
+  2. **Rebuild [`app/views/physics/constants.php`](../app/views/physics/constants.php) (Option A — Open 4-Regime CODATA 2022 Reference Ledger)**: Built directly on `.wb-*` Mode B with all `24` constants visible at a glance across the 4 numbered physical regimes (*01 Spacetime & Planck Scale*, *02 Quantum & Atomic*, *03 Electromagnetism*, *04 Thermodynamics & Matter*) in aligned 4-column horizontal hairline rows (*Gold MathJax Symbol · Name & Physical Role · Formatted `× 10ⁿ` Tabular SI Value & `Exact SI` / `CODATA 2022` Provenance · Quiet `Value` & `TeX` Copy Buttons*).
+  3. **Seamless `#<slug>` Spotlight Arrival & Asset Extraction (Both Pages)**: Support initial `#hash` load and in-page `hashchange` (auto-clearing hiding filters, scrolling with sticky-header clearance, and illuminating `.is-target-highlight`), and extract all inline `<style>` and `<script>` blocks from `constants.php` and `symbols.php` into cache-busted external assets (`public/css/constants_reference.css` [thin column overrides], `public/js/constants_reference.js`, `public/css/symbols_lexicon.css`, `public/js/symbols_lexicon.js`).
 
 ---
 
@@ -39,16 +40,16 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ---
 
-### Track 3 — Externalize Inline `<style>` Blocks Across the 5 Standalone Analytical Workbenches
+### Track 3 — Externalize Inline `<style>` Blocks Across the 5 Standalone Analytical Workbenches onto Modernized `workbench_theme.css`
 * **Audit Findings**:
-  - While all 5 standalone analytical workbenches are functionally complete and wired to URL state hydration (`LabToolsLauncher.php`), each view still embeds `300–500` lines of inline `<style>` directly inside its PHP template rather than serving cacheable static stylesheets:
+  - While all 5 standalone analytical workbenches are functionally complete and wired to URL state hydration (`LabToolsLauncher.php`), none of them actually load [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) yet—each embeds `300–500` lines of self-contained inline `<style>` directly inside its PHP template:
     - [`app/views/physics/legendre_transformer.php`](../app/views/physics/legendre_transformer.php) (`754` lines, `1` `<style>` block)
     - [`app/views/physics/notation_toggle.php`](../app/views/physics/notation_toggle.php) (`746` lines, `1` `<style>` block)
     - [`app/views/physics/noethers_vault.php`](../app/views/physics/noethers_vault.php) (`669` lines, `1` `<style>` block)
     - [`app/views/physics/correspondence_workspace.php`](../app/views/physics/correspondence_workspace.php) (`632` lines, `1` `<style>` block)
     - [`app/views/physics/anthropic_tuner.php`](../app/views/physics/anthropic_tuner.php) (`471` lines, `1` `<style>` block)
 * **Proposed Implementation**:
-  1. Extract each workbench's inline `<style>` block into dedicated `public/css/<workbench>.css` files loaded via `'extra_css'` (sharing common `.wb-*` tokens from [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) per [`docs/universal_ui_theme.md`](universal_ui_theme.md)).
+  1. Load the modernized [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`.wb-*` Mode A, upgraded in Track 1 per [`docs/universal_ui_theme.md`](universal_ui_theme.md)) across all 5 workbenches and extract their remaining tool-specific inline `<style>` rules into slim external `public/css/<workbench>.css` stylesheets via `'extra_css'`.
   2. Extend `tests/test_view_asset_hygiene.py` to lock `0` inline `<style>` blocks across all primary public physics views.
 
 ---

@@ -30,7 +30,7 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ---
 
-### Track 2 — Equation Explainer Editorial Polish & Inline-Style Extraction (`/physics/equation-explainer`)
+### Track 2 — Equation Explainer Editorial Polish & Inline-Style Extraction (`/physics/equation-explainer`) *(✅ COMPLETED)*
 * **Audit Findings**:
   - The Equation Explainer's client-side AST tokenizer (`public/js/equation_explainer.js`, `public/js/explainer_tokenizer.js`, `public/js/explainer_dictionary.js`) and sandboxed SymPy CAS backend (`lib/cas/cas_engine.py`) are operational and hardened (`0` ambiguous variable/modifier fallbacks across all `14,571` sharded formulas).
   - However, [`app/views/physics/equation_explainer.php`](../app/views/physics/equation_explainer.php) (`718` lines) still carries **158 inline `style="..."` attributes** and `2` inline `<script>` blocks from early iterations (hardcoded dark boxes, inline typography, and mixed card borders).
@@ -81,8 +81,8 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ## 4. Recommended Step-by-Step Rollout Order
 
-1. ~~**Track 1**~~ *(✅ Completed — `1A → 1B → 1C`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
-2. **Track 2** *(Next)* — `/physics/equation-explainer` inline-style extraction (`158` `style=` attributes → `equation_explainer.css`) & editorial polish.
-3. **Track 4** — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
+1. ~~**Track 1**~~ *(✅ Completed — `f5bdced62`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
+2. ~~**Track 2**~~ *(✅ Completed)* — `/physics/equation-explainer` inline-style extraction (`158` → `0` presentation `style=` attributes in `equation_explainer.php`), unboxed Hero Stage, flat `8px` panels, and open hairline right-column narrative.
+3. **Track 4** *(Next)* — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
 4. **Track 3** — Externalize inline `<style>` blocks across the `5` standalone analytical workbenches + lock `test_view_asset_hygiene.py`.
 5. **Track 5** — Curated physical regime presets on selected classic simulations.

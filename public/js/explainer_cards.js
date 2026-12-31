@@ -507,12 +507,10 @@ const ExplainerCards = {
             if (ql.test) {
                 hasChips = true;
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'cas-chip-btn';
-                btn.style.cssText = 'padding: 5px 12px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); color: #e9d5ff; border-radius: 6px; font-size: 0.8rem; font-family: "Space Grotesk", sans-serif; font-weight: 500; cursor: pointer; transition: all 0.2s;';
                 btn.textContent = ql.label;
-                btn.onmouseover = () => { btn.style.background = 'rgba(168, 85, 247, 0.2)'; btn.style.borderColor = '#c084fc'; };
-                btn.onmouseout = () => { btn.style.background = 'rgba(168, 85, 247, 0.08)'; btn.style.borderColor = 'rgba(168, 85, 247, 0.25)'; };
-                btn.onclick = () => this.evaluateCasLimit(latex, ql.var, ql.to, ql.label);
+                btn.addEventListener('click', () => this.evaluateCasLimit(latex, ql.var, ql.to, ql.label));
                 chipsContainer.appendChild(btn);
             }
         });
@@ -520,11 +518,10 @@ const ExplainerCards = {
         candidateVars.forEach(v => {
             if (!['v', 'c', 'T', 'r'].includes(v)) {
                 const btn = document.createElement('button');
-                btn.style.cssText = 'padding: 5px 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; border-radius: 6px; font-size: 0.8rem; font-family: "Space Grotesk", sans-serif; cursor: pointer; transition: all 0.2s;';
+                btn.type = 'button';
+                btn.className = 'cas-chip-btn cas-chip-btn--alt';
                 btn.textContent = `Limit (${v} → 0)`;
-                btn.onmouseover = () => { btn.style.borderColor = 'rgba(100, 255, 218, 0.4)'; };
-                btn.onmouseout = () => { btn.style.borderColor = 'rgba(255, 255, 255, 0.1)'; };
-                btn.onclick = () => this.evaluateCasLimit(latex, v, '0', `Asymptotic Limit (${v} → 0)`);
+                btn.addEventListener('click', () => this.evaluateCasLimit(latex, v, '0', `Asymptotic Limit (${v} → 0)`));
                 chipsContainer.appendChild(btn);
                 hasChips = true;
             }
@@ -645,18 +642,13 @@ const ExplainerCards = {
         scenarios.forEach(sc => {
             const card = document.createElement('div');
             card.className = 'ai-scenario-card';
-            card.style.cssText = 'background: rgba(100, 255, 218, 0.02); border: 1px solid rgba(100, 255, 218, 0.08); border-radius: 8px; padding: 15px;';
-            
+
             const conditionHtml = this.wrapTextMathDelimiters(sc.condition);
             const implicationHtml = this.wrapTextMathDelimiters(sc.implication);
 
             card.innerHTML = `
-                <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--accent-default, #64ffda); margin: 0 0 6px 0; font-family: 'Space Grotesk', sans-serif;">
-                    ${conditionHtml}
-                </h4>
-                <p style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1;">
-                    ${implicationHtml}
-                </p>
+                <h4 class="ee-tier-heading">${conditionHtml}</h4>
+                <p class="ee-tier-copy">${implicationHtml}</p>
             `;
             this.aiScenariosList.appendChild(card);
         });

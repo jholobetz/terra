@@ -2,49 +2,47 @@
 // Interactive LaTeX Equation Explainer view
 $constantsJson = @file_get_contents(PROJECT_ROOT . '/app/config/content/constants.json') ?: '{}';
 $formattedFormulas = number_format((int)($total_formulas ?? 14571));
+$hasInitialExpression = (!empty($formula) || !empty($latex));
+$canCurate = in_array($currentUser->role ?? 'guest', ['admin', 'curator'], true);
 ?>
 
 <div class="explainer-container">
-    <!-- Compact Cosmic Instrument Command Header -->
+    <!-- Compact Editorial Command Header -->
     <header class="ee-header">
         <div class="ee-header-left">
             <h1><a href="/physics/equation-explainer" id="ee-home-link" class="ee-title-link">Equation Explainer</a></h1>
         </div>
     </header>
 
-    <!-- Math Rendering Box (Full-Width Top Panel with Integrated Title & Curation) -->
-    <div id="math-preview-card" class="glass-card math-preview-fullwidth" style="<?= (!empty($formula) || !empty($latex)) ? 'display: block;' : 'display: none;' ?> margin-bottom: 25px; padding: 22px 24px;">
-        <!-- Integrated Header: Title, Breadcrumbs, Full-Width Description, and Curate Button -->
-        <div id="explanation-header-wrapper" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-                <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1;">
-                    <div id="explainer-breadcrumbs" style="display: none; font-size: 0.8rem; font-family: 'Space Grotesk', sans-serif; color: var(--text-muted, #94a3b8); align-items: center; gap: 6px;"></div>
-                    <h2 id="formula-title" style="margin: 0; font-size: 1.45rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 700;">
-                        Selecting Equation...
-                    </h2>
+    <!-- Active Hero Equation Stage (Unboxed Editorial Frame Matching Launchpad) -->
+    <div id="math-preview-card" class="math-preview-fullwidth<?= $hasInitialExpression ? ' is-initial-open' : '' ?>">
+        <div id="explanation-header-wrapper" class="ee-active-header">
+            <div class="ee-active-header-top">
+                <div class="ee-active-title-group">
+                    <div id="explainer-breadcrumbs" class="ee-breadcrumbs"></div>
+                    <h2 id="formula-title" class="ee-formula-title">Selecting Equation...</h2>
                 </div>
-                <?php $canCurate = in_array($currentUser->role ?? 'guest', ['admin', 'curator'], true); ?>
-                <button id="btn-open-curator-drawer" style="padding: 6px 14px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.08); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); cursor: pointer; transition: all 0.2s ease; display: <?= $canCurate ? 'inline-flex' : 'none' ?>; align-items: center; gap: 6px; flex-shrink: 0;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <button id="btn-open-curator-drawer" type="button" class="ee-curate-btn<?= $canCurate ? ' is-can-curate' : '' ?>">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     <span id="btn-curator-label">Curate / Suggest Fix</span>
                 </button>
             </div>
-            <p id="formula-description-subtitle" style="display: none; margin: 2px 0 0 0; font-size: 0.9rem; line-height: 1.45; color: #cbd5e1; width: 100%; max-width: none;"></p>
+            <p id="formula-description-subtitle" class="ee-formula-subtitle"></p>
         </div>
 
         <div id="math-preview-box" class="ee-math-preview-box">
             <div class="ee-preview-top-bar">
-                <div id="hero-ancestry-chain" class="ee-ancestry-chain ee-ancestry-upstream" style="display: none;"></div>
+                <div id="hero-ancestry-chain" class="ee-ancestry-chain ee-ancestry-upstream"></div>
                 <a href="#" id="link-hero-copy-latex" class="ee-copy-link" title="Copy equation LaTeX to clipboard">Copy LaTeX</a>
             </div>
 
-            <div id="math-render-target" style="font-size: 1.8rem; color: #ffd700; transition: color 0.2s; margin: 0 auto; padding: 14px 8px; line-height: 1.4; width: 100%; max-width: 100%; min-width: 0; text-align: center;">
+            <div id="math-render-target" class="ee-math-render-target">
                 <!-- LaTeX rendered here -->
             </div>
 
-            <div id="ee-notation-variants-bar" class="ee-notation-variants-bar" style="display: none;" aria-label="Equivalent Mathematical Notations"></div>
+            <div id="ee-notation-variants-bar" class="ee-notation-variants-bar" aria-label="Equivalent Mathematical Notations"></div>
 
-            <div id="hero-ancestry-downstream" class="ee-preview-bottom-bar" style="display: none;">
+            <div id="hero-ancestry-downstream" class="ee-preview-bottom-bar">
                 <nav id="explainer-nav-tabs" class="ee-segmented-tabs" aria-label="Explainer Workbench Stages">
                     <button type="button" class="explainer-tab-btn active" data-target="stage-narrative">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -53,9 +51,9 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
                     <button type="button" class="explainer-tab-btn" id="btn-tab-lineage" data-target="stage-lineage">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                         <span>Lineage Map</span>
-                        <span id="lineage-tab-count" class="ee-tab-count" style="display: none;">0</span>
+                        <span id="lineage-tab-count" class="ee-tab-count">0</span>
                     </button>
-                    <button type="button" class="explainer-tab-btn" data-target="stage-cas" style="display: none;">
+                    <button type="button" class="explainer-tab-btn ee-tab-btn--cas" data-target="stage-cas">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                         <span>CAS</span>
                     </button>
@@ -65,7 +63,7 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
         </div>
     </div>
 
-    <!-- Interactive Equation Atlas (Homepage-Aligned Blueprint when no specific equation is loaded) -->
+    <!-- Mode 1: Interactive Equation Atlas Launchpad (when no specific equation is loaded) -->
     <?php
     $atlasStrata = !empty($atlas_strata) && is_array($atlas_strata) ? $atlas_strata : [];
     $totalAtlasEqs = 0;
@@ -85,7 +83,7 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
         ['label' => 'Ψ', 'tex' => '\\Psi ', 'title' => 'Quantum state / wavefunction'],
     ];
     ?>
-    <div id="explainer-placeholder" class="ee-atlas-launchpad" style="<?= (!empty($formula) || !empty($latex)) ? 'display: none;' : 'display: flex;' ?>">
+    <div id="explainer-placeholder" class="ee-atlas-launchpad<?= $hasInitialExpression ? ' is-initial-closed' : '' ?>">
 
         <!-- 1. 100%-WIDE LIVE EQUATION OBSERVATORY & HORIZONTAL COMPILER DECK -->
         <section class="ee-atlas-stage" aria-label="Live LaTeX Compiler Preview">
@@ -110,7 +108,7 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
                                placeholder="Search <?= $formattedFormulas ?> canonical equations by name ('Euler-Lagrange', 'Kerr') or type LaTeX like i\hbar\partial_t\Psi = \hat{H}\Psi..."
                                autocomplete="off"
                                aria-label="Search catalog or type custom LaTeX expression" />
-                        <div id="launchpad-autocomplete-dropdown" class="ee-autocomplete-dropdown" style="display: none;"></div>
+                        <div id="launchpad-autocomplete-dropdown" class="ee-autocomplete-dropdown"></div>
                     </div>
 
                     <button type="button" id="launchpad-compile-btn" class="ee-compile-cta">
@@ -267,51 +265,40 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
 
     </div>
 
-    <!-- WORKBENCH STAGE 1: Narrative & Breakdown (Side-by-Side Grid) -->
-    <div id="stage-narrative" class="explainer-tab-pane explainer-grid" style="display: none;">
-        
+    <!-- WORKBENCH STAGE 1: Narrative & Breakdown (Side-by-Side Editorial Grid) -->
+    <div id="stage-narrative" class="explainer-tab-pane explainer-grid">
+
         <!-- Stage 1 Left: Compiler and Equation Component Breakdown -->
         <div class="explainer-panel-left">
             <div class="glass-card main-explainer-card">
-                <h3 style="font-family: 'Space Grotesk', sans-serif; margin-top: 0; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-                    <span style="display: inline-block; width: 4px; height: 16px; background: var(--accent-default, #64ffda); border-radius: 2px;"></span>
-                    Equation Compiler
-                </h3>
-                
-                <div class="input-group" style="margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <label for="latex-input" style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #94a3b8); margin: 0;">
-                            Input LaTeX Equation:
-                        </label>
-                        <button id="copy-input-btn" 
-                                style="background: transparent; border: none; color: #eab308; cursor: pointer; font-size: 0.75rem; text-transform: uppercase; font-family: 'Space Grotesk', sans-serif; font-weight: 600; transition: color 0.2s; padding: 0;">
-                            Copy
-                        </button>
+                <div class="ee-compiler-head">
+                    <h3 class="ee-panel-heading">Equation Compiler</h3>
+                    <div class="ee-compiler-actions">
+                        <button id="copy-input-btn" type="button" class="ee-mini-btn">Copy</button>
+                        <button id="clear-input-btn" type="button" class="ee-mini-btn">Clear</button>
                     </div>
-                    <div style="position: relative;">
-                        <textarea id="latex-input" 
-                                  placeholder="e.g. i \hbar \frac{\partial}{\partial t}\Psi = \hat{H}\Psi, or search a concept like 'Cooper pairs'..." 
-                                  autocomplete="off" 
-                                  rows="3"
-                                  style="width: 100%; padding: 12px; padding-right: 60px; background: rgba(3, 7, 18, 0.75); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; color: #f1f5f9; font-family: 'Fira Code', 'Courier New', monospace; font-size: 0.95rem; line-height: 1.4; resize: vertical; box-sizing: border-box; outline: none; transition: border-color 0.2s;"></textarea>
-                        <button id="clear-input-btn" 
-                                style="position: absolute; right: 10px; bottom: 12px; background: transparent; border: none; color: #f43f5e; cursor: pointer; font-size: 0.75rem; text-transform: uppercase; font-family: 'Space Grotesk', sans-serif; font-weight: 600; transition: color 0.2s;">
-                            Clear
-                        </button>
-                        <div id="latex-autocomplete-dropdown" style="display: none; position: absolute; z-index: 100; left: 0; right: 0; top: 100%; margin-top: 6px; background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 35px rgba(0,0,0,0.6);"></div>
+                </div>
+
+                <div class="input-group ee-input-group">
+                    <label for="latex-input" class="ee-sr-label">Input LaTeX Equation</label>
+                    <div class="ee-textarea-wrap">
+                        <textarea id="latex-input"
+                                  class="ee-latex-textarea"
+                                  placeholder="e.g. i \hbar \frac{\partial}{\partial t}\Psi = \hat{H}\Psi, or search a concept like 'Cooper pairs'..."
+                                  autocomplete="off"
+                                  rows="3"></textarea>
+                        <div id="latex-autocomplete-dropdown" class="ee-inline-autocomplete"></div>
                     </div>
                 </div>
 
                 <!-- Tokenized Symbols Breakdown Section -->
-                <div id="symbols-breakdown" style="<?= (!empty($formula) || !empty($latex)) ? 'display: block;' : 'display: none;' ?> margin-bottom: 25px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 20px;">
-                    <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #94a3b8); margin: 0 0 15px 0; font-family: 'Space Grotesk', sans-serif;">
-                        Equation Component Breakdown
-                    </h4>
+                <div id="symbols-breakdown" class="ee-symbols-breakdown<?= $hasInitialExpression ? ' is-initial-open' : '' ?>">
+                    <h4 class="ee-section-kicker">Equation Component Breakdown</h4>
 
                     <!-- Dynamic Domain Selector -->
-                    <div id="domain-selector-wrapper" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); padding: 8px 12px; border-radius: 8px;">
-                        <span style="font-size: 0.76rem; color: var(--text-muted, #94a3b8); font-family: 'Space Grotesk', sans-serif; font-weight: 500;">Active Physics Domain</span>
-                        <select id="active-domain-select" style="padding: 6px 12px; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; color: #64ffda; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; outline: none; cursor: pointer;">
+                    <div id="domain-selector-wrapper" class="ee-domain-selector">
+                        <span class="ee-domain-label">Active Physics Domain</span>
+                        <select id="active-domain-select" class="ee-domain-select">
                             <option value="">Auto-Detect Domain</option>
                             <option value="classical_mechanics">Classical Mechanics</option>
                             <option value="relativity">Relativity &amp; Cosmology</option>
@@ -326,40 +313,38 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
                             <option value="philosophy_of_physics">Philosophy &amp; Mathematical Foundations</option>
                         </select>
                     </div>
-                    
-                    <div id="variables-section">
-                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-default, #64ffda); margin-bottom: 8px; font-weight: 600;">Base Variables &amp; Constants</div>
-                        <div id="symbols-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
+
+                    <div id="variables-section" class="ee-token-group">
+                        <div class="ee-token-group-label ee-token-group-label--vars">Base Variables &amp; Constants</div>
+                        <div id="symbols-list" class="ee-token-list">
                             <!-- JS populated -->
                         </div>
                     </div>
 
-                    <div id="operators-section" style="display: none; border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 15px; margin-top: 15px; margin-bottom: 20px;">
-                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-bottom: 8px; font-weight: 600;">Mathematical &amp; Logical Operators</div>
-                        <div id="operators-list" style="display: flex; flex-direction: column; gap: 8px;">
+                    <div id="operators-section" class="ee-token-group ee-token-group--divided">
+                        <div class="ee-token-group-label ee-token-group-label--ops">Mathematical &amp; Logical Operators</div>
+                        <div id="operators-list" class="ee-token-list">
                             <!-- JS populated -->
                         </div>
                     </div>
 
-                    <div id="modifiers-section" style="display: none; border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 15px; margin-top: 15px;">
-                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a855f7; margin-bottom: 8px; font-weight: 600;">Subscripts, Superscripts &amp; Modifiers</div>
-                        <div id="modifiers-list" style="display: flex; flex-direction: column; gap: 8px;">
+                    <div id="modifiers-section" class="ee-token-group ee-token-group--divided">
+                        <div class="ee-token-group-label ee-token-group-label--mods">Subscripts, Superscripts &amp; Modifiers</div>
+                        <div id="modifiers-list" class="ee-token-list">
                             <!-- JS populated -->
                         </div>
                     </div>
 
                     <!-- Step-by-Step Mathematical Derivation Accordion (Left Column) -->
-                    <div id="derivation-accordion-section" style="display: none; flex-direction: column; gap: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 18px; margin-top: 18px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                            <h4 style="font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-default, #64ffda); margin: 0; font-family: 'Space Grotesk', sans-serif; display: flex; align-items: center; gap: 8px;">
-                                <span>Mathematical Derivation</span>
-                            </h4>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span id="derivation-steps-count" style="font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; background: rgba(100, 255, 218, 0.12); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); font-weight: 600; font-family: 'Space Grotesk', sans-serif;">0 Steps</span>
-                                <button id="btn-toggle-all-derivation-steps" type="button" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; color: var(--text-muted, #94a3b8); font-size: 0.72rem; padding: 3px 10px; cursor: pointer; transition: all 0.2s; font-family: 'Space Grotesk', sans-serif; font-weight: 500;">Expand All</button>
+                    <div id="derivation-accordion-section" class="ee-derivation-section">
+                        <div class="ee-derivation-head">
+                            <h4 class="ee-derivation-title">Mathematical Derivation</h4>
+                            <div class="ee-derivation-controls">
+                                <span id="derivation-steps-count" class="ee-steps-count">0 Steps</span>
+                                <button id="btn-toggle-all-derivation-steps" type="button" class="ee-mini-btn">Expand All</button>
                             </div>
                         </div>
-                        <div id="derivation-steps-list" style="display: flex; flex-direction: column; gap: 10px;">
+                        <div id="derivation-steps-list" class="ee-derivation-list">
                             <!-- JS populated step accordions -->
                         </div>
                     </div>
@@ -369,59 +354,41 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
 
         <!-- Stage 1 Right: Physical Meaning, Scenarios, and Conceptual Intuition -->
         <div class="explainer-panel-right">
-            <div class="glass-card details-card" style="min-height: 480px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
-                
-                <!-- Section 1: Explanation Banner -->
-                <div id="conceptual-intro-card" style="display: none; background: rgba(100, 255, 218, 0.03); border: 1px solid rgba(100, 255, 218, 0.12); border-radius: 12px; padding: 20px; flex-direction: column; gap: 12px;">
+            <div class="glass-card details-card">
+
+                <!-- Section 1: Unboxed Editorial Lead & Intuitive Summary -->
+                <div id="conceptual-intro-card" class="ee-conceptual-lead">
                     <!-- JS populated -->
                 </div>
 
-                <!-- Section 3: Physical Meaning & Scenarios -->
-                <div id="ai-scenarios-section" style="display: none; flex-direction: column; gap: 12px;">
-                    <h3 style="font-size: 1.1rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px;">
-                        Understand the Physical Meaning
-                    </h3>
-                    <div id="ai-scenarios-list" style="display: flex; flex-direction: column; gap: 12px;">
+                <!-- Section 2: Hairline-Separated Physical Interpretation, Symmetry & Limiting Cases -->
+                <div id="ai-scenarios-section" class="ee-scenarios-section">
+                    <h3 class="ee-narrative-heading">Physical Interpretation &amp; Regimes</h3>
+                    <div id="ai-scenarios-list" class="ee-scenarios-list">
                         <!-- Dynamic scenario blocks -->
                     </div>
                 </div>
 
-                <!-- Tiers Section (Only shown when formula has detailed breakdowns) -->
-                <div id="official-breakdown" style="display: none; flex-direction: column; gap: 15px;">
-                    <div class="tier-card" style="background: rgba(100, 255, 218, 0.02); border: 1px solid rgba(100, 255, 218, 0.08); border-radius: 8px; padding: 15px;">
-                        <h4 style="font-size: 0.78rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 6px 0; letter-spacing: 0.05em; font-family: 'Space Grotesk', sans-serif;">
-                            Interpretation (Local Identity)
-                        </h4>
-                        <p id="local-interpretation" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1;">
-                            --
-                        </p>
+                <!-- Legacy Tiers Container (kept in DOM for backwards JS compatibility) -->
+                <div id="official-breakdown" class="ee-official-breakdown">
+                    <div class="tier-card">
+                        <h4>Interpretation (Local Identity)</h4>
+                        <p id="local-interpretation">--</p>
                     </div>
-
-                    <div class="tier-card" style="background: rgba(100, 255, 218, 0.02); border: 1px solid rgba(100, 255, 218, 0.08); border-radius: 8px; padding: 15px;">
-                        <h4 style="font-size: 0.78rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 6px 0; letter-spacing: 0.05em; font-family: 'Space Grotesk', sans-serif;">
-                            Symmetry &amp; Coordinate Invariance
-                        </h4>
-                        <p id="symmetry-origin" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1;">
-                            --
-                        </p>
+                    <div class="tier-card">
+                        <h4>Symmetry &amp; Coordinate Invariance</h4>
+                        <p id="symmetry-origin">--</p>
                     </div>
-
-                    <div class="tier-card" style="background: rgba(100, 255, 218, 0.02); border: 1px solid rgba(100, 255, 218, 0.08); border-radius: 8px; padding: 15px;">
-                        <h4 style="font-size: 0.78rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 6px 0; letter-spacing: 0.05em; font-family: 'Space Grotesk', sans-serif;">
-                            Limiting Cases &amp; Boundaries
-                        </h4>
-                        <p id="limits-boundary" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1;">
-                            --
-                        </p>
+                    <div class="tier-card">
+                        <h4>Limiting Cases &amp; Boundaries</h4>
+                        <p id="limits-boundary">--</p>
                     </div>
                 </div>
 
                 <!-- Topological Bridges Section -->
-                <div id="topological-bridges" style="display: none; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 18px; margin-top: 5px;">
-                    <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #94a3b8); margin: 0 0 10px 0; font-family: 'Space Grotesk', sans-serif;">
-                        Topological Bridges (Encyclopedia Contexts)
-                    </h4>
-                    <div id="bridges-container" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div id="topological-bridges" class="ee-bridges-section">
+                    <h4 class="ee-section-kicker">Topological Bridges (Encyclopedia Contexts)</h4>
+                    <div id="bridges-container" class="ee-bridges-list">
                         <!-- JS populated -->
                     </div>
                 </div>
@@ -430,181 +397,148 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
     </div>
 
     <!-- WORKBENCH STAGE 2: Full-Width Symbolic CAS & Limits Laboratory -->
-    <div id="stage-cas" class="explainer-tab-pane glass-card" style="display: none; padding: 30px; flex-direction: column; gap: 24px;">
-        <div id="cas-limits-card" style="display: flex; flex-direction: column; gap: 20px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+    <div id="stage-cas" class="explainer-tab-pane glass-card ee-stage-panel">
+        <div id="cas-limits-card" class="ee-cas-card">
+            <div class="ee-stage-head">
                 <div>
-                    <h3 style="font-size: 1.25rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; margin: 0 0 4px 0; font-weight: 600; display: flex; align-items: center; gap: 10px;">
-                        <span style="display: inline-block; width: 6px; height: 20px; background: #c084fc; border-radius: 3px;"></span>
-                        Symbolic CAS &amp; Asymptotic Limits Laboratory
-                    </h3>
-                    <p style="margin: 0; font-size: 0.9rem; color: #94a3b8;">
-                        Compute rigorous limits, asymptotic regimes, and Taylor/Laurent series expansions via SymPy AST symbolic engine.
-                    </p>
+                    <h3 class="ee-stage-title">Symbolic CAS &amp; Asymptotic Limits Laboratory</h3>
+                    <p class="ee-stage-sub">Compute rigorous limits, asymptotic regimes, and Taylor/Laurent series expansions via SymPy AST symbolic engine.</p>
                 </div>
-                <span style="font-size: 0.78rem; color: #c084fc; background: rgba(168, 85, 247, 0.12); padding: 5px 12px; border-radius: 6px; font-weight: 600; border: 1px solid rgba(168, 85, 247, 0.3);">
-                    SymPy AST Engine Active
-                </span>
+                <span class="ee-cas-status-tag">SymPy AST Engine Active</span>
             </div>
 
-            <!-- Quick Limit Chips Bar -->
             <div>
-                <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted, #94a3b8); margin-bottom: 10px; font-weight: 600;">
-                    Automated Physical Edge-Case Presets:
-                </div>
-                <div id="cas-quick-limits" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div class="ee-section-kicker">Automated Physical Edge-Case Presets</div>
+                <div id="cas-quick-limits" class="ee-cas-chips">
                     <!-- Populated dynamically -->
                 </div>
             </div>
 
-            <!-- Limit Result Display Box -->
-            <div id="cas-result-box" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 12px; padding: 24px; flex-direction: column; gap: 16px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span id="cas-eval-title" style="font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.05em; color: #c084fc; font-weight: 600;">Limit Reduction</span>
-                    <span id="cas-loading-spinner" style="display: none; font-size: 0.8rem; color: var(--accent-default, #64ffda);">Computing AST...</span>
+            <div id="cas-result-box" class="ee-cas-result-box">
+                <div class="ee-cas-result-head">
+                    <span id="cas-eval-title" class="ee-cas-eval-title">Limit Reduction</span>
+                    <span id="cas-loading-spinner" class="ee-cas-spinner">Computing AST...</span>
                 </div>
-                <div id="cas-limit-math" style="font-size: 1.35rem; color: #ffffff; padding: 8px 0; overflow-x: auto;"></div>
-                <div id="cas-series-math" style="display: none; border-top: 1px dashed rgba(255, 255, 255, 0.12); padding-top: 16px; font-size: 1.05rem; color: #cbd5e1;"></div>
+                <div id="cas-limit-math" class="ee-cas-limit-math"></div>
+                <div id="cas-series-math" class="ee-cas-series-math"></div>
             </div>
         </div>
     </div>
 
     <!-- WORKBENCH STAGE 3: Full-Width Derivation Lineage Map -->
-    <div id="stage-lineage" class="explainer-tab-pane glass-card" style="display: none; padding: 28px; flex-direction: column; gap: 20px;">
-        <div id="knowledge-graph-card" style="display: flex; flex-direction: column; gap: 18px;">
+    <div id="stage-lineage" class="explainer-tab-pane glass-card ee-stage-panel">
+        <div id="knowledge-graph-card" class="ee-lineage-card">
             <div>
-                <h3 style="font-size: 1.2rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0 0 4px 0; letter-spacing: 0.08em; display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif;">
-                    Mathematical Lineage &amp; Derivation Map
-                </h3>
-                <p style="margin: 0; font-size: 0.86rem; color: #94a3b8;">
-                    Explore multi-hop mathematical ancestry, prerequisite foundational laws, and derived component sub-equations.
-                </p>
+                <h3 class="ee-stage-title">Mathematical Lineage &amp; Derivation Map</h3>
+                <p class="ee-stage-sub">Explore multi-hop mathematical ancestry, prerequisite foundational laws, and derived component sub-equations.</p>
             </div>
-            
-            <!-- Full-Width Canvas: 620px high -->
-            <div id="formula-lineage-graph-canvas" style="height: 620px; width: 100%; position: relative; border-radius: 12px; overflow: hidden;"></div>
-            
-            <!-- Ancestry and Subcomponent Details -->
-            <div id="knowledge-graph-details" style="font-size: 0.95rem; line-height: 1.6; color: #cbd5e1;">
+
+            <div id="formula-lineage-graph-canvas" class="ee-lineage-canvas"></div>
+
+            <div id="knowledge-graph-details" class="ee-lineage-details">
                 <!-- JS populated -->
             </div>
         </div>
     </div>
 </div>
 
-<!-- Curator Slide-Over Drawer Modal -->
-<div id="curator-drawer-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 9998; transition: opacity 0.3s ease;"></div>
-<div id="curator-drawer" style="position: fixed; top: 0; right: -560px; width: 540px; max-width: 95vw; height: 100vh; background: #0b1329; border-left: 1px solid rgba(100, 255, 218, 0.2); z-index: 9999; display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,0.8); transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1); box-sizing: border-box;">
-    
-    <!-- Drawer Header -->
-    <div style="padding: 18px 24px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.6);">
+<!-- Curator Slide-Over Drawer Modal (Local Studio / Admin-Curator Workspace) -->
+<div id="curator-drawer-overlay" class="ee-drawer-overlay"></div>
+<div id="curator-drawer" class="ee-drawer">
+
+    <div class="ee-drawer-header">
         <div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <h2 style="margin: 0; font-size: 1.1rem; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-weight: 600;">Equation Curation Workspace</h2>
-                <span id="drawer-user-role-badge" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; background: rgba(100,255,218,0.12); color: var(--accent-default, #64ffda); border: 1px solid rgba(100,255,218,0.3);"></span>
+            <div class="ee-drawer-title-row">
+                <h2 class="ee-drawer-title">Equation Curation Workspace</h2>
+                <span id="drawer-user-role-badge" class="ee-drawer-role-badge"></span>
             </div>
-            <p id="drawer-formula-id-label" style="margin: 3px 0 0 0; font-size: 0.78rem; color: var(--text-muted, #94a3b8); font-family: 'Fira Code', monospace;">--</p>
+            <p id="drawer-formula-id-label" class="ee-drawer-id-label">--</p>
         </div>
-        <button id="btn-close-curator-drawer" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: color 0.2s;">&times;</button>
+        <button id="btn-close-curator-drawer" type="button" class="ee-drawer-close" aria-label="Close curation drawer">&times;</button>
     </div>
 
-    <!-- Drawer Navigation Tabs -->
-    <div style="display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(3, 7, 18, 0.4);">
-        <button class="drawer-tab active" data-tab="edit" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid var(--accent-default, #64ffda); color: var(--accent-default, #64ffda); font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-            Edit &amp; Reference
-        </button>
-        <button class="drawer-tab" data-tab="preview" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid transparent; color: #94a3b8; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-            Live Preview
-        </button>
-        <button class="drawer-tab" data-tab="reviews" style="flex: 1; padding: 10px 12px; background: transparent; border: none; border-bottom: 2px solid transparent; color: #94a3b8; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;">
+    <div class="ee-drawer-tabs">
+        <button type="button" class="drawer-tab active" data-tab="edit">Edit &amp; Reference</button>
+        <button type="button" class="drawer-tab" data-tab="preview">Live Preview</button>
+        <button type="button" class="drawer-tab ee-drawer-tab--queue" data-tab="reviews">
             <span>Staged Queue</span>
-            <span id="drawer-staged-count-badge" style="font-size: 0.65rem; padding: 1px 5px; border-radius: 10px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">0</span>
+            <span id="drawer-staged-count-badge" class="ee-drawer-queue-count">0</span>
         </button>
     </div>
 
-    <!-- Drawer Tab Contents (Scrollable) -->
-    <div style="flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px;">
-        
+    <div class="ee-drawer-body">
+
         <!-- Tab 1: Edit & Reference -->
-        <div id="drawer-tab-content-edit" class="drawer-tab-pane" style="display: flex; flex-direction: column; gap: 16px;">
-            <div>
-                <label style="display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; font-family: 'Space Grotesk', sans-serif;">
-                    Formula Title / Identifier
-                </label>
-                <input id="drawer-field-title" type="text" placeholder="e.g. Poisson's Equation for Electrostatic Potential" style="width: 100%; padding: 8px 12px; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; color: #ffffff; font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; box-sizing: border-box; outline: none;">
+        <div id="drawer-tab-content-edit" class="drawer-tab-pane ee-drawer-pane--edit">
+            <div class="ee-drawer-field">
+                <label for="drawer-field-title" class="ee-drawer-label">Formula Title / Identifier</label>
+                <input id="drawer-field-title" type="text" class="ee-drawer-input" placeholder="e.g. Poisson's Equation for Electrostatic Potential">
             </div>
 
-            <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <label style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: #cbd5e1; font-family: 'Space Grotesk', sans-serif;">
-                        LaTeX Equation
-                    </label>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <button id="drawer-btn-fixlatex" type="button" title="Decorrupt TeX syntax, incorporate hint, and sync shard & database" style="padding: 3px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px;">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <div class="ee-drawer-field">
+                <div class="ee-drawer-label-row">
+                    <label for="drawer-latex-input" class="ee-drawer-label">LaTeX Equation</label>
+                    <div class="ee-drawer-tool-btns">
+                        <button id="drawer-btn-fixlatex" type="button" class="ee-drawer-tool-btn ee-drawer-tool-btn--sky" title="Decorrupt TeX syntax, incorporate hint, and sync shard &amp; database">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                             <span>Fix LaTeX</span>
                         </button>
-                        <button id="drawer-btn-autodraft" type="button" title="Synthesize draft fields from equation AST" style="padding: 3px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.1); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.3); cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px;">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <button id="drawer-btn-autodraft" type="button" class="ee-drawer-tool-btn ee-drawer-tool-btn--mint" title="Synthesize draft fields from equation AST">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                             <span>Auto-Draft</span>
                         </button>
                     </div>
                 </div>
-                <textarea id="drawer-latex-input" rows="2" style="width: 100%; padding: 10px 12px; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; color: #64ffda; font-family: 'Fira Code', monospace; font-size: 0.9rem; box-sizing: border-box; outline: none;"></textarea>
+                <textarea id="drawer-latex-input" rows="2" class="ee-drawer-textarea ee-drawer-textarea--code"></textarea>
             </div>
 
-            <!-- Action Progress Status Bar (Dynamic) -->
-            <div id="drawer-action-progress-container" style="display: none; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 10px 14px; flex-direction: column; gap: 6px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span id="drawer-progress-status-text" style="font-size: 0.76rem; color: #38bdf8; font-family: 'Space Grotesk', sans-serif; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                        <span style="display:inline-block; width:8px; height:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:explainer-spin 0.8s linear infinite;"></span>
+            <div id="drawer-action-progress-container" class="ee-drawer-progress">
+                <div class="ee-drawer-progress-head">
+                    <span id="drawer-progress-status-text" class="ee-drawer-progress-status">
+                        <span class="ee-drawer-spinner"></span>
                         <span id="drawer-progress-status-msg">Processing LaTeX repair...</span>
                     </span>
-                    <span id="drawer-progress-percent" style="font-size: 0.74rem; color: #94a3b8; font-family: 'Fira Code', monospace; font-weight: 600;">0%</span>
+                    <span id="drawer-progress-percent" class="ee-drawer-progress-pct">0%</span>
                 </div>
-                <div style="width: 100%; height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; position: relative;">
-                    <div id="drawer-progress-bar-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #64ffda); border-radius: 2px; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);"></div>
+                <div class="ee-drawer-progress-track">
+                    <div id="drawer-progress-bar-fill" class="ee-drawer-progress-fill"></div>
                 </div>
             </div>
 
-            <div>
-                <label style="display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; font-family: 'Space Grotesk', sans-serif;">
-                    Pasted Reference Text / Hint
-                </label>
-                <textarea id="drawer-hint-input" rows="5" placeholder="Paste textbook excerpts, limits analysis, or hints with section headings..." style="width: 100%; padding: 10px 12px; background: rgba(3, 7, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; color: #f1f5f9; font-family: sans-serif; font-size: 0.88rem; line-height: 1.4; box-sizing: border-box; outline: none;"></textarea>
-                <small style="display: block; font-size: 0.72rem; color: var(--text-muted, #94a3b8); margin-top: 4px;">Supports headers like 'Limiting Cases &amp; Boundaries:', 'Interpretation:', 'Symmetry Origin:'.</small>
+            <div class="ee-drawer-field">
+                <label for="drawer-hint-input" class="ee-drawer-label">Pasted Reference Text / Hint</label>
+                <textarea id="drawer-hint-input" rows="5" class="ee-drawer-textarea" placeholder="Paste textbook excerpts, limits analysis, or hints with section headings..."></textarea>
+                <small class="ee-drawer-help">Supports headers like 'Limiting Cases &amp; Boundaries:', 'Interpretation:', 'Symmetry Origin:'.</small>
             </div>
 
-            <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 14px;">
-                <details style="cursor: pointer;">
-                    <summary style="font-size: 0.8rem; font-weight: 600; color: var(--accent-default, #64ffda); font-family: 'Space Grotesk', sans-serif; outline: none;">
-                        Advanced: Direct Field Overrides
-                    </summary>
-                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Conceptual Definition</label>
-                            <textarea id="drawer-field-conceptual-definition" rows="3" placeholder="Academic definition of the physical relation..." style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+            <div class="ee-drawer-advanced">
+                <details>
+                    <summary class="ee-drawer-summary">Advanced: Direct Field Overrides</summary>
+                    <div class="ee-drawer-overrides">
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-conceptual-definition" class="ee-drawer-sublabel">Conceptual Definition</label>
+                            <textarea id="drawer-field-conceptual-definition" rows="3" class="ee-drawer-textarea" placeholder="Academic definition of the physical relation..."></textarea>
                         </div>
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Intuitive Summary</label>
-                            <textarea id="drawer-field-intuitive-summary" rows="2" placeholder="Physical intuition and takeaway..." style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-intuitive-summary" class="ee-drawer-sublabel">Intuitive Summary</label>
+                            <textarea id="drawer-field-intuitive-summary" rows="2" class="ee-drawer-textarea" placeholder="Physical intuition and takeaway..."></textarea>
                         </div>
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Interpretation</label>
-                            <textarea id="drawer-field-interpretation" rows="3" style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-interpretation" class="ee-drawer-sublabel">Interpretation</label>
+                            <textarea id="drawer-field-interpretation" rows="3" class="ee-drawer-textarea"></textarea>
                         </div>
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Symmetry Origin</label>
-                            <textarea id="drawer-field-symmetry" rows="3" style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-symmetry" class="ee-drawer-sublabel">Symmetry Origin</label>
+                            <textarea id="drawer-field-symmetry" rows="3" class="ee-drawer-textarea"></textarea>
                         </div>
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Limiting Cases &amp; Boundaries</label>
-                            <textarea id="drawer-field-limits" rows="3" style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-limits" class="ee-drawer-sublabel">Limiting Cases &amp; Boundaries</label>
+                            <textarea id="drawer-field-limits" rows="3" class="ee-drawer-textarea"></textarea>
                         </div>
-                        <div>
-                            <label style="display: block; font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Step-by-Step Derivations (JSON)</label>
-                            <textarea id="drawer-field-derivation-steps" rows="4" placeholder='[{"step": 1, "latex": "...", "rationale": "..."}]' style="width: 100%; padding: 8px; background: rgba(3,7,18,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: #e2e8f0; font-size: 0.82rem; font-family: 'Fira Code', monospace; box-sizing: border-box;"></textarea>
-                            <small style="display: block; font-size: 0.7rem; color: #94a3b8; margin-top: 2px;">Array of objects with step (int), latex (str), and rationale (str).</small>
+                        <div class="ee-drawer-field">
+                            <label for="drawer-field-derivation-steps" class="ee-drawer-sublabel">Step-by-Step Derivations (JSON)</label>
+                            <textarea id="drawer-field-derivation-steps" rows="4" class="ee-drawer-textarea ee-drawer-textarea--code" placeholder='[{"step": 1, "latex": "...", "rationale": "..."}]'></textarea>
+                            <small class="ee-drawer-help">Array of objects with step (int), latex (str), and rationale (str).</small>
                         </div>
                     </div>
                 </details>
@@ -612,45 +546,38 @@ $formattedFormulas = number_format((int)($total_formulas ?? 14571));
         </div>
 
         <!-- Tab 2: Live Preview -->
-        <div id="drawer-tab-content-preview" class="drawer-tab-pane" style="display: none; flex-direction: column; gap: 16px;">
-            <div style="background: rgba(3, 7, 18, 0.6); border: 1px solid rgba(100, 255, 218, 0.15); border-radius: 8px; padding: 15px;">
-                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-default, #64ffda); margin-bottom: 8px; font-weight: 600;">Rendered Equation</div>
-                <div id="drawer-preview-equation" style="font-size: 1.2rem; min-height: 40px; display: flex; align-items: center; justify-content: center; overflow-x: auto; color: #ffffff;">--</div>
+        <div id="drawer-tab-content-preview" class="drawer-tab-pane ee-drawer-pane--preview">
+            <div class="ee-drawer-preview-box ee-drawer-preview-box--math">
+                <div class="ee-drawer-preview-kicker">Rendered Equation</div>
+                <div id="drawer-preview-equation" class="ee-drawer-preview-eq">--</div>
             </div>
 
-            <div style="background: rgba(3, 7, 18, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 15px;">
-                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-default, #64ffda); margin-bottom: 8px; font-weight: 600;">Rendered Definition &amp; Summary</div>
-                <div id="drawer-preview-definition" style="font-size: 0.9rem; line-height: 1.5; color: #cbd5e1;">--</div>
+            <div class="ee-drawer-preview-box">
+                <div class="ee-drawer-preview-kicker">Rendered Definition &amp; Summary</div>
+                <div id="drawer-preview-definition" class="ee-drawer-preview-prose">--</div>
             </div>
 
-            <div style="background: rgba(3, 7, 18, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 15px;">
-                <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; margin-bottom: 8px; font-weight: 600;">Rendered Limiting Cases &amp; Boundaries</div>
-                <div id="drawer-preview-limits" style="font-size: 0.88rem; line-height: 1.5; color: #cbd5e1;">--</div>
+            <div class="ee-drawer-preview-box">
+                <div class="ee-drawer-preview-kicker ee-drawer-preview-kicker--muted">Rendered Limiting Cases &amp; Boundaries</div>
+                <div id="drawer-preview-limits" class="ee-drawer-preview-prose">--</div>
             </div>
         </div>
 
         <!-- Tab 3: Staged Queue -->
-        <div id="drawer-tab-content-reviews" class="drawer-tab-pane" style="display: none; flex-direction: column; gap: 14px;">
-            <div id="drawer-reviews-container" style="display: flex; flex-direction: column; gap: 12px;">
-                <div style="text-align: center; padding: 30px 10px; color: var(--text-muted, #94a3b8); font-size: 0.85rem;">
-                    Loading review queue...
-                </div>
+        <div id="drawer-tab-content-reviews" class="drawer-tab-pane ee-drawer-pane--reviews">
+            <div id="drawer-reviews-container" class="ee-drawer-reviews-list">
+                <div class="ee-drawer-loading">Loading review queue...</div>
             </div>
         </div>
 
     </div>
 
-    <!-- Drawer Footer Actions -->
-    <div style="padding: 16px 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.8); display: flex; flex-direction: column; gap: 10px;">
-        <div id="drawer-status-alert" style="display: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem;"></div>
-        
-        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
-            <button id="drawer-btn-suggest" style="padding: 8px 16px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(255, 255, 255, 0.05); color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.15); cursor: pointer; transition: all 0.2s;">
-                Submit for Review
-            </button>
-            <button id="drawer-btn-apply-direct" style="padding: 8px 16px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; background: rgba(100, 255, 218, 0.15); color: var(--accent-default, #64ffda); border: 1px solid rgba(100, 255, 218, 0.4); cursor: pointer; transition: all 0.2s;">
-                Apply &amp; Sync Directly
-            </button>
+    <div class="ee-drawer-footer">
+        <div id="drawer-status-alert" class="ee-drawer-alert"></div>
+
+        <div class="ee-drawer-footer-btns">
+            <button id="drawer-btn-suggest" type="button" class="ee-drawer-btn ee-drawer-btn--secondary">Submit for Review</button>
+            <button id="drawer-btn-apply-direct" type="button" class="ee-drawer-btn ee-drawer-btn--primary">Apply &amp; Sync Directly</button>
         </div>
     </div>
 </div>
@@ -676,42 +603,3 @@ window.CURRENT_USER = <?= json_encode($currentUser ?? (object)['role' => 'guest'
 <script src="/js/explainer_simulations.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/explainer_simulations.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
 <script src="/js/explainer_curator.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/explainer_curator.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
 <script src="/js/equation_explainer.js?v=<?= @filemtime(PROJECT_ROOT . '/public/js/equation_explainer.js') ?: 1 ?>" nonce="<?= $nonce ?>" defer></script>
-<script nonce="<?= $nonce ?>">
-document.addEventListener('DOMContentLoaded', () => {
-    const heroCopyLink = document.getElementById('link-hero-copy-latex');
-    if (heroCopyLink) {
-        heroCopyLink.addEventListener('click', async (e) => {
-            e.preventDefault();
-            const input = document.getElementById('latex-input');
-            const tex = (input && input.value.trim()) || (window.INITIAL_FORMULA && window.INITIAL_FORMULA.equation) || window.INITIAL_LATEX || '';
-            if (!tex) return;
-            try {
-                await navigator.clipboard.writeText(tex);
-                heroCopyLink.textContent = 'Copied';
-                heroCopyLink.classList.add('is-copied');
-                setTimeout(() => {
-                    heroCopyLink.textContent = 'Copy LaTeX';
-                    heroCopyLink.classList.remove('is-copied');
-                }, 1400);
-            } catch (err) {}
-        });
-    }
-
-    const homeLink = document.getElementById('ee-home-link');
-    if (homeLink) {
-        homeLink.addEventListener('click', (e) => {
-            const placeholder = document.getElementById('explainer-placeholder');
-            if (placeholder && placeholder.style.display === 'none' && window.EquationExplainer) {
-                e.preventDefault();
-                window.EquationExplainer.currentId = null;
-                window.EquationExplainer.currentLatex = '';
-                window.EquationExplainer.navigationStack = [];
-                if (window.EquationExplainer.latexInput) window.EquationExplainer.latexInput.value = '';
-                window.EquationExplainer.resetExplanation();
-                window.history.pushState({}, '', '/physics/equation-explainer');
-            }
-        });
-    }
-});
-</script>
-

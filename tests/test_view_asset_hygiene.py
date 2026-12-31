@@ -69,9 +69,20 @@ def test_layout_extra_css_hook_and_controller_wiring():
         "PhysicsController::isCacheStale() must check subtopic_glossary.js mtime"
     )
 
-    for clean_view in ("subtopic.php", "_equations_partial.php", "simulations.php", "simulation_page.php", "lab_tools.php", "constants.php", "symbols.php"):
+    for clean_view in ("subtopic.php", "_equations_partial.php", "simulations.php", "simulation_page.php", "lab_tools.php", "constants.php", "symbols.php", "equation_explainer.php"):
         view_src = (VIEWS_DIR / clean_view).read_text(encoding="utf-8")
         assert "<style" not in view_src.lower(), f"{clean_view} must use external stylesheets without inline <style> blocks"
+
+    # Lock equation_explainer.php against regression into inline presentation style="..." sprawl
+    explainer_src = (VIEWS_DIR / "equation_explainer.php").read_text(encoding="utf-8")
+    non_var_inline_styles = [
+        m.group(1)
+        for m in re.finditer(r'\bstyle\s*=\s*"([^"]*)"', explainer_src)
+        if not re.fullmatch(r"\s*--[a-z0-9-]+:\s*[^;]+;?\s*", m.group(1), re.IGNORECASE)
+    ]
+    assert not non_var_inline_styles, (
+        f"equation_explainer.php must not contain presentation inline style= attributes (found {non_var_inline_styles})"
+    )
 
 
 def test_inline_executable_scripts_have_csp_nonce():

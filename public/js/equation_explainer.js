@@ -415,26 +415,24 @@ const EquationExplainer = {
             let valRow = '';
             if (symbolInfo.type === 'constant' && symbolInfo.value) {
                 valRow = `
-                    <div style="margin-top: 8px; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.88rem;">
-                        <span style="color: var(--text-muted, #94a3b8);">Numerical Value:</span>
-                        <strong style="color: #fbbf24; margin-left: 6px;">${symbolInfo.value}</strong> 
-                        <span style="color: #a8a29e; margin-left: 6px;">${symbolInfo.unit || ''}</span>
+                    <div class="ee-sym-unit-bar">
+                        <span>Numerical Value:</span>
+                        <strong>${symbolInfo.value}</strong>
+                        <span class="ee-sym-unit-accent">${symbolInfo.unit || ''}</span>
                     </div>
                 `;
             } else if (symbolInfo.unit && symbolInfo.unit !== 'dimensionless') {
                 valRow = `
-                    <div style="margin-top: 8px; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 0.88rem;">
-                        <span style="color: var(--text-muted, #94a3b8);">Standard SI Unit:</span>
-                        <strong style="color: var(--accent-default, #64ffda); margin-left: 6px;">${symbolInfo.unit}</strong>
+                    <div class="ee-sym-unit-bar">
+                        <span>Standard SI Unit:</span>
+                        <strong class="ee-sym-unit-accent">${symbolInfo.unit}</strong>
                     </div>
                 `;
             }
 
             this.conceptualIntroCard.innerHTML = `
-                <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0; letter-spacing: 0.1em; display: flex; align-items: center; gap: 6px; font-family: 'Space Grotesk', sans-serif;">
-                    ✦ Symbol Definition
-                </h4>
-                <div class="conceptual-definition" style="font-size: 1.05rem; line-height: 1.5; color: #f8fafc; font-weight: 500; font-family: 'Space Grotesk', sans-serif;">
+                <h4 class="ee-prose-kicker">Symbol Definition</h4>
+                <div class="conceptual-definition">
                     ${this.wrapTextMathDelimiters(symbolInfo.description)}
                 </div>
                 ${valRow}
@@ -452,36 +450,19 @@ const EquationExplainer = {
         let equations = symbolInfo.featuredEquations || [];
         
         if (equations.length === 0) {
-            this.symbolsList.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; font-style: italic; padding: 10px;">Select another equation in the editor to see it breakdown into its components.</div>';
+            this.symbolsList.innerHTML = '<div class="ee-featured-eq-tex">Select another equation in the editor to dissect its components.</div>';
             return;
         }
 
         const header = document.createElement('div');
-        header.style.fontSize = '0.85rem';
-        header.style.textTransform = 'uppercase';
-        header.style.letterSpacing = '0.05em';
-        header.style.color = 'var(--text-muted, #94a3b8)';
-        header.style.marginBottom = '12px';
-        header.style.fontFamily = "'Space Grotesk', sans-serif";
+        header.className = 'ee-featured-eq-heading';
         header.textContent = `Featured Equations with ${symbol}`;
         this.symbolsList.appendChild(header);
 
         equations.forEach(eq => {
             const row = document.createElement('div');
-            row.className = 'symbol-row';
-            row.style.cursor = 'pointer';
-            row.style.transition = 'all 0.2s';
-            row.style.border = '1px solid rgba(255, 255, 255, 0.04)';
-            
-            row.addEventListener('mouseover', () => {
-                row.style.background = 'rgba(100, 255, 218, 0.03)';
-                row.style.borderColor = 'rgba(100, 255, 218, 0.2)';
-            });
-            row.addEventListener('mouseout', () => {
-                row.style.background = '';
-                row.style.borderColor = 'rgba(255, 255, 255, 0.04)';
-            });
-            
+            row.className = 'symbol-row ee-featured-eq-row';
+
             row.addEventListener('click', () => {
                 this.navigationStack = [];
                 this.latexInput.value = eq.latex;
@@ -489,10 +470,10 @@ const EquationExplainer = {
             });
 
             row.innerHTML = `
-                <div class="symbol-badge" style="background: rgba(100, 255, 218, 0.05); border-color: rgba(100, 255, 218, 0.15); color: var(--accent-default, #64ffda); font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; font-family: 'Space Grotesk', sans-serif;">EQ</div>
-                <div class="symbol-content-wrapper" style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
-                    <strong style="color: #ffffff; font-size: 0.92rem;">${eq.name}</strong>
-                    <div style="font-family: 'Fira Code', monospace; font-size: 0.82rem; color: var(--text-muted, #94a3b8); margin-top: 2px;">$${eq.latex}$</div>
+                <div class="symbol-badge">EQ</div>
+                <div class="ee-featured-eq-body">
+                    <strong class="ee-featured-eq-name">${eq.name}</strong>
+                    <div class="ee-featured-eq-tex">$${eq.latex}$</div>
                 </div>
             `;
             this.symbolsList.appendChild(row);
@@ -864,26 +845,57 @@ const EquationExplainer = {
             this.copyBtn.addEventListener('click', () => {
                 const latex = this.latexInput.value;
                 if (!latex) return;
-                
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(latex).then(() => {
-                        this.copyBtn.textContent = 'Copied!';
-                        this.copyBtn.style.color = 'var(--accent-default, #64ffda)';
-                        setTimeout(() => {
-                            this.copyBtn.textContent = 'Copy';
-                            this.copyBtn.style.color = '#eab308';
-                        }, 1500);
-                    });
-                } else {
-                    // Fallback
-                    this.latexInput.select();
-                    document.execCommand('copy');
-                    this.copyBtn.textContent = 'Copied!';
-                    this.copyBtn.style.color = 'var(--accent-default, #64ffda)';
+                const markCopied = () => {
+                    this.copyBtn.textContent = '✓ Copied';
+                    this.copyBtn.classList.add('is-copied');
                     setTimeout(() => {
                         this.copyBtn.textContent = 'Copy';
-                        this.copyBtn.style.color = '#eab308';
-                    }, 1500);
+                        this.copyBtn.classList.remove('is-copied');
+                    }, 1400);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(latex).then(markCopied).catch(() => {});
+                } else {
+                    this.latexInput.select();
+                    document.execCommand('copy');
+                    markCopied();
+                }
+            });
+        }
+
+        // Hero Copy LaTeX link & H1 Equation Explainer Launchpad reset link
+        const heroCopyLink = document.getElementById('link-hero-copy-latex');
+        if (heroCopyLink) {
+            heroCopyLink.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const tex = (this.latexInput && this.latexInput.value.trim())
+                    || (window.INITIAL_FORMULA && window.INITIAL_FORMULA.equation)
+                    || window.INITIAL_LATEX
+                    || '';
+                if (!tex || !navigator.clipboard) return;
+                try {
+                    await navigator.clipboard.writeText(tex);
+                    heroCopyLink.textContent = 'Copied';
+                    heroCopyLink.classList.add('is-copied');
+                    setTimeout(() => {
+                        heroCopyLink.textContent = 'Copy LaTeX';
+                        heroCopyLink.classList.remove('is-copied');
+                    }, 1400);
+                } catch (_) {}
+            });
+        }
+
+        const homeLink = document.getElementById('ee-home-link');
+        if (homeLink) {
+            homeLink.addEventListener('click', (e) => {
+                if (this.explainerPlaceholder && getComputedStyle(this.explainerPlaceholder).display === 'none') {
+                    e.preventDefault();
+                    this.currentId = null;
+                    this.currentLatex = '';
+                    this.navigationStack = [];
+                    if (this.latexInput) this.latexInput.value = '';
+                    this.resetExplanation();
+                    window.history.pushState({}, '', '/physics/equation-explainer');
                 }
             });
         }
@@ -1450,13 +1462,11 @@ const EquationExplainer = {
             
             this.conceptualIntroCard.style.display = 'flex';
             this.conceptualIntroCard.innerHTML = `
-                <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0; letter-spacing: 0.1em; display: flex; align-items: center; gap: 6px; font-family: 'Space Grotesk', sans-serif;">
-                    ✦ Explanation
-                </h4>
-                <div class="conceptual-definition" style="font-size: 1.05rem; line-height: 1.5; color: #f8fafc; font-weight: 500; font-family: 'Space Grotesk', sans-serif;">
+                <h4 class="ee-prose-kicker">Explanation</h4>
+                <div class="conceptual-definition">
                     ${definition}
                 </div>
-                <div class="intuitive-summary" style="font-size: 0.92rem; line-height: 1.5; color: var(--text-muted, #94a3b8); border-left: 2px solid var(--accent-default, #64ffda); padding-left: 12px; font-style: italic; margin-top: 4px;">
+                <div class="intuitive-summary">
                     ${summary}
                 </div>
             `;
@@ -1558,13 +1568,11 @@ const EquationExplainer = {
         if (this.conceptualIntroCard) {
             this.conceptualIntroCard.style.display = 'flex';
             this.conceptualIntroCard.innerHTML = `
-                <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--accent-default, #64ffda); margin: 0; letter-spacing: 0.1em; display: flex; align-items: center; gap: 6px; font-family: 'Space Grotesk', sans-serif;">
-                    ✦ Explanation
-                </h4>
-                <div class="conceptual-definition" style="font-size: 1.05rem; line-height: 1.5; color: #f8fafc; font-weight: 500; font-family: 'Space Grotesk', sans-serif;">
+                <h4 class="ee-prose-kicker">Explanation</h4>
+                <div class="conceptual-definition">
                     ${this.wrapTextMathDelimiters(synthesis.intro)}
                 </div>
-                <div class="intuitive-summary" style="font-size: 0.92rem; line-height: 1.5; color: var(--text-muted, #94a3b8); border-left: 2px solid var(--accent-default, #64ffda); padding-left: 12px; font-style: italic; margin-top: 4px;">
+                <div class="intuitive-summary">
                     ${this.wrapTextMathDelimiters(synthesis.summary)}
                 </div>
             `;

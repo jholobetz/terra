@@ -9,9 +9,11 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.innerHTML = `
         <div class="control-group">
             <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Alignment Presets:</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <button type="button" id="gl-preset-offset" class="btn btn-primary" style="font-size: 0.74rem; padding: 6px;">Offset Arcs</button>
-                <button type="button" id="gl-preset-ring" class="btn btn-secondary" style="font-size: 0.74rem; padding: 6px;">On-Axis Ring</button>
+            <div class="sim-preset-grid">
+                <button type="button" id="gl-preset-offset" class="btn btn-primary">Offset Arcs</button>
+                <button type="button" id="gl-preset-ring" class="btn btn-secondary">On-Axis Ring</button>
+                <button type="button" id="gl-preset-weak" class="btn btn-secondary">Weak Deflection</button>
+                <button type="button" id="gl-preset-strong" class="btn btn-secondary">Strong Starfield</button>
             </div>
         </div>
         <div class="control-group">
@@ -705,9 +707,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnOffset = document.getElementById('gl-preset-offset');
     const btnRing = document.getElementById('gl-preset-ring');
+    const btnWeak = document.getElementById('gl-preset-weak');
+    const btnStrong = document.getElementById('gl-preset-strong');
 
     function setActivePreset(activeBtn) {
-        [btnOffset, btnRing].forEach(b => {
+        [btnOffset, btnRing, btnWeak, btnStrong].forEach(b => {
             if (!b) return;
             b.className = b === activeBtn ? 'btn btn-primary' : 'btn btn-secondary';
         });
@@ -715,12 +719,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnOffset) {
         btnOffset.onclick = () => {
+            M = 30;
+            mSlider.value = '30';
+            mVal.innerText = '30';
+            vizMode = 'grid';
+            vizModeSelect.value = 'grid';
             const cxRight = (3 * canvas.width) / 4;
             const cyRight = canvas.height / 2;
             source.x = cxRight + 68;
             source.y = cyRight - 46;
             cachedLensKey = '';
             setActivePreset(btnOffset);
+            updateMetricReadouts();
             updateMagnificationReadout();
             initRays();
         };
@@ -732,6 +742,42 @@ document.addEventListener('DOMContentLoaded', () => {
             source.y = canvas.height / 2;
             cachedLensKey = '';
             setActivePreset(btnRing);
+            updateMagnificationReadout();
+            initRays();
+        };
+    }
+
+    if (btnWeak) {
+        btnWeak.onclick = () => {
+            M = 16;
+            mSlider.value = '16';
+            mVal.innerText = '16';
+            vizMode = 'grid';
+            vizModeSelect.value = 'grid';
+            const cxRight = (3 * canvas.width) / 4;
+            const cyRight = canvas.height / 2;
+            source.x = cxRight + 74;
+            source.y = cyRight - 36;
+            cachedLensKey = '';
+            setActivePreset(btnWeak);
+            updateMetricReadouts();
+            updateMagnificationReadout();
+            initRays();
+        };
+    }
+
+    if (btnStrong) {
+        btnStrong.onclick = () => {
+            M = 52;
+            mSlider.value = '52';
+            mVal.innerText = '52';
+            vizMode = 'starfield';
+            vizModeSelect.value = 'starfield';
+            source.x = (3 * canvas.width) / 4;
+            source.y = canvas.height / 2;
+            cachedLensKey = '';
+            setActivePreset(btnStrong);
+            updateMetricReadouts();
             updateMagnificationReadout();
             initRays();
         };

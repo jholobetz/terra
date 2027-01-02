@@ -7,9 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.innerHTML = `
         <div class="control-group">
             <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Bell Test Presets:</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <button type="button" class="btn btn-primary bell-preset" data-model="quantum" data-mode="chsh" style="font-size: 0.72rem; padding: 6px;">Singlet Violation</button>
-                <button type="button" class="btn btn-secondary bell-preset" data-model="classical" data-mode="chsh" style="font-size: 0.72rem; padding: 6px;">Local Realism</button>
+            <div class="sim-preset-grid">
+                <button type="button" class="btn btn-primary bell-preset" data-model="quantum" data-mode="chsh">CHSH Violation</button>
+                <button type="button" class="btn btn-secondary bell-preset" data-model="classical" data-mode="chsh">Local Realism</button>
+                <button type="button" class="btn btn-secondary bell-preset" data-model="quantum" data-mode="interactive" data-a="0" data-b="22.5">Tsirelson 22.5°</button>
+                <button type="button" class="btn btn-secondary bell-preset" data-model="quantum" data-mode="interactive" data-a="0" data-b="0">Anti-Lock (0°)</button>
             </div>
         </div>
         <div class="control-group">
@@ -156,6 +158,14 @@ document.addEventListener('DOMContentLoaded', () => {
             mode = btn.dataset.mode;
             theoryModelSelect.value = model;
             simModeSelect.value = mode;
+            if (btn.dataset.a !== undefined && btn.dataset.b !== undefined) {
+                thetaA = parseFloat(btn.dataset.a);
+                thetaB = parseFloat(btn.dataset.b);
+                angleASlider.value = String(thetaA);
+                angleBSlider.value = String(thetaB);
+                angleAVal.innerText = thetaA + '°';
+                angleBVal.innerText = thetaB + '°';
+            }
             manualControls.style.display = mode === 'interactive' ? 'block' : 'none';
             initStats();
         });

@@ -7,9 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.innerHTML = `
         <div class="control-group">
             <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Action Regime:</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <button type="button" class="btn btn-primary pi-preset" data-hbar="0.40" data-barrier="double" style="font-size: 0.72rem; padding: 6px;">Quantum Slits</button>
-                <button type="button" class="btn btn-secondary pi-preset" data-hbar="0.06" data-barrier="free" style="font-size: 0.72rem; padding: 6px;">Classical (ħ → 0)</button>
+            <div class="sim-preset-grid">
+                <button type="button" class="btn btn-primary pi-preset" data-hbar="0.40" data-barrier="double">Double-Slit</button>
+                <button type="button" class="btn btn-secondary pi-preset" data-hbar="0.45" data-barrier="single">Single-Slit</button>
+                <button type="button" class="btn btn-secondary pi-preset" data-hbar="0.55" data-barrier="tunnel">WKB Tunneling</button>
+                <button type="button" class="btn btn-secondary pi-preset" data-hbar="0.06" data-barrier="free">Classical (ħ → 0)</button>
             </div>
         </div>
         <div class="control-group">
@@ -29,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <select id="barrier-type" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
                 <option value="free">Free Space (No Barrier)</option>
                 <option value="single">Single Slit Diffraction</option>
-                <option value="double">Double Slit Interference</option>
+                <option value="double" selected>Double Slit Interference</option>
                 <option value="tunnel">Potential Energy Barrier</option>
             </select>
         </div>
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let hbar = 0.40;
     let pathCount = 120;
     let mass = 1.0;
-    let barrierType = 'free';
+    let barrierType = 'double';
 
     // Source (A) and Detector (B) positions
     let posA = { x: 40, y: 250 };

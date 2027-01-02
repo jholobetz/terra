@@ -3,128 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     const controls = document.getElementById('controls');
 
-    // Inject custom CSS for premium styling
-    const style = document.createElement('style');
-    style.innerHTML = `
-        .control-group {
-            margin-bottom: 15px;
-            background: rgba(15, 23, 42, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 12px;
-            border-radius: 8px;
-            backdrop-filter: blur(10px);
-        }
-        .control-group label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.9rem;
-            color: #e2e8f0;
-            margin-bottom: 8px;
-            font-family: 'Outfit', 'Inter', sans-serif;
-        }
-        .control-group input[type="range"] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 6px;
-            background: #1e293b;
-            border-radius: 3px;
-            outline: none;
-        }
-        .control-group input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: var(--accent-default, #38bdf8);
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-        .control-group input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-        .toggle-group {
-            display: flex;
-            gap: 8px;
-            margin-top: 4px;
-        }
-        .toggle-btn {
-            flex: 1;
-            padding: 6px 12px;
-            background: #0f172a;
-            border: 1px solid #334155;
-            color: #94a3b8;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.8rem;
-            font-family: inherit;
-            transition: all 0.2s;
-            text-align: center;
-        }
-        .toggle-btn.active {
-            background: rgba(56, 189, 248, 0.15);
-            border-color: var(--accent-default, #38bdf8);
-            color: #f8fafc;
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
-        }
-        .preset-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .preset-btn {
-            padding: 6px;
-            background: rgba(30, 41, 59, 0.5);
-            border: 1px solid rgba(255,255,255,0.05);
-            color: #cbd5e1;
-            font-size: 0.75rem;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .preset-btn:hover {
-            background: rgba(56, 189, 248, 0.1);
-            border-color: rgba(56, 189, 248, 0.3);
-            color: #f8fafc;
-        }
-        .telemetry-card {
-            background: rgba(2, 6, 23, 0.6);
-            border: 1px solid rgba(56, 189, 248, 0.1);
-            border-radius: 8px;
-            padding: 12px;
-            margin-top: 15px;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.8rem;
-        }
-        .telemetry-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 4px;
-        }
-        .telemetry-label {
-            color: #64748b;
-        }
-        .telemetry-val {
-            color: #38bdf8;
-            font-weight: 500;
-        }
-        .telemetry-status {
-            text-align: center;
-            font-weight: bold;
-            padding: 4px;
-            border-radius: 4px;
-            margin-top: 8px;
-            font-size: 0.75rem;
-        }
-        .status-orbiting { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-        .status-swallowed { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-        .status-escaped { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-        .status-dilated { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-    `;
-    document.head.appendChild(style);
-
-    // Inject custom controls markup
+    // Inject custom controls markup (styled via simulations_observatory.css)
     controls.innerHTML = `
         <div class="control-group">
             <label>Spacetime Geometry</label>
@@ -172,8 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="control-group" style="display: flex; gap: 8px; background: transparent; border: none; padding: 0;">
-            <button id="reset-sim" class="btn btn-secondary" style="flex: 1;">Clear Paths</button>
-            <button id="play-pause" class="btn btn-primary" style="flex: 1; background: #38bdf8; color: #0f172a; font-weight: bold; border: none;">Pause</button>
+            <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">Clear Paths</button>
+            <button type="button" id="play-pause" class="btn btn-primary" style="flex: 1;">Pause</button>
         </div>
 
         <div class="telemetry-card" id="telemetry-panel" style="display: none;">
@@ -542,6 +421,16 @@ document.addEventListener('DOMContentLoaded', () => {
         focusedParticle = null;
         telemetryPanel.style.display = 'none';
 
+        const presetMap = {
+            precession: presetPrecession,
+            photonsphere: presetPhotonSphere,
+            framedragging: presetFrameDragging,
+            isco: presetIsco
+        };
+        Object.entries(presetMap).forEach(([key, btn]) => {
+            if (btn) btn.classList.toggle('active', key === presetName);
+        });
+
         if (presetName === 'precession') {
             // Einstein Precession (elliptical orbit)
             isKerr = false;
@@ -704,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
     playPauseBtn.onclick = () => {
         isPlaying = !isPlaying;
         playPauseBtn.innerText = isPlaying ? 'Pause' : 'Play';
-        playPauseBtn.style.background = isPlaying ? '#38bdf8' : '#10b981';
+        playPauseBtn.className = isPlaying ? 'btn btn-primary' : 'btn btn-secondary';
     };
 
     // Canvas Mouse / Touch Events

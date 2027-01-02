@@ -924,9 +924,285 @@
     white-space: nowrap;
 }
 
+.simulation-view .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
 .simulation-view .controls input[type="range"] {
+    width: 100%;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(30, 41, 59, 0.85);
     accent-color: var(--theme-color);
+    outline: none;
     cursor: pointer;
+}
+
+.simulation-view .control-group,
+.simulation-view .rbh-section {
+    margin: 0;
+    padding: 10px 11px;
+    border-radius: 7px;
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.simulation-view .control-group label,
+.simulation-view .rbh-control-group label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    margin-bottom: 5px;
+}
+
+.simulation-view .rbh-section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--theme-color);
+    font-weight: 700;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.simulation-view .rbh-section-error {
+    color: #f43f5e;
+}
+
+.simulation-view .rbh-control-group {
+    margin-bottom: 9px;
+}
+
+.simulation-view .rbh-control-group:last-child {
+    margin-bottom: 0;
+}
+
+.simulation-view .rbh-val,
+.simulation-view .math-value {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.79rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--theme-color);
+    font-weight: 600;
+}
+
+.simulation-view .controls select {
+    width: 100%;
+    padding: 6px 9px;
+    background: rgba(2, 6, 23, 0.82);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 6px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.8rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.simulation-view .controls select:focus {
+    border-color: var(--theme-color);
+}
+
+.simulation-view .controls .btn,
+.simulation-view .toggle-btn,
+.simulation-view .preset-btn,
+.simulation-view .rbh-btn {
+    border-radius: 5px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 6px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(15, 23, 42, 0.62);
+    color: #cbd5e1;
+    box-shadow: none;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.simulation-view .controls .btn:hover,
+.simulation-view .toggle-btn:hover,
+.simulation-view .preset-btn:hover,
+.simulation-view .rbh-btn:hover {
+    background: rgba(30, 41, 59, 0.84);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.simulation-view .controls .btn-primary,
+.simulation-view .toggle-btn.active,
+.simulation-view .preset-btn.active,
+.simulation-view .rbh-btn.active {
+    background: var(--theme-bg-color);
+    border-color: var(--theme-color);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+.simulation-view .toggle-group,
+.simulation-view .rbh-toggle-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.simulation-view .toggle-btn,
+.simulation-view .rbh-btn {
+    flex: 1;
+}
+
+.simulation-view .preset-grid,
+.simulation-view .rbh-preset-grid,
+.simulation-view .sim-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.simulation-view .physics-readout,
+.simulation-view .telemetry-card,
+.simulation-view .rbh-telemetry {
+    background: rgba(2, 6, 23, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+
+.simulation-view .telemetry-card,
+.simulation-view .rbh-telemetry {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.simulation-view .telemetry-row,
+.simulation-view .rbh-telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.simulation-view .telemetry-row:last-child,
+.simulation-view .rbh-telemetry-row:last-child {
+    border-bottom: none;
+}
+
+.simulation-view .telemetry-label {
+    color: #94a3b8;
+}
+
+.simulation-view .telemetry-val,
+.simulation-view .rbh-telemetry-val {
+    color: #f1f5f9;
+    font-weight: 600;
+}
+
+.simulation-view .telemetry-status {
+    text-align: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 6px;
+    border-radius: 5px;
+    margin-top: 8px;
+    font-size: 0.72rem;
+}
+
+.simulation-view .status-orbiting {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    color: #34d399;
+}
+
+.simulation-view .status-swallowed {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.36);
+    color: #f87171;
+}
+
+.simulation-view .status-escaped {
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.36);
+    color: #60a5fa;
+}
+
+.simulation-view .status-dilated {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    color: #fbbf24;
+}
+
+.simulation-view .wb-context-bar {
+    margin-top: 2px;
+    padding: 9px 11px;
+    background: rgba(2, 6, 23, 0.55);
+    border: 1px solid var(--theme-border-color);
+    border-left: 2px solid var(--theme-color);
+    border-radius: 6px;
+    font-size: 0.76rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+}
+
+/* WebGL Kerr Black Hole Stage & HUD Overlay */
+.simulation-view #canvas-container.rbh-canvas-stage {
+    position: relative;
+    width: 100%;
+    min-height: 540px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000000;
+}
+
+.simulation-view #canvas-container.rbh-canvas-stage #simulation-canvas {
+    display: block;
+    cursor: grab;
+}
+
+.simulation-view #canvas-container.rbh-canvas-stage #simulation-canvas:active {
+    cursor: grabbing;
+}
+
+.simulation-view .rbh-hud-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    pointer-events: none;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(2, 6, 23, 0.78);
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+}
+
+.simulation-view .rbh-hud-fps {
+    color: var(--theme-color);
+}
+
+.simulation-view .rbh-hud-spin {
+    color: #64ffda;
 }
 
 /* Open Editorial Physical Manifold & Hairline Governing Equations Ledger */

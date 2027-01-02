@@ -1,5 +1,5 @@
 /**
- * 🪐 Physics Lab: Relativistic Kerr Black Hole Raytracer (relativistic-black-hole.js)
+ * Physics Lab: Relativistic Kerr Black Hole Raytracer (relativistic-black-hole.js)
  * 
  * High-performance WebGL2 general relativistic null geodesic raytracer around
  * static (Schwarzschild) and spinning (Kerr) black holes.
@@ -24,169 +24,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // Inject custom styling (with CSP nonce compliance)
-    const style = document.createElement('style');
-    const nonceScript = document.querySelector('script[nonce]');
-    if (nonceScript) {
-        const n = nonceScript.nonce || nonceScript.getAttribute('nonce') || '';
-        if (n) style.setAttribute('nonce', n);
-    }
-    style.innerHTML = `
-        #canvas-container {
-            position: relative;
-            width: 100%;
-            min-height: 540px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #000000;
-        }
-        #simulation-canvas {
-            display: block;
-            cursor: grab;
-        }
-        #simulation-canvas:active {
-            cursor: grabbing;
-        }
-        .rbh-section {
-            margin-bottom: 14px;
-            background: rgba(15, 23, 42, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            padding: 12px;
-            border-radius: 8px;
-            backdrop-filter: blur(12px);
-        }
-        .rbh-section-error {
-            color: #f43f5e;
-        }
-        .rbh-section-title {
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--accent-default, #38bdf8);
-            font-weight: 700;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .rbh-control-group {
-            margin-bottom: 10px;
-        }
-        .rbh-control-group:last-child {
-            margin-bottom: 0;
-        }
-        .rbh-control-group label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.82rem;
-            color: #cbd5e1;
-            margin-bottom: 5px;
-        }
-        .rbh-val {
-            font-family: 'Fira Code', monospace;
-            font-size: 0.8rem;
-            color: var(--accent-default, #38bdf8);
-            font-weight: 600;
-        }
-        .rbh-control-group input[type="range"] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 5px;
-            background: #1e293b;
-            border-radius: 3px;
-            outline: none;
-            cursor: pointer;
-            accent-color: var(--accent-default, #38bdf8);
-        }
-        .rbh-toggle-row {
-            display: flex;
-            gap: 6px;
-            margin-top: 6px;
-        }
-        .rbh-btn {
-            flex: 1;
-            padding: 6px 10px;
-            background: rgba(30, 41, 59, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            color: #94a3b8;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.78rem;
-            font-family: inherit;
-            transition: all 0.15s ease;
-            text-align: center;
-        }
-        .rbh-btn:hover {
-            background: rgba(56, 189, 248, 0.12);
-            border-color: rgba(56, 189, 248, 0.35);
-            color: #f8fafc;
-        }
-        .rbh-btn.active {
-            background: rgba(56, 189, 248, 0.2);
-            border-color: var(--accent-default, #38bdf8);
-            color: #ffffff;
-            font-weight: 600;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
-        }
-        .rbh-preset-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin-top: 6px;
-        }
-        .rbh-telemetry {
-            background: rgba(2, 6, 23, 0.75);
-            border: 1px solid rgba(56, 189, 248, 0.15);
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.76rem;
-            color: #94a3b8;
-        }
-        .rbh-telemetry-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 3px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-        }
-        .rbh-telemetry-row:last-child {
-            border-bottom: none;
-        }
-        .rbh-telemetry-val {
-            color: #f1f5f9;
-            font-weight: 600;
-        }
-        .rbh-hud-overlay {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            pointer-events: none;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.75);
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(8px);
-            padding: 6px 10px;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            display: flex;
-            gap: 12px;
-            z-index: 10;
-        }
-        .rbh-hud-fps {
-            color: #38bdf8;
-        }
-        .rbh-hud-spin {
-            color: #64ffda;
-        }
-    `;
-    document.head.appendChild(style);
-
-    // Add HUD overlay to canvas container
+    // Add WebGL stage class & HUD overlay to canvas container (styled via simulations_observatory.css)
     const canvasContainer = canvas.parentElement;
     if (canvasContainer) {
+        if (canvasContainer.classList) {
+            canvasContainer.classList.add('rbh-canvas-stage');
+        }
         const hud = document.createElement('div');
         hud.className = 'rbh-hud-overlay';
         hud.id = 'rbh-canvas-hud';

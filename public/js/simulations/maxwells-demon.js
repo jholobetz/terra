@@ -6,25 +6,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Inject Cosmic Instrument controls
     controls.innerHTML = `
         <div class="control-group">
+            <label style="font-weight: 600; color: #fff; margin-bottom: 6px; display: block;">Thermodynamic Presets:</label>
+            <div class="sim-preset-grid">
+                <button type="button" class="btn btn-primary md-preset" data-preset="sorting" data-mode="auto" data-temp="3.0">Demon Sorting</button>
+                <button type="button" class="btn btn-secondary md-preset" data-preset="cryogenic" data-mode="auto" data-temp="1.2">Cryogenic (T=1.2)</button>
+                <button type="button" class="btn btn-secondary md-preset" data-preset="storm" data-mode="auto" data-temp="5.6">Thermal Storm</button>
+                <button type="button" class="btn btn-secondary md-preset" data-preset="manual" data-mode="manual" data-temp="2.4">Manual Gate</button>
+            </div>
+        </div>
+        <div class="control-group">
             <label style="margin-bottom: 4px; display: block;">Trapdoor Operation Mode:</label>
-            <select id="demon-mode" style="width: 100%; padding: 7px 10px; background: rgba(2, 6, 23, 0.8); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 7px; font-size: 0.82rem; outline: none;">
+            <select id="demon-mode">
                 <option value="auto">Autonomous Demon (Sorting)</option>
                 <option value="manual">Manual Trapdoor (Hold Spacebar)</option>
             </select>
         </div>
         <div class="control-group">
-            <label>Reservoir Temp (T): <span id="temp-val" class="math-value" style="color: #fb923c; font-weight: 700;">3.0</span></label>
-            <input type="range" id="temp-slider" min="1.0" max="6.0" step="0.2" value="3.0" style="width: 100%">
+            <label>Reservoir Temp (T): <span id="temp-val" class="math-value">3.0</span></label>
+            <input type="range" id="temp-slider" min="1.0" max="6.0" step="0.2" value="3.0">
         </div>
         <div class="control-group" style="display: flex; flex-direction: column; gap: 6px;">
-            <button type="button" id="btn-gate" class="btn btn-primary" style="display: none; background: #a855f7; border: none;">Hold to Open Gate (Spacebar)</button>
-            <button type="button" id="erase-memory" class="btn btn-secondary" style="border-color: rgba(251, 146, 60, 0.45); color: #fdba74;">Erase Demon Memory (Landauer)</button>
+            <button type="button" id="btn-gate" class="btn btn-primary" style="display: none;">Hold to Open Gate (Spacebar)</button>
+            <button type="button" id="erase-memory" class="btn btn-secondary">Erase Demon Memory (Landauer)</button>
             <div style="display: flex; gap: 6px;">
                 <button type="button" id="md-pause" class="btn btn-primary" style="flex: 1;">❚❚ Pause</button>
                 <button type="button" id="reset-sim" class="btn btn-secondary" style="flex: 1;">↺ Reset</button>
             </div>
         </div>
-        <div class="physics-readout" style="background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 10px 12px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px;">
+        <div class="physics-readout" style="display: flex; flex-direction: column; gap: 5px;">
             <div style="display: flex; justify-content: space-between;"><span>Demon Tape Register:</span><strong style="color: #c084fc; font-family: monospace;"><span id="bit-count">0</span> bits</strong></div>
             <div style="display: flex; justify-content: space-between;"><span>Erased Heat Dissipated:</span><strong style="color: #fb923c; font-family: monospace;"><span id="heat-diss">0</span> k_BT ln2</strong></div>
         </div>
@@ -176,6 +185,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     resetSimBtn.onclick = initParticles;
+
+    function applyDemonPreset(presetBtn, syncUrl = true) {
+        if (!presetBtn) return;
+        document.querySelectorAll('.md-preset').forEach(b => {
+            b.className = b === presetBtn ? 'btn btn-primary md-preset' : 'btn btn-secondary md-preset';
+        });
+        mode = presetBtn.dataset.mode || 'auto';
+        baseTemp = parseFloat(presetBtn.dataset.temp || '3.0');
+        demonModeSelect.value = mode;
+        tempSlider.value = String(baseTemp);
+        tempVal.innerText = baseTemp.toFixed(1);
+        btnGate.style.display = mode === 'manual' ? 'block' : 'none';
+        gateOpen = false;
+        initParticles();
+        if (syncUrl && window.history && window.history.replaceState && presetBtn.dataset.preset) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('preset', presetBtn.dataset.preset);
+                window.history.replaceState({}, '', url);
+            } catch (_) {}
+        }
+    }
+
+    document.querySelectorAll('.md-preset').forEach(btn => {
+        btn.addEventListener('click', () => applyDemonPreset(btn, true));
+    });
+
+    const reqPreset = new URLSearchParams(window.location.search).get('preset');
+    if (reqPreset) {
+        const matchedBtn = document.querySelector(`.md-preset[data-preset="${reqPreset}"]`);
+        if (matchedBtn) applyDemonPreset(matchedBtn, false);
+    }
 
     // Calculate mean speed of the gas
     function getAverageSpeed() {

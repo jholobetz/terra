@@ -60,13 +60,13 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ---
 
-### Track 5 — Curated Physical Landmark Presets on Classic Simulations
+### Track 5 — Curated Physical Landmark Presets & Unified `#controls` Styling Across All 17 Simulations *(✅ COMPLETED)*
 * **Audit Findings**:
-  - `3` of the `17` simulations (`relativistic-black-hole`, `pendulum`, `projectile-motion`) and all `12` Topic Hub Dual-Lens Axiom Stages feature one-click physical regime presets and live quantitative readouts.
-  - Several classic `60fps` sandboxes in `public/js/simulations/` (such as `double-pendulum`, `vortex-street`, `wavefunction-tunneling`, `spacetime-relativity`, and `geodesic-tracer`) currently expose raw sliders without named physical regime stops.
-* **Proposed Implementation**:
-  1. Add `3–4` physically grounded one-click landmark presets per selected classic simulation (e.g., *Small-Angle Normal Mode*, *Near-Integrable Quasi-Periodic Torus*, and *High-Energy Lyapunov Chaos* on `double-pendulum`; *Stokes Creeping Flow*, * Von Kármán Vortex SheddingThreshold ($\mathrm{Re} \approx 47$)*, and *Fully Developed Wake* on `vortex-street`; *Resonant Fabry–Pérot Transmission*, *WKB Evanescent Decay*, and *Over-Barrier Ramsauer Scattering* on `wavefunction-tunneling`).
-  2. Keep controls uncluttered above the fold (`≥ 768px` Full-View mandate) and preserve `60fps` zero-allocation animation loops.
+  - Auditing all `17` simulation modules in `public/js/simulations/` revealed that `13` simulations already exposed `3–6` physical regime presets, `3` had only `2` binary presets (`gravitational-lensing`, `path-integral`, `bells-inequality`), and `1` (`maxwells-demon`) had `0` presets.
+  - Additionally, `12` simulations injected `.wb-context-bar` callouts inside `#controls` without a matching rule in `simulations_observatory.css`, while `geodesic-tracer.js` and `relativistic-black-hole.js` injected frosted runtime `document.createElement('style')` blocks with hardcoded `#38bdf8` cyan accents and `n-body-orbit.js` used a legacy `linear-gradient` preset pill.
+* **Delivered Implementation (`Option A`)**:
+  1. Completed `17/17` (`100%`) simulation preset coverage (`3–6` curated physical landmark stops each): added 4 thermodynamic/Landauer presets + `?preset=` URL hydration to `maxwells-demon.js` (*Demon Sorting*, *Cryogenic T=1.2*, *Thermal Storm*, *Manual Gate*), and expanded `gravitational-lensing.js` (*Weak Deflection*, *Strong Starfield*), `path-integral.js` (*Double-Slit*, *Single-Slit*, *WKB Tunneling*, *Classical $\hbar \to 0$*), and `bells-inequality.js` (*CHSH Violation*, *Local Realism*, *Tsirelson $22.5^\circ$*, *Anti-Lock $0^\circ$*) to 4-preset grids.
+  2. Unified `.simulation-view` `#controls` styling (`.wb-context-bar`, `.control-group`, `.physics-readout`, domain `--theme-color` active preset/toggle buttons, and WebGL HUD/telemetry classes) in `public/css/simulations_observatory.css`, removed all runtime `createElement('style')` blocks and gradient overrides from simulation JS, and locked `17/17` preset & stylesheet hygiene in `tests/test_view_asset_hygiene.py`.
 
 ---
 
@@ -75,5 +75,5 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 1. ~~**Track 1**~~ *(✅ Completed — `f5bdced62`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
 2. ~~**Track 2**~~ *(✅ Completed — `24310d9d6`)* — `/physics/equation-explainer` inline-style extraction (`158` → `0` presentation `style=` attributes in `equation_explainer.php`), unboxed Hero Stage, flat `8px` panels, and open hairline right-column narrative.
 3. ~~**Track 3**~~ *(✅ Completed — `8cd41ac7c`)* — Unified all `5` standalone analytical workbenches onto `workbench_theme.css` + `analytical_workbenches.css` (`3,267 → 650` lines across the 5 PHP templates; `0` inline `<style>` blocks across 100% of public physics views, locked in `test_view_asset_hygiene.py`).
-4. ~~**Track 4**~~ *(✅ Completed — Option A)* — Added 5-step SymPy-certified derivation proofs across all `30` missing primary flagship equations (`105 → 135` certified proofs: `12/12` Homepage Flagships, `12/12` Topic Hub Playable Axioms, and `17/17` Simulation Primary Governing Equations).
-5. **Track 5** *(Next)* — Curated physical regime presets on selected classic simulations.
+4. ~~**Track 4**~~ *(✅ Completed — Option A, `cb1e9a423`)* — Added 5-step SymPy-certified derivation proofs across all `30` missing primary flagship equations (`105 → 135` certified proofs: `12/12` Homepage Flagships, `12/12` Topic Hub Playable Axioms, and `17/17` Simulation Primary Governing Equations).
+5. ~~**Track 5**~~ *(✅ Completed — Option A)* — Completed `17/17` (`100%`) simulation physical regime preset coverage (`3–6` landmark stops each), restored and harmonized `.simulation-view` `#controls` & `.wb-context-bar` styling in `simulations_observatory.css`, and eliminated all runtime `createElement('style')` injections across `public/js/simulations/*.js`.

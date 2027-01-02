@@ -173,3 +173,27 @@ def test_zero_inline_js_event_handlers_in_views_and_js():
             violations.append(f"{js_path.relative_to(ROOT)}:{line_no}")
 
     assert not violations, "CSP-blocked inline JS event handlers found:\n" + "\n".join(violations)
+
+
+def test_all_17_simulations_have_presets_and_zero_runtime_style_tags():
+    """Track 5: Ensure all 17 simulation JS modules expose >= 3 physical presets and zero createElement('style') injections."""
+    sims_dir = ROOT / "public" / "js" / "simulations"
+    sim_files = sorted(sims_dir.glob("*.js"))
+    assert len(sim_files) >= 17, f"Expected >= 17 simulation JS files, found {len(sim_files)}"
+
+    missing_presets = []
+    runtime_style_injections = []
+
+    for sim_path in sim_files:
+        src = sim_path.read_text(encoding="utf-8")
+        if re.search(r"createElement\(\s*['\"]style['\"]\s*\)", src):
+            runtime_style_injections.append(str(sim_path.relative_to(ROOT)))
+        preset_hits = re.findall(r"(?:data-preset=|preset-[a-z0-9_-]+|[a-z]+-preset(?:-btn)?)", src, re.IGNORECASE)
+        if len(preset_hits) < 3:
+            missing_presets.append(f"{sim_path.name} ({len(preset_hits)} preset hooks)")
+
+    assert not runtime_style_injections, (
+        f"Simulation JS modules must use simulations_observatory.css instead of createElement('style'): {runtime_style_injections}"
+    )
+    assert not missing_presets, f"All 17 simulations must expose >= 3 curated preset hooks: {missing_presets}"
+

@@ -1,5 +1,5 @@
 /**
- * 🌌 PHYSICS LAB: N-Body Gravitational Choreography & Lagrange Dynamics
+ * PHYSICS LAB: N-Body Gravitational Choreography & Lagrange Dynamics
  *
  * High-precision symplectic Velocity Verlet N-body gravitational simulator featuring:
  * - 6 zero-drift barycentric presets (Chenciner–Montgomery Figure-8, Keplerian Solar System,
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 Celestial Choreography Presets:
             </label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <button type="button" data-preset="figure8" class="btn btn-primary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px; background: linear-gradient(135deg, #0284c7, #6366f1); border: none;">
+                <button type="button" data-preset="figure8" class="btn btn-primary nbody-preset-btn">
                     ∞ Figure-8 (3-Body)
                 </button>
                 <button type="button" data-preset="lagrange" class="btn btn-secondary nbody-preset-btn" style="font-size: 0.74rem; padding: 6px 8px;">
@@ -325,17 +325,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const cx = width / 2;
         const cy = height / 2;
 
-        // Highlight active preset button
+        // Highlight active preset button via editorial .btn-primary / .btn-secondary classes
         document.querySelectorAll('.nbody-preset-btn').forEach(btn => {
-            if (btn.getAttribute('data-preset') === presetName) {
-                btn.className = 'btn btn-primary nbody-preset-btn';
-                btn.style.background = 'linear-gradient(135deg, #0284c7, #6366f1)';
-                btn.style.border = 'none';
-            } else {
-                btn.className = 'btn btn-secondary nbody-preset-btn';
-                btn.style.background = '';
-                btn.style.border = '';
-            }
+            btn.className = btn.getAttribute('data-preset') === presetName
+                ? 'btn btn-primary nbody-preset-btn'
+                : 'btn btn-secondary nbody-preset-btn';
         });
 
         if (presetName === 'figure8') {

@@ -2863,6 +2863,33 @@
             "quantity": "Dimensionless Quantity (Ratio / Angle)",
             "dimension_latex": "[1] \\text{ (Dimensionless)}",
             "verified_at": 1797112851
-        }
+        },
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "f(x) = \\operatorname{sgn}(\\sin x), \\quad f(-x) = -f(x)",
+                "rationale": "Consider the unit-amplitude $2\\pi$-periodic odd square wave taking $+1$ on $(0, \\pi)$ and $-1$ on $(-\\pi, 0)$, whose odd symmetry forces all cosine Fourier coefficients $a_m = 0$."
+            },
+            {
+                "step": 2,
+                "latex": "b_m = \\frac{1}{\\pi}\\int_{-\\pi}^{\\pi} f(x)\\sin(mx)\\,dx = \\frac{2}{\\pi}\\int_{0}^{\\pi} \\sin(mx)\\,dx",
+                "rationale": "Project the $m$-th sine harmonic coefficient $b_m$ and fold the even integrand onto the positive half-period $[0, \\pi]$."
+            },
+            {
+                "step": 3,
+                "latex": "b_m = \\frac{2}{m\\pi}\\left(1 - \\cos(m\\pi)\\right) = \\frac{2}{m\\pi}\\left(1 - (-1)^m\\right)",
+                "rationale": "Integrate $\\sin(mx)$ over $[0, \\pi]$ using $\\cos(m\\pi) = (-1)^m$, confirming that all even harmonics $m = 2n$ vanish identically."
+            },
+            {
+                "step": 4,
+                "latex": "m = 2n - 1 \\implies b_{2n-1} = \\frac{4}{(2n - 1)\\pi}",
+                "rationale": "Parameterize the surviving odd modes by $m = 2n - 1$ for $n \\in \\{1, \\dots, N\\}$, where $1 - (-1)^{2n-1} = 2$."
+            },
+            {
+                "step": 5,
+                "latex": "f_N(x) = \\frac{4}{\\pi}\\sum_{n=1}^{N}\\frac{\\sin((2n-1)x)}{2n-1}",
+                "rationale": "Sum the first $N$ odd sinusoidal harmonics to obtain the truncated square-wave Fourier partial sum."
+            }
+        ]
     }
 }

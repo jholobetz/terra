@@ -51,16 +51,12 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ## 3. Category 2 — Mathematical & Interactive Physics Depth
 
-### Track 4 — Step-by-Step Derivation Proofs on High-Centrality Flagship Equations
+### Track 4 — Step-by-Step Derivation Proofs on High-Centrality Flagship Equations *(✅ COMPLETED — Option A: `105 → 135` Certified Proofs)*
 * **Audit Findings**:
-  - The Multi-Step Derivations engine (`derivation_steps` accordion + SymPy CAS terminal-equation verification in `tests/test_derivation_steps.py`) is operational across `105` canonical formulas (`≥ 8` per domain).
-  - However, cross-checking the platform's **highest-visibility clickable equations** against the `256` formula shards reveals a clear high-value gap:
-    - **17 / 17 Simulation Primary Governing Equations** (`45 / 45` distinct simulation `equation_ids` in [`app/config/simulations.json`](../app/config/simulations.json)) currently lack `derivation_steps` (e.g., `nonlinear-pendulum-hamiltonian`, `euler-lagrange-equation`, `keplerian-velocity-relation-33395bbd`, `wave-equation`, `einstein-diffusive-mean-squared-displacement`, `gausss-law-electricity`, `geodesic-equation`, `frame-dragging-5aecf094`).
-    - **8 / 12 Topic Hub Playable Axiom Equations** currently lack `derivation_steps` (`lorentz-factor-exact`, `quantum-interference-law-99264ac0`, `nonlinear-pendulum-hamiltonian`, `gausss-law`, `two-band-peierls-bloch-dispersion`, `quartic-scalar-symmetry-breaking-potential`, `path-integral-propagator`, `square-wave-fourier-partial-sum`).
-    - **7 / 12 Homepage Discipline Flagship Equations** (`HOMEPAGE_FLAGSHIP_FORMULAS` in `PhysicsController.php`) currently lack `derivation_steps` (`hydrodynamic-stability-identity-1-2331b432-0e706a9a`, `statistical-entropy-bcb2d134`, `standard-model-lagrangian-f2947c97`, `path-integral-7abe0d1c`, `einstein-field-equations-cosmological-constant`, `s-matrix-basis-identity-1-b99f66de-20172664`, `bell-chsh-inequality-a9d6c165`).
-* **Proposed Implementation**:
-  1. Author rigorous, East-Coast `(-, +, +, +)` and SI-compliant `derivation_steps` (`4–6` sequential steps each, verified by `tests/test_derivation_steps.py` and `scripts/cascheck`) across these ~`30` unique flagship Homepage, Topic Hub Axiom, and Simulation `primary_formula_id` cards first (with an optional second wave covering the remaining `28` secondary simulation `equation_ids`).
-  2. Synchronize shard hashes (`formulas_hash_registry.json`) and MariaDB (`cli_sync.php`) so every equation clicked from the Homepage, a Topic Hub Axiom Stage, or a Simulation Sandbox opens a complete step-by-step mathematical proof.
+  - Prior to Track 4, the Multi-Step Derivations engine (`derivation_steps` accordion + SymPy CAS terminal-equation verification in `tests/test_derivation_steps.py` and `lib/cas/derivation_prover.py`) covered `105` canonical formulas, leaving `7/12` Homepage Discipline Flagships, `8/12` Topic Hub Playable Axioms, and `17/17` Simulation `primary_formula_id` cards (`30` unique canonical records) without step-by-step proofs.
+* **Delivered Implementation (`Option A — 4A → 4B`)**:
+  1. Authored `30` rigorous 5-step derivations (`105 → 135` SymPy-certified proofs, `100%` consecutive & terminal-equation certified, `0` inhomogeneous steps, strictly East-Coast `(-, +, +, +)` and SI-compliant) achieving **`12/12` Homepage Flagship**, **`12/12` Topic Hub Playable Axiom**, and **`17/17` Simulation Primary Equation** coverage (`27` secondary simulation `equation_ids` remain available as an optional follow-up sweep).
+  2. Fixed an adjacent `\pm\sqrt{...}` token-boundary split in `lib/cas/latex_parser.py` (healing `two-band-peierls-bloch-dispersion` to `HOMOGENEOUS`), normalized `einstein-diffusive-mean-squared-displacement` `derivation_type` to `DERIVED_FROM`, locked all flagship proof floors (`>= 135`) in `tests/test_derivation_steps.py` and `tests/test_derivation_invariance.py`, and synchronized `formulas_hash_registry.json`, `derivation_invariance_report.json`, and MariaDB (`cli_sync.php --warm-cache`).
 
 ---
 
@@ -78,6 +74,6 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 1. ~~**Track 1**~~ *(✅ Completed — `f5bdced62`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
 2. ~~**Track 2**~~ *(✅ Completed — `24310d9d6`)* — `/physics/equation-explainer` inline-style extraction (`158` → `0` presentation `style=` attributes in `equation_explainer.php`), unboxed Hero Stage, flat `8px` panels, and open hairline right-column narrative.
-3. ~~**Track 3**~~ *(✅ Completed)* — Unified all `5` standalone analytical workbenches onto `workbench_theme.css` + `analytical_workbenches.css` (`3,267 → 650` lines across the 5 PHP templates; `0` inline `<style>` blocks across 100% of public physics views, locked in `test_view_asset_hygiene.py`).
-4. **Track 4** *(Next)* — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
-5. **Track 5** — Curated physical regime presets on selected classic simulations.
+3. ~~**Track 3**~~ *(✅ Completed — `8cd41ac7c`)* — Unified all `5` standalone analytical workbenches onto `workbench_theme.css` + `analytical_workbenches.css` (`3,267 → 650` lines across the 5 PHP templates; `0` inline `<style>` blocks across 100% of public physics views, locked in `test_view_asset_hygiene.py`).
+4. ~~**Track 4**~~ *(✅ Completed — Option A)* — Added 5-step SymPy-certified derivation proofs across all `30` missing primary flagship equations (`105 → 135` certified proofs: `12/12` Homepage Flagships, `12/12` Topic Hub Playable Axioms, and `17/17` Simulation Primary Governing Equations).
+5. **Track 5** *(Next)* — Curated physical regime presets on selected classic simulations.

@@ -1097,7 +1097,34 @@
         "derivation_type": "AXIOMATIC_FOUNDATION",
         "category": "theoretical-physics",
         "record_type": "equation",
-        "lineage_confidence": "root_axiom"
+        "lineage_confidence": "root_axiom",
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "K(x_f, t_f; x_i, t_i) = \\langle x_f | e^{-i\\hat{H}(t_f - t_i)/\\hbar} | x_i \\rangle",
+                "rationale": "Express the transition amplitude from $(x_i, t_i)$ to $(x_f, t_f)$ as the position-basis matrix element of the unitary time-evolution operator."
+            },
+            {
+                "step": 2,
+                "latex": "K(x_f, t_f; x_i, t_i) = \\int \\left(\\prod_{k=1}^{N-1} dx_k\\right) \\prod_{k=1}^{N} \\langle x_k | e^{-i\\hat{H}\\epsilon/\\hbar} | x_{k-1} \\rangle",
+                "rationale": "Subdivide $t_f - t_i = N\\epsilon$ into $N$ time slices and insert $N-1$ complete position resolutions between $x_0 = x_i$ and $x_N = x_f$."
+            },
+            {
+                "step": 3,
+                "latex": "\\langle x_k | e^{-i\\hat{H}\\epsilon/\\hbar} | x_{k-1} \\rangle = \\sqrt{\\frac{m}{2\\pi i\\hbar\\epsilon}} \\exp\\!\\left[\\frac{i\\epsilon}{\\hbar}\\,L\\!\\left(x_k, \\frac{x_k - x_{k-1}}{\\epsilon}\\right)\\right]",
+                "rationale": "Apply Trotter factorization on each short-time kernel and evaluate the Gaussian momentum integral to pass from $\\hat{H}$ to the Lagrangian $L = T - V$."
+            },
+            {
+                "step": 4,
+                "latex": "S[x(t)] = \\lim_{N \\to \\infty} \\sum_{k=1}^{N} \\epsilon\\,L\\!\\left(x_k, \\frac{x_k - x_{k-1}}{\\epsilon}\\right) = \\int_{t_i}^{t_f} L(x, \\dot{x})\\,dt",
+                "rationale": "Sum the slice phases and take the continuum limit $N \\to \\infty$, $\\epsilon \\to 0$ so the time-sliced action converges to the classical action functional $S[x(t)]$."
+            },
+            {
+                "step": 5,
+                "latex": "K(x_f, t_f; x_i, t_i) = \\int \\mathcal{D}[x(t)] e^{\\frac{i}{\\hbar} S[x(t)]}",
+                "rationale": "Absorb the slice normalizations into the functional path measure $\\mathcal{D}[x(t)]$ over all continuous trajectories connecting $(x_i, t_i)$ to $(x_f, t_f)$."
+            }
+        ]
     },
     "informational-shift-identity-1-c3516cdc-3600e98f": {
         "title": "Holographic Mutual Information Shift",

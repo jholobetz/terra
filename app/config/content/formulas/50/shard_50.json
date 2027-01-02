@@ -1139,7 +1139,34 @@
         "derivation_type": "GENERALIZATION",
         "category": "standard-model",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "Z = \\langle 0_{\\text{out}} | e^{-i\\hat{H}T/\\hbar} | 0_{\\text{in}} \\rangle",
+                "rationale": "Express the quantum-field vacuum-to-vacuum generating partition functional as the unitary time-evolution amplitude across interval $T = N\\Delta t$."
+            },
+            {
+                "step": 2,
+                "latex": "e^{-i\\hat{H}T/\\hbar} = \\prod_{k=1}^{N} e^{-i\\hat{H}\\Delta t/\\hbar}",
+                "rationale": "Factor the evolution operator into $N$ infinitesimal slices $\\Delta t$ and insert complete field-configuration resolutions $\\int \\mathcal{D}\\phi_k\\,|\\phi_k\\rangle\\langle\\phi_k| = \\hat{I}$ at each slice."
+            },
+            {
+                "step": 3,
+                "latex": "\\langle \\phi_k | e^{-i\\hat{H}\\Delta t/\\hbar} | \\phi_{k-1} \\rangle \\propto \\exp\\!\\left(\\frac{i}{\\hbar}\\Delta t \\int d^3x\\,\\mathcal{L}(\\phi, \\partial_\\mu\\phi)\\right)",
+                "rationale": "Integrate out the conjugate canonical momentum field $\\pi(x)$ across each short-time kernel to convert the Hamiltonian density into the covariant Lagrangian density $\\mathcal{L}$."
+            },
+            {
+                "step": 4,
+                "latex": "S[\\phi] = \\lim_{N \\to \\infty} \\sum_{k=1}^{N} \\Delta t \\int d^3x\\,\\mathcal{L}(\\phi, \\partial_\\mu\\phi) = \\int d^4x\\,\\mathcal{L}(\\phi, \\partial_\\mu\\phi)",
+                "rationale": "Pass to the continuum limit $N \\to \\infty$, $\\Delta t \\to 0$ so the time-sliced sum converges to the classical four-dimensional action functional $S[\\phi]$."
+            },
+            {
+                "step": 5,
+                "latex": "Z = \\int \\mathcal{D}\\phi e^{iS[\\phi]/\\hbar}",
+                "rationale": "Collect the product of slice measures into the functional integration measure $\\mathcal{D}\\phi$ weighted by the quantum phase $e^{iS[\\phi]/\\hbar}$."
+            }
+        ]
     },
     "luminosity-origin-84031dbb": {
         "title": "Equation of Energy Generation (Luminosity Gradient)",

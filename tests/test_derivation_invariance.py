@@ -139,7 +139,7 @@ def test_run_derivation_audit_full_catalog():
     }
     summary = run_derivation_audit()
     meta = summary["metadata"]
-    assert meta["total_proofs"] >= 102
+    assert meta["total_proofs"] >= 135
     assert meta["consecutive_count"] == meta["total_proofs"]  # 100% of proofs must have strictly consecutive step numbering
     assert meta["certified_count"] == meta["total_proofs"]    # 100% multi-step derivation chain certification
     assert meta["terminated_count"] == meta["total_proofs"]

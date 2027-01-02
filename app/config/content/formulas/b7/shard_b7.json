@@ -921,7 +921,34 @@
             "quantity": null,
             "dimension_latex": null,
             "verified_at": 1796271347
-        }
+        },
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "f(x) = \\sum_{n=-\\infty}^{\\infty} c_n e^{2\\pi i n x / L}",
+                "rationale": "Expand a signal $f(x)$ defined on a finite spatial period $[-L/2, L/2]$ into an orthogonal Fourier series over discrete ordinary frequencies $\\xi_n = n/L$."
+            },
+            {
+                "step": 2,
+                "latex": "c_n = \\frac{1}{L} \\int_{-L/2}^{L/2} f(x) e^{-2\\pi i \\xi_n x} dx",
+                "rationale": "Project the $n$-th harmonic amplitude using complex exponential orthogonality $\\frac{1}{L}\\int_{-L/2}^{L/2} e^{2\\pi i(n-m)x/L}\\,dx = \\delta_{nm}$."
+            },
+            {
+                "step": 3,
+                "latex": "\\hat{f}_L(\\xi_n) \\equiv L c_n = \\int_{-L/2}^{L/2} f(x) e^{-2\\pi i x \\xi_n} dx",
+                "rationale": "Rescale the discrete amplitude by the mode spacing $\\Delta\\xi = 1/L$ to define the spectral density $\\hat{f}_L(\\xi_n) = c_n / \\Delta\\xi$."
+            },
+            {
+                "step": 4,
+                "latex": "\\Delta\\xi = \\frac{1}{L} \\to d\\xi, \\quad \\xi_n \\to \\xi \\quad (L \\to \\infty)",
+                "rationale": "Pass to the infinite-domain aperiodic limit $L \\to \\infty$ for absolutely integrable functions $f \\in L^1(\\mathbb{R})$, turning the discrete frequency lattice $\\xi_n$ into a continuous dual frequency $\\xi$."
+            },
+            {
+                "step": 5,
+                "latex": "\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x) e^{-2\\pi i x \\xi} dx",
+                "rationale": "Extend the spatial integral across $(-\\infty, \\infty)$ to obtain the unitary continuous Fourier transform in the ordinary-frequency convention."
+            }
+        ]
     },
     "thermal-transport-identity-1-1b811744-c6086e36": {
         "title": "Radiative Heat Flux Equation (Diffusion Approximation)",

@@ -184,9 +184,9 @@ def _replace_sqrt(s: str) -> str:
                 out.append(s[pos : m.start()])
                 if root_arg is not None:
                     root_done = _replace_sqrt(root_arg)
-                    out.append(f"(({rad_done})**(1/({root_done})))")
+                    out.append(f" (({rad_done})**(1/({root_done})))")
                 else:
-                    out.append(f"sqrt({rad_done})")
+                    out.append(f" sqrt({rad_done})")
                 pos = end_pos
                 continue
         out.append(s[pos : m.end()])

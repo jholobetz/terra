@@ -191,5 +191,60 @@ def test_all_derivation_steps_schema_and_tex_integrity():
                         unescaped_dollars = rat.count("$") - rat.count("\\$")
                         assert unescaped_dollars % 2 == 0, f"Unbalanced math dollar delimiters in {fid} rationale: {rat}"
 
-    assert total_with_steps >= 102, f"Expected at least 102 formulas with derivation steps, found {total_with_steps}"
+    assert total_with_steps >= 135, f"Expected at least 135 formulas with derivation steps, found {total_with_steps}"
+
+
+def test_homepage_topic_hub_and_simulation_primaries_have_derivation_steps():
+    """Lock 100% step-by-step derivation coverage across all 12 Homepage flagships, 12 Topic Hub axioms, and 17 Simulation primaries."""
+    flagship_ids = [
+        # 12 Homepage Discipline Flagships
+        "euler-lagrange-equations",
+        "ampere-maxwell-law",
+        "hydrodynamic-stability-identity-1-2331b432-0e706a9a",
+        "statistical-entropy-bcb2d134",
+        "time-dependent-schrodinger-equation",
+        "bloch-wavefunction-condensed-c8c165bc",
+        "standard-model-lagrangian-f2947c97",
+        "path-integral-7abe0d1c",
+        "einstein-field-equations-cosmological-constant",
+        "expansion-clock-26a3aced",
+        "s-matrix-basis-identity-1-b99f66de-20172664",
+        "bell-chsh-inequality-a9d6c165",
+        # 12 Topic Hub Playable Axioms
+        "lorentz-factor-exact",
+        "navier-stokes-momentum-viscous-form-7b93eee6",
+        "quantum-interference-law-99264ac0",
+        "nonlinear-pendulum-hamiltonian",
+        "gausss-law",
+        "maxwell-boltzmann-speed-distribution",
+        "two-band-peierls-bloch-dispersion",
+        "quartic-scalar-symmetry-breaking-potential",
+        "path-integral-propagator",
+        "square-wave-fourier-partial-sum",
+        "ontology-identity-1-8fc2010b",
+    ]
+    sims_path = os.path.join(PROJECT_ROOT, "app", "config", "simulations.json")
+    with open(sims_path, "r", encoding="utf-8") as sf:
+        sims = json.load(sf)
+    assert len(sims) >= 17, f"Expected >= 17 simulations, found {len(sims)}"
+    for sim_slug, sim_data in sims.items():
+        prim_id = sim_data.get("primary_formula_id")
+        assert prim_id, f"Simulation {sim_slug} missing primary_formula_id"
+        flagship_ids.append(prim_id)
+
+    aliases_path = os.path.join(PROJECT_ROOT, "app", "config", "content", "formula_aliases.json")
+    with open(aliases_path, "r", encoding="utf-8") as af:
+        aliases = json.load(af)
+
+    all_by_id = {}
+    for _, data in get_cached_shard_dicts():
+        all_by_id.update(data)
+
+    for fid in flagship_ids:
+        resolved = fid if fid in all_by_id else aliases.get(fid, fid)
+        assert resolved in all_by_id, f"Flagship formula {fid} ({resolved}) missing from shards"
+        steps = all_by_id[resolved].get("derivation_steps")
+        assert isinstance(steps, list) and len(steps) >= 4, (
+            f"Flagship formula {fid} ({resolved}) must have >= 4 derivation steps"
+        )
 

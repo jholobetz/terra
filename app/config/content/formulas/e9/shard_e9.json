@@ -3314,7 +3314,7 @@
         "category": "thermodynamics-statistical-mechanics",
         "record_type": "equation",
         "parent_formula_id": "ornstein-uhlenbeck-velocity-autocorrelation",
-        "derivation_type": "THEORETICAL_DERIVATION",
+        "derivation_type": "DERIVED_FROM",
         "description": "Relates the ensemble mean-squared displacement $\\langle \\Delta x^2(t) \\rangle$ of a freely diffusing particle in $d$ spatial dimensions to the diffusion coefficient $D$ and elapsed time $t$.",
         "conceptual_definition": "Characterizes normal Fickian diffusion in which the variance of particle position grows linearly in time rather than quadratically as in ballistic motion.",
         "intuitive_summary": "Because random thermal steps cancel directionally, a diffusing particle's typical distance from its starting point grows only as the square root of time.",
@@ -3358,6 +3358,33 @@
         },
         "status": "platinum",
         "lineage_confidence": "curated",
-        "subcomponents": []
+        "subcomponents": [],
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "\\frac{\\partial P}{\\partial t} = D \\nabla^2 P",
+                "rationale": "Model the displacement probability density $P(\\Delta\\mathbf{x}, t)$ of an isotropic $d$-dimensional Brownian particle via Fick's diffusion equation with diffusivity $D$."
+            },
+            {
+                "step": 2,
+                "latex": "\\frac{\\mathrm{d}}{\\mathrm{d}t}\\langle \\Delta x^2(t) \\rangle = \\int |\\Delta\\mathbf{x}|^2 \\frac{\\partial P}{\\partial t}\\,\\mathrm{d}^d x = D \\int |\\Delta\\mathbf{x}|^2 \\nabla^2 P\\,\\mathrm{d}^d x",
+                "rationale": "Differentiate the mean-squared displacement $\\langle \\Delta x^2(t) \\rangle = \\int |\\Delta\\mathbf{x}|^2 P\\,\\mathrm{d}^d x$ in time and substitute the diffusion PDE."
+            },
+            {
+                "step": 3,
+                "latex": "D \\int |\\Delta\\mathbf{x}|^2 \\nabla^2 P\\,\\mathrm{d}^d x = D \\int P\\,\\nabla^2(|\\Delta\\mathbf{x}|^2)\\,\\mathrm{d}^d x",
+                "rationale": "Apply Green's second identity (integration by parts twice), with boundary terms vanishing identically due to Gaussian decay of $P$ at infinity."
+            },
+            {
+                "step": 4,
+                "latex": "\\nabla^2(|\\Delta\\mathbf{x}|^2) = 2 d \\implies \\frac{\\mathrm{d}}{\\mathrm{d}t}\\langle \\Delta x^2(t) \\rangle = 2 d D",
+                "rationale": "Evaluate the $d$-dimensional Euclidean Laplacian $\\sum_{j=1}^d \\partial^2(\\Delta x_j^2)/\\partial(\\Delta x_j)^2 = 2d$ and apply probability normalization $\\int P\\,\\mathrm{d}^d x = 1$."
+            },
+            {
+                "step": 5,
+                "latex": "\\langle \\Delta x^2(t) \\rangle = 2 d D t",
+                "rationale": "Integrate from initial zero displacement $\\langle \\Delta x^2(0) \\rangle = 0$ over elapsed time $t$ to obtain Einstein's diffusive mean-squared displacement law."
+            }
+        ]
     }
 }

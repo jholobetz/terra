@@ -1108,7 +1108,34 @@
         "derivation_type": "DERIVED_FROM",
         "category": "classical-mechanics",
         "record_type": "equation",
-        "lineage_confidence": "heuristic"
+        "lineage_confidence": "heuristic",
+        "derivation_steps": [
+            {
+                "step": 1,
+                "latex": "S[q] = \\int_{t_1}^{t_2} L(q_i, \\dot{q}_i, t)\\,\\mathrm{d}t",
+                "rationale": "Define the classical action functional $S[q]$ over generalized coordinate paths $q_i(t)$ with fixed endpoint configurations $\\delta q_i(t_1) = \\delta q_i(t_2) = 0$."
+            },
+            {
+                "step": 2,
+                "latex": "\\delta S = \\int_{t_1}^{t_2} \\sum_i \\left(\\frac{\\partial L}{\\partial q_i}\\delta q_i + \\frac{\\partial L}{\\partial \\dot{q}_i}\\frac{\\mathrm{d}(\\delta q_i)}{\\mathrm{d}t}\\right)\\mathrm{d}t = 0",
+                "rationale": "Impose Hamilton's stationary-action principle $\\delta S = 0$ under an infinitesimal virtual variation $\\delta q_i(t)$ using $\\delta\\dot{q}_i = \\mathrm{d}(\\delta q_i)/\\mathrm{d}t$."
+            },
+            {
+                "step": 3,
+                "latex": "\\int_{t_1}^{t_2} \\frac{\\partial L}{\\partial \\dot{q}_i}\\frac{\\mathrm{d}(\\delta q_i)}{\\mathrm{d}t}\\,\\mathrm{d}t = -\\int_{t_1}^{t_2} \\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right)\\delta q_i\\,\\mathrm{d}t",
+                "rationale": "Integrate the velocity-variation term by parts over $[t_1, t_2]$, eliminating the boundary term $[\\frac{\\partial L}{\\partial \\dot{q}_i}\\delta q_i]_{t_1}^{t_2} = 0$."
+            },
+            {
+                "step": 4,
+                "latex": "\\delta S = \\int_{t_1}^{t_2} \\sum_i \\left[\\frac{\\partial L}{\\partial q_i} - \\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right)\\right]\\delta q_i\\,\\mathrm{d}t = 0",
+                "rationale": "Factor out each independent coordinate variation $\\delta q_i(t)$ inside the time integral."
+            },
+            {
+                "step": 5,
+                "latex": "\\frac{\\mathrm{d}}{\\mathrm{d}t}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0",
+                "rationale": "Invoke the fundamental lemma of the calculus of variations for arbitrary independent $\\delta q_i(t)$ to obtain the Euler-Lagrange equations of motion."
+            }
+        ]
     },
     "inverse-temperature-statistical-mechanics": {
         "title": "Thermodynamic Beta Parameter (Inverse Temperature)",

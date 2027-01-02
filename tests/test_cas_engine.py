@@ -295,6 +295,10 @@ def test_balanced_brace_deep_nesting_parser():
     assert "dq" in alg and "/ t" not in alg
     assert "/ t" in dim
 
+    # Adjacent control word before \sqrt (e.g. \pm\sqrt{...}) must preserve sqrt(...)
+    pm_sqrt = latex_to_sympy_str(r"\pm\sqrt{4 t^2 + \Delta^2}")
+    assert "sqrt(" in pm_sqrt
+
 
 def test_evaluate_symbolic_annotations_primes_and_chained_equals():
     # Trailing \quad (\text{...}) annotation should not break algebraic evaluation

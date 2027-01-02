@@ -1,5 +1,5 @@
 /**
- * 🌌 PHYSICS LAB: SymPy CAS Legendre Transformer Controller
+ * PHYSICS LAB: SymPy CAS Legendre Transformer Controller
  * 
  * Powered by server-side SymPy Computer Algebra System (/physics/api/cas-evaluate).
  * Symbolically evaluates canonical momenta, inverts velocities, calculates Hessian determinants,
@@ -125,13 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lagrangianExprInput.value = data.expr;
         
         presets.forEach(btn => {
-            if (btn.dataset.preset === presetKey) {
-                btn.classList.add('active');
-                btn.style.borderColor = 'var(--accent-color, #64ffda)';
-            } else {
-                btn.classList.remove('active');
-                btn.style.borderColor = '';
-            }
+            btn.classList.toggle('active', btn.dataset.preset === presetKey);
         });
         
         try {
@@ -194,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const originalBtnText = computeBtn.innerHTML;
         computeBtn.disabled = true;
         computeBtn.innerHTML = `
-            <span style="display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; margin-right: 8px; vertical-align: -1px;"></span>
+            <span class="wb-spinner" aria-hidden="true"></span>
             Evaluating SymPy CAS Duality...
         `;
 
@@ -230,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 outputContent.style.display = 'block';
                 if (regularityBadge) {
                     regularityBadge.className = 'regularity-badge is-singular';
-                    regularityBadge.textContent = '⚠️ Singular · det(W) = 0 (Dirac Constraint)';
+                    regularityBadge.textContent = 'Singular · det(W) = 0 (Dirac Constraint)';
                 }
 
                 // Still render what we have: Lagrangian and Hessian
@@ -286,10 +280,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="math-label-bar">
                             <span class="math-label">Coordinate \\(${eq.coord}\\) Canonical Flow:</span>
                         </div>
-                        <div class="math-box" style="margin-bottom: 8px;">
+                        <div class="wb-math-well math-box">
                             <div class="math-render-field">\\[ ${eq.dq_dt_latex} \\]</div>
                         </div>
-                        <div class="math-box">
+                        <div class="wb-math-well math-box">
                             <div class="math-render-field">\\[ ${eq.dp_dt_latex} \\]</div>
                         </div>
                     `;
@@ -356,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Reset copy button after delay
             setTimeout(() => {
                 copyLatexBtn.classList.remove('copied');
-                btnText.textContent = 'Copy Hamiltonian LaTeX';
+                btnText.textContent = 'Copy LaTeX';
                 copyIcon.innerHTML = `
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>

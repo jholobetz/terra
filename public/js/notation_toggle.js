@@ -692,7 +692,7 @@ function populateGlossaryTable(glossary) {
     tbody.innerHTML = "";
 
     if (!glossary || glossary.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No variable glossary available for this representation.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="wb-table-empty">No variable glossary available for this representation.</td></tr>`;
         return null;
     }
 

@@ -155,7 +155,7 @@ Any registry anchored by `⌘K` Spotlight Search (`/physics/constants#<slug>`, `
 
 ## 5. Code-Reality Stylesheet & Adoption Map
 
-*(Audited December 30, 2026 — reflects actual stylesheet bindings in `PhysicsController.php` and `app/views/physics/*.php` rather than aspirational status.)*
+*(Audited January 2027 — reflects actual stylesheet bindings in `PhysicsController.php` and `app/views/physics/*.php`, with `0` inline `<style>` blocks remaining across all public physics views.)*
 
 ### A. Dedicated Core Editorial Surfaces (`100%` Editorial Standard Live)
 | Surface | Route(s) | Active Stylesheet(s) | Status |
@@ -176,8 +176,8 @@ Tracked in [`docs/UX_and_more_cleanup.md`](UX_and_more_cleanup.md):
 | `/physics/constants` | `constants.php` | Loads modernized `workbench_theme.css` (`.wb-*` Mode B) + `constants_reference.css` / `.js` (`191` lines; `0` inline `<style>`/`<script>`) | ✅ **Track 1 Completed** (Open 4-regime CODATA 2022 ledger, `× 10ⁿ` notation, `#<slug>` arrival) |
 | `/physics/symbols` | `symbols.php` | Loads modernized `workbench_theme.css` (`.wb-*` Mode A) + `symbols_lexicon.css` / `.js` (`194` lines; `0` inline `<style>`/`<script>`) | ✅ **Track 1 Completed** (Deduplicated `.wb-*` header/search, `#<slug>` arrival) |
 | `/physics/equation-explainer` | `equation_explainer.php` | Loads `equation_explainer.css` (`0` presentation inline `style=` attributes; handler `<script>` merged into `equation_explainer.js`) | ✅ **Track 2 Completed** (Unboxed Hero Stage, flat `8px` panels, hairline right-column narrative) |
-| `/physics/legendre-transformer` | `legendre_transformer.php` | Self-contained inline `<style>` (`754` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `legendre_transformer.css` |
-| `/physics/notation-toggle` | `notation_toggle.php` | Self-contained inline `<style>` (`746` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `notation_toggle.css` |
-| `/physics/noethers-vault` | `noethers_vault.php` | Self-contained inline `<style>` (`669` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `noethers_vault.css` |
-| `/physics/correspondence-workspace` | `correspondence_workspace.php` | Self-contained inline `<style>` (`632` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `correspondence_workspace.css` |
-| `/physics/anthropic-tuner` | `anthropic_tuner.php` | Self-contained inline `<style>` (`471` lines; does not load `workbench_theme.css` yet) | **Track 3**: Externalize inline `<style>` onto `workbench_theme.css` + `anthropic_tuner.css` |
+| `/physics/legendre-transformer` | `legendre_transformer.php` | Loads `workbench_theme.css` (`.wb-*` Mode A) + `analytical_workbenches.css` (`.legendre-wb`, `195` lines; `0` inline `<style>` / `style=`) | ✅ **Track 3 Completed** (Editorial split-rail SymPy CAS workbench, `0` UI emojis) |
+| `/physics/notation-toggle` | `notation_toggle.php` | Loads `workbench_theme.css` (`.wb-*` Mode A) + `analytical_workbenches.css` (`.rosetta-wb`, `121` lines; `0` inline `<style>` / `style=`) | ✅ **Track 3 Completed** (Dynamic per-law `--wb-accent` binding, side-by-side compare stage) |
+| `/physics/noethers-vault` | `noethers_vault.php` | Loads `workbench_theme.css` (`.wb-*` Mode A) + `analytical_workbenches.css` (`.noether-wb`, `115` lines; `0` inline `<style>` / `style=`) | ✅ **Track 3 Completed** (Shared `.playground-section`, dynamic symmetry `--wb-accent` binding) |
+| `/physics/correspondence-workspace` | `correspondence_workspace.php` | Loads `workbench_theme.css` (`.wb-*` Mode A) + `analytical_workbenches.css` (`.correspondence-wb`, `126` lines; `0` inline `<style>` / `style=`) | ✅ **Track 3 Completed** (Shared `.playground-section`, Ehrenfest & Wigner phase-space console) |
+| `/physics/anthropic-tuner` | `anthropic_tuner.php` | Loads `workbench_theme.css` (`.wb-*` Mode A) + `analytical_workbenches.css` (`.tuner-wb`, `93` lines; `0` inline `<style>` / `style=`) | ✅ **Track 3 Completed** (3-tile multi-scale solver, recalculated metrics table & boundaries console) |

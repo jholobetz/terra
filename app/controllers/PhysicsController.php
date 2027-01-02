@@ -662,7 +662,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/notation_toggle', [
             'title' => 'Multi-Representation Notation Toggle',
-            'meta_description' => 'Compare physical laws side-by-side across vector calculus, relativistic tensors, differential forms, Dirac bra-ket, and spinor formalisms.'
+            'meta_description' => 'Compare physical laws side-by-side across vector calculus, relativistic tensors, differential forms, Dirac bra-ket, and spinor formalisms.',
+            'extra_css' => ['workbench_theme.css', 'analytical_workbenches.css']
         ]);
     }
 
@@ -673,7 +674,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/legendre_transformer', [
             'title' => 'Symbolic Legendre Transformer',
-            'meta_description' => 'Compute canonical momenta, velocity Hessian matrices, singular constraints, and Hamiltonians symbolically from Lagrangians via SymPy CAS.'
+            'meta_description' => 'Compute canonical momenta, velocity Hessian matrices, singular constraints, and Hamiltonians symbolically from Lagrangians via SymPy CAS.',
+            'extra_css' => ['workbench_theme.css', 'analytical_workbenches.css']
         ]);
     }
 
@@ -1607,7 +1609,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/noethers_vault', [
             'title' => "Noether's Vault - Symmetry & Conservation",
-            'meta_description' => "Explore Noether's theorem interactively by perturbing continuous spacetime and U(1) gauge symmetries to observe conserved currents."
+            'meta_description' => "Explore Noether's theorem interactively by perturbing continuous spacetime and U(1) gauge symmetries to observe conserved currents.",
+            'extra_css' => ['workbench_theme.css', 'analytical_workbenches.css']
         ]);
     }
 
@@ -1618,7 +1621,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/correspondence_workspace', [
             'title' => "Correspondence Workspace - Classical vs Quantum Flows",
-            'meta_description' => 'Compare quantum wave-packet evolution and Wigner phase-space quasi-probability flows against classical Hamiltonian trajectories.'
+            'meta_description' => 'Compare quantum wave-packet evolution and Wigner phase-space quasi-probability flows against classical Hamiltonian trajectories.',
+            'extra_css' => ['workbench_theme.css', 'analytical_workbenches.css']
         ]);
     }
 
@@ -1629,7 +1633,8 @@ class PhysicsController
     {
         $this->renderWithLayout('physics/anthropic_tuner', [
             'title' => "Anthropic Constant Tuner & Cosmological Sandbox",
-            'meta_description' => 'Vary the fine-structure, gravitational, and Planck constants to test atomic stability, planetary orbits, and stellar fusion boundaries.'
+            'meta_description' => 'Vary the fine-structure, gravitational, and Planck constants to test atomic stability, planetary orbits, and stellar fusion boundaries.',
+            'extra_css' => ['workbench_theme.css', 'analytical_workbenches.css']
         ]);
     }
 

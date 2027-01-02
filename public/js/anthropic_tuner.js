@@ -132,7 +132,7 @@ function renderDials() {
         group.innerHTML = `
             <label for="${dial.id}">
                 <span>${dial.label}</span>
-                <strong id="val-${dial.id}" style="color: var(--accent-astrophysics);">${displayVal}×</strong>
+                <strong id="val-${dial.id}" class="slider-val-accent">${displayVal}×</strong>
             </label>
             <input type="range" id="${dial.id}" min="${dial.min}" max="${dial.max}" value="${dial.value}" step="${dial.step}">
         `;
@@ -278,7 +278,7 @@ function updateTable(metrics) {
             <td><strong>${m.name}</strong></td>
             <td class="math-def">\\[ ${m.math} \\]</td>
             <td class="val-computed">${m.ratio.toExponential(3)}×</td>
-            <td style="color: var(--text-muted); font-size: 0.8rem;">${m.desc}</td>
+            <td class="metric-desc-cell">${m.desc}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -368,8 +368,8 @@ function checkAnthropicBoundaries(bohrRadius, rydbergEnergy, chLimit, starLifeti
         const ok = document.createElement("div");
         ok.className = "console-ok";
         ok.innerHTML = `
-            <span style="color: #34d399; font-weight: 700;">&#10003;</span>
-            <strong>ANTHROPIC CONGRUENCE UNLOCKED</strong>: The physical dials of this universe are balanced. Stable atomic orbitals, nuclear core fusion, and planetary orbital structures are stable. Life is habitable.
+            <span class="console-ok-mark">&#10003;</span>
+            <span><strong>ANTHROPIC CONGRUENCE UNLOCKED</strong>: The physical dials of this universe are balanced. Stable atomic orbitals, nuclear core fusion, and planetary orbital structures are stable. Life is habitable.</span>
         `;
         consoleBox.appendChild(ok);
     }

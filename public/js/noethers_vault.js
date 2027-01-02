@@ -253,7 +253,7 @@ function renderSymmetryList() {
         item.style.setProperty("--theme-color", sym.accentColor);
         
         item.innerHTML = `
-            <h3 style="margin: 0 0 6px 0; font-size: 0.95rem; font-weight: 700;">${sym.title}</h3>
+            <h3 class="symmetry-item-title">${sym.title}</h3>
             <div class="sym-meta">
                 <span>${sym.category}</span>
                 <span class="generator">${sym.generator}</span>
@@ -312,8 +312,8 @@ function loadSymmetry(id) {
     mathConsEl.innerHTML = `\\[ ${sym.conservationLaw} \\]`;
 
     const stepsHtml = sym.derivationSteps.map((step, idx) => `
-        <div style="margin-bottom:12px; font-size:1.05rem; color:#ffd700;">
-            <span style="color:var(--text-muted); font-size:0.78rem; display:block; margin-bottom:4px;">Step ${idx + 1}</span>
+        <div class="noether-deriv-step">
+            <span class="noether-deriv-step-num">Step ${idx + 1}</span>
             \\[ ${step} \\]
         </div>
     `).join("");
@@ -382,10 +382,11 @@ function renderSliders(sliders) {
         
         group.innerHTML = `
             <label for="${slider.id}">
-                ${slider.label}: <strong id="val-${slider.id}" style="color: var(--theme-color);">${slider.value}${slider.unit}</strong>
+                <span>${slider.label}</span>
+                <strong id="val-${slider.id}" class="slider-val-accent">${slider.value}${slider.unit}</strong>
             </label>
             <input type="range" id="${slider.id}" min="${slider.min}" max="${slider.max}" value="${slider.value}" step="${slider.step}">
-            <p style="font-size:0.7rem; color:var(--text-muted); margin: 2px 0 0 0; line-height: 1.3;">${slider.description}</p>
+            <p class="slider-hint">${slider.description}</p>
         `;
         
         container.appendChild(group);

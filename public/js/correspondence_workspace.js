@@ -287,7 +287,8 @@ function renderSliders(sliders) {
         group.title = slider.desc || "";
         group.innerHTML = `
             <label for="${slider.id}">
-                ${slider.label}: <strong id="val-${slider.id}" style="color: var(--accent-quantum);">${slider.value}${slider.unit}</strong>
+                <span>${slider.label}</span>
+                <strong id="val-${slider.id}" class="slider-val-accent">${slider.value}${slider.unit}</strong>
             </label>
             <input type="range" id="${slider.id}" min="${slider.min}" max="${slider.max}" value="${slider.value}" step="${slider.step}">
         `;

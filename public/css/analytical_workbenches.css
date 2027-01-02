@@ -1,0 +1,1919 @@
+/* ============================================================================
+   Terra Physics Lab — Companion Stylesheet for Standalone Analytical Workbenches
+   Stylesheet: public/css/analytical_workbenches.css
+   Paired with: public/css/workbench_theme.css (.wb-* Layout Mode A)
+   Namespaces:
+     - .legendre-wb        (/physics/legendre-transformer)
+     - .rosetta-wb         (/physics/notation-toggle)
+     - .noether-wb         (/physics/noethers-vault)
+     - .correspondence-wb  (/physics/correspondence-workspace)
+     - .tuner-wb           (/physics/anthropic-tuner)
+   ============================================================================ */
+
+/* SharedWorkbench Utilities & Animations */
+.wb-rail-stack {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wb-rail-stack .wb-card {
+    padding: 16px;
+}
+
+.wb-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: wbSpin 0.85s linear infinite;
+    vertical-align: -1px;
+}
+
+.wb-table-empty {
+    text-align: center;
+    color: #94a3b8;
+}
+
+@keyframes wbFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes wbSpin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 980px) {
+    .wb-rail-stack {
+        position: static;
+    }
+}
+
+/* ============================================================================
+   1. Symbolic Legendre Transformer (.legendre-wb)
+   ============================================================================ */
+.legendre-wb {
+    max-width: 1240px;
+    --theme-color: #818cf8;
+    --theme-bg-color: rgba(129, 140, 248, 0.11);
+    --theme-border-color: rgba(129, 140, 248, 0.38);
+    --wb-accent: #818cf8;
+    --wb-accent-bg: rgba(129, 140, 248, 0.11);
+    --wb-accent-border: rgba(129, 140, 248, 0.38);
+}
+
+.legendre-wb .wb-grid {
+    grid-template-columns: 310px minmax(0, 1fr);
+}
+
+/* Preset Selector Grid */
+.legendre-wb .preset-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.legendre-wb .preset-btn {
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #cbd5e1;
+    padding: 7px 9px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    font-family: 'Inter', system-ui, sans-serif;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    text-align: left;
+    line-height: 1.25;
+}
+
+.legendre-wb .preset-btn:hover {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.legendre-wb .preset-btn.active {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent);
+    color: #ffffff;
+}
+
+.legendre-wb .preset-btn.preset-singular {
+    border-color: rgba(245, 158, 11, 0.32);
+    color: #fde68a;
+}
+
+.legendre-wb .preset-btn.preset-singular.active {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: #fbbf24;
+    color: #fef3c7;
+}
+
+/* Custom Lagrangian Form Controls */
+.legendre-wb .input-group-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.legendre-wb .input-field-wrapper {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+    min-width: 0;
+}
+
+.legendre-wb .input-group-row .input-field-wrapper {
+    margin-bottom: 0;
+}
+
+.legendre-wb .input-field-wrapper label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+}
+
+.legendre-wb .input-field-wrapper input,
+.legendre-wb .input-field-wrapper textarea {
+    background: rgba(2, 6, 23, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: #f8fafc;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.81rem;
+    outline: none;
+    transition: border-color 0.16s ease, background 0.16s ease;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.legendre-wb .input-field-wrapper textarea {
+    resize: vertical;
+    min-height: 54px;
+}
+
+.legendre-wb .input-field-wrapper input:focus,
+.legendre-wb .input-field-wrapper textarea:focus {
+    border-color: var(--wb-accent);
+    background: rgba(2, 6, 23, 0.92);
+}
+
+.legendre-wb .compute-submit-btn {
+    width: 100%;
+    padding: 9px 12px;
+    margin-top: 2px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    background: var(--wb-accent-bg);
+    border: 1px solid var(--wb-accent-border);
+    border-radius: 6px;
+    color: #e0e7ff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.legendre-wb .compute-submit-btn:hover:not(:disabled) {
+    background: rgba(129, 140, 248, 0.22);
+    border-color: var(--wb-accent);
+    color: #ffffff;
+}
+
+.legendre-wb .compute-submit-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+/* Output Stage & Non-!important JS Visibility Defaults */
+.legendre-wb .main-viewer-card {
+    min-height: 460px;
+}
+
+.legendre-wb .output-error,
+.legendre-wb .output-content {
+    display: none;
+}
+
+.legendre-wb .output-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 76px 20px;
+    color: #94a3b8;
+}
+
+.legendre-wb .placeholder-icon {
+    font-family: 'Space Grotesk', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--wb-accent);
+    margin-bottom: 10px;
+    opacity: 0.85;
+}
+
+.legendre-wb .output-placeholder h2 {
+    margin: 0 0 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.08rem;
+    color: #ffffff;
+}
+
+.legendre-wb .output-placeholder p {
+    margin: 0;
+    font-size: 0.86rem;
+}
+
+.legendre-wb .output-error {
+    background: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    border-left: 3px solid #fbbf24;
+    border-radius: 6px;
+    padding: 11px 14px;
+    margin-bottom: 16px;
+    color: #fde68a;
+    font-size: 0.85rem;
+}
+
+.legendre-wb .output-error p {
+    margin: 4px 0 0;
+    line-height: 1.45;
+}
+
+.legendre-wb .error-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #fbbf24;
+    font-size: 0.72rem;
+}
+
+/* Regularity Status Pill (Editorial 5px Radius) */
+.legendre-wb .regularity-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 10px;
+    border-radius: 5px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.legendre-wb .regularity-badge.is-regular {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    color: #34d399;
+}
+
+.legendre-wb .regularity-badge.is-singular {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    color: #fbbf24;
+}
+
+.legendre-wb .tab-panel {
+    display: none;
+}
+
+.legendre-wb .tab-panel.active {
+    display: block;
+    animation: wbFadeIn 0.2s ease;
+}
+
+/* Hero Legendre Duality Panes */
+.legendre-wb .duality-hero-grid {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr);
+    margin-bottom: 20px;
+}
+
+.legendre-wb .math-label-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.legendre-wb .math-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.legendre-wb .math-label.accent-hero {
+    color: #c7d2fe;
+}
+
+.legendre-wb .math-box {
+    flex: 1;
+    background: rgba(2, 6, 23, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 7px;
+    padding: 14px 12px;
+    text-align: center;
+    overflow-x: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.legendre-wb .math-box.hero-box {
+    background: rgba(2, 6, 23, 0.88);
+    border-color: rgba(129, 140, 248, 0.26);
+}
+
+.legendre-wb .math-render-field {
+    font-size: 1.1rem;
+    color: #ffffff;
+    width: 100%;
+}
+
+.legendre-wb .hero-box .math-render-field {
+    font-size: 1.22rem;
+    color: #ffd700;
+}
+
+.legendre-wb .copy-hamiltonian-btn.copied {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.14);
+}
+
+/* 3-Step Symbolic Derivation Pipeline */
+.legendre-wb .pipeline-heading {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin: 0 0 10px;
+}
+
+.legendre-wb .pipeline-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.legendre-wb .step-card {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 12px 14px;
+    min-width: 0;
+}
+
+.legendre-wb .step-card-wide {
+    grid-column: 1 / -1;
+}
+
+.legendre-wb .step-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.legendre-wb .step-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #c7d2fe;
+    background: var(--wb-accent-bg);
+    border: 1px solid var(--wb-accent-border);
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.legendre-wb .step-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.legendre-wb .step-math-box {
+    padding: 10px 12px;
+}
+
+/* Equations of Motion & Phase Space Geometry Tabs */
+.legendre-wb .tab-section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 6px;
+}
+
+.legendre-wb .section-desc {
+    font-size: 0.86rem;
+    color: #94a3b8;
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.legendre-wb .math-display-container {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.legendre-wb .math-display-container .math-box + .math-box {
+    margin-top: 8px;
+}
+
+.legendre-wb .geometry-insight-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.legendre-wb .full-width-card {
+    grid-column: 1 / -1;
+}
+
+.legendre-wb .insight-card {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 15px 16px;
+}
+
+.legendre-wb .insight-card h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #c7d2fe;
+    margin: 0 0 8px;
+}
+
+.legendre-wb .insight-card p {
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #cbd5e1;
+    margin: 0;
+}
+
+@media (max-width: 980px) {
+    .legendre-wb .wb-grid,
+    .legendre-wb .duality-hero-grid,
+    .legendre-wb .pipeline-steps-grid,
+    .legendre-wb .geometry-insight-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ============================================================================
+   2. The Physics Rosetta Stone (.rosetta-wb)
+   ============================================================================ */
+.rosetta-wb {
+    max-width: 1240px;
+    --theme-color: #38bdf8;
+    --theme-bg-color: rgba(56, 189, 248, 0.10);
+    --theme-border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Re-bind .wb-* accent tokens whenever JS sets --theme-* on #viewer-card or .theory-item */
+.rosetta-wb #viewer-card,
+.rosetta-wb .theory-item {
+    --wb-accent: var(--theme-color, #38bdf8);
+    --wb-accent-bg: var(--theme-bg-color, rgba(56, 189, 248, 0.10));
+    --wb-accent-border: var(--theme-border-color, rgba(56, 189, 248, 0.35));
+}
+
+.rosetta-wb .wb-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+}
+
+/* Sidebar Physical Laws Stack */
+.rosetta-wb .theory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.rosetta-wb .theory-item {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-left: 2px solid var(--wb-accent);
+    border-radius: 6px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.rosetta-wb .theory-item:hover {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-left-color: var(--wb-accent);
+}
+
+.rosetta-wb .theory-item.active {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(255, 255, 255, 0.22);
+    border-left-color: var(--wb-accent);
+}
+
+.rosetta-wb .theory-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.rosetta-wb .theory-item h3 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.rosetta-wb .theory-forms-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--wb-accent);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 1px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.rosetta-wb .theory-item p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    line-height: 1.3;
+}
+
+/* Active Law Stage Header */
+.rosetta-wb .viewer-header-info {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+}
+
+.rosetta-wb .theory-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.rosetta-wb .theory-meta h2 {
+    margin: 0;
+    font-size: 1.38rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.rosetta-wb .category-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 0.69rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--wb-accent-border);
+    background: var(--wb-accent-bg);
+    color: var(--wb-accent);
+}
+
+.rosetta-wb .theory-desc {
+    margin: 0;
+    font-size: 0.87rem;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+
+/* Dynamic Representation Tabs (.rep-tab injected by notation_toggle.js) & Compare Bar */
+.rosetta-wb .rep-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #94a3b8;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rosetta-wb .rep-tab:hover {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.rosetta-wb .rep-tab.active {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent-border);
+    color: #ffffff;
+}
+
+.rosetta-wb .compare-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rosetta-wb .btn-compare-toggle.is-comparing {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent);
+    color: #ffffff;
+}
+
+/* Non-!important JS Visibility Defaults for Compare Controls & Panes */
+.rosetta-wb .compare-select-wrap,
+.rosetta-wb .compare-bridge-badge,
+.rosetta-wb .math-compare-card {
+    display: none;
+}
+
+.rosetta-wb .compare-select-wrap {
+    align-items: center;
+    gap: 6px;
+}
+
+.rosetta-wb .compare-vs-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+
+.rosetta-wb .compare-rep-select {
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    font-family: 'Space Grotesk', sans-serif;
+    outline: none;
+}
+
+.rosetta-wb .compare-rep-select:focus {
+    border-color: var(--wb-accent);
+}
+
+/* Equation Stage Grid (Single vs Side-by-Side Compare) */
+.rosetta-wb .math-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+    align-items: stretch;
+}
+
+.rosetta-wb .math-stage-grid.is-comparing {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.rosetta-wb .math-display-container {
+    border-color: var(--wb-accent-border);
+}
+
+.rosetta-wb .math-label-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.rosetta-wb .math-label-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.rosetta-wb .math-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.76rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.rosetta-wb .accent-text {
+    color: var(--wb-accent);
+}
+
+.rosetta-wb .rep-tags-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.rosetta-wb .rep-sig-tag {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.67rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 1px 6px;
+    border-radius: 5px;
+}
+
+.rosetta-wb .btn-copy-latex.copied {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.14);
+}
+
+.rosetta-wb .math-box {
+    padding: 18px 12px;
+}
+
+.rosetta-wb .math-render-field {
+    font-size: 1.28rem;
+    color: #ffd700;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.rosetta-wb .math-stage-grid.is-comparing .math-render-field {
+    font-size: 1.06rem;
+}
+
+/* Translation Key Ribbon (.translation-chip injected by notation_toggle.js) */
+.rosetta-wb .translation-chip {
+    background: rgba(2, 6, 23, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 0.83rem;
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Physical Interpretation & Formulation Utility */
+.rosetta-wb .insight-section {
+    margin-bottom: 20px;
+}
+
+.rosetta-wb .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.rosetta-wb .insight-card {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 15px 16px;
+}
+
+.rosetta-wb .insight-card h3 {
+    margin: 0 0 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 6px;
+}
+
+.rosetta-wb .insight-card p {
+    margin: 0;
+    font-size: 0.87rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+}
+
+/* Semantic Variable Glossary Table */
+.rosetta-wb .glossary-section h3 {
+    margin: 0 0 4px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.rosetta-wb .ref-sub {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin: 0 0 12px;
+    line-height: 1.4;
+}
+
+.rosetta-wb .glossary-table tbody tr {
+    transition: background 0.14s ease;
+}
+
+.rosetta-wb .glossary-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.rosetta-wb .var-sym {
+    font-family: 'Space Grotesk', monospace;
+    font-weight: 700;
+    color: var(--wb-accent);
+}
+
+.rosetta-wb .var-link {
+    color: var(--text-color);
+    text-decoration: none;
+    border-bottom: 1px dotted #94a3b8;
+    font-weight: 500;
+    transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.rosetta-wb .var-link:hover {
+    color: var(--wb-accent);
+    border-bottom-color: var(--wb-accent);
+}
+
+.rosetta-wb .var-dim {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: #94a3b8;
+}
+
+@media (max-width: 860px) {
+    .rosetta-wb .math-stage-grid.is-comparing,
+    .rosetta-wb .insight-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .rosetta-wb .compare-bridge-badge {
+        justify-self: center;
+        transform: rotate(90deg);
+    }
+}
+
+/* ============================================================================
+   Shared Interactive Sandbox Console (.playground-section across 3B Workbenches)
+   ============================================================================ */
+.noether-wb .playground-section,
+.correspondence-wb .playground-section,
+.tuner-wb .playground-section {
+    background: rgba(2, 6, 23, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+}
+
+.noether-wb .playground-header,
+.correspondence-wb .playground-header,
+.tuner-wb .playground-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 9px;
+}
+
+.noether-wb .playground-header h3,
+.correspondence-wb .playground-header h3,
+.tuner-wb .playground-header h2 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.noether-wb .sandbox-badge,
+.correspondence-wb .sandbox-badge,
+.tuner-wb .sandbox-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--wb-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--wb-accent-bg);
+    border: 1px solid var(--wb-accent-border);
+    padding: 2px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.noether-wb .playground-layout,
+.correspondence-wb .playground-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 265px;
+    gap: 16px;
+}
+
+.noether-wb .canvas-container,
+.correspondence-wb .canvas-container {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #020617;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    overflow: hidden;
+    position: relative;
+}
+
+.noether-wb .canvas-container canvas,
+.correspondence-wb .canvas-container canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.noether-wb .controls-sidebar,
+.correspondence-wb .controls-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(15, 23, 42, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 7px;
+    padding: 14px;
+}
+
+.noether-wb .sandbox-info,
+.correspondence-wb .sandbox-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 8px;
+}
+
+.noether-wb .sandbox-info .label,
+.correspondence-wb .sandbox-info .label {
+    color: #94a3b8;
+}
+
+.noether-wb .sandbox-info .status-value,
+.correspondence-wb .sandbox-info .status-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    transition: color 0.2s ease;
+}
+
+.noether-wb .sliders-box,
+.correspondence-wb .sliders-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.noether-wb .control-group,
+.correspondence-wb .control-group,
+.tuner-wb .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.noether-wb .control-group label,
+.correspondence-wb .control-group label,
+.tuner-wb .control-group label {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.noether-wb .slider-val-accent,
+.correspondence-wb .slider-val-accent,
+.tuner-wb .slider-val-accent {
+    font-family: 'Space Grotesk', sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--wb-accent);
+}
+
+.noether-wb .slider-hint {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    margin: 2px 0 0;
+    line-height: 1.35;
+}
+
+.noether-wb .control-group input[type="range"],
+.correspondence-wb .control-group input[type="range"],
+.tuner-wb .control-group input[type="range"] {
+    width: 100%;
+    accent-color: var(--wb-accent);
+    background: rgba(255, 255, 255, 0.12);
+    height: 5px;
+    border-radius: 3px;
+    outline: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.noether-wb .control-group input[type="range"]::-webkit-slider-thumb,
+.correspondence-wb .control-group input[type="range"]::-webkit-slider-thumb,
+.tuner-wb .control-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--wb-accent);
+    cursor: pointer;
+}
+
+@media (max-width: 860px) {
+    .noether-wb .playground-layout,
+    .correspondence-wb .playground-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ============================================================================
+   3. Noether's Vault (.noether-wb)
+   ============================================================================ */
+.noether-wb {
+    max-width: 1240px;
+    --theme-color: #10b981;
+    --theme-bg-color: rgba(16, 185, 129, 0.10);
+    --theme-border-color: rgba(16, 185, 129, 0.35);
+}
+
+/* Re-bind .wb-* accent tokens whenever JS sets --theme-* on #vault-card or .symmetry-item */
+.noether-wb #vault-card,
+.noether-wb .symmetry-item {
+    --wb-accent: var(--theme-color, #10b981);
+    --wb-accent-bg: var(--theme-bg-color, rgba(16, 185, 129, 0.10));
+    --wb-accent-border: var(--theme-border-color, rgba(16, 185, 129, 0.35));
+}
+
+.noether-wb .wb-grid {
+    grid-template-columns: 285px minmax(0, 1fr);
+}
+
+.noether-wb .symmetry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.noether-wb .symmetry-item {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-left: 2px solid var(--wb-accent);
+    border-radius: 6px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.noether-wb .symmetry-item:hover {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-left-color: var(--wb-accent);
+}
+
+.noether-wb .symmetry-item.active {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(255, 255, 255, 0.22);
+    border-left-color: var(--wb-accent);
+}
+
+.noether-wb .symmetry-item-title {
+    margin: 0 0 5px;
+    font-size: 0.91rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.noether-wb .symmetry-item .sym-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+    color: #94a3b8;
+}
+
+.noether-wb .symmetry-item .sym-meta .generator {
+    font-family: 'Space Grotesk', monospace;
+    font-weight: 700;
+    color: var(--wb-accent);
+}
+
+.noether-wb .sym-conserved-chip {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--wb-accent);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1px 7px;
+    border-radius: 5px;
+}
+
+/* Active Symmetry Stage Header & Mapping Ribbon */
+.noether-wb .vault-header-info {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+}
+
+.noether-wb .symmetry-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.noether-wb .symmetry-meta h2 {
+    margin: 0;
+    font-size: 1.38rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.noether-wb .category-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 0.69rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--wb-accent-border);
+    background: var(--wb-accent-bg);
+    color: var(--wb-accent);
+}
+
+.noether-wb .symmetry-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #94a3b8;
+    line-height: 1.48;
+}
+
+.noether-wb .noether-mapping-ribbon {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+.noether-wb .ribbon-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #f8fafc;
+}
+
+.noether-wb .ribbon-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+}
+
+.noether-wb .ribbon-arrow {
+    color: var(--wb-accent);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.noether-wb .ribbon-pill-conserved strong {
+    color: var(--wb-accent);
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.noether-wb .status-conserved {
+    color: #34d399;
+}
+
+.noether-wb .status-broken {
+    color: #f87171;
+}
+
+.noether-wb .btn-break-toggle {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(244, 63, 94, 0.38);
+    color: #fda4af;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.noether-wb .btn-break-toggle:hover {
+    background: rgba(244, 63, 94, 0.2);
+    color: #ffffff;
+}
+
+.noether-wb .btn-break-toggle.is-active {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.42);
+    color: #6ee7b7;
+}
+
+.noether-wb .simulation-chart-box {
+    margin-top: auto;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    padding-top: 10px;
+}
+
+.noether-wb .chart-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.noether-wb .chart-canvas-wrapper {
+    height: 90px;
+    background: #020617;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.noether-wb .chart-canvas-wrapper canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Conserved Current & Conservation Law */
+.noether-wb .law-highlight-box {
+    background: rgba(2, 6, 23, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+}
+
+.noether-wb .law-header {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 7px;
+}
+
+.noether-wb .law-math-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.noether-wb .math-sub-box {
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 7px;
+    padding: 12px;
+    text-align: center;
+    overflow-x: auto;
+}
+
+.noether-wb .math-sub-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+    display: block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.noether-wb .math-render-small {
+    font-size: 1.08rem;
+    color: #ffffff;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.noether-wb .highlight-gold {
+    color: #ffd700;
+}
+
+/* Euler-Lagrange Derivation Flow */
+.noether-wb .derivation-section h3 {
+    margin: 0 0 4px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.noether-wb .ref-sub {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    margin: 0 0 12px;
+    line-height: 1.45;
+}
+
+.noether-wb .derivation-box {
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 16px 12px;
+    text-align: center;
+    overflow-x: auto;
+    margin-bottom: 14px;
+}
+
+.noether-wb .noether-deriv-step {
+    margin-bottom: 12px;
+    font-size: 1.02rem;
+    color: #ffd700;
+}
+
+.noether-wb .noether-deriv-step:last-child {
+    margin-bottom: 0;
+}
+
+.noether-wb .noether-deriv-step-num {
+    font-family: 'Space Grotesk', sans-serif;
+    color: #94a3b8;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.noether-wb .derivation-text-desc h4 {
+    margin: 0 0 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.noether-wb .derivation-text-desc p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+}
+
+@media (max-width: 860px) {
+    .noether-wb .law-math-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ============================================================================
+   4. Classical-to-Quantum Correspondence Workspace (.correspondence-wb)
+   ============================================================================ */
+.correspondence-wb {
+    max-width: 1240px;
+    --theme-color: #ff4e88;
+    --theme-bg-color: rgba(255, 78, 136, 0.10);
+    --theme-border-color: rgba(255, 78, 136, 0.36);
+    --wb-accent: #ff4e88;
+    --wb-accent-bg: rgba(255, 78, 136, 0.10);
+    --wb-accent-border: rgba(255, 78, 136, 0.36);
+}
+
+.correspondence-wb .wb-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.correspondence-wb .mode-select-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 14px;
+}
+
+.correspondence-wb .mode-btn {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-left: 2px solid var(--wb-accent);
+    border-radius: 6px;
+    padding: 11px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.correspondence-wb .mode-btn:hover {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-left-color: var(--wb-accent);
+}
+
+.correspondence-wb .mode-btn.active {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent-border);
+    border-left-color: var(--wb-accent);
+}
+
+.correspondence-wb .mode-btn .mode-title {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+    margin-bottom: 3px;
+}
+
+.correspondence-wb .mode-btn .mode-desc {
+    display: block;
+    font-size: 0.76rem;
+    color: #94a3b8;
+    line-height: 1.3;
+}
+
+.correspondence-wb .potential-subhead {
+    margin: 0 0 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #ffffff;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.correspondence-wb .potential-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.correspondence-wb .pot-btn {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #94a3b8;
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.correspondence-wb .pot-btn:hover {
+    background: rgba(30, 41, 59, 0.75);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.correspondence-wb .pot-btn.active {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent-border);
+    color: #ffffff;
+}
+
+/* Active Mode Stage Header & Correspondence Ribbon */
+.correspondence-wb .workspace-header-info {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+}
+
+.correspondence-wb .theory-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.correspondence-wb .theory-meta h2 {
+    margin: 0;
+    font-size: 1.38rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+.correspondence-wb .category-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 0.69rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--wb-accent-border);
+    background: var(--wb-accent-bg);
+    color: var(--wb-accent);
+}
+
+.correspondence-wb .theory-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #94a3b8;
+    line-height: 1.48;
+}
+
+.correspondence-wb .correspondence-ribbon {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+.correspondence-wb .ribbon-side {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #f8fafc;
+}
+
+.correspondence-wb .ribbon-tag {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+}
+
+.correspondence-wb .ribbon-bridge {
+    color: var(--wb-accent);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.correspondence-wb .ribbon-side-quantum {
+    color: #fda4af;
+}
+
+.correspondence-wb .status-coherent {
+    color: #34d399;
+}
+
+.correspondence-wb .status-divergent {
+    color: #f87171;
+}
+
+.correspondence-wb .btn-regime-toggle {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #7dd3fc;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.correspondence-wb .btn-regime-toggle:hover {
+    background: rgba(56, 189, 248, 0.2);
+    color: #ffffff;
+}
+
+.correspondence-wb .btn-regime-toggle.is-quantum {
+    background: var(--wb-accent-bg);
+    border-color: var(--wb-accent-border);
+    color: #fda4af;
+}
+
+.correspondence-wb .corr-context-bar {
+    margin-top: 2px;
+}
+
+.correspondence-wb .restart-actions-row {
+    display: flex;
+    gap: 8px;
+}
+
+.correspondence-wb .restart-wave-btn {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+}
+
+/* Mathematical Identities Grid */
+.correspondence-wb .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.correspondence-wb .insight-card {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 15px 16px;
+    min-width: 0;
+}
+
+.correspondence-wb .insight-card h3 {
+    margin: 0 0 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 7px;
+}
+
+.correspondence-wb .math-render-field-small {
+    font-size: 1.05rem;
+    color: #ffd700;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    padding: 10px;
+    overflow-x: auto;
+}
+
+.correspondence-wb .math-card-caption {
+    font-size: 0.83rem;
+    color: #cbd5e1;
+    margin: 10px 0 0;
+    line-height: 1.5;
+}
+
+@media (max-width: 860px) {
+    .correspondence-wb .insight-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ============================================================================
+   5. Anthropic Constant Tuner (.tuner-wb)
+   ============================================================================ */
+.tuner-wb {
+    max-width: 1220px;
+    --theme-color: #f97316;
+    --theme-bg-color: rgba(249, 115, 22, 0.11);
+    --theme-border-color: rgba(249, 115, 22, 0.36);
+    --wb-accent: #f97316;
+    --wb-accent-bg: rgba(249, 115, 22, 0.11);
+    --wb-accent-border: rgba(249, 115, 22, 0.36);
+}
+
+.tuner-wb .wb-grid {
+    grid-template-columns: 310px minmax(0, 1fr);
+}
+
+.tuner-wb .tuner-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.tuner-wb .tuner-preset-btn {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #94a3b8;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tuner-wb .tuner-preset-btn:hover {
+    background: rgba(30, 41, 59, 0.78);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.tuner-wb .tuner-preset-btn.active {
+    background: var(--wb-accent-bg);
+    color: #fdba74;
+    border-color: var(--wb-accent);
+}
+
+.tuner-wb .sliders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tuner-wb .control-group {
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    padding: 8px 10px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tuner-wb .control-group:hover,
+.tuner-wb .control-group:focus-within {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: var(--wb-accent-border);
+}
+
+/* Tiled Multi-Scale Canvas Grid */
+.tuner-wb .scale-tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tuner-wb .scale-tile {
+    width: 100%;
+    height: 230px;
+    background: #020617;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.tuner-wb .scale-tile-wide {
+    grid-column: 1 / -1;
+    height: 220px;
+}
+
+.tuner-wb .scale-tile canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Recalculated Scaling Metrics & Anthropic Boundaries Console */
+.tuner-wb .parameters-section {
+    margin-bottom: 20px;
+}
+
+.tuner-wb .tuner-subhead {
+    margin: 0 0 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #ffffff;
+    font-size: 0.98rem;
+    font-weight: 700;
+    padding-left: 10px;
+    border-left: 2px solid var(--wb-accent);
+    line-height: 1.25;
+}
+
+.tuner-wb .tuner-subhead--warn {
+    border-left-color: #ef4444;
+}
+
+.tuner-wb .math-def {
+    font-family: 'JetBrains Mono', monospace;
+    color: #ffd700;
+}
+
+.tuner-wb .val-computed {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--wb-accent);
+}
+
+.tuner-wb .metric-desc-cell {
+    color: #94a3b8;
+    font-size: 0.81rem;
+}
+
+.tuner-wb .console-box {
+    background: #020617;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 7px;
+    padding: 14px 16px;
+    min-height: 76px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text-color);
+}
+
+.tuner-wb .warning-item {
+    margin-bottom: 8px;
+    color: #fca5a5;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.tuner-wb .warning-item:last-child {
+    margin-bottom: 0;
+}
+
+.tuner-wb .warning-item .badge-crit {
+    font-family: 'Space Grotesk', sans-serif;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #f87171;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.tuner-wb .console-ok {
+    color: #6ee7b7;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.tuner-wb .console-ok-mark {
+    color: #34d399;
+    font-weight: 700;
+}
+
+@media (max-width: 760px) {
+    .tuner-wb .scale-tiles-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

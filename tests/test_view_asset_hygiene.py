@@ -33,6 +33,7 @@ def test_extracted_static_assets_exist_and_contain_no_php_tags():
         ROOT / "public" / "css" / "equations_ledger.css",
         ROOT / "public" / "css" / "simulations_observatory.css",
         ROOT / "public" / "css" / "workbench_theme.css",
+        ROOT / "public" / "css" / "analytical_workbenches.css",
         ROOT / "public" / "css" / "constants_reference.css",
         ROOT / "public" / "js" / "constants_reference.js",
         ROOT / "public" / "css" / "symbols_lexicon.css",
@@ -56,7 +57,7 @@ def test_layout_extra_css_hook_and_controller_wiring():
     assert "$extra_css" in head_section, "layout.php must render $extra_css stylesheets inside <head>"
 
     controller_php = (ROOT / "app" / "controllers" / "PhysicsController.php").read_text(encoding="utf-8")
-    for css_name in ("home_atlas.css", "lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css", "subtopic_editorial.css", "equations_ledger.css", "simulations_observatory.css", "workbench_theme.css", "constants_reference.css", "symbols_lexicon.css"):
+    for css_name in ("home_atlas.css", "lab_tools.css", "equation_explainer.css", "topic_constellation.css", "universe_graph.css", "subtopic_editorial.css", "equations_ledger.css", "simulations_observatory.css", "workbench_theme.css", "analytical_workbenches.css", "constants_reference.css", "symbols_lexicon.css"):
         assert css_name in controller_php, f"PhysicsController.php must wire '{css_name}' via extra_css"
         assert f"'/css/{css_name}'" not in controller_php, (
             f"PhysicsController.php must pass bare filename '{css_name}' (not '/css/{css_name}') to extra_css"
@@ -69,20 +70,36 @@ def test_layout_extra_css_hook_and_controller_wiring():
         "PhysicsController::isCacheStale() must check subtopic_glossary.js mtime"
     )
 
-    for clean_view in ("subtopic.php", "_equations_partial.php", "simulations.php", "simulation_page.php", "lab_tools.php", "constants.php", "symbols.php", "equation_explainer.php"):
-        view_src = (VIEWS_DIR / clean_view).read_text(encoding="utf-8")
-        assert "<style" not in view_src.lower(), f"{clean_view} must use external stylesheets without inline <style> blocks"
-
-    # Lock equation_explainer.php against regression into inline presentation style="..." sprawl
-    explainer_src = (VIEWS_DIR / "equation_explainer.php").read_text(encoding="utf-8")
-    non_var_inline_styles = [
-        m.group(1)
-        for m in re.finditer(r'\bstyle\s*=\s*"([^"]*)"', explainer_src)
-        if not re.fullmatch(r"\s*--[a-z0-9-]+:\s*[^;]+;?\s*", m.group(1), re.IGNORECASE)
-    ]
-    assert not non_var_inline_styles, (
-        f"equation_explainer.php must not contain presentation inline style= attributes (found {non_var_inline_styles})"
+    # Lock ALL public physics templates (outside admin/) against inline <style> blocks
+    inline_style_tag_violations = []
+    for view_path in sorted(VIEWS_DIR.rglob("*.php")):
+        if "admin" in view_path.relative_to(VIEWS_DIR).parts:
+            continue
+        html_outside_php = re.sub(r"<\?(?:php|=).*?\?>", "", view_path.read_text(encoding="utf-8"), flags=re.DOTALL)
+        if re.search(r"<style\b", html_outside_php, re.IGNORECASE):
+            inline_style_tag_violations.append(str(view_path.relative_to(ROOT)))
+    assert not inline_style_tag_violations, (
+        f"Public physics views must use external stylesheets without inline <style> blocks: {inline_style_tag_violations}"
     )
+
+    # Lock Equation Explainer and all 5 standalone analytical workbenches against inline presentation style="..." sprawl
+    for zero_inline_view in (
+        "equation_explainer.php",
+        "legendre_transformer.php",
+        "notation_toggle.php",
+        "noethers_vault.php",
+        "correspondence_workspace.php",
+        "anthropic_tuner.php",
+    ):
+        view_src = (VIEWS_DIR / zero_inline_view).read_text(encoding="utf-8")
+        non_var_inline_styles = [
+            m.group(1)
+            for m in re.finditer(r'\bstyle\s*=\s*"([^"]*)"', view_src)
+            if not re.fullmatch(r"\s*--[a-z0-9-]+:\s*[^;]+;?\s*", m.group(1), re.IGNORECASE)
+        ]
+        assert not non_var_inline_styles, (
+            f"{zero_inline_view} must not contain presentation inline style= attributes (found {non_var_inline_styles})"
+        )
 
 
 def test_inline_executable_scripts_have_csp_nonce():

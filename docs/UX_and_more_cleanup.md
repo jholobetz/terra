@@ -40,17 +40,12 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 
 ---
 
-### Track 3 — Externalize Inline `<style>` Blocks Across the 5 Standalone Analytical Workbenches onto Modernized `workbench_theme.css`
+### Track 3 — Externalize Inline `<style>` Blocks Across the 5 Standalone Analytical Workbenches onto Modernized `workbench_theme.css` *(✅ COMPLETED)*
 * **Audit Findings**:
-  - While all 5 standalone analytical workbenches are functionally complete and wired to URL state hydration (`LabToolsLauncher.php`), none of them actually load [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) yet—each embeds `300–500` lines of self-contained inline `<style>` directly inside its PHP template:
-    - [`app/views/physics/legendre_transformer.php`](../app/views/physics/legendre_transformer.php) (`754` lines, `1` `<style>` block)
-    - [`app/views/physics/notation_toggle.php`](../app/views/physics/notation_toggle.php) (`746` lines, `1` `<style>` block)
-    - [`app/views/physics/noethers_vault.php`](../app/views/physics/noethers_vault.php) (`669` lines, `1` `<style>` block)
-    - [`app/views/physics/correspondence_workspace.php`](../app/views/physics/correspondence_workspace.php) (`632` lines, `1` `<style>` block)
-    - [`app/views/physics/anthropic_tuner.php`](../app/views/physics/anthropic_tuner.php) (`471` lines, `1` `<style>` block)
-* **Proposed Implementation**:
-  1. Load the modernized [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`.wb-*` Mode A, upgraded in Track 1 per [`docs/universal_ui_theme.md`](universal_ui_theme.md)) across all 5 workbenches and extract their remaining tool-specific inline `<style>` rules into slim external `public/css/<workbench>.css` stylesheets via `'extra_css'`.
-  2. Extend `tests/test_view_asset_hygiene.py` to lock `0` inline `<style>` blocks across all primary public physics views.
+  - While all 5 standalone analytical workbenches were functionally complete and wired to URL state hydration (`LabToolsLauncher.php`), none of them loaded [`public/css/workbench_theme.css`](../public/css/workbench_theme.css)—each embedded `350–560` lines of duplicate November glassmorphic inline `<style>` directly inside its PHP template (`legendre_transformer.php`: `753` lines; `notation_toggle.php`: `745` lines; `noethers_vault.php`: `668` lines; `correspondence_workspace.php`: `631` lines; `anthropic_tuner.php`: `470` lines).
+* **Delivered Implementation (`Option 1 — 3A → 3B`)**:
+  1. Unified all 5 workbenches onto [`public/css/workbench_theme.css`](../public/css/workbench_theme.css) (`.wb-*` Layout Mode A) paired with a single shared, namespaced companion stylesheet [`public/css/analytical_workbenches.css`](../public/css/analytical_workbenches.css) (`.legendre-wb`, `.rosetta-wb`, `.noether-wb`, `.correspondence-wb`, `.tuner-wb` + deduplicated `.playground-section` / `.playground-layout` / `.controls-sidebar`), cutting total PHP template volume from `3,267 → 650` lines (`0` inline `<style>` blocks, `0` inline `style="..."` attributes, and `0` UI emojis).
+  2. Upgraded [`tests/test_view_asset_hygiene.py`](../tests/test_view_asset_hygiene.py) to enforce **`0` inline `<style>` blocks across every public `app/views/physics/**/*.php` template** (outside `admin/`) and `0` presentation inline `style="..."` attributes across `equation_explainer.php` and all 5 standalone workbenches.
 
 ---
 
@@ -82,7 +77,7 @@ With the Homepage, 12 Topic Hubs, 1,704 Subtopic Treatises, Simulations Observat
 ## 4. Recommended Step-by-Step Rollout Order
 
 1. ~~**Track 1**~~ *(✅ Completed — `f5bdced62`)* — Modernized `workbench_theme.css` (`.wb-*`), rebuilt `/physics/constants` as an open 4-regime CODATA 2022 reference ledger, wired `#<slug>` Spotlight arrival highlighting on Constants & Symbols, and extracted external CSS/JS.
-2. ~~**Track 2**~~ *(✅ Completed)* — `/physics/equation-explainer` inline-style extraction (`158` → `0` presentation `style=` attributes in `equation_explainer.php`), unboxed Hero Stage, flat `8px` panels, and open hairline right-column narrative.
-3. **Track 4** *(Next)* — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
-4. **Track 3** — Externalize inline `<style>` blocks across the `5` standalone analytical workbenches + lock `test_view_asset_hygiene.py`.
+2. ~~**Track 2**~~ *(✅ Completed — `24310d9d6`)* — `/physics/equation-explainer` inline-style extraction (`158` → `0` presentation `style=` attributes in `equation_explainer.php`), unboxed Hero Stage, flat `8px` panels, and open hairline right-column narrative.
+3. ~~**Track 3**~~ *(✅ Completed)* — Unified all `5` standalone analytical workbenches onto `workbench_theme.css` + `analytical_workbenches.css` (`3,267 → 650` lines across the 5 PHP templates; `0` inline `<style>` blocks across 100% of public physics views, locked in `test_view_asset_hygiene.py`).
+4. **Track 4** *(Next)* — Step-by-step derivation proofs across the ~`30` Homepage, Topic Hub Axiom, and Simulation primary flagship equations.
 5. **Track 5** — Curated physical regime presets on selected classic simulations.
